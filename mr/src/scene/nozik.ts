@@ -603,9 +603,8 @@ export function roofSpots(R: FineRoof, ring: P2[], yon: { ring: P2[]; top: numbe
   const chet = (T: Tri[]): P2[][] => { const e = rim(T.flat()), o: P2[][] = []; for (let i = 0; i < e.length; i += 6) o.push([[e[i], e[i + 2]], [e[i + 3], e[i + 5]]]); return o; };
   const M = new Map<Face, RoofSpot | null>(), joy = (f: Face): RoofSpot | null => { let s = M.get(f); if (s === undefined) { const p = bestSpot(f.t.flatMap(t => [[t[0], t[2]], [t[3], t[5]], [t[6], t[8]]] as P2[]), f.c, q => high(f.t, q) !== null, ring, [...R.edges, ...chet(f.t)], 14); M.set(f, s = p ? { at: [p[0], high(f.t, p)! + 0.05, p[1]], n: [f.n.x, f.n.y, f.n.z] } : null); } return s; };
   const ochiq = (f: Face): boolean => { const s = joy(f), h = Math.hypot(f.n.x, f.n.z); return !!s && (h < 0.02 || !hiddenBy([s.at[0], s.at[2], s.at[1]], u.set(f.n.x / h, 0.7, f.n.z / h), yon)); };   // yuzaga toʻgʻridan, aksonometriyadagidek yuqoridan qaralganda
-  F.sort((a, b) => b.a - a.a); const bor = yon.length ? F.filter(f => f.a > F[0].a * 0.25 && ochiq(f)) : F; if (bor.length) F.splice(0, F.length, ...bor);
-  const one = F[0]; if (!one) return [];
-  const turn = (f: Face) => (one.n.x * f.n.x + one.n.z * f.n.z) / (Math.hypot(one.n.x, one.n.z) * Math.hypot(f.n.x, f.n.z) || 1), two = F.slice(1).filter(f => f.a > one.a * 0.25).sort((a, b) => b.a * (1.4 - turn(b)) - a.a * (1.4 - turn(a)))[0];   // ikkinchisi — imkon boricha qarama-qarshi yuza
+  F.sort((a, b) => b.a - a.a); const kam = (F[0]?.a ?? 0) * 0.25, bir = yon.length ? F.find(f => f.a > kam && ochiq(f)) : undefined, one = bir ?? F[0]; if (!one) return [];   // hech biri ochiq boʻlmasa — toʻsiqqa qaralmaydi
+  const turn = (f: Face) => (one.n.x * f.n.x + one.n.z * f.n.z) / (Math.hypot(one.n.x, one.n.z) * Math.hypot(f.n.x, f.n.z) || 1), two = F.slice(F.indexOf(one) + 1).filter(f => f.a > one.a * 0.25 && (!bir || f.a > kam)).sort((a, b) => b.a * (1.4 - turn(b)) - a.a * (1.4 - turn(a))).find(f => !bir || ochiq(f));   // ikkinchisi — imkon boricha qarama-qarshi yuza
   return [one, two].flatMap(f => { const s = f && joy(f); return s ? [s] : []; });
 }
 
@@ -618,6 +617,18 @@ export function hiddenBy(at: [number, number, number], d: THREE.Vector3, P3: { r
     const wx = a[0] - at[0], wy = a[1] - at[1], s = (wx * ey - wy * ex) / q, t = (wx * uy - wy * ux) / q; if (s > 0 && t >= 0 && t <= 1 && at[2] + s * k < top) return true;
   }
   return false;
+}
+/** `y` sathidan yuqoridagi raqamni toʻsishi mumkin boʻlgan binolar: undan baland va 20° li (tangensi 0,36) nur yetadigan yaqinlikda; 3 m — raqamning oʻz eni. Natija hamma bino bilan tekshirilgandek */
+export function tallNear<T extends { ring: P2[]; top: number }>(ring: P2[], y: number, P3: T[], self?: T): T[] {
+  const quti = (r: P2[]) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of r) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); } return [x0, y0, x1, y1]; }, q = quti(ring);
+  return P3.filter(b => { if (b === self || b.top <= y) return false; const c = quti(b.ring); return Math.hypot(Math.max(0, c[0] - q[2], q[0] - c[2]), Math.max(0, c[1] - q[3], q[1] - c[3])) < (b.top - y) / 0.36 + 3; });
+}
+/** Raqam joylari xotirasi: tom (`R`) va kirish raqamlari (`k`) oʻzgarmaguncha qayta hisoblanmaydi — bitta bino tahrirlansa, qolganlari turadi */
+export class NumMemo<T> {
+  private M = new Map<string, { R: unknown; k: string; v: T }>();
+  get(id: string, R: unknown, k: string, hisob: () => T): T { const h = this.M.get(id); if (h && h.R === R && h.k === k) return h.v; const v = hisob(); this.M.set(id, { R, k, v }); return v; }
+  /** faqat shu binolar qoladi */
+  keep(ids: Set<string>): void { for (const id of [...this.M.keys()]) if (!ids.has(id)) this.M.delete(id); }
 }
 /** Koʻcha davomi: uchastka chetida tugagan qatnov qismi chetlari uzuq chiziq boʻlib uzoqlashib soʻnadi (atrof yuklanmaganda) */
 export function fineAhead(streets: { axis: [number, number][]; l: number; r: number }[], onEdge: (p: [number, number]) => boolean, H: (x: number, y: number) => number, P: FinePal): THREE.Mesh | null {

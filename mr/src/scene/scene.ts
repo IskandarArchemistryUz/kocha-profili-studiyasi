@@ -55,7 +55,7 @@ import { tierParts, type TierPart } from '../core/tiers';
 import { USES, useDef } from '../core/uses';
 import { gstyleById, gsScenePal, sceneBase, sceneTreeCols, type GStyle } from '../core/gstyle';
 import { styledTreeMeshes } from './trees3d';
-import { fineTrees, fineBuilding, fineApt, fineAptInk, fineFence, offWalls, fineGround, finePlate, fineNumbers, fineColor, fineSeams, fineCuts, fineAhead, fineLabel, fineStreet, fineLimit, nearer, hiddenBy, roofSpot, roofSpots, numBack, flatten, flatCtx, fineCtxTrees, paleMap, syncFine, setFinePal, PLATE, type FineNum, type FinePal, type FinePart, type FineRoof, type FineWin } from './nozik';
+import { fineTrees, fineBuilding, fineApt, fineAptInk, fineFence, offWalls, fineGround, finePlate, fineNumbers, fineColor, fineSeams, fineCuts, fineAhead, fineLabel, fineStreet, fineLimit, nearer, hiddenBy, NumMemo, tallNear, roofSpot, roofSpots, numBack, flatten, flatCtx, fineCtxTrees, paleMap, syncFine, setFinePal, PLATE, type FineNum, type FinePal, type FinePart, type FineRoof, type FineWin } from './nozik';
 import { freeRect, modeMax, screenScale, mainAngle, type FreeRect, type LabelMode } from '../core/labels';
 import { tr } from '../i18n';
 import { paintColor, paintEdge, KEPT_COL, type AxoPaint } from '../core/axopaint';
@@ -1217,24 +1217,25 @@ export class Scene3D {
     const r = own || near.length ? { parts, near } : null; M.set(i, r); return r;
   }
   /** tomlarda qavat soni — yozuv ustqurmalardan va chetdan uzoq joyda */
+  private numMemo = new NumMemo<Omit<FineNum, 'text' | 'dim'>>();
   private fineNums(doc: Project, B: BCtx): void {
     const out: FineNum[] = [], old = this.world.children.filter(o => o.userData.fineNum) as THREE.Mesh[];
     for (const o of old) { this.world.remove(o); o.geometry.dispose(); (o.material as THREE.Material).dispose(); }   // ustqurma yoki qavat oʻzgarsa — raqam joyi ham
     const roofs = new Map<string, FineRoof>(); for (const o of this.world.children) if (o.userData.fineRoof) roofs.set(o.userData.bOwner as string, o.userData.fineRoof as FineRoof);
     doc.buildings.forEach((b, i) => {
       const r = b.footprint.map(B.fr.toLocal); if (area(r) < 40 || !this.inIso(r)) return;
-      const T = B.TP[i], ring = T[T.length - 1]?.ring ?? r, text = String((b.z0 ?? 0) + b.floors), kes = isSlant(b.slant) && b.slant.mode === 'qiya', R = roofs.get(b.id), [s1, s2] = R ? roofSpots(R, kes ? r : ring, B.P3.filter((_, j) => j !== i)) : [], dim = B.focus && b.id !== this.selected;
-      const bx = B.RB.get(b.id) ?? [], tekis = (): { at: XY; y: number; panel: boolean } => {
-        const u = roofUseOf(b), pv = u.pv > 0 && !dim && shapeOf(b.roof) === 'tekis' && !isSlant(b.slant) ? roofZones(ring, u).pv : [], at = roofSpot(ring, bx.map(x => x.ring), pv), panel = pv.some(z => insideRings(at, [z]));
-        return { at, panel, y: B.P3[i].base + bLevels(doc.settings, b).h + (panel ? 0.9 : 0) };   // butun tom panel bilan band boʻlsa — raqam panellar ustida
-      };
-      if (!s1) {
-        const { at, y, panel } = tekis(), M = (B.NB ??= new Map()), h = M.get(b.id), two = panel ? null : h && h.bx === bx && h.at[0] === at[0] && h.at[1] === at[1] ? h.two : numBack(ring, bx, at, y, B.P3); if (!panel) M.set(b.id, { bx, at, two });   // tanlovda qayta hisoblanmaydi
-        return void out.push({ x: at[0], y, z: -at[1], text, dim, ...(two ? { two } : {}) });
-      }
-      const two: FineNum['two'] = s2 ? { at: [s2.at[0], s2.at[1], -s2.at[2]], n: s2.n } : kes ? (({ at, y }) => ({ at: [at[0], y, -at[1]], n: [0, 1, 0] }) as FineNum['two'])(tekis()) : undefined;   // qiya kesilgan bino orqadan qaralganda — raqam tekis tepasida
-      out.push({ x: s1.at[0], y: s1.at[1], z: -s1.at[2], n: s1.n, text, dim, ...(two ? { two } : {}) });
+      const T = B.TP[i], ring = T[T.length - 1]?.ring ?? r, text = String((b.z0 ?? 0) + b.floors), kes = isSlant(b.slant) && b.slant.mode === 'qiya', R = roofs.get(b.id), dim = B.focus && b.id !== this.selected, tom = kes ? r : ring;
+      const bx = B.RB.get(b.id) ?? [], u = roofUseOf(b), pvli = u.pv > 0 && !dim && shapeOf(b.roof) === 'tekis' && !isSlant(b.slant), y0 = B.P3[i].base + bLevels(doc.settings, b).h; let past = y0; if (R) for (let k = 1; k < R.tris.length; k += 3) past = Math.min(past, R.tris[k]);
+      const yon = tallNear(tom, past, B.P3, B.P3[i]), kalit = JSON.stringify([ring, kes ? r : 0, y0, pvli ? u : 0, bx.map(q => [q.ring, q.h]), yon.map(q => [q.ring, q.top])]);
+      out.push({ ...this.numMemo.get(b.id, R, kalit, () => {
+        const tekis = (): { at: XY; y: number; panel: boolean } => { const pv = pvli ? roofZones(ring, u).pv : [], at = roofSpot(ring, bx.map(x => x.ring), pv), panel = pv.some(z => insideRings(at, [z])); return { at, panel, y: y0 + (panel ? 0.9 : 0) }; };   // butun tom panel bilan band boʻlsa — raqam panellar ustida
+        const [s1, s2] = R ? roofSpots(R, tom, yon) : [];
+        if (!s1) { const { at, y, panel } = tekis(), two = panel ? null : numBack(ring, bx, at, y, yon); return { x: at[0], y, z: -at[1], ...(two ? { two } : {}) }; }
+        const two: FineNum['two'] = s2 ? { at: [s2.at[0], s2.at[1], -s2.at[2]], n: s2.n } : kes ? (({ at, y }) => ({ at: [at[0], y, -at[1]], n: [0, 1, 0] }) as FineNum['two'])(tekis()) : undefined;   // qiya kesilgan bino orqadan qaralganda — raqam tekis tepasida
+        return { x: s1.at[0], y: s1.at[1], z: -s1.at[2], n: s1.n, ...(two ? { two } : {}) };
+      }), text, dim });
     });
+    this.numMemo.keep(new Set(doc.buildings.map(b => b.id)));
     const m = fineNumbers(out, this.lk!.fine!); if (m) { m.userData.floorLbl = true; this.world.add(m); }
   }
   /** Faqat koʻrsatilgan binolarni qayta qurish (qolgan sahna — koʻchalar, dahalar, hovlilar, yozuvlar — tegilmaydi) */
@@ -4070,7 +4071,7 @@ const isHouseB = (b: Project['buildings'][number]): boolean => !!b.gen && (b.gen
 type YardMemo = { fills: { bk: string; c: number; order: number; g: THREE.BufferGeometry }[]; fire: XY[][]; /** 22.12: alleya maysasidagi gazon panjarasi toʻri (x, z, −y juftlari) */ grid?: number[] };
 /** tom cheti: devor halqasidan e m tashqarida (karniz chiqishi) */
 const eaveRing = (r: XY[], e: number): XY[] | null => { const c = signedArea(r) < 0 ? [...r].reverse() : r; return offsetEdges(c, c.map(() => -e), true); };
-interface BCtx { doc: Project; fr: ReturnType<typeof frame>; fh: number; aniso: number; TP: TierPart[][]; /** tutash binolarning yaxlit qiya tomi (har bino — oʻz qismi) */ GR: Map<string, RoofPart>; /** 07.12 (T2): tom ustqurmalari */ RB: Map<string, RoofBox[]>; P3: Prism3[]; SM: ReturnType<typeof seams>; smOf: Map<string, number>; focus: boolean; st: SceneStyle; plain: boolean; toV2: (p: XY) => THREE.Vector2; /** «Nozik»: pogʻonali binolarning qoʻshnilari (`fineNear`) va binolar chegarasi */ FN?: Map<number, { parts: FinePart[]; near: FinePart[] } | null>; BB?: number[][]; /** «Nozik»: tom raqamining ikkinchi joyi (`numBack`) */ NB?: Map<string, { bx: RoofBox[]; at: XY; two: FineNum['two'] | null }> }
+interface BCtx { doc: Project; fr: ReturnType<typeof frame>; fh: number; aniso: number; TP: TierPart[][]; /** tutash binolarning yaxlit qiya tomi (har bino — oʻz qismi) */ GR: Map<string, RoofPart>; /** 07.12 (T2): tom ustqurmalari */ RB: Map<string, RoofBox[]>; P3: Prism3[]; SM: ReturnType<typeof seams>; smOf: Map<string, number>; focus: boolean; st: SceneStyle; plain: boolean; toV2: (p: XY) => THREE.Vector2; /** «Nozik»: pogʻonali binolarning qoʻshnilari (`fineNear`) va binolar chegarasi */ FN?: Map<number, { parts: FinePart[]; near: FinePart[] } | null>; BB?: number[][]; }
 /** Fasad massivlari → Float32 BufferGeometry (keshda; disposeGroup ularni oʻchirmaydi) */
 function toGeoSet(g: FacadeGeo): GeoSet {
   const out: GeoSet = {};

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { Ink, fineApt, fineAptInk, fineBuilding, fineColor, fineSeams, fineTrees, groundColor, hiddenBy, numBack, offWalls, pen, rim, roofSpot, roofSpots, type FineBld, type FineCtx, type FinePart, type FineRoof } from '../../src/scene/nozik';
+import { Ink, NumMemo, fineApt, fineAptInk, fineBuilding, fineColor, fineSeams, fineTrees, groundColor, hiddenBy, numBack, offWalls, pen, rim, roofSpot, roofSpots, tallNear, type FineBld, type FineCtx, type FinePart, type FineRoof } from '../../src/scene/nozik';
 import { STYLE2, hexN, luminance, paleHex } from '../../src/scene/styles2';
 import { buildUserLayer, paintUserLayer } from '../../src/scene/userlayers3d';
 import { frame } from '../../src/core/geo';
@@ -360,6 +360,22 @@ describe('Nozik — pogʻonali va qiya kesilgan bino', () => {
     const old = sur(blok, 0, -12), orqa = sur(blok, 0, 12);   // karniz boʻylab ikki tomonda
     expect(yuzi([])).toEqual([-1, 1]); expect(yuzi([{ ring: old, top: 9 }])).toEqual([-1, 1]);   // teng balandlikdagi qoʻshni toʻsmaydi
     expect(yuzi([{ ring: old, top: 24 }])).toEqual([1]); expect(yuzi([{ ring: orqa, top: 24 }])).toEqual([-1]); expect(yuzi([{ ring: old, top: 24 }, { ring: orqa, top: 24 }])).toEqual([-1, 1]);
+  });
+  it('raqam joyi uchun atrofdan faqat nur yetadigan baland binolar olinadi — natija hamma bino bilan bir xil', () => {
+    const R = fineBuilding([...hajm(blok, 0, 9), ...qiyaTom(blok, 'mansard', 9)], P, uy(), S.sel).find(o => o.userData.fineRoof)!.userData.fineRoof as FineRoof, box = sq(12, 4, 5, 4), a = roofSpot(blok, [box]); let kam = 0, farq = 0;
+    for (let i = 0; i < 60; i++) {   // 20 bino, tasodifiy emas: joyi va balandligi raqamdan
+      const at = (q: number) => ((i * 37 + q * 101) % 97) / 97, P3 = Array.from({ length: 20 }, (_, j) => ({ ring: sq(-150 + 300 * at(j), -150 + 300 * at(j + 31), 8 + 30 * at(j + 7), 8 + 20 * at(j + 11)), top: 6 + 40 * at(j + 53) })).filter(q => q.ring[0][0] > 32 || q.ring[1][0] < -2 || q.ring[0][1] > 14 || q.ring[2][1] < -2); P3.push({ ring: sur(blok, 0, i % 2 ? 12 : -12), top: 8 + i % 30 });
+      const yon = tallNear(blok, 9, P3); if (yon.length < P3.length) kam++;
+      expect(roofSpots(R, blok, yon)).toEqual(roofSpots(R, blok, P3)); expect(numBack(blok, [{ ring: box, h: 3 }], a, 9, yon)).toEqual(numBack(blok, [{ ring: box, h: 3 }], a, 9, P3));
+      if (JSON.stringify(roofSpots(R, blok, yon)) !== JSON.stringify(roofSpots(R, blok))) farq++;
+    }
+    expect(kam).toBeGreaterThan(40); expect(farq).toBeGreaterThan(0); expect(tallNear(blok, 9, [{ ring: blok, top: 9 }])).toEqual([]);
+  });
+  it('raqam joyi eslab qolinadi: tom ham, atrof ham oʻzgarmasa qayta hisoblanmaydi; oʻchirilgan bino xotirada qolmaydi', () => {
+    const M = new NumMemo<number>(), tom = {}; let n = 0; const ol = (id: string, R: unknown, k: string) => M.get(id, R, k, () => ++n);
+    expect([ol('a', tom, 'x'), ol('a', tom, 'x'), ol('b', tom, 'x'), ol('a', tom, 'x')]).toEqual([1, 1, 2, 1]);
+    expect([ol('a', {}, 'x'), ol('a', tom, 'y'), ol('a', tom, 'y')]).toEqual([3, 4, 4]);
+    M.keep(new Set(['a'])); expect([ol('a', tom, 'y'), ol('b', tom, 'x')]).toEqual([4, 5]);
   });
   it('tom ichida qavat boʻlsa ham raqam qiya yuzada: tom devor tepasidan boshlanadi, derazachalar yuza hisoblanmaydi', () => {
     const g = new THREE.BoxGeometry(1.6, 1.7, 1); g.translate(15, 10, -0.5); const der = new THREE.Mesh(g, new THREE.MeshLambertMaterial()); der.userData.roofWin = true;
