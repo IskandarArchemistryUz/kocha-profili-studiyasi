@@ -7,6 +7,7 @@ import { targets } from '../../src/bogshunos/od';
 import { suggestHovli } from '../../src/bogshunos/dastur';
 import { parkNorm } from '../../src/bogshunos/parknorm';
 import { projNorm } from '../../src/core/projnorm';
+import { fromRaw, type RawPack, type RawRels } from '../../src/bogshunos/raw';
 import { h4Areas } from '../../src/bogshunos/nazorat';
 import { frame } from '../../src/core/geo';
 import type { Project } from '../../src/core/doc';
@@ -41,4 +42,14 @@ export async function hovli(doc: Project, id: string): Promise<Hovli> {
   const N = parkNorm(site, true), prog = suggestHovli(pop, have, A.areaHa, { play: N.play, tab: N.playTab }).prog;
   const DO = Object.fromEntries(VARS.map(v => [v.id, design(C, A, T.attr, T.inner, v, { prog, kind: site.kind, hovli: true, pods })])) as Hovli['DO'];
   return { site, data, C, A, cls, pods, pop, uylar, DO };
+}
+
+/** Smeta va albom sinovlari uchun umumiy koʻrinish: hovli ham, bogʻ ham */
+export type Maydon = Pick<Hovli, 'site' | 'data' | 'C' | 'A' | 'cls' | 'DO'>;
+/** Repodagi 7 bogʻ namunasi (bogshunos_tarmoq sinovidagi kabi: relyef va aholi yoʻq) */
+export function boglar(): { name: string; yukla: () => Maydon }[] {
+  const TARIXIY = /skver|xiyobon|сквер|аллея|square|memorial|мемориал|yodgorlik|xotira/i, F = JSON.parse(fs.readFileSync('tests/fixtures/bogshunos/boglar.json', 'utf8')) as Record<string, { name: string; place: string; raw: RawPack; rels: RawRels; pop: [number, number, number][] }>;
+  return Object.values(F).map(b => ({ name: b.name, yukla: () => { const { site, data } = fromRaw(b.raw, b.rels, b.pop, { kind: 'tuman', place: b.place }); (site as { tarixiy?: boolean }).tarixiy = TARIXIY.test(b.name);
+    const C = context(site, data), { A, cls } = analyze(site, data, C, OPT), T = targets(C, data);
+    return { site, data, C, A, cls, DO: Object.fromEntries(VARS.map(v => [v.id, design(C, A, T.attr, T.inner, v, { kind: site.kind, tarixiy: !!site.tarixiy })])) as Hovli['DO'] }; } }));
 }
