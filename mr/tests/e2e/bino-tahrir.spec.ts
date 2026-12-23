@@ -91,3 +91,37 @@ for (const [w, h] of [[1186, 946], [1440, 900], [1024, 498]] as const) {
     expect(eng, 'bino ekrandan pastga chiqqan holat sinovda erishildi').toBeGreaterThan(h / 2);
   });
 }
+
+/** Bino asboblari joyida turadi (egasi, 23.12: «knopkalar siljib ketadi»): bino siljisa, qavat qoʻshilsa, sahna surilsa, aylansa yoki yaqinlashsa ham tugmalar oʻz joyida, boshqa qatorlar bilan ustma-ust tushmaydi */
+for (const [w, h] of [[1024, 498], [1440, 900], [1920, 1000]] as const) {
+  test(`bino asboblari doimiy joyda: tahrir va kamera siljitmaydi (${w}×${h})`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await expect(page).toHaveURL(/#\/p\/p_/); await page.waitForFunction(() => !!(window as any).__mr?.store);
+    await page.evaluate(() => {
+      const m = (window as any).__mr, o = m.store.doc.origin, mx = 111320 * Math.cos(o[1] * Math.PI / 180), G = (p: number[]) => [o[0] + p[0] / mx, o[1] + p[1] / 111132];
+      m.store.dispatch({ type: 'setSite', rings: [[[-80, -60], [80, -60], [80, 60], [-80, 60]].map(G)] });
+      m.store.dispatch({ type: 'addBuilding', id: 'bt1', footprint: [[-15, -6], [15, -6], [15, 6], [-15, 6]].map(G), floors: 8 });
+    });
+    await page.click('[data-step=hajm]');
+    await page.waitForFunction(() => (window as any).__mr.store.doc.buildings.some((b: any) => b.id === 'bt1'));
+    await page.evaluate(() => { const m = (window as any).__mr; m.sel = 'bt1'; m.scene.select('bt1'); m.renderAll(); });
+    await expect(page.locator('.btools')).toBeVisible(); await page.waitForTimeout(600);
+    // bosilgan tugma bir lahza kichrayadi (scale) — shuning uchun joyi panel ichida offsetLeft bilan, panelniki ekranda oʻlchanadi
+    const joy = () => page.evaluate(() => { const p = document.querySelector('.btools')!, r = p.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), ...[...p.querySelectorAll('button')].map(b => b.offsetLeft)]; });
+    const bosh = await joy(), teng = async (nima: string) => { await page.waitForTimeout(150); expect(await joy(), nima).toEqual(bosh); };
+    for (const l of ['Qavat qoʻshish', 'Qavat qoʻshish', 'Shimolga 1 m', 'Sharqqa 1 m', '5° chapga burish']) { await page.click(`.btools [aria-label="${l}"]`); await teng(l); }
+    const c = await page.evaluate(() => { const s = document.querySelector('#scene canvas')!.getBoundingClientRect(), p = document.querySelector('.panel')!.getBoundingClientRect(); return { x: (p.right + s.right) / 2, y: s.top + s.height * 0.45 }; });
+    for (const v of ['Reja', 'Aksonometriya', 'Perspektiva']) {
+      await page.getByRole('button', { name: v, exact: true }).first().click(); await teng(v);
+      for (const button of ['right', 'left'] as const) {   // surish va aylantirish
+        await page.mouse.move(c.x, c.y); await page.mouse.down({ button }); await page.mouse.move(c.x + 160, c.y - 90, { steps: 6 }); await teng(`${v}: ${button}`); await page.mouse.up({ button });
+      }
+      for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -500);
+      await teng(`${v}: yaqinlashtirish`);
+    }
+    const ustma = await page.evaluate(() => { const a = document.querySelector('.btools')!.getBoundingClientRect(); return ['.tb', '.kpibar', '.mapctl', '.panel', '.hint', '.top'].filter(q => { const r = document.querySelector(q)?.getBoundingClientRect(); return !!r && r.width > 0 && a.left < r.right && r.left < a.right && a.top < r.bottom && r.top < a.bottom; }); });
+    expect(ustma, 'boshqa qatorlar bilan kesishmaydi').toEqual([]);
+    if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/doimiy_${w}.png` });
+  });
+}
