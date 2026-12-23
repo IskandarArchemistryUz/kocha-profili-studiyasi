@@ -52,7 +52,7 @@ test('Albom TIA «Loyiha albomi»da: muqova va mundarija, xulosa boshida, Meʼyo
   const pg = page.locator('.ch-page svg').first();
   await expect(pg).toContainText('Texnik-iqtisodiy asoslash albomi');
   const txt = (await pg.textContent()) ?? '';
-  for (const k of ['Turar joy mavzesi', 'Uchastka', 'Binolar', 'Umumiy maydon', 'Xonadonlar', 'Aholi', '8,00 ga', '1\u00a0267', '2\u00a0673 kishi', 'Qurilish izi. Uchastka', 'Archemistry Lab', 'Texnik-iqtisodiy asoslash']) expect(txt, k).toContain(k);
+  for (const k of ['Turar joy mavzesi', 'Uchastka', 'Binolar', 'Umumiy maydon', 'Xonadonlar', 'Aholi', '8,00 ga', '1\u00a0271', '2\u00a0673 kishi', 'Qurilish izi. Uchastka', 'Archemistry Lab', 'Texnik-iqtisodiy asoslash']) expect(txt, k).toContain(k);
   // mundarija: har varaq nomi va raqami (muqovadan keyingilari)
   for (const [i, t] of names.entries()) if (i > 0) expect(txt, t).toContain(t);
   expect(txt).toContain(`${names.length}Meʼyorlar roʻyxati`);

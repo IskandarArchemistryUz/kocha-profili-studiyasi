@@ -32,6 +32,7 @@ import { hubVars, type HubPlan } from './hubplan';
 import { crossVars, isPlus } from './crossplan';
 import { combOf, teeOf, teeVars, zedOf, type Tee } from './teeplan';
 import { band, stripAt, stripNode, stripOf, stripVars, type StripVar } from './stripplan';
+import { convex, cornerBodies, heated, ringNode, spineBody, spineNear, spines, type Body, type RingPlan, type Spine } from './ringplan';
 import { planFrame } from './planframe';
 import { isTall, onPN, pnKey, pnUA, withPN } from './plannorm';
 import { uaPlanChecks } from './planua';
@@ -1231,6 +1232,45 @@ function stripIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys,
 }
 /** 140 m² dan katta kvartira bormi */
 const bigFlat = (p: RulePlan) => p.apts.some(a => a.area > 140);
+/**
+ * 23.12.2026 (egasi, «Qayerdan?» J7, K6, K9, J2.3): zanjirga ham, oʻq boʻylab rejaga ham tushmaydigan ixcham shakl — kichik villa va minora, pona, trapetsiya, beshburchak,
+ * chuqur toʻgʻri toʻrtburchak. Umumiy joylar bitta jism, kvartiralar uning atrofida halqa (ringplan.ts). Bino 8 holatda (toʻrt burilish va koʻzgu) sinaladi
+ */
+function ringOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts): RulePlan | null { return RING.on ? axisFrame('r', ringIn, r, mods, size, gs, so) : null; }
+export const RING = { on: true, /** toʻliq tekshiriladigan nomzodlar */ keep: 160 };
+function ringIn(r0: XY[], mods0: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, so: SecOpts): RulePlan | null {
+  if (!convex(ccwR(r0)) && !shallowStep(r0)) return null; const F = planFrame(r0, [r0]), h = heated(ccwR(r0).map(F.to))?.map(F.back), A = h && area(h) > 300 ? ringSolve(h, facadeModsFor(h, mods0), size, gs, so) : null; if (h && A) { A.m.extRing = h; A.m.balc = diff([r0], [h]).filter(q => area(q) > 0.3); if (!A.bad) return A.m; }
+  const B = ringSolve(r0, mods0, size, gs, so); return A && (!B || B.bad >= A.bad) ? A.m : B && B.m;
+}
+/** Sayoz pogʻonali blok (egasi, J2.1: 36 × 15 m, yarmi 3 m chuqurroq): bitta ichki burchak, pogʻona 4 m gacha, qavat bitta seksiyaga sigʻadi */
+function shallowStep(r: XY[]): boolean {
+  const q = ccwR(r), n = q.length; if (n !== 6 || area(q) > 650) return false; const e = q.map((p, i): XY => [q[(i + 1) % n][0] - p[0], q[(i + 1) % n][1] - p[1]]), k = e.map((a, i) => a[0] * e[(i + 1) % n][1] - a[1] * e[(i + 1) % n][0]).findIndex(c => c < 0);
+  return k >= 0 && Math.min(Math.hypot(...e[k]), Math.hypot(...e[(k + 1) % n])) <= 4;
+}
+function ringSolve(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, so: SecOpts): { m: RulePlan; bad: number } | null {
+  const topZ = so.topZ ?? 0, A = area(r); if (isTall(topZ) && topZ > N2_MAX || A < 110 || A > 1100) return null;
+  const o0 = axisOpts(r, size, gs, so), { LR } = o0, bl = mods.filter(m => m.blind), blindAt = (p: XY) => bl.some(m => onSegm(p, m.a, m.b, 1)), all: { p: RingPlan; sc: number; back: (p: XY) => XY; mir: boolean; fam: string }[] = [], seen = new Set<string>();
+  // yoʻnalishlar: devorlari eng koʻp parallel yoki tik tushadigan oʻq (ponada — toʻgʻri tomon, qiya fasad emas)
+  const dirs: { a: number; w: number }[] = []; r.forEach((p, i) => { const q = r[(i + 1) % r.length], a = ((Math.atan2(q[1] - p[1], q[0] - p[0]) % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2), l = Math.hypot(q[0] - p[0], q[1] - p[1]), d = dirs.find(v => { const e = Math.abs(v.a - a); return Math.min(e, Math.PI / 2 - e) < 0.02; }); if (d) d.w += l; else dirs.push({ a, w: l }); });
+  const mw = Math.max(...dirs.map(d => d.w)), use = dirs.filter(d => d.w > mw - 0.5).slice(0, 2);
+  for (const { a: al } of use) for (let k = 0; k < 8; k++) {
+    const an = k % 4 * Math.PI / 2 - al, c = Math.cos(an), q = Math.sin(an), g = k > 3 ? -1 : 1, rot = (p: XY): XY => { const x = p[0] * c - p[1] * q; return [g * x, p[0] * q + p[1] * c]; }, R = r.map(rot), x0 = Math.min(...R.map(p => p[0])), y0 = Math.min(...R.map(p => p[1]));
+    const to = (p: XY): XY => { const v = rot(p); return [v[0] - x0, v[1] - y0]; }, back = (p: XY): XY => { const x = g * (p[0] + x0), y = p[1] + y0; return [x * c + y * q, y * c - x * q]; }, P = ccwR(r.map(to)), W = Math.max(...P.map(p => p[0])), H = Math.max(...P.map(p => p[1]));
+    const i0 = P.reduce((b, p, i) => p[0] + p[1] * 1e-3 < P[b][0] + P[b][1] * 1e-3 - 1e-3 ? i : b, 0), key = JSON.stringify([...P.slice(i0), ...P.slice(0, i0)].map(p => p.map(v => Math.round(v * 20)))); if (!bl.length && seen.has(key)) continue; seen.add(key);
+    const o = { ...o0, shapes: new Map<string, { thin: number; deep: number }>(), ...(bl.length ? { open: (p: XY) => !blindAt(back(p)) } : {}) }, rectP = Math.abs(W * H - A) < 0.02 * A, mir = k > 3;
+    const put = (b: Body | null): number | null => { const p = b && ringNode(P, b, o); if (!p) return null; const sc = p.score * 20 - p.plan.apts.reduce((t, a) => t + a.area, 0) * 0.5; all.push({ p, back, mir, sc, fam: `${b!.id}${al.toFixed(2)}${k}n${p.plan.apts.length}` }); return sc; };
+    if (rectP && Math.max(W, H) < 21) for (const b of cornerBodies(W, H, o)) put(b);
+    const s1 = spines(P, o).map(q => ({ q, sc: put(spineBody(P, o, q)) })).filter((v): v is { q: Spine; sc: number } => v.sc != null).sort((x, y) => x.sc - y.sc); for (const v of s1.slice(0, 2)) for (const q of spineNear(v.q)) put(spineBody(P, o, q));
+  }
+  all.sort((a, b) => a.sc - b.sc); let best: { sc: number; m: RulePlan; bad: number } | null = null;
+  // bir oiladagi deyarli bir xil rejalardan beshtadan ortigʻi tekshirilmaydi: nuqson odatda oilaning hammasida bir xil
+  const fams = new Map<string, number>(); let n = 0;
+  for (const c of all) {
+    if (best && c.sc >= best.sc || n >= RING.keep) break; const f = fams.get(c.fam) ?? 0; if (f >= 8) continue; fams.set(c.fam, f + 1); n++; const m = xformPlan(c.p.plan, c.back, '', c.mir); if (LR) m.liftRule = LR; m.secMax = secMaxLen(so); finishPlan(m, mods, size); fixLiftAdj(m, mods);
+    const g = finalPlan(m, r, blindAt, size, gs, so), sc = (g.fails.length + g.lift) * 400 + c.sc; if (!best || sc < best.sc) best = { sc, m, bad: g.fails.length + g.lift };
+  }
+  return best;
+}
 /** 12.12: T / Z qismlarga boʻlish (sinov uchun oʻchirish — DECOMP.on = false) */
 export const DECOMP = { on: true, /** T dan boshqa shakllar (Z, oʻtkir L) — kesimlar boʻyicha; hozircha oʻchiq: qismlar zanjirga tushmaydi */ generic: false };
 function planOnce(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | 'L', court: XY | null, splitAbove?: number, walls: [XY, XY][] = [], gs?: GridSys, torExt = true, so?: SecOpts): RulePlan {
@@ -1247,6 +1287,7 @@ function planOnce(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
   // 23.12 (egasi, K10): yoysimon binoda (ikki va undan koʻp egilish) — konsentrik yoʻlakli tasma
   if ((stripOf(r)?.fr.filter(f => f.v).length ?? 0) > 1) { const sp = stripOnce(r, mods, size, gs, so); if (sp) return sp; }
   const cp = chainOnce(r, mods, size, gs, so);
+  if (shallowStep(r)) { const rp = ringOnce(r, mods, size, gs, so); if (rp && (!cp || cp.sections.length > 1 && gradePlan(rp, r, mods, so) < gradePlan(cp, r, planMods(cp, mods), so))) return rp; }
   // 22.12 (egasi, L7: «bino uchi rejasiz qolmasin», «katta boʻsh qism — alohida seksiya»): zanjir seksiyaga yetadigan (≥ 275 m²) joyni tashlab ketsa (orqasi uzun
   // berk 78 × 16 m blok: 4 kvartira va 885 m² boʻsh joy), qolgan usullar ham sinaladi va bahosi eng yaxshisi olinadi
   if (cp && area(r) - area(cp.extRing ?? r) >= SECMIN_A) {
@@ -1257,7 +1298,10 @@ function planOnce(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
   }
   const dec = cp ?? decompOnce(r, mods, size, gs, so); if (dec) return dec;
   // oddiy burchakda (ichki burchagi 70° dan katta) yoʻlak oʻqi boʻyicha reja eski usuldan yaxshi boʻlsagina olinadi: 21 × 23 m li kalta L da u 2,3 m ni kesib, 46 m² kam kvartira berardi
-  const sp = starOnce(r, mods, size, gs, so), old = planOld(r, mods, mix, size, court, splitAbove, walls, gs, torExt, so);
+  const sp = starOnce(r, mods, size, gs, so), rp = sp ? null : ringOnce(r, mods, size, gs, so); if (rp && planChecks(rp, so?.topZ ?? 0, planMods(rp, mods)).every(c => c.ok !== false)) return rp;
+  const old = planOld(r, mods, mix, size, court, splitAbove, walls, gs, torExt, so);
+  // halqa rejasi hamma tekshiruvdan oʻtmasa (tomonlari teng katta beshburchak) — eski usuldan yaxshi boʻlsagina olinadi
+  if (rp) return gradePlan(rp, r, planMods(rp, mods), so) < gradePlan(old, r, mods, so) ? rp : old;
   return sp && gradePlan(sp, r, sp.extRing ? facadeModsFor(sp.extRing, mods, sp.joints ?? []) : mods, so) < gradePlan(old, r, mods, so) ? sp : old;
 }
 /** reja bahosi (kichik — yaxshi): rejasiz joy, oʻtmagan tekshiruvlar, seksiya soni, lift yonidagi xonalar (la), kvartiralar maydoni.
