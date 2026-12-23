@@ -9,14 +9,14 @@ import { kutYoz } from './kolba';
 import { tr, tf as tfm } from '../i18n';
 import { range } from './controls';
 const CH_L = '<path d="M15 6l-6 6 6 6"/>', CH_R = '<path d="M9 6l6 6-6 6"/>';
-import { MOD_W, atFloor, fitVariants, type SecPlan } from '../core/apartments';
+import { MOD_W, atFloor, type SecPlan, type SecVariant } from '../core/apartments';
 import { devMode } from './dev';
 import { floorPlanSvg, floorGroups, floorTypeOf, buildingFloorsSvg, allPlansSvg, FLOOR_NAME, ROOM_LABEL, APT_FILL, type PlanOpts } from '../core/floorplan';
 import { gridChecks } from '../core/axes';
 import { withPN } from '../core/plannorm';
-import { editMerge, editSplit, editSplitAt, editShift, editRooms, editKind, editRoomToApt, floorVariant, wallPreview, planChecks, planVariants, planMix, type RulePlan, type EditResult, type RoomKind, type PlanVariant } from '../core/sectionplan';
-import type { XY } from '../core/geo';
-import { floorInsol, insolH, type AptInsol, type InsolStatus } from '../core/insolplan';
+import { editMerge, editSplit, editSplitAt, editShift, editRooms, editKind, editRoomToApt, floorVariant, wallPreview, planChecks, planMix, type RulePlan, type EditResult, type RoomKind } from '../core/sectionplan';
+import { centroid, type XY } from '../core/geo';
+import { floorInsol, insolH, matchMods, type AptInsol, type InsolStatus } from '../core/insolplan';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { buildingSection, type SecBld } from '../core/bldsection';
 
@@ -38,7 +38,9 @@ export interface AlbumOpts {
   plans: SecPlan[]; bid: string; floor: number | null; fh: number; size: 'S' | 'M' | 'L'; docName: string;
   name: (pl: SecPlan, i: number) => string; opt: (pl: SecPlan) => Partial<PlanOpts>;
   onSave: (bid: string, plan: RulePlan | null) => void; onClose: (bid: string, floor: number) => void;
-  /** 22.12: saqlangandan keyingi rejalar — pogʻonali binoda yuqori qavatlar tahrirdan qayta moslanadi */ fresh?: () => SecPlan[];
+  /** hujjatdagi hozirgi rejalar: saqlangandan keyin pogʻonali binoda yuqori qavatlar tahrirdan qayta moslanadi (22.12), insolyatsiya shularning derazalarida hisoblanadi */ fresh: () => SecPlan[];
+  /** 23.12: variantlar — har biri saqlangandan keyingi koʻrinishda (oʻz zina-lifti, derazalari, oʻqlari va pogʻonalari bilan) */ variants: (pl: SecPlan, mix: number[], size: 'S' | 'M' | 'L') => SecVariant[];
+  /** 23.12: binoning tahrirsiz (generator) rejasi — «Asl reja» */ original: (bid: string) => SecPlan | undefined;
   download: (name: string, text: string, mime: string) => void;
   /** kvartira miksi (hujjat sozlamasi) — variantlar uchun boshlangʻich maqsad */ mix: number[];
   /** ochilganda koʻrinish (V5: «Insolyatsiya» — derazalar hisobidan) */ view?: AlbView;
@@ -53,6 +55,10 @@ const pin = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 
 const LOOK: { mono: boolean; gen: boolean } = (() => { try { const v = JSON.parse(localStorage.getItem('mr-plan-look') ?? '{}'); return { mono: v.mono === true, gen: v.gen === true }; } catch { return { mono: false, gen: false }; } })();
 const saveLook = () => { try { localStorage.setItem('mr-plan-look', JSON.stringify(LOOK)); } catch { /* */ } };
 
+/** bir xil boʻlinish: kvartiralar soni, xonalari, maydoni va oʻrni mos */
+const sameSplit = (a: RulePlan, b: RulePlan): boolean => a === b || a.apts.length === b.apts.length && a.apts.every(x => { const c = centroid(x.ring);
+  return b.apts.some(y => { const d = centroid(y.ring); return y.rooms === x.rooms && Math.abs(y.area - x.area) < 0.5 && Math.hypot(c[0] - d[0], c[1] - d[1]) < 0.2; }); });
+
 export function openAlbum(o: AlbumOpts): void {
   const ua = o.plans.some(p => p.ns === 'UA'), DEV = devMode();
   document.getElementById('album')?.remove();
@@ -62,9 +68,16 @@ export function openAlbum(o: AlbumOpts): void {
   let animDate: string | null = null, animT = 0, paint: (() => void) | null = null;
   const stopAnim = () => { if (animT) { clearInterval(animT); animT = 0; } };
   // V3 variantlar: maqsadli aralashma (mahalliy, hujjatga yozilmaydi), oʻlcham andozasi, hisoblangan variantlar va tanlangani
-  let varMix: number[] = [...o.mix], varSize: 'S' | 'M' | 'L' = o.size, vars: PlanVariant[] | null = null, varSel = -1;
-  const work = new Map<string, RulePlan>(), hist = new Map<string, RulePlan[]>(), dirty = new Set<string>(), gens = new WeakSet<RulePlan>();
+  let varMix: number[] = [...o.mix], varSize: 'S' | 'M' | 'L' = o.size, vars: SecVariant[] | null = null, varSel = -1;
+  const work = new Map<string, RulePlan>(), hist = new Map<string, { plan: RulePlan; sec: SecPlan }[]>(), dirty = new Set<string>(), gens = new WeakSet<RulePlan>();
+  /** insolyatsiya shu rejalarning derazalarida hisoblangan */ let insolPlans = o.plans;
   const secOf = () => o.plans.find(p => p.bid === bid) ?? o.plans[0];
+  /** variant yoki «Asl reja»: butun seksiya almashadi (zina-lift, derazalar, oʻqlar, pogʻonalar). o.plans — planApartments natijasi, joyida oʻzgartirilmaydi */
+  const setSec = (s: SecPlan) => { if (s !== secOf()) o.plans = o.plans.map(p => (p.bid === s.bid ? s : p)); };
+  const push = () => { (hist.get(bid) ?? hist.set(bid, []).get(bid)!).push({ plan: planOf(secOf()), sec: secOf() }); };
+  const take = (s: SecPlan, p: RulePlan) => { setSec(s); work.set(bid, p); dirty.add(bid); sel = []; };
+  /** qavat derazalarining insolyatsiya hisobidagi raqami */
+  const insolIdx = (pl: SecPlan) => matchMods(pl.layout.mods, atFloor(insolPlans.find(p => p.bid === pl.bid) ?? pl, floor).layout.mods);
   const typFloor = (pl: SecPlan) => (floorGroups(pl).find(g => g.type === 'typical') ?? floorGroups(pl).slice(-1)[0]).from;
   let floor = Math.max(1, Math.min(secOf().f1, o.floor ?? typFloor(secOf())));
   if (view === 'insol' && !['typical', 'first'].includes(floorTypeOf(secOf(), floor))) floor = typFloor(secOf());   // insolyatsiya — turar qavatdan
@@ -84,13 +97,13 @@ export function openAlbum(o: AlbumOpts): void {
   function go(d: number): void { const pl = secOf(); floor = Math.max(1, Math.min(pl.f1, floor + d)); sel = []; selRoom = -1; msg = ''; render(); }
   function apply(r: EditResult, keepSel = false): void {
     if (!r.ok) { msg = `Bajarilmadi: ${r.why}`; msgBad = true; render(); return; }
-    const pl = secOf(); (hist.get(bid) ?? hist.set(bid, []).get(bid)!).push(planOf(pl)); work.set(bid, r.plan); dirty.add(bid); if (!keepSel) { sel = []; selRoom = -1; } msg = ''; render();
+    push(); work.set(bid, r.plan); dirty.add(bid); if (!keepSel) { sel = []; selRoom = -1; } msg = ''; render();
   }
   function save(): void {
     const ids = [...dirty], pog = ids.some(b => o.plans.find(p => p.bid === b)?.up);
     for (const b of ids) { const w = work.get(b)!; o.onSave(b, gens.has(w) ? null : w); }
     dirty.clear(); closeArmed = false;
-    const np = pog ? o.fresh?.() ?? [] : []; if (np.length) { o.plans = np; np.forEach(p => gens.add(genOf(p))); ids.forEach(b => work.delete(b)); insol = null; }
+    const np = pog ? o.fresh() : []; if (np.length) { o.plans = np; np.forEach(p => gens.add(genOf(p))); ids.forEach(b => work.delete(b)); insol = null; }
     toast('Reja saqlandi — barcha turar qavatlarga qoʻllandi'); render();
   }
   const close = () => { if (dirty.size && !closeArmed) { closeArmed = true; msg = 'Saqlanmagan tahrir bor: «Saqlash» yoki yana × — bekor qilish'; msgBad = true; render(); return; } ov.remove(); document.removeEventListener('keydown', onKey); o.onClose(bid, floor); };
@@ -102,12 +115,12 @@ export function openAlbum(o: AlbumOpts): void {
   const variant = (p0: SecPlan, f: number) => { const pl = atFloor(p0, f); return floorVariant(planOf(pl), floorTypeOf(pl, f), pl.layout.mods, o.size); };
   const segs = (p: RulePlan) => [...p.apts.map(a => ({ m: a.area, c: APT_FILL[Math.min(4, a.rooms)] })), ...p.rooms.filter(q => q.kind === 'savdo' || q.kind === 'zal' || q.kind === 'velo').map(q => ({ m: Math.abs(q.ring.reduce((s, a, i) => { const b = q.ring[(i + 1) % q.ring.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2), c: ROOM_COL[q.kind] }))];
 
-  const genplan = () => genplanSvg(o.plans, bid, o.name, b2 => { bid = b2; floor = Math.max(1, Math.min(secOf().f1, floor)); sel = []; selRoom = -1; msg = ''; render(); });
+  const genplan = () => genplanSvg(o.plans, bid, o.name, b2 => { if (b2 !== bid) vars = null; bid = b2; if (view === 'variantlar' && !vars) computeVars(); floor = Math.max(1, Math.min(secOf().f1, floor)); sel = []; selRoom = -1; msg = ''; render(); });
 
   function render(): void {
     const pB = secOf(), si = o.plans.indexOf(pB), pl = view === 'variantlar' ? pB : atFloor(pB, floor), ft = floorTypeOf(pl, floor), editable = ft === 'typical' && !isUp(pl) && view === 'reja' && !LOOK.gen, P = planOf(pl), V = variant(pl, floor);
     sheet.style.display = view === 'variantlar' ? 'none' : ''; varsBox.style.display = view === 'variantlar' ? '' : 'none';
-    const FI = view === 'insol' && insol ? floorInsol(V, pl.layout.mods, m => insol!.at(pl.bid, floor, m)) : null;
+    const iM = view === 'insol' && insol ? insolIdx(pl) : [], FI = view === 'insol' && insol ? floorInsol(V, pl.layout.mods, m => insol!.at(pl.bid, floor, iM[m])) : null;
     // chap: genplan + kesim
     const stack = h('div', { class: 'alb-stack', id: 'albStack' });
     let full = 0; const totals: [HTMLElement, number][] = [];
@@ -219,8 +232,8 @@ export function openAlbum(o: AlbumOpts): void {
       ...axesBox(pC),
       h('span', { class: 'spacer' }),
       h('div', { class: 'row' },
-        btn('albUndo', 'Orqaga', () => { const hs = hist.get(bid); const p = hs?.pop(); if (p) { work.set(bid, p); dirty.add(bid); sel = []; render(); } }, !(hist.get(bid)?.length)),
-        btn('albReset', 'Asl reja', () => { (hist.get(bid) ?? hist.set(bid, []).get(bid)!).push(planOf(pl)); work.set(bid, genOf(pl)); dirty.add(bid); sel = []; render(); }, isUp(pl)),
+        btn('albUndo', 'Orqaga', () => { const p = hist.get(bid)?.pop(); if (p) { take(p.sec, p.plan); render(); } }, !(hist.get(bid)?.length)),
+        btn('albReset', 'Asl reja', () => { push(); const g = (pB.genPlan && o.original(bid)) || pB; gens.add(genOf(g)); take(g, genOf(g)); render(); }, isUp(pl)),
         h('button', { class: 'btn btn-primary btn-sm grow', id: 'albSave', disabled: !dirty.size, onclick: save }, dirty.size ? `Saqlash (${dirty.size})` : 'Saqlangan')));
     msgBad = false;
   }
@@ -252,13 +265,13 @@ export function openAlbum(o: AlbumOpts): void {
     const el = (tag: string, at: Record<string, string | number>) => { const e = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, String(v)); return e; };
     // real quyosh dogʻi (egasi 30.10): tanlangan soatda deraza ochilmasi quyosh yoʻnalishi boʻylab polga proyeksiya qilinadi;
     // devordan sill/tg α dan head/tg α gacha, yon tomonga azimut boʻyicha; kvartira konturiga kesiladi; atrof soyasi — lit()
-    const modsAll = pl.layout.mods.map((_, i) => i).filter(i => !pl.layout.mods[i].blind);
+    const iM = insolIdx(pl), modsAll = pl.layout.mods.map((_, i) => i).filter(i => !pl.layout.mods[i].blind), modsLit = modsAll.filter(i => iM[i] >= 0);
     const inApt = (p: XY) => V.apts.find(a => pin(p, a.ring));
     // quyosh dogʻlari: soat (va animatsiyada kun) oʻzgarganda faqat shu qatlam qayta chiziladi
     paint = () => {
       gP.replaceChildren();
       const st = insol!.sun?.(insolHour, animDate ?? undefined) ?? null;
-      const litArr = st && insol!.lit ? insol!.lit(pl.bid, floor, modsAll, st) : modsAll.map(() => false), litSet = new Set(modsAll.filter((_, i) => litArr[i]));
+      const litArr = st && insol!.lit ? insol!.lit(pl.bid, floor, modsLit.map(m => iM[m]), st) : [], litSet = new Set(modsLit.filter((_, i) => litArr[i]));
       const sv: XY | null = st ? [Math.sin(st.az * Math.PI / 180), Math.cos(st.az * Math.PI / 180)] : null, tanA = st ? Math.tan(st.alt * Math.PI / 180) : 1;
       for (const m of modsAll) {
         const md = pl.layout.mods[m], n: XY = [Math.sin(md.az * Math.PI / 180), Math.cos(md.az * Math.PI / 180)], t: XY = [n[1], -n[0]];
@@ -276,7 +289,7 @@ export function openAlbum(o: AlbumOpts): void {
     };
     paint();
     for (const m of modsAll) {
-      const md = pl.layout.mods[m], hh = insol!.at(pl.bid, floor, m);
+      const md = pl.layout.mods[m], hh = insol!.at(pl.bid, floor, iM[m]);
       const n: XY = [Math.sin(md.az * Math.PI / 180), Math.cos(md.az * Math.PI / 180)];
       const mid: XY = [(md.a[0] + md.b[0]) / 2, (md.a[1] + md.b[1]) / 2];
       const c = toSvg([mid[0] + n[0] * 1.1, mid[1] + n[1] * 1.1]), txt = hh == null ? '—' : h1(hh);
@@ -296,7 +309,7 @@ export function openAlbum(o: AlbumOpts): void {
     const req = h('div', { class: 'note', id: 'albInsolReq' }, tr(ua ? 'Talab: 22.03–22.09, xonada kamida 2,5 soat (soat raqami amaldagi matnda tasdiqlanmagan); 1–3 xonalida ≥ 1 xona, 4–5 xonalida ≥ 2 xona.' : 'Talab: 22.03–22.09, xonada kamida 2 soat uzluksiz; 1–3 xonalida ≥ 1 xona, 4–5 xonalida ≥ 2 xona.'), h('br'), h('span', { class: 't-small mono' }, ua ? 'ДБН В.2.2-15:2019, 10.2' : 'SanQvaN 0102-25 · 94–95-bandlar'));
     const head = h('div', { class: 'glabel' }, h('span', {}, `${tr('Insolyatsiya')} · ${floor}-${tr('qavat')}`), h('span', {}, dateT));
     if (!insol) return [head, req, h('div', { class: 'note warn', id: 'albInsolNone' }, tr('Derazalar insolyatsiyasi hali hisoblanmagan yoki loyiha oʻzgargan — hisoblang (atrofdagi binolar bilan).')),
-      h('button', { class: 'btn btn-primary btn-sm', id: 'albInsolGo', disabled: insolBusy || !o.runInsol, onclick: async () => { insolBusy = true; render(); try { insol = (await o.runInsol?.()) ?? null; } finally { insolBusy = false; render(); } } }, insolBusy ? kutYoz(tr('Hisoblanmoqda…')) : tr('Derazalar insolyatsiyasi'))];
+      h('button', { class: 'btn btn-primary btn-sm', id: 'albInsolGo', disabled: insolBusy || !o.runInsol, onclick: async () => { insolBusy = true; render(); try { insol = (await o.runInsol?.()) ?? null; insolPlans = o.fresh(); } finally { insolBusy = false; render(); } } }, insolBusy ? kutYoz(tr('Hisoblanmoqda…')) : tr('Derazalar insolyatsiyasi'))];
     if (!FI || !FI.total) return [head, req, h('div', { class: 'note' }, ft === 'typical' || ft === 'first' ? tr('Bu qavatda hisoblangan deraza yoʻq.') : tr('Noturar qavat — kvartiralar yoʻq.'))];
     const badA = FI.apts.filter(a => a.status === 'bad' || a.status === 'edge').sort((a, b) => a.best - b.best);
     const north = badA.filter(a => a.north).length;
@@ -316,17 +329,17 @@ export function openAlbum(o: AlbumOpts): void {
   /** V3: variantlar — generator maqsadli aralashmaga yaqin 3 ta reja; «Joriy» — hozirgi (tahrirlangan boʻlsa shu) */
   function computeVars(): void {
     const pl = secOf();
-    try { vars = withPN(pl.ns, () => planVariants(pl.ring, pl.layout.mods, varMix, varSize, pl.court ?? null, 4, pl.grid?.joints ?? [], pl.grid ? { system: pl.grid.system, seismic: pl.grid.seismic } : undefined)); } catch { vars = []; }
-    vars = fitVariants(pl, vars, varSize);   // 22.12: pogʻonali bino — joriy zina-lift joyida qoladi
+    try { vars = o.variants(pl, varMix, varSize); } catch { vars = []; }
     varSel = -1;
   }
   function renderVars(pl: SecPlan, si: number): void {
     const vf = atFloor(pl, floor) === pl ? floor : typFloor(pl);   // variantlar — asosiy qavat rejasi, yuqori pogʻona ochiq turgan boʻlsa ham
-    const cur = planOf(pl), list: { id: string; title: string; sub: string; plan: RulePlan; cur: boolean; best: boolean; dev: number }[] = [];
+    const cur = planOf(pl), list: { id: string; title: string; sub: string; plan: RulePlan; sec: SecPlan; cur: boolean; best: boolean; dev: number }[] = [];
     const want = varMix.reduce((t, v) => t + v, 0) || 1, wantN = varMix.map(v => v / want);
     const devOf = (p: RulePlan) => planMix(p).reduce((t, v, i) => t + Math.abs(v - (wantN[i] ?? 0)), 0) / 2;
-    list.push({ id: 'A', title: tr('Joriy'), sub: dirty.has(bid) || pl.edited === 'ok' ? tr('Qoʻlda tahrirlangan reja') : tr('Generator bergan reja'), plan: cur, cur: true, best: false, dev: devOf(cur) });
-    (vars ?? []).forEach((v, i) => { if (v.plan === cur) return; const k4 = v.mix[3] > 0.001, k = planMix(v.plan); list.push({ id: 'BCDE'[i] ?? String(i), title: v.mixDev < 0.08 ? tr('Aralashmaga yaqin') : k4 ? tr('4 xonali bilan') : k[0] > k[2] ? tr('Koʻproq kichik kvartira') : tr('Koʻproq katta kvartira'), sub: `${tr('Maqsaddan farq')} ${Math.round(v.mixDev * 100)} p.p.`, plan: v.plan, cur: false, best: false, dev: v.mixDev }); });
+    list.push({ id: 'A', title: tr('Joriy'), sub: dirty.has(bid) || pl.edited === 'ok' ? tr('Qoʻlda tahrirlangan reja') : tr('Generator bergan reja'), plan: cur, sec: pl, cur: true, best: false, dev: devOf(cur) });
+    const alts = (vars ?? []).filter(v => !sameSplit(v.plan, cur));   // 23.12: joriy rejaning oʻzi variant sifatida takrorlanmaydi
+    alts.forEach((v, i) => { const k4 = v.mix[3] > 0.001, k = planMix(v.plan); list.push({ id: 'BCDE'[i] ?? String(i), title: v.mixDev < 0.08 ? tr('Aralashmaga yaqin') : k4 ? tr('4 xonali bilan') : k[0] > k[2] ? tr('Koʻproq kichik kvartira') : tr('Koʻproq katta kvartira'), sub: `${tr('Maqsaddan farq')} ${Math.round(v.mixDev * 100)} p.p.`, plan: v.plan, sec: v.sec, cur: false, best: false, dev: v.mixDev }); });
     const bestI = list.reduce((b, x, i) => (x.dev < list[b].dev - 1e-6 ? i : b), 0); list[bestI].best = list.length > 1;
     const slider = (k: number) => { const lbl = h('b', { class: 'num', style: 'min-width:3em;text-align:right' }, `${Math.round(varMix[k - 1])} %`);
       return h('div', { class: 'alb-mix' }, h('span', { class: 'k' }, h('i', { style: `background:${APT_FILL[k]}` }), `${k}x`), h('div', { style: 'flex:1;min-width:0' }, range({ min: 0, max: 100, step: 5, value: varMix[k - 1], 'aria-label': `${k} ${tr('xonali')}`, oninput: v => { varMix[k - 1] = v; lbl.textContent = `${v} %`; } })), lbl); };
@@ -337,10 +350,10 @@ export function openAlbum(o: AlbumOpts): void {
         h('div', { class: 'seg sm', role: 'group' }, ...(['S', 'M', 'L'] as const).map(z => h('button', { 'aria-pressed': varSize === z, 'data-vsize': z, onclick: () => { varSize = z; computeVars(); render(); } }, z))),
         h('button', { class: 'btn btn-primary btn-sm', id: 'albVarsGo', onclick: () => { computeVars(); render(); } }, tr('Variantlarni yangilash'))));
     const cards = list.map((x, i) => {
-      const res = floorPlanSvg(pl, { scale: 200, lab: 0.85, dims: false, title: '', floor: vf, ...o.opt(pl), plan: x.plan, bare: true });
+      const res = floorPlanSvg(x.sec, { scale: 200, lab: 0.85, dims: false, title: '', floor: vf, ...o.opt(pl), plan: x.plan, bare: true });
       const k = [1, 2, 3, 4].map(n => x.plan.apts.filter(a => Math.min(4, a.rooms) === n).length), n = x.plan.apts.length || 1;
-      const area = x.plan.apts.reduce((t, a) => t + a.area * 0.85, 0), eff = x.plan.apts.reduce((t, a) => t + a.area, 0) / (Math.abs(pl.ring.reduce((s2, p, j) => { const q = pl.ring[(j + 1) % pl.ring.length]; return s2 + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2 || 1);
-      const bad = planChecks(x.plan, (pl.z0 + pl.f1 - 1) * o.fh, pl.layout.mods).filter(c => c.ok === false).length;
+      const area = x.plan.apts.reduce((t, a) => t + a.area * 0.85, 0), eff = x.plan.apts.reduce((t, a) => t + a.area, 0) / (Math.abs(x.sec.ring.reduce((s2, p, j) => { const q = x.sec.ring[(j + 1) % x.sec.ring.length]; return s2 + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2 || 1);
+      const bad = planChecks(x.plan, (pl.z0 + pl.f1 - 1) * o.fh, x.sec.layout.mods).filter(c => c.ok === false).length;
       const row = (kk: string, v: string, cls = '') => h('div', { class: 'li' }, h('span', { class: 'k' }, tr(kk)), h('span', { class: `v num ${cls}` }, v));
       return h('section', { class: 'alb-var', 'aria-pressed': varSel === i, 'data-var': x.id, onclick: () => { varSel = i; render(); } },
         h('div', { class: 'row', style: 'align-items:center;gap:8px' }, h('b', { style: 'font-size:15px' }, `${x.id} · ${x.title}`), x.cur ? h('span', { class: 'chip' }, tr('Joriy')) : '', x.best ? h('span', { class: 'chip ok', 'data-s': 'pass' }, h('i'), tr('Tavsiya')) : ''),
@@ -352,10 +365,10 @@ export function openAlbum(o: AlbumOpts): void {
           row('Kvartiralar maydoni', `${fmt(area)} m² · ${Math.round(eff * 100)} %`), row('Tekshiruv', bad ? `${bad} ${tr('qoida buzilgan')}` : tr('mos'), bad ? 'bad' : 'ok')),
         h('span', { class: 'spacer' }),
         h('div', { class: 'row', style: 'gap:6px' },
-          h('button', { class: `btn btn-sm ${x.cur ? '' : 'btn-primary'}`, 'data-var-apply': x.id, disabled: x.cur, onclick: (e: Event) => { e.stopPropagation(); (hist.get(bid) ?? hist.set(bid, []).get(bid)!).push(planOf(pl)); work.set(bid, x.plan); dirty.add(bid); view = 'reja'; sel = []; msg = ''; render(); } }, tr('Qoʻllash')),
-          h('button', { class: 'btn btn-sm', onclick: (e: Event) => { e.stopPropagation(); o.download(`${o.docName}_bino${si + 1}_variant${x.id}.svg`, floorPlanSvg(pl, { scale: 200, dims: true, title: `${o.name(pl, si)} · ${x.id}`, floor: vf, ...o.opt(pl), plan: x.plan }).svg, 'image/svg+xml'); } }, 'SVG')));
+          h('button', { class: `btn btn-sm ${x.cur ? '' : 'btn-primary'}`, 'data-var-apply': x.id, disabled: x.cur, onclick: (e: Event) => { e.stopPropagation(); push(); take(x.sec, x.plan); view = 'reja'; msg = ''; render(); } }, tr('Qoʻllash')),
+          h('button', { class: 'btn btn-sm', onclick: (e: Event) => { e.stopPropagation(); o.download(`${o.docName}_bino${si + 1}_variant${x.id}.svg`, floorPlanSvg(x.sec, { scale: 200, dims: true, title: `${o.name(pl, si)} · ${x.id}`, floor: vf, ...o.opt(pl), plan: x.plan }).svg, 'image/svg+xml'); } }, 'SVG')));
     });
-    varsBox.replaceChildren(head, h('div', { class: 'alb-vars-grid' }, ...cards), vars && !vars.length ? h('div', { class: 'note warn' }, tr('Generator boshqa variant topa olmadi — aralashmani oʻzgartirib qayta urinib koʻring.')) : '');
+    varsBox.replaceChildren(head, h('div', { class: 'alb-vars-grid' }, ...cards), vars && !alts.length ? h('div', { class: 'note warn' }, tr('Generator boshqa variant topa olmadi — aralashmani oʻzgartirib qayta urinib koʻring.')) : '');
   }
   /**
    * V5: soat slayderi — real dogʻ uchun; 31.10 (egasi): kunni tanlab tezlashtirilgan kunlik animatsiya —

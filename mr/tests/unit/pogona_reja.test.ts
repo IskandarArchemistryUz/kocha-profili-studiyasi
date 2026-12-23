@@ -208,8 +208,8 @@ describe('Pogʻonali bino: qavat rejasi konturga moslanadi', () => {
   it('reja variantlari: yadrosi koʻchirilgan binoda ham joriy zina-lift bilan; saqlangach hamma qavat butun', () => {
     for (const edge of [0, 2]) {
       const d = mk(rect(30, 15), 9, [{ from: 7, inset: 3, edge }]), pl = planApartments(d)[0], P = pl.layout.plan!, b = d.buildings[0], fr = frame(d.origin as never);
-      const vs = fitVariants(pl, planVariants(pl.ring, pl.layout.mods, [10, 20, 50, 20], 'M', pl.court ?? null, 4, pl.grid!.joints, { system: pl.grid!.system, seismic: pl.grid!.seismic }), 'M');
-      expect(vs.length).toBeGreaterThan(0);
+      const vs = fitVariants(pl, planVariants(pl.ring, pl.layout.mods, [20, 40, 30, 10], 'M', pl.court ?? null, 4, pl.grid!.joints, { system: pl.grid!.system, seismic: pl.grid!.seismic }), 'M');
+      expect(vs.length).toBeGreaterThan(0);   // miks variantni joriy yadroga sigʻadigan qiladi: [10, 20, 50, 20] da 23.12 dan 4 xonali uch kvartira yadroni bir modul suradi
       for (const v of vs) {
         expect(editFits(P, v.plan.apts.map(a => a.ring))).toBe(true);
         // «Qoʻllash» → «Saqlash»: variant qoʻlda tahrir sifatida yoziladi

@@ -126,6 +126,85 @@ export function ochiqGen(A: XY[], o0: T2Opt): T2[] {
   return fillVoids(A, fix(out, o), o);
 }
 
+/** toʻgʻri toʻrtburchak tana: boshi, uzun oʻqi, chap normali, uzunligi va eni; boshqa shaklda — null */
+interface Bar { o: XY; u: XY; n: XY; L: number; D: number }
+const dot = (a: XY, b: XY) => a[0] * b[0] + a[1] * b[1];
+const at = (b: Bar, s: number, v: number): XY => [b.o[0] + b.u[0] * s + b.n[0] * v, b.o[1] + b.u[1] * s + b.n[1] * v];
+/** halqaning tana oʻqidagi oraligʻi: s — boʻylama, v — koʻndalang */
+const span = (b: Bar, r: XY[]) => { const q = r.map((p): XY => { const d: XY = [p[0] - b.o[0], p[1] - b.o[1]]; return [dot(d, b.u), dot(d, b.n)]; }), s = q.map(p => p[0]), v = q.map(p => p[1]); return { s0: Math.min(...s), s1: Math.max(...s), v0: Math.min(...v), v1: Math.max(...v) }; };
+function bar(r: XY[]): Bar | null {
+  if (r.length !== 4) return null;
+  const a = len(r[0], r[1]), b = len(r[0], r[3]); if (a < 1 || b < 1) return null;
+  const p: XY = [(r[1][0] - r[0][0]) / a, (r[1][1] - r[0][1]) / a], q: XY = [(r[3][0] - r[0][0]) / b, (r[3][1] - r[0][1]) / b];
+  if (Math.abs(dot(p, q)) > 0.02 || len(r[2], [r[1][0] + r[3][0] - r[0][0], r[1][1] + r[3][1] - r[0][1]]) > 0.1) return null;
+  const [u, n, L, D] = a >= b ? [p, q, a, b] : [q, p, b, a];
+  return u[0] * n[1] - u[1] * n[0] > 0 ? { o: r[0], u, n, L, D } : { o: [r[0][0] + n[0] * D, r[0][1] + n[1] * D], u, n: [-n[0], -n[1]], L, D };
+}
+export interface CutOpt { secLen: number; maxLen?: number; /** burchak seksiyasi qanotga necha metr kiradi */ proj?: number; floorH: number; /** eng kichik seksiya, m² */ minA?: number }
+/** tana choklari: burchak uchlari (ext — burchakka qoʻshiladigan qanot maydoni), yoniga qanot taqalgan oraliqlar (blind); eng kam seksiya, keyin teng maydon */
+function seams(L: number, D: number, lo: number | null, hi: number | null, blind: [number, number][], maxA: number, o: CutOpt): number[] | null {
+  const pr = o.proj ?? 6, minA = o.minA ?? 275, T = o.secLen * D, N = Math.max(1, Math.round(L / 0.5)), h = L / N, mx = Math.min(o.maxLen ?? Infinity, o.secLen * 1.25), mxB = Math.min(o.maxLen ?? Infinity, o.secLen * 1.5);
+  const best: ({ p: number; n: number; q: number; i: number } | null)[] = new Array(N + 1).fill(null); best[0] = { p: 0, n: 0, q: 0, i: -1 };
+  for (let j = 1; j <= N; j++) for (let i = 0; i < j; i++) {
+    const b0 = best[i]; if (!b0) continue; const a = i * h, b = j * h, w = b - a, cl = i === 0 && lo != null, ch = j === N && hi != null; if (cl && ch) continue;
+    const A = w * D + (cl ? lo! : 0) + (ch ? hi! : 0), inB = blind.some(([x, y]) => x < b - 0.1 && y > a + 0.1); if (A > maxA + 0.5 || w > (inB ? mxB : mx) + 1e-6) continue;
+    if ((cl || ch) && w < D + pr - 1.5 - 1e-6) continue;                                    // chokdagi oʻtma kvartira kamida 4,5 m
+    let p = b0.p + (A < minA ? (minA - A) / D : 0) + (cl || ch ? Math.max(0, D + pr - w) : 0);
+    if (j < N) for (const [x, y] of blind) { const gap = b <= x ? x - b : b >= y ? b - y : -Math.min(b - x, y - b); if (gap < pr) p += 2 * (pr - gap); }   // chok qanotdan kamida proj m narida: ikki chetda oʻtma kvartira
+    p = Math.round(p * 1e3) / 1e3; const n = b0.n + 1, q = b0.q + ((A - T) / T) ** 2, c = best[j];
+    if (!c || p < c.p || p === c.p && (n < c.n || n === c.n && q < c.q - 1e-9)) best[j] = { p, n, q, i };
+  }
+  if (!best[N]) return null; const out: number[] = []; for (let j = N; j > 0; j = best[j]!.i) out.unshift(j * h); return out;
+}
+/**
+ * 22.12 (egasi: L7.8–L7.11, L1.3, J5 va K4 varaqlari): qanot taqalgan uzun bino (U-klaster asosi, taroq umurtqasi) choklari qanotga qarab qoʻyiladi —
+ *  • uchidagi qanot: burilish joyi burchak seksiyasi, chok ichki burchakdan proj m narida (U shaklda ikki yarmi — koʻzgu nusxa);
+ *  • oʻrtadagi qanot: seksiya chokidan kamida proj m narida, ikki chetda oʻtma kvartira qoladi.
+ * Bino izi oʻzgarmaydi. Qanotning qolgani minA m² dan kichik boʻlsa, u butunlay burchakka qoʻshiladi
+ */
+export function wingCut<S2 extends { ring: XY[]; floors: number }>(S: S2[], o: CutOpt): (S2 & { corner?: boolean })[] {
+  const pr = o.proj ?? 6, minA = o.minA ?? 275; interface Run { ids: number[]; b: Bar; f: number; cut: [number, number]; st: 0 | 1 | 2 }   // st: 1 — asos, 2 — qanot
+  // bir chiziqda uchi uchiga taqalgan, eni va qavati teng seksiyalar — bitta tana
+  const R: Run[] = [], left = S.map((_, i) => i).filter(i => bar(S[i].ring)).sort((i, j) => area(S[j].ring) - area(S[i].ring));
+  while (left.length) {
+    const i0 = left.shift()!, b = { ...bar(S[i0].ring)! }, ids = [i0];
+    for (let k = 0; k < left.length; k++) {
+      const x = S[left[k]], q = span(b, x.ring); if (x.floors !== S[i0].floors || Math.abs(q.v0) > 0.1 || Math.abs(q.v1 - b.D) > 0.1) continue;
+      if (Math.abs(q.s0 - b.L) < 0.1) b.L = q.s1; else if (Math.abs(q.s1) < 0.1) { b.o = at(b, q.s0, 0); b.L -= q.s0; } else continue;
+      ids.push(left[k]); left.splice(k, 1); k = -1;
+    }
+    R.push({ ids, b, f: S[i0].floors, cut: [0, 0], st: 0 });
+  }
+  const touch = R.map((m, i) => R.flatMap((a, j) => {
+    if (i === j || Math.abs(dot(m.b.u, a.b.u)) > 0.02) return []; const q = span(m.b, [at(a.b, 0, 0), at(a.b, a.b.L, 0), at(a.b, a.b.L, a.b.D), at(a.b, 0, a.b.D)]), sg = Math.abs(q.v0 - m.b.D) < 0.1 ? 1 : Math.abs(q.v1) < 0.1 ? -1 : 0;
+    return !sg || q.s0 < -0.6 || q.s1 > m.b.L + 0.6 ? [] : [{ j, sg, s0: Math.max(0, q.s0), s1: Math.min(m.b.L, q.s1), e: (dot(m.b.n, a.b.u) > 0) === (sg > 0) ? 0 as const : 1 as const }];
+  }));
+  const out: (S2 & { corner?: boolean })[] = [], ccw = (r: XY[]) => r.reduce((t, p, i) => { const q = r[(i + 1) % r.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? r : [...r].reverse();
+  for (const i of R.map((_, k) => k).filter(k => touch[k].length).sort((x, y) => touch[y].length - touch[x].length || R[y].b.L - R[x].b.L)) {
+    const m = R[i], T = touch[i].filter(t => R[t.j].st !== 1); if (m.st || !T.length) continue;
+    const D = m.b.D, L = m.b.L, maxA = m.f * o.floorH >= 28 ? 590 : 640;                    // yalpi maydon: kvartiralar ≤ 500 / 550 m² (188 va 190-bandlar) + zina-lift va yoʻlak
+    const end = (hi: boolean) => {
+      const c = T.filter(t => hi ? t.s1 > L - 0.6 : t.s0 < 0.6); if (c.length !== 1) return null; const a = R[c[0].j], rest = a.b.L - a.cut[0] - a.cut[1]; if (Math.abs(a.b.D - D) > 0.6) return null;
+      return (rest - pr) * a.b.D >= minA - 1 ? { t: c[0], w: pr } : a.cut[0] + a.cut[1] === 0 && rest * a.b.D + (D + pr) * D <= maxA ? { t: c[0], w: rest } : null;
+    };
+    const lo = end(false), hi = end(true), bl = T.filter(t => t !== lo?.t && t !== hi?.t).map((t): [number, number] => [t.s0, t.s1]), J = seams(L, D, lo && lo.w * D, hi && hi.w * D, bl, maxA, o); if (!J) continue;
+    m.st = 1; const x0 = S[m.ids[0]];
+    J.forEach((b, k) => {
+      const a = k ? J[k - 1] : 0, c = !k && lo ? lo : k === J.length - 1 && hi ? hi : null; if (!c) { out.push({ ...x0, ring: [at(m.b, a, 0), at(m.b, b, 0), at(m.b, b, D), at(m.b, a, D)] }); return; }
+      const w = b - a, f = (s: number, v: number) => at(m.b, c === hi ? L - s : s, c.t.sg > 0 ? v : D - v);
+      out.push({ ...x0, ring: ccw([f(0, 0), f(w, 0), f(w, D), f(D, D), f(D, D + c.w), f(0, D + c.w)]), corner: true }); const r = R[c.t.j]; r.st = 2; r.cut[c.t.e] += c.w;
+    });
+  }
+  R.forEach(r => {
+    if (r.st === 1) return; if (!r.cut[0] && !r.cut[1]) { out.push(...r.ids.map(i => S[i])); return; }
+    const a = r.cut[0], b = r.b.L - r.cut[1], w = b - a; if (w < 1) return;
+    const n = Math.max(1, Math.ceil(w / Math.min(o.maxLen ?? Infinity, o.secLen * 1.25) - 1e-6), Math.min(r.ids.length, Math.floor(w * r.b.D / minA + 1e-6)));
+    for (let k = 0; k < n; k++) out.push({ ...S[r.ids[0]], ring: [at(r.b, a + w * k / n, 0), at(r.b, a + w * (k + 1) / n, 0), at(r.b, a + w * (k + 1) / n, r.b.D), at(r.b, a + w * k / n, r.b.D)] });
+  });
+  S.forEach((x, i) => { if (!R.some(r => r.ids.includes(i))) out.push(x); });
+  return out;
+}
+
 /** Klaster: shimoli yopiq «U» guruhlar (shimol qanot maxF−2, yon qanotlar minF…), janubga ochiq hovli; guruhlar ochkoʻz joylanadi */
 export function klasterGen(A: XY[], o: T2Opt): T2[] {
   const D = o.D, FN = Math.max(o.minF, o.maxF - 2), FS = Math.max(o.minF, Math.min(o.maxF, o.minF + 2));

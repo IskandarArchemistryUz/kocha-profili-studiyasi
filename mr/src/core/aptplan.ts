@@ -1625,7 +1625,12 @@ function aptInteriorK0(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
     }
   }
   // zaxira reja faqat oshxona qatori sigʻgan boʻlsa afzal (aks holda boshqa variantlardan keyin)
-  const S0 = simpleInterior(a, mods); if (S0) { const S = take(S0, (S0.furn ?? []).some(f => f.k === 'counter') ? 0 : 30); if (S) return S; }
+  // 22.12: eshigi chuqurga qaragan (G shaklli) kvartirada dahliz tor chiqsa — dahlizi toʻla enli varianti ham sinaladi
+  for (const deep of [false, true]) {
+    if (deep && !cands[cands.length - 1]?.v.some(x => /dahliz eni/.test(x[1]))) break;
+    const S0 = simpleInterior(a, mods, deep); if (!S0) break;
+    const S = take(S0, (S0.furn ?? []).some(f => f.k === 'counter') ? 0 : 30); if (S) return S;
+  }
   if (cands.length) { const b = cands.reduce((p, q) => q.sc < p.sc ? q : p); return { ...b.J, norm: b.v.map(x => x[1]) }; }
   lastWhy = why; return null;
 }
@@ -1635,7 +1640,7 @@ function aptInteriorK0(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
  * Eng uzun (derazali) fasad boʻylab xonalar ustunlari (har biri ≥ 2,9 m fasad), orqada xizmat tasmasi: dahliz (kirish eshigi) va sanuzel.
  * Xonalar soni fasad eniga sigʻganicha kamayadi (kFit). Toʻgʻri toʻrtburchak boʻlmasa — kontur bilan kesiladi.
  */
-function simpleInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
+function simpleInterior(a: RuleApt, mods: FacadeMod[], deep = false): AptInterior | null {
   const ms = a.mods.map(i => mods[i]).filter(m => m && !m.blind); if (!ms.length) return null;
   const groups: { U: XY; len: number; m: FacadeMod[] }[] = [];
   for (const m of ms) { const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], l = Math.hypot(dx, dy); if (l < 0.3) continue; const U: XY = [dx / l, dy / l], g = groups.find(q => Math.abs(q.U[0] * U[0] + q.U[1] * U[1]) > 0.995); if (g) { g.len += l; g.m.push(m); } else groups.push({ U, len: l, m: [m] }); }
@@ -1700,7 +1705,11 @@ function simpleInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
       // 3.11: SanQvaN 0102-25, 97-band — xona chuqurligi ≤ 6 m (oldin 6,5); yon devordagi kirish eshigi (0,9 m) old xona devoridan
       // ≥ 0,15 m (DOOR_GAP) qochsin — old xona devori eshikdan oldinga suriladi
       const hmin = pnUA() ? 2.35 : 1.7, gapE = 0.45 + T / 2 + DOOR_GAP, sideE = du < 0.3 || du > W - 0.3, rfMax = Math.min(NORM.depth1, D - hmin);
-      let Rf = Math.min(rfMax, Math.max(3.4, dv - 0.7));
+      // 22.12 (deep): kirish eshigi chuqurga qaragan devorda (G shaklida ichki burchak yonida, ortida — yoʻlak) boʻlsa, dahliz toʻla eni bilan eshikdan
+      // oldinda joylashadi (oldin old xona eshikka 0,7 m qolguncha chuqurlashib, dahliz 0,6 m chiqardi: 40-band — 1,4 m)
+      const at = (x: number, y: number) => inPoly(toW([x, y]), ring), deepDoor = deep && [-0.2, 0.2].every(q => !at(du + q, dv + 0.35) && at(du + q, dv - 0.35));
+      if (deep && !deepDoor) continue;
+      let Rf = Math.min(rfMax, Math.max(3.4, dv - (deepDoor ? NORM.hallW + T : 0.7)));
       if (sideE && Math.abs(dv - Rf) < gapE && dv - gapE >= 2.6) Rf = dv - gapE;   // sayozroq old xona (normViol oʻlchaydi)
       const Rb = back && D - Rf - hmin >= 3.4 ? Math.min(NORM.depth1, D - Rf - hmin) : 0, s0 = Rf, s1 = D - Rb, hz = s1 - s0;
       if (Rf < (sideE ? 2.6 : 3.4) || dv < s0 - 0.4 || dv > s1 + 0.4) continue;
