@@ -90,16 +90,23 @@ export function fillSpan(span: number, S: ReturnType<typeof stepSet>): number[] 
  * devorlari, kvartiralararo devorlar, seksiya yongʻin devorlari) va ular orasini qadam toʻplami bilan toʻldirish; harfli oʻqlar —
  * fasad / koridor devorlari / fasad. plan = null — langarsiz toʻr (faqat qadamlar, yadro oʻrtada).
  */
-/** Konturni chok kesmalari boʻylab boʻlaklarga ajratish (har kesma qanot enini toʻla kesadi; boʻlaklar orasida 2 mm) */
-function splitByJoints(ring: XY[], joints: [XY, XY][]): { parts: XY[][]; cuts: [XY, XY][] } {
-  const strips = joints.map(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n: XY = [-u[1] * 0.001, u[0] * 0.001], e = 0.3;
-    const p0: XY = [a[0] - u[0] * e, a[1] - u[1] * e], p1: XY = [b[0] + u[0] * e, b[1] + u[1] * e];
-    return [[[p0[0] - n[0], p0[1] - n[1]], [p1[0] - n[0], p1[1] - n[1]], [p1[0] + n[0], p1[1] + n[1]], [p0[0] + n[0], p0[1] + n[1]], [p0[0] - n[0], p0[1] - n[1]]]] as [number, number][][]; });
-  try {
-    const mp = polygonClipping.difference([[...ring, ring[0]].map(p => [p[0], p[1]] as [number, number])], ...strips);
-    const parts = mp.map(pg => pg[0].slice(0, -1).map(p => [p[0], p[1]] as XY)).filter(q => q.length >= 3 && area(q) > 1);
-    return { parts: parts.length > 1 ? parts : [ring], cuts: parts.length > 1 ? joints : [] };
-  } catch { return { parts: [ring], cuts: joints }; }
+/**
+ * Konturni chok kesmalari boʻylab boʻlaklarga ajratish (har kesma qanot enini toʻla kesadi; boʻlaklar orasida 2 mm). Santimetrgacha yaxlitlangan konturda
+ * kesmalar uchi bir nuqtaga deyarli tushib, polygon-clipping «Unable to complete output ring» deb toʻxtashi mumkin — kesma eni va davomi biroz oʻzgartirib qayta uriniladi
+ */
+function splitByJoints(ring: XY[], joints0: [XY, XY][]): { parts: XY[][]; cuts: [XY, XY][] } {
+  const same = (p: XY, q: XY) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6, joints = joints0.filter((l, i) => joints0.findIndex(m => same(l[0], m[0]) && same(l[1], m[1])) === i);
+  for (const [h, e] of [[0.001, 0.3], [0.0013, 0.27], [0.0008, 0.34]]) {
+    const strips = joints.map(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n: XY = [-u[1] * h, u[0] * h];
+      const p0: XY = [a[0] - u[0] * e, a[1] - u[1] * e], p1: XY = [b[0] + u[0] * e, b[1] + u[1] * e];
+      return [[[p0[0] - n[0], p0[1] - n[1]], [p1[0] - n[0], p1[1] - n[1]], [p1[0] + n[0], p1[1] + n[1]], [p0[0] + n[0], p0[1] + n[1]], [p0[0] - n[0], p0[1] - n[1]]]] as [number, number][][]; });
+    try {
+      const mp = polygonClipping.difference([[...ring, ring[0]].map(p => [p[0], p[1]] as [number, number])], ...strips);
+      const parts = mp.map(pg => pg[0].slice(0, -1).map(p => [p[0], p[1]] as XY)).filter(q => q.length >= 3 && area(q) > 1);
+      return { parts: parts.length > 1 ? parts : [ring], cuts: parts.length > 1 ? joints : [] };
+    } catch { /* keyingi urinish */ }
+  }
+  return { parts: [ring], cuts: joints };
 }
 
 /** 23.12: yoysimon binoda kesimlar fasad sinishlaridan oʻtadi (uchlari kontur chizigʻida) — kontur shu vatarlar boʻylab toʻgʻridan-toʻgʻri boʻlinadi */

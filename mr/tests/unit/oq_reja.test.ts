@@ -77,6 +77,10 @@ describe('Y shakl (egasi, «Qayerdan?» 7- va 8-bet)', () => {
     for (const [p, q] of c.P.joints ?? []) { const m = Math.hypot((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); expect(m).toBeGreaterThan(foot + 5.9); }
     expect((c.P.joints ?? []).filter(([p, q]) => Math.hypot((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) < foot + 6.1).length).toBeGreaterThanOrEqual(2);
   }, 60000);
+  it('santimetrgacha yaxlitlangan konturda (chizilgan yoki import qilingan bino) oʻqlar toʻri har qanotga alohida, reja oʻsha', () => {
+    const cm = (r: XY[]) => r.map(p => p.map(v => Math.round(v * 100) / 100) as XY), k = (c: ReturnType<typeof look>) => ({ bad: c.bad, secs: c.secs, n: c.P.apts.length });
+    expect(k(look(5, cm(why(27, 15))))).toEqual(k(look(5, why(27, 15))));
+  }, 60000);
   it('koʻcha boʻylab 17° burilgan binoda reja aynan oʻsha', () => {
     const k = (c: ReturnType<typeof look>) => ({ bad: c.bad, secs: c.secs, areas: c.P.apts.map(a => Math.round(a.area)).sort((x, y) => x - y) });
     expect(k(look(5, why(36, 15, 17)))).toEqual(k(look(5, why(36, 15))));
