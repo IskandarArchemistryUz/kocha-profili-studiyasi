@@ -62,4 +62,9 @@ for (const til of ['uz', 'pt'] /* portugalcha — eng uzun soʻzlar */) test(`en
     }, q));
   }
   expect(chiqqan).toEqual([]);
+  // pastki sonlar qatorida meʼyor holati («N mos emas») oʻng chetda kesilmaydi
+  for (const w of [1024, 961, 901, 820]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('#kMore')!.getBoundingClientRect().right - innerWidth)), { message: `${til}, ${w}px` }).toBeLessThanOrEqual(0);
+  }
 });
