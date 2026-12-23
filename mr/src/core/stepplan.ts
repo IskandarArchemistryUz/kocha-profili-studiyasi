@@ -133,7 +133,7 @@ export function lowerPlan(base: RulePlan, r: XY[], R: XY[]): { plan: RulePlan; r
   const sections = P.sections.map((s, k) => ({ ...s, mop: [...cl(s.mop), ...cl(own(k))], ...(s.entry ? { entry: cl(s.entry) } : {}), apts: [] as number[] })), apts: RuleApt[] = [];
   P.apts.forEach(a => cl([a.ring]).forEach(q => { sections[a.sec]?.apts.push(apts.length); apts.push({ ...a, ring: q, area: area(q) }); }));
   const plan: RulePlan = { ...P, apts, sections, mop: sections.length ? sections.flatMap(s => s.mop) : [...cl(P.mop), ...cl(w.front)], rooms: P.rooms.flatMap(q => cl([q.ring]).slice(0, 1).map(g => ({ ...q, ring: g }))), rest: cl(P.rest) };
-  delete plan.extRing; delete plan.unbuilt; return { plan, ring };
+  delete plan.extRing; delete plan.unbuilt; delete plan.balc; return { plan, ring };
 }
 
 interface Unit { ring: XY[]; base?: RuleApt; /** oʻtma (seksiya uchi) */ thru?: boolean }
@@ -547,7 +547,7 @@ export function stepPlan<M extends FacadeMod>(base: RulePlan, baseRing: XY[], R0
   const li = base.lifts.map((l, i) => ({ l, i })).filter(x => live([x.l]).length);
   const plan: RulePlan = { ...base, stairs: live(base.stairs), lifts: li.map(x => x.l), ...(base.liftDoors ? { liftDoors: li.map(x => base.liftDoors![x.i]).filter(Boolean) } : {}), mop: sections.flatMap(s => s.mop), apts, sections, rooms, rest,
     fireWalls: base.fireWalls.flatMap(w => inter([w], [ring], 0.05)), corridorLen: sections.reduce((t, s) => t + s.corridorLen, 0) };
-  delete plan.extRing; delete plan.unbuilt;
+  delete plan.extRing; delete plan.unbuilt; delete plan.balc;
   finishPlan(plan, mods, size);
   // eshik joyi va xonalar soni — ichki reja eng yaxshi chiqadigani; hech biri yaramasa — xonalar chizilmaydi (bare), turi maydondan
   const D = plan.apts.map(a => halls[a.sec] ? doorsOf(a.ring, halls[a.sec]) : []), at = (a: RuleApt, d: XY[]) => !d.length || d.some(q => Math.hypot(q[0] - a.door[0], q[1] - a.door[1]) < 0.12);

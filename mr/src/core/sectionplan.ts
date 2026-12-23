@@ -1042,7 +1042,7 @@ function starAll(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys,
   const o = axisOpts(r, size, gs, so), { jw, LR } = o, bl = mods.filter(m => m.blind);
   const blindBy = (js: [XY, XY][]) => (p: XY): boolean => bl.some(m => onSegm(p, m.a, m.b, 1)) || js.some(([a, b]) => onSegm(p, a, b, 1.1));
   const blinded = (ms: FacadeMod[], js: [XY, XY][]) => ms.map(m => js.some(([a, b]) => onSegm([(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2], a, b, jw / 2 + 0.1)) ? { ...m, blind: true } : m);
-  const flip = (p: XY): XY => [-p[0], p[1]], log = (globalThis as any).__star as string[] | undefined;
+  const flip = (p: XY): XY => [-p[0], p[1]];
   // ---- burchak seksiyasi: har uzunlik uchun eng yaxshi variant ----
   type Node = { plan: RulePlan; ring: XY[]; tip: [XY, XY] | null; cuts: { k: number; /** null — chok yoʻq: ortiqcha uzunlik qurilmaydi */ ax: [XY, XY] | null; S: number }[]; sc: number; /** bir xil shakl variantlari: toʻliq binoda birinchi benuqsoni yetadi */ set?: number };
   const nodes: Node[] = []; let farOut = 0;     // farOut — binoni chizilgan konturdan tashqariga uzaytirish jarimasi (1 m ga)
@@ -1056,7 +1056,6 @@ function starAll(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys,
       for (const v of vs) {
         const js = v.cuts.filter((c): c is [XY, XY] => !!c); if (LR) v.plan.liftRule = LR; v.plan.secMax = secMaxLen(so);
         const g = finalPlan(v.plan, v.ring, blindBy(js), size, gs, so), n = g.fails.length + g.lift, sc = n * 400 - g.plan.apts.reduce((t, a) => t + a.area, 0) * 0.5 + v.score * 20;
-        log?.push(`HUB S=${v.v.S.map(x => x.toFixed(1))} yadro=${v.v.cores.map(c => `${c.gap}/${c.side}/${c.h.toFixed(1)}${c.back ? 'b' : ''}`)} uch=${v.v.end} e=${v.v.e} n=${v.plan.apts.length} bad=${g.fails} lift=${g.lift} v=${v.score.toFixed(2)} sc=${sc.toFixed(0)}`);
         const node: Node = { plan: v.plan, ring: v.ring, tip: null, sc, cuts: v.cuts.flatMap((c, k) => v.v.S[k] < st.arms[k].L - 0.01 ? [{ k, ax: c, S: v.v.S[k] }] : []) };
         if (!best || sc < best.sc) { best = node; bad = n; }
         if (clean && !n) { clean.push(node); if (clean.length > 2) break; }
@@ -1092,7 +1091,6 @@ function starAll(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys,
         const g = finalPlan(plan, ring, blindBy(js), size, gs, so), sc = (g.fails.length + g.lift) * 400 - g.plan.apts.reduce((t, a) => t + a.area, 0) * 0.5 + v.score * 20;
         // lift yonida yashash xonasi qolsa (ShNQ 2.08.01-24, 230-band) — lift orqasida ombor bilan ham koʻriladi
         if ((g.lift || tall && g.fails.includes('evac')) && !v.v.buf && list.length < 12) { const n = veeNode(s, { ...v.v, buf: true }, o); if (n) list.push(n); }
-        log?.push(`mir=${mir} SA=${SA[0].toFixed(1)}${SA[1] ? 'c' : ''} dO=${v.v.dO} we=${v.v.we}${v.v.buf ? ' ombor' : ''} n=${plan.apts.length} bad=${g.fails} lift=${g.lift} v=${v.score.toFixed(2)}`);
         const armOf = (k: number) => { const u = f(s.arms[k].u); return st.arms.findIndex(a => a.u[0] * u[0] + a.u[1] * u[1] > 0.999); };
         if (!best || sc < best.sc) best = { plan, ring, tip: v.tip && (mir ? [f(v.tip[1]), f(v.tip[0])] : v.tip), sc, cuts: [gi, 1 - gi].flatMap((k, q) => v.cuts[q] ? [{ k: armOf(k), ax: two(v.cuts[q]!), S: q ? SB[0] : SA[0] }] : []) };
       }
@@ -1124,7 +1122,6 @@ function starAll(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys,
     const fm = m.extRing ? facadeModsFor(m.extRing, mods, m.joints ?? []) : mods; finishPlan(m, fm, size); fixLiftAdj(m, fm);
     const f = finalPlan(m, m.extRing ?? r, blindBy([]), size, gs, so), sc = gradePlan(m, r, fm, so, f.lift) + 400 * f.fails.length + farOut * ext; all.push({ sc, m, bad: f.fails.length + f.lift });
     if (max < 2 && n.set != null && !f.fails.length && !f.lift) done.add(n.set);
-    log?.push(`JAMI S=${n.cuts.map(c => c.k + ':' + c.S.toFixed(1))} ext=${ext} drop=${drop.toFixed(1)} secs=${m.sections.length} n=${m.apts.length} fails=${f.fails} lift=${f.lift} sc=${sc.toFixed(0)}`);
   }
   // T: chizilgan yechim toza chiqmasa, avvalgi usul ishlaydi (chok ustun tubida)
   all.sort((a, b) => a.sc - b.sc); return all.filter(q => (!tee || !q.bad) && q.sc < all[0].sc + 150).slice(0, max).map(q => q.m);   // ancha yomoni (masalan, ustunni qurmaydigani) — variant emas
@@ -1152,7 +1149,7 @@ function combIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, 
     // boʻlaklar birlashgach qayta tekshiriladi: birinchi variantlar toʻgʻri kelmasa, keyingilari
     for (let k = 0; k < Math.max(...vs.map(v => v.length)); k++) {
       const m = mergePlans(vs.map(v => v[Math.min(k, v.length - 1)]), xs.slice(1, -1).map(axis), jw, T.map((_, i) => ringOf(i, se[i][0], se[i][1]))), fm = m.extRing ? facadeModsFor(m.extRing, mods, m.joints ?? []) : mods; finishPlan(m, fm, size); fixLiftAdj(m, fm);
-      const f = finalPlan(m, m.extRing ?? r, p => bl.some(q => onSegm(p, q.a, q.b, 1)), size, gs, so); ((globalThis as any).__star as string[] | undefined)?.push(`TAROQ chok=${xs.slice(1, -1).map(x => x.toFixed(1))} k=${k} n=${m.apts.length} secs=${m.sections.length} fails=${f.fails} lift=${f.lift}${f.lift ? ' ' + JSON.stringify(liftAdj(f.plan, f.mods).lift.map(h => ({ ...h, a: f.plan.apts[h.apt].area.toFixed(0), c: cen(f.plan.apts[h.apt].ring).map(v => +v.toFixed(1)) }))) : ''}`);
+      const f = finalPlan(m, m.extRing ?? r, p => bl.some(q => onSegm(p, q.a, q.b, 1)), size, gs, so);
       if (!f.fails.length && !f.lift) return m;
     }
   }
@@ -1166,7 +1163,7 @@ function combIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, 
 function zedOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts): RulePlan | null { return STAR.on ? axisFrame('z', zedIn, r, mods, size, gs, so) : null; }
 function zedIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, so: SecOpts): RulePlan | null {
   const zs = zedOf(r), topZ = so.topZ ?? 0; if (!zs.length || isTall(topZ) && topZ > N2_MAX) return null;
-  const o = axisOpts(r, size, gs, so), { jw, LR } = o, bl = mods.filter(m => m.blind), wall = (p: XY): boolean => bl.some(m => onSegm(p, m.a, m.b, 1)), lim = gs.seismic >= 7 ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null, log = (globalThis as any).__star as string[] | undefined;
+  const o = axisOpts(r, size, gs, so), { jw, LR } = o, bl = mods.filter(m => m.blind), wall = (p: XY): boolean => bl.some(m => onSegm(p, m.a, m.b, 1)), lim = gs.seismic >= 7 ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null;
   let best: { sc: number; m: RulePlan } | null = null;
   for (const z of zs) {
     const h = 6, y0 = z.w + h - z.w2, slid = z.s - y0, P = (x: number, y: number): XY => [z.o[0] + z.u[0] * x + z.n[0] * y, z.o[1] + z.u[1] * x + z.n[1] * y], box = (x0: number, x1: number, a: number, b: number) => ccwR([P(x0, a), P(x1, a), P(x1, b), P(x0, b)]);
@@ -1179,16 +1176,15 @@ function zedIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, s
       const ring = box(b0, z.X + e, y0, z.w + h), ms = facadeModsFor(ring, mods).map(m => onAx(m) ? { ...m, blind: true } : m), ok = (p: RulePlan | null) => !!p && p.apts.length >= 4, p1 = chainOnce(ring, ms, size, gs, so, undefined, true), p = ok(p1) ? p1 : chainOnce(ring, ms, size, gs, so);
       if (ok(p)) { two = { plan: p!, ring, ext: e }; break; }
     }
-    if (!two) { log?.push('Z: ikkinchi korpus yechilmadi'); continue; }
+    if (!two) continue;
     const one = ccwR([P(0, 0), P(z.L, 0), P(z.L, z.w + h), P(z.x, z.w + h), P(z.x, z.w), P(0, z.w)]), whole = union([one, two.ring, box(z.L - 0.01, b0 + 0.01, y0, z.w + h)]); if (whole.length !== 1) continue;
     let clean = 0;
     for (const v of teeVars(null, T, o, h, true, [wall(P(0, z.w / 2)), true]).slice(0, 24)) {
       if (LR) v.plan.liftRule = LR; v.plan.secMax = secMaxLen(so); const g = finalPlan(v.plan, v.ring, p => wall(p) || onSegm(p, ax[0], ax[1], 1.1), size, gs, so);
-      log?.push(`Z x=${z.x.toFixed(1)} n=${v.plan.apts.length} bad=${g.fails} lift=${g.lift} v=${v.score.toFixed(2)}`); if (g.fails.length || g.lift) continue;
+      if (g.fails.length || g.lift) continue;
       const m = mergePlans([v.plan, two.plan], [ax], jw, [one, two.ring]); m.extRing = ccwR(whole[0]); m.slid = Math.round(slid * 10) / 10; if (two.ext) m.chainExt = Math.round(((m.chainExt ?? 0) + two.ext) * 10) / 10;
       const fm = facadeModsFor(m.extRing, mods, m.joints ?? []); finishPlan(m, fm, size); fixLiftAdj(m, fm);
       const f = finalPlan(m, m.extRing, wall, size, gs, so), sc = gradePlan(m, r, fm, so, f.lift);
-      log?.push(`Z JAMI n=${m.apts.length} secs=${m.sections.length} ext=${two.ext} fails=${f.fails} lift=${f.lift} sc=${sc.toFixed(0)}`);
       if (f.fails.length || f.lift) continue; if (!best || sc < best.sc - 0.5) best = { sc, m }; if (++clean > 2) break;
     }
   }
@@ -1202,7 +1198,7 @@ function zedIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, s
 function stripOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts): RulePlan | null { return STAR.on ? axisFrame('t', stripIn, r, mods, size, gs, so) : null; }
 function stripIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, so: SecOpts): RulePlan | null {
   const S = stripOf(r), topZ = so.topZ ?? 0, tall = isTall(topZ); if (!S || tall && topZ > N2_MAX) return null;
-  const o = axisOpts(r, size, gs, so), { jw, LR } = o, bl = mods.filter(m => m.blind), lim = gs.seismic >= 7 ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null, log = (globalThis as any).__star as string[] | undefined;
+  const o = axisOpts(r, size, gs, so), { jw, LR } = o, bl = mods.filter(m => m.blind), lim = gs.seismic >= 7 ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null;
   const axis = (t: number): [XY, XY] => { const q = stripAt(S, t); return [q.o, q.i]; }, blindBy = (js: [XY, XY][]) => (p: XY): boolean => bl.some(m => onSegm(p, m.a, m.b, 1)) || js.some(([a, b]) => onSegm(p, a, b, 1.1));
   // yoy simmetrik boʻlsa, ikkinchi yarmi birinchisining koʻzgusi
   const f = S.fr, sym = f.every((q, k) => { const p = f[f.length - 1 - k]; return Math.abs(q.t + p.t - S.L) < 0.05 && !!q.v === !!p.v; });
@@ -1215,7 +1211,6 @@ function stripIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys,
       for (const q of stripVars(S, t0, t1, [j0, j1], o, 8)) {
         const n = stripNode(S, q.v, o); if (!n) continue; if (LR) n.plan.liftRule = LR; n.plan.secMax = secMaxLen(so);
         const g = finalPlan(n.plan, n.ring, blindBy(js), size, gs, so), bad = g.fails.length + g.lift, sc = bad * 400 - g.plan.apts.reduce((t, a) => t + a.area, 0) * 0.5 + q.score * 20;
-        log?.push(`${t0.toFixed(1)}–${t1.toFixed(1)} dO=${q.v.dO} c0=${q.v.c0.toFixed(1)}${q.v.rev ? ' rev' : ''} uch=${q.v.end.map(e => e.k === 'otma' ? e.w : '2x').join('/')} n=${n.plan.apts.length} bad=${g.fails} lift=${g.lift} v=${q.score.toFixed(2)}`);
         if (!best || sc < best.sc) best = { v: q.v, sc, bad };
       }
     }
@@ -1230,7 +1225,6 @@ function stripIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys,
       for (const q of ns) { if (LR) q!.plan.liftRule = LR; q!.plan.secMax = secMaxLen(so); }
       const m = n > 1 ? mergePlans(ns.map(q => q!.plan), cs.map(axis), jw, ns.map(q => q!.ring)) : ns[0]!.plan; finishPlan(m, mods, size); fixLiftAdj(m, mods);
       const g = finalPlan(m, r, blindBy([]), size, gs, so), bad = g.fails.length + g.lift, sc = gradePlan(m, r, mods, so, g.lift) + 400 * g.fails.length; if (!best || sc < best.sc) best = { sc, m, bad };
-      log?.push(`JAMI n=${n} chok=${cs.map(c => c.toFixed(1))} kv=${m.apts.length} fails=${g.fails} lift=${g.lift} sc=${sc.toFixed(0)}`);
     }
   }
   return best && best.m;

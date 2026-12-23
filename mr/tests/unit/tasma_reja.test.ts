@@ -4,7 +4,8 @@ import { describe, it, expect } from 'vitest';
 import { blankProject, type Project } from '../../src/core/doc';
 import { frame, area, type XY } from '../../src/core/geo';
 import { planApartments, clearAptCaches } from '../../src/core/apartments';
-import { sectionChecks, sectionPlan } from '../../src/core/floorplan';
+import { floorPlanSvg, sectionChecks, sectionPlan, stairRect } from '../../src/core/floorplan';
+import { sectionAxes } from '../../src/core/secaxes';
 import { stripOf, stripAt } from '../../src/core/stripplan';
 
 const ORIGIN: [number, number] = [69.44106, 41.291];
@@ -26,7 +27,7 @@ function look(floors: number, ring: XY[]) {
   clearAptCaches();
   const p = planApartments(doc)[0], P = sectionPlan(p)!;
   const parts = [...P.apts.map(a => a.ring), ...P.sections.flatMap(s => [...s.mop, ...s.stairs, ...s.lifts]), ...P.rooms.map(r => r.ring)];
-  return { P, ring: p.ring, secs: P.sections.length, bad: sectionChecks(p, doc.settings.floorHeight ?? 3).filter(c => c.ok === false).map(c => c.id), full: parts.reduce((t, r) => t + area(r), 0) / area(p.ring), eff: P.apts.reduce((t, a) => t + area(a.ring), 0) / area(p.ring) };
+  return { p, P, ring: p.ring, secs: P.sections.length, bad: sectionChecks(p, doc.settings.floorHeight ?? 3).filter(c => c.ok === false).map(c => c.id), full: parts.reduce((t, r) => t + area(r), 0) / area(p.ring), eff: P.apts.reduce((t, a) => t + area(a.ring), 0) / area(p.ring) };
 }
 
 describe('tasma: shaklni oʻqish', () => {
@@ -63,5 +64,23 @@ describe('salgina egilgan bino (K7)', () => {
   it('33° ga burilgan binoda reja aynan oʻsha', () => {
     const k = (c: ReturnType<typeof look>) => ({ bad: c.bad, secs: c.secs, areas: c.P.apts.map(a => Math.round(a.area)).sort((x, y) => x - y) });
     expect(k(look(5, bend(39, 33, 15, 172, 33)))).toEqual(k(look(5, bend(39, 33, 15, 172)))); expect(k(look(5, arc(45, 15, 60, 33)))).toEqual(k(look(5, arc(45, 15, 60))));
+  }, 30000);
+});
+
+describe('yoysimon va oʻtkir burchakli bino chizmasi', () => {
+  it('yoy: raqamli oʻqlar radial (kvartira devorlari ustida), nomlari 1 dan tartib bilan; harflar konsentrik, faqat bir marta yozilgan', () => {
+    const pl = look(5, arc(45, 15, 60)).p, P = pl.layout.plan!, ax = sectionAxes(pl.grid!, pl.ring), num = ax.filter(a => a.fam === 'num'), let_ = ax.filter(a => a.fam === 'let' && !a.quiet);
+    expect(num.map(a => a.id)).toEqual(num.map((_, i) => String(i + 1))); expect(let_.length).toBeLessThanOrEqual(4); expect(new Set(let_.map(a => a.id)).size).toBe(let_.length);
+    // har radial devor oʻz oʻqida
+    for (const [a, b] of P.axisLines!) { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; expect(Math.min(...num.map(x => Math.abs((m[0] - x.p[0]) * x.d[1] - (m[1] - x.p[1]) * x.d[0])))).toBeLessThan(0.2); }
+  }, 30000);
+  it('yoy: fasad sinishi zina katagidan oʻtsa ham pogʻonalar chiziladi', () => {
+    const st = look(5, arc(45, 15, 60)).P.stairs[0], q = stairRect(st); expect(q.length).toBe(4); expect(Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1])).toBeGreaterThan(5.4); expect(Math.hypot(q[2][0] - q[1][0], q[2][1] - q[1][1])).toBeGreaterThan(2.35);
+    expect(area(q)).toBeLessThanOrEqual(area(st) + 0.05);
+  }, 30000);
+  it('oʻtkir burchak: balkonga ajratilgan uch rejada chiziladi va yoziladi', () => {
+    const t = 50 * Math.PI / 180, U = [Math.cos(t), Math.sin(t)], s = 15 / Math.tan(t / 2), pl = look(9, [[0, 0], [54, 0], [54, 15], [s, 15], [42 * U[0] + 15 * U[1], 42 * U[1] - 15 * U[0]], [42 * U[0], 42 * U[1]]]).p;
+    expect(pl.layout.plan!.balc!.length).toBe(1); const r = floorPlanSvg(pl, { scale: 200, dims: false, title: 'S', floor: 3 }); expect(r.svg).toContain('data-balc'); expect(r.svg).toContain('>balkon<');
+    const one = floorPlanSvg({ ...pl, layout: { ...pl.layout, plan: { ...pl.layout.plan!, balc: [] } } }, { scale: 200, dims: false, title: 'S', floor: 3 }); expect(r.widthMm).toBeGreaterThan(one.widthMm);      // varaq uchni ham sigʻdiradi
   }, 30000);
 });

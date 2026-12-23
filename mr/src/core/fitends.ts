@@ -72,7 +72,7 @@ export function armCuts(r: XY[], p: SecPlan): Cut[] {
 function scoreOf(p: SecPlan | undefined, r: XY[], fh: number): { bad: number; v: number } {
   if (!p) return { bad: 1, v: area(r) * 1.5 };
   const pl = p.layout.plan, net = (pl?.apts ?? []).reduce((t, a) => t + a.area, 0), bad = sectionChecks(p, fh).filter(c => c.ok === false).length;
-  const over = pl?.extRing ? Math.max(0, area(r) - area(pl.extRing)) : 0;
+  const over = pl?.extRing ? Math.max(0, area(r) - area(pl.extRing) - (pl.balc ?? []).reduce((t, q) => t + area(q), 0)) : 0;
   return { bad, v: over * 1.5 - net * 0.5 + (pl?.sections.length ?? 1) * 60 };
 }
 

@@ -112,6 +112,18 @@ export function cStair(st: XY[], lifts: XY[][], doors: XY[]): { u: XY[]; hall: X
   if (a0 < 0.6 || W - a1 < 0.6 || H - b1 < 0.6) return null;
   return { u: [at(0, 0), at(a0, 0), at(a0, b1), at(a1, b1), at(a1, 0), at(W, 0), at(W, H), at(0, H)], hall: [at(a0, 0), at(a1, 0), at(a1, b0), at(a0, b0)] };
 }
+/** Yoysimon bino zinasi: katagi fasad bilan birga sinadi (5 va undan koʻp uchli yoki qiya) — marshlar ichiga sigʻgan toʻgʻri toʻrtburchakda chiziladi */
+export function stairRect(st: XY[]): XY[] {
+  let U: XY = [1, 0], L = 0; st.forEach((a, i) => { const b = st[(i + 1) % st.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > L) { L = l; U = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } });
+  const u = st.map(p => p[0] * U[0] + p[1] * U[1]), v = st.map(p => p[1] * U[0] - p[0] * U[1]), b = [Math.min(...u), Math.max(...u), Math.min(...v), Math.max(...v)], Q = (x: number, y: number): XY => [x * U[0] - y * U[1], x * U[1] + y * U[0]], c = cen(st);
+  const ok = (p: XY) => pin([p[0] + (c[0] - p[0]) * 0.01, p[1] + (c[1] - p[1]) * 0.01], st) || edgeDist(p, st) < 0.02;
+  for (let n = 0; n < 200; n++) {
+    const bad = [[0, 2], [1, 2], [1, 3], [0, 3]].filter(([i, j]) => !ok(Q(b[i], b[j]))); if (!bad.length) break;
+    // torroq tomonni ozgina qisadi: avval chuqurlik (fasad sinishi), ikki uchi ham chiqsa — eni
+    for (const [i, j] of bad) { b[j] += j === 2 ? 0.02 : -0.02; b[i] += i === 0 ? 0.01 : -0.01; }
+  }
+  return [Q(b[0], b[2]), Q(b[1], b[2]), Q(b[1], b[3]), Q(b[0], b[3])];
+}
 /** nuqtadan koʻpburchak chegarasigacha eng qisqa masofa, m */
 const edgeDist = (p: XY, r: XY[]) => Math.min(...r.map((a, i) => { const b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]); }));
 /** yorliq nuqtasi: koʻpburchak ichida chegaradan eng uzoq nuqta (L shaklda markaz tashqarida qolmasin) */
@@ -156,7 +168,7 @@ function onlySection(P: RulePlan, sec?: number): RulePlan {
   const touch = (q: XY[]) => own.some(o => sharedEdge(q, o).len >= 0.5);
   const li = P.lifts.map((l, i) => ({ l, i })).filter(x => S.lifts.some(q => same(q, x.l)));
   return { ...P, apts: P.apts.filter(a => a.sec === sec), rooms: P.rooms.filter(q => q.sec === sec), mop: S.mop, stairs: P.stairs.filter(q => S.stairs.some(z => same(z, q))), lifts: li.map(x => x.l),
-    ...(P.liftDoors ? { liftDoors: li.map(x => P.liftDoors![x.i]).filter(Boolean) } : {}), rest: P.rest.filter(touch), fireWalls: P.fireWalls.filter(touch) };
+    ...(P.liftDoors ? { liftDoors: li.map(x => P.liftDoors![x.i]).filter(Boolean) } : {}), rest: P.rest.filter(touch), ...(P.balc ? { balc: P.balc.filter(touch) } : {}), fireWalls: P.fireWalls.filter(touch) };
 }
 /** seksiya tashqi konturi — elementlar birlashmasining eng katta boʻlagi */
 function sectionRing(P: RulePlan): XY[] {
@@ -179,7 +191,7 @@ export function floorPlanSvg(plA: SecPlan, o: PlanOpts): PlanResult {
   const ft = floorTypeOf(pl0, o.floor), PT = (pl0 === plA ? o.plan : undefined) ?? sectionPlan(pl0), P0 = onlySection(floorVariant(PT, ft, pl0.layout.mods), o.sec), grid = o.axes === false ? undefined : pl0.grid;
   // konturi boshqa noturar qavatda ham qoida turar qavat rejasiniki — pogʻonasiz binodagi kabi
   const plC = pl0.pog ? pl0 : plA, PC = plC === pl0 ? PT : o.plan ?? sectionPlan(plA), checks = [...planChecks(PC, (plC.z0 + plC.f1 - 1) * (o.fh ?? 3), plC.layout.mods).filter(c => !plC.pog || c.id !== 'kirish'), ...(ft === 'typical' || ft === 'first' ? liftChecks(PC, plC.layout.mods) : []), ...(grid ? gridChecks(grid, PC, plC.layout.mods, plC.f1, plC.pog) : [])];
-  const G: RulePlan = { ...P0, stairs: P0.stairs.map(TR), lifts: P0.lifts.map(TR), mop: P0.mop.map(TR), rest: P0.rest.map(TR), fireWalls: P0.fireWalls.map(TR), rooms: P0.rooms.map(q => ({ ...q, ring: TR(q.ring), door: T(q.door) })), apts: P0.apts.map(a => ({ ...a, ring: TR(a.ring), door: T(a.door), wet: TR(a.wet), walls: a.walls.map(([p, q]) => [T(p), T(q)] as [XY, XY]) })) };
+  const G: RulePlan = { ...P0, stairs: P0.stairs.map(TR), lifts: P0.lifts.map(TR), mop: P0.mop.map(TR), rest: P0.rest.map(TR), balc: (P0.balc ?? []).map(TR), fireWalls: P0.fireWalls.map(TR), rooms: P0.rooms.map(q => ({ ...q, ring: TR(q.ring), door: T(q.door) })), apts: P0.apts.map(a => ({ ...a, ring: TR(a.ring), door: T(a.door), wet: TR(a.wet), walls: a.walls.map(([p, q]) => [T(p), T(q)] as [XY, XY]) })) };
   const mods = pl0.layout.mods.map(m => ({ ...m, a: T(m.a), b: T(m.b) }));
   // kvartira ichki rejalari (31.10; 22.12 dan faqat soʻralganda): asl koordinatalarda hisoblanadi, chizma oʻqlariga buriladi
   const gen = o.general === true, ichki = o.inner === true && !gen;
@@ -189,7 +201,7 @@ export function floorPlanSvg(plA: SecPlan, o: PlanOpts): PlanResult {
   const northDeg = Math.atan2(U[0], U[1]) * 180 / Math.PI;   // shimol yoʻnalishi chizmada
   const secRing = o.sec != null ? sectionRing(P0) : null, rFull = TR(pl0.ring), r = secRing ? TR(secRing) : rFull, k = 1000 / o.scale;   // m → mm
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const terrR = pl0.terr && !secRing && (pl0.pog || o.floor === pl0.f0 + 1) ? TR(pl0.terr) : null;
-  for (const p of terrR ? [...r, ...terrR] : r) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  for (const p of [...r, ...(terrR ?? []), ...(G.balc ?? []).flat()]) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
   const pad = o.dims ? 34 : 8, fs = o.dims ? 1.9 : 1 /* oʻlchamlar rejimida shrift kattaroq (egasi 30.10) */, W = (x1 - x0) * k + 2 * pad + 10, H = (y1 - y0) * k + 2 * pad + 16 + (o.dims ? 14 : 0);
   const X = (x: number) => ((x - x0) * k + pad + 5).toFixed(2), Y = (y: number) => ((y1 - y) * k + pad + 12).toFixed(2);
   const path = (ring: XY[]) => ring.map((p, i) => `${i ? 'L' : 'M'}${X(p[0])} ${Y(p[1])}`).join('') + 'Z';
@@ -344,6 +356,8 @@ export function floorPlanSvg(plA: SecPlan, o: PlanOpts): PlanResult {
     const tip: XY = [h0[0] + nx * 0.9, h0[1] + ny * 0.9], hx = (h1[0] - h0[0]) / 0.9, hy = (h1[1] - h0[1]) / 0.9;
     out.push(seg(d0, d1, `stroke="#fff" stroke-width="${(0.2 * k + 0.4).toFixed(2)}" stroke-linecap="butt"`), seg(h0, tip, 'stroke="#141414" stroke-width="0.25"'), `<path d="M${X(tip[0])} ${Y(tip[1])}A${(0.9 * k).toFixed(2)} ${(0.9 * k).toFixed(2)} 0 0 ${nx * hy - ny * hx > 0 ? 0 : 1} ${X(h1[0])} ${Y(h1[1])}" fill="none" stroke="#141414" stroke-width="0.18"/>`);
   }
+  // 23.12 (egasi, «B»): oʻtkir uch — balkon: yupqa chiziq, isitilmaydi, kvartira maydoniga kirmaydi
+  for (const q of G.balc ?? []) { const cc = cen(q); out.push(`<path data-balc d="${path(q)}" fill="#f6f5e6" stroke="#141414" stroke-width="0.3" stroke-linejoin="miter"/>`); if (area(q) > 6) out.push(`<text x="${X(cc[0])}" y="${Y(cc[1])}" font-size="1.8" text-anchor="middle" fill="#6b6965">${tr('balkon')}</text>`); }
   // qolgan — texnik / ombor (shtrix)
   for (const q of G.rest) { const cc = cen(q); out.push(`<path d="${path(q)}" fill="url(#hatch)" stroke="#141414" stroke-width="0.3"/>`); if (area(q) > 8) out.push(`<text x="${X(cc[0])}" y="${Y(cc[1])}" font-size="1.8" text-anchor="middle" fill="#6b6965">${tr('texnik')}</text>`); }
   // zinalar: ikki marsh (oraligʻida 0,1 m boʻshliq), ikki uchida maydoncha, pogʻonalar 0,3 m, yoʻnalish strelkasi
@@ -363,8 +377,7 @@ export function floorPlanSvg(plA: SecPlan, o: PlanOpts): PlanResult {
       out.push(`<path d="M${X(a0[0])} ${Y(a0[1])}L${X(a1[0])} ${Y(a1[1])}L${X(a2[0])} ${Y(a2[1])}L${X(a3[0])} ${Y(a3[1])}" fill="none" stroke="#141414" stroke-width="0.22"/>`);
       continue;
     }
-    if (st.length !== 4) continue;
-    const [a, b, , d] = st, e1 = Math.hypot(b[0] - a[0], b[1] - a[1]), e2 = Math.hypot(d[0] - a[0], d[1] - a[1]);
+    const q4 = st.length === 4 && !P0.radial ? st : stairRect(st), [a, b, , d] = q4, e1 = Math.hypot(b[0] - a[0], b[1] - a[1]), e2 = Math.hypot(d[0] - a[0], d[1] - a[1]);
     const [o0, L, W2, uL, uW] = e1 >= e2 ? [a, e1, e2, [(b[0] - a[0]) / e1, (b[1] - a[1]) / e1], [(d[0] - a[0]) / e2, (d[1] - a[1]) / e2]] as const : [a, e2, e1, [(d[0] - a[0]) / e2, (d[1] - a[1]) / e2], [(b[0] - a[0]) / e1, (b[1] - a[1]) / e1]] as const;
     // audit 31.10: pogʻonalar soni qavat balandligidan — koʻtarilish 150 mm, pogʻona 300 mm (andoza; ShNQ 2.01.02-04, 5.30: eni ≥ 25 sm, balandligi ≤ 22 sm);
     // qavat maydonchasi — MOP (koridor) tomonida, oraliq maydoncha — narigi uchida (chuqurligi ≥ marsh eni)
@@ -482,15 +495,16 @@ function drawAxes(out: string[], g: StructGrid, T: (p: XY) => XY, X: (x: number)
   const coreSegs: [XY, XY][] = g.blocks.flatMap(b => b.cores.map(c => [ptOf(b, c.from, (b.v0 + b.v1) / 2), ptOf(b, c.to, (b.v0 + b.v1) / 2)] as [XY, XY]));
   secRings.forEach(({ ring, base }, si) => {
     for (const a of sectionAxes(g, ring, cyr, base)) {
-      const P = (t: number): XY => [a.p[0] + a.d[0] * t, a.p[1] + a.d[1] * t], last = a.segs.length - 1, tA = (a.far?.[0] ?? a.segs[0][0]) - ext / k, tB = (a.far?.[1] ?? a.segs[last][1]) + ext / k;
+      const P = (t: number): XY => [a.p[0] + a.d[0] * t, a.p[1] + a.d[1] * t], last = a.segs.length - 1, e = a.quiet ? 0 : ext / k, tA = (a.far?.[0] ?? a.segs[0][0]) - e, tB = (a.far?.[1] ?? a.segs[last][1]) + e;
       a.segs.forEach(([t0, t1], j) => { const e0 = pg(P(j === 0 ? tA : t0)), e1 = pg(P(j === last ? tB : t1)); out.push(`<path d="M${f2(e0[0])} ${f2(e0[1])}L${f2(e1[0])} ${f2(e1[1])}" ${a.joint ? 'stroke="#141414" stroke-width="0.35"' : dashes}/>`); });
+      if (a.quiet) continue;
       const eA = pg(P(tA)), eB = pg(P(tB));
       const vert = Math.abs(eB[1] - eA[1]) >= Math.abs(eB[0] - eA[0]);
       // afzal uch: tik oʻq — pastki (sahifada y katta), yotiq — chap
       const prefA = vert ? eA[1] >= eB[1] : eA[0] <= eB[0];
       // pogʻona qavatida yorliqning oʻzi ham terrasaga chiqib turgan zina-lift ustiga tushmasin
       const free = (t: number, s: number) => !busy(P(t + s * 12 * fs / k)) && !(a.far && busy(P(t + s * 2.6 * fs / k))), freeA = free(tA, -1), freeB = free(tB, 1);
-      const useA = prefA ? (freeA || !freeB) : !(freeB || !freeA);
+      const useA = a.side ? (eA[0] <= eB[0]) === (a.side === 'l') : prefA ? (freeA || !freeB) : !(freeB || !freeA);
       const p = useA ? eA : eB, o = useA ? eB : eA, dl = Math.hypot(p[0] - o[0], p[1] - o[1]) || 1, od: [number, number] = [(p[0] - o[0]) / dl, (p[1] - o[1]) / dl];
       const q: [number, number] = [p[0] + od[0] * 2.6 * fs, p[1] + od[1] * 2.6 * fs];
       out.push(`<path d="M${f2(p[0])} ${f2(p[1])}L${f2(q[0])} ${f2(q[1])}" stroke="#141414" stroke-width="0.18"/>`);
