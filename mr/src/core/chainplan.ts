@@ -1536,10 +1536,8 @@ function coverable(b: Bld): boolean {
   }
   return ok[whole];
 }
-function bestSection0(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t0 = false, t1 = false): Best {
-  const key = `${P0.toFixed(6)}|${P1.toFixed(6)}|${t0}|${t1}|${b.fast ? 1 : 0}`, hit = memo.get(key); if (hit !== undefined) return hit;
-  if (b.chok) for (const nd of b.nodes) if (P0 + 1e-6 < nd.pX && nd.pX < P1 - 1e-6 && Math.min(...cornerParts(b, P0, P1, nd)) > PROJ + PROJ_T) { memo.set(key, null); return null; }
-  const armsIn = b.arms.filter(a => a.p(a.L) > P0 + 1e-6 && a.p(0) < P1 - 1e-6);
+/** Seksiya uzunligi boʻyicha arzon belgilar: kvartiralar maydoni, eng kichik qavat maydoni, seysmik boʻlma uzunligi */
+function lenFits(b: Bld, P0: number, P1: number): boolean {
   const whole = Math.abs(P0 - b.p0) < 1e-6 && Math.abs(P1 - b.p1) < 1e-6, amax = b.tall ? (pnUA() ? 499.9 : 500) : b.amax;
   // tezlik: kvartiralar maydoni ≈ oʻq uzunligi × (en − yoʻlak) × 0,85; yadro ≈ 25–45 m²
   const netEst = (P1 - P0) * (b.D - CW) * NET;
@@ -1548,9 +1546,17 @@ function bestSection0(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t
   // 11.12: oldindan baho — yadro va xoll ≈ 25 m² (18 m chuqur binoda haqiqiy MOP kattaroq: 45 × 18 da baho 585 > 550, haqiqiysi ≈ 540) — 40 m²
   // 11.12 kech (egasi, 8-rasm: 45 × 18 — bitta seksiya): 18 m chuqur binoda yadro + tambur + xoll ≈ 2 modul × qator chuqurligi — baho shunga
   const coreEst = b.D >= 17.5 ? Math.max(40, 2 * STEP0 * (b.D - CW)) : 40;
-  if (netEst - coreEst * NET > amax + 1e-6 || (!whole && gross < SECMIN - 1e-6)) { memo.set(key, null); return null; }
+  if (netEst - coreEst * NET > amax + 1e-6 || (!whole && gross < SECMIN - 1e-6)) return false;
   // chokli rejimda seksiya = seysmik boʻlma: uzunligi 3.1-jadvaldan oshmaydi (oʻq chizigʻi boʻyicha — xavfsiz tomon)
-  if (b.chok && b.maxLen && P1 - P0 > b.maxLen + 1e-6) { memo.set(key, null); return null; }
+  return !(b.chok && b.maxLen && P1 - P0 > b.maxLen + 1e-6);
+}
+function bestSection0(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t0 = false, t1 = false): Best {
+  const key = `${P0.toFixed(6)}|${P1.toFixed(6)}|${t0}|${t1}|${b.fast ? 1 : 0}`, hit = memo.get(key); if (hit !== undefined) return hit;
+  if (b.chok) for (const nd of b.nodes) if (P0 + 1e-6 < nd.pX && nd.pX < P1 - 1e-6 && Math.min(...cornerParts(b, P0, P1, nd)) > PROJ + PROJ_T) { memo.set(key, null); return null; }
+  const armsIn = b.arms.filter(a => a.p(a.L) > P0 + 1e-6 && a.p(0) < P1 - 1e-6);
+  const whole = Math.abs(P0 - b.p0) < 1e-6 && Math.abs(P1 - b.p1) < 1e-6, amax = b.tall ? (pnUA() ? 499.9 : 500) : b.amax;
+  if (!lenFits(b, P0, P1)) { memo.set(key, null); return null; }
+  const gross = (P1 - P0) * b.D;
   // qiyshiq uchli qanot: boʻlma uzunligi — eng uzun fasad boʻyicha (oʻq chizigʻidan uzun boʻlishi mumkin) — bitta qanotli seksiyada aniq oʻlcham
   if (b.chok && b.maxLen && armsIn.length === 1 && P1 - P0 > b.maxLen - 8) {
     const a = armsIn[0], s0 = a.s_of(P0), s1 = a.s_of(P1);
@@ -1756,7 +1762,7 @@ function solve(b: Bld, quick = false): SecPl[] | null {
 }
 /** 22.12 (tezlik, T 60 × 15 m: 12 → 1 s): narxda birinchi oʻrinda kesilgan uzunlik turadi — shuning uchun avval eng kam kesiladigan yechim, keyin kesish
  *  chegarasi ikki baravardan oshirilib qidiriladi. Birinchi topilgani — chegarasiz DP tanlaydigan yechimning oʻzi, uchi koʻp kesiladigan seksiyalar esa
- *  hisoblanmaydi. 23.12 (tezlik, 90 × 15 m, orqasining yarmi berk: 23 → 2 s): qidiruv nol emas, har uchdan muqarrar kesiladigan uzunlikdan (need) boshlanadi */
+ *  hisoblanmaydi. 23.12 (tezlik, 90 × 15 m, orqasining yarmi berk: 23 → 3 s): eng kam kesishning oʻzi avval alohida topiladi (least) */
 function solve0(b: Bld, maxDrop = Infinity): SecPl[] | null {
   const bs = [b.p0, ...boundaries(b), b.p1], memo = b.memo ??= new Map<string, Best>(), N = bs.length;
   // 12.12 kech (tezlik): butun bino bitta seksiyaga sigʻsa — bu narx boʻyicha eng yaxshisi ([kesilgan 0, seksiyalar 1, …]); qolgan DP shart emas
@@ -1771,29 +1777,44 @@ function solve0(b: Bld, maxDrop = Infinity): SecPl[] | null {
   type Cost = [number, number, number]; const most = b.maxSec ?? Infinity;
   const lt = (x: Cost, y: Cost) => x[0] !== y[0] ? x[0] < y[0] : x[1] !== y[1] ? x[1] < y[1] : x[2] < y[2];
   const K = (i: number, first: boolean) => `${i}|${first ? 1 : 0}`;
-  /** shu uchdan kamida qancha kesiladi: birorta seksiya chiqadigan birinchi chegaragacha */
-  const need = (atStart: boolean): number => {
-    for (let q = 0; q < N - 1; q++) {
-      const e = atStart ? q : N - 1 - q, cut = mm(atStart ? bs[e] - b.p0 : b.p1 - bs[e]); if (q && (cut > top || !canDrop(e, atStart))) break;
-      for (let v = atStart ? e + 1 : e - 1; v >= 0 && v < N; v += atStart ? 1 : -1) {
-        const i = atStart ? e : v, j = atStart ? v : e; if (bs[j] - bs[i] < 3 * STEP0 - 1e-6) continue;
-        // narigi chegara — keyingi seksiya bilan chok yoki (yagona seksiyada) kesilgan uch
-        if (bestSection(b, bs[i], bs[j], memo, atStart && i > 0, !atStart && j < N - 1)) return cut;
-        if ((atStart ? j < N - 1 && canDrop(j, false) : i > 0 && canDrop(i, true)) && bestSection(b, bs[i], bs[j], memo, i > 0, j < N - 1)) return cut;
-      }
-    }
-    return Infinity;
-  };
-  const E = 0.002, cut0 = need(true), cut1 = cut0 < Infinity ? need(false) : Infinity, low = cut0 + cut1; if (low - E > top) return null;
+  // 23.12: seksiya — ikki chegara orasidagi qirra. ds, de — shu chegarada boshlansa / tugasa kesiladigan uzunlik; no, ok — tekshirilgan qirralar (4 xil: chapi, oʻngi
+  // kesilgan uchmi)
+  const E = 0.002, ix = new Int32Array(N * N).fill(-1), fit: [number, number][] = [];
+  for (let i = 0; i < N - 1; i++) for (let j = i + 1; j < N; j++) if (bs[j] - bs[i] >= 3 * STEP0 - 1e-6 && lenFits(b, bs[i], bs[j])) { ix[i * N + j] = fit.length; fit.push([i, j]); }
+  const ds = bs.map((x, i) => i === 0 ? 0 : i < N - 1 && canDrop(i, true) ? x - b.p0 : Infinity), de = bs.map((x, j) => j === N - 1 ? 0 : j > 0 && canDrop(j, false) ? b.p1 - x : Infinity);
+  const no = new Uint8Array(fit.length * 4), ok = new Uint8Array(fit.length * 4), berk = b.arms.flatMap(a => a.blind.map(([, s0, s1]) => [a.p(s0), a.p(s1)].sort((x, y) => x - y)));
+  const dark = fit.map(([i, j]) => berk.reduce((t, [x, y]) => t + Math.max(0, Math.min(y, bs[j]) - Math.max(x, bs[i])), 0));
+  const low = least(); if (low === Infinity) return null;
   for (let add = 0, r: SecPl[] | null = null; ; add = add ? 2 * add : STEP0 + 0.5) { const lim = Math.min(top, low + add + E); r = dp(lim); if (r || lim >= top || b.noDrop) return r; }
+  /** Eng kam kesiladigan uzunlik. Hamma seksiya chiqadi deb eng yaxshi boʻlinish topiladi, faqat undagi seksiyalar hisoblanadi (avval berk joydagisi), chiqmagani
+   *  oʻchirilib qaytariladi. Chiqmaydigan seksiya arzon, chiqadigani qimmat — ikkinchisi deyarli hisoblanmaydi */
+  function least(): number {
+    for (;;) {
+      const fw = new Float64Array(N).fill(Infinity), via = new Int32Array(N).fill(-1); let low = Infinity, last = -1;      // via, last: qirra × 2 + (birinchi seksiyami)
+      fit.forEach(([i, j], e) => {
+        for (const [first, c] of [[1, ds[i]], [0, fw[i]]]) {
+          if (c === Infinity) continue; const f = e * 4 + (first && i > 0 ? 2 : 0);
+          if (j < N - 1 && c < fw[j] && !no[f]) { fw[j] = c; via[j] = e * 2 + first; }
+          if (c + de[j] < low && !no[f + (j < N - 1 ? 1 : 0)]) { low = c + de[j]; last = e * 2 + first; }
+        }
+      });
+      if (low > top + E) return Infinity;
+      const way: [number, number][] = [];
+      for (let x = last, end = 1; ; x = via[fit[x >> 1][0]], end = 0) { const e = x >> 1, [i, j] = fit[e]; way.push([e, e * 4 + (x & 1 && i > 0 ? 2 : 0) + (end && j < N - 1 ? 1 : 0)]); if (x & 1) break; }
+      const bad = way.filter(([, f]) => !ok[f]).sort((x, y) => dark[y[0]] - dark[x[0]]).find(([e, f]) => { const r = bestSection(b, bs[fit[e][0]], bs[fit[e][1]], memo, (f & 2) > 0, (f & 1) > 0); (r ? ok : no)[f] = 1; return !r; });
+      if (!bad) return low;
+    }
+  }
   /** kesilgan uzunlik jami ≤ lim boʻlgan eng yaxshi yechim */
   function dp(lim: number): SecPl[] | null {
     const S = new Map<string, { c: Cost; prev: string | null; pl: SecPl | null; i: number; first: boolean }>();
-    for (let i = 0; i < N - 1; i++) if (i === 0 || (mm(bs[i] - b.p0) + cut1 <= lim + E && canDrop(i, true))) S.set(K(i, true), { c: [mm(bs[i] - b.p0), 0, 0], prev: null, pl: null, i, first: true });
+    for (let i = 0; i < N - 1; i++) if (i === 0 || (mm(bs[i] - b.p0) <= lim && ds[i] < Infinity)) S.set(K(i, true), { c: [mm(bs[i] - b.p0), 0, 0], prev: null, pl: null, i, first: true });
+    // bw — shu chokdan keyin kamida qancha kesiladi
+    const bw = new Float64Array(N).fill(Infinity);
+    for (let e = fit.length - 1; e >= 0; e--) { const [i, j] = fit[e]; if (!no[e * 4 + (j < N - 1 ? 1 : 0)]) bw[i] = Math.min(bw[i], de[j]); if (j < N - 1 && !no[e * 4]) bw[i] = Math.min(bw[i], bw[j]); }
     for (let j = 1; j < N - 1; j++) {
-      if ((b.p1 - cut1 + E - bs[j]) * b.D < SECMIN - 1e-6) break;      // qolgan joyga seksiya sigʻmaydi
       for (const [k, st] of [...S].filter(([, v]) => v.i < j)) {
-        if (bs[j] - bs[st.i] < 3 * STEP0 - 1e-6 || st.c[1] + 2 > most) continue;      // bundan keyin yana kamida bitta seksiya kerak
+        if (ix[st.i * N + j] < 0 || st.c[0] + bw[j] > lim + E || st.c[1] + 2 > most) continue;      // bundan keyin yana kamida bitta seksiya kerak
         const r = bestSection(b, bs[st.i], bs[j], memo, st.first && st.i > 0, false); if (!r) continue;
         const cand: Cost = [st.c[0], st.c[1] + 1, st.c[2] + r[0]], kk = K(j, false), cur = S.get(kk);
         if (!cur || lt(cand, cur.c)) S.set(kk, { c: cand, prev: k, pl: r[1], i: j, first: false });
@@ -1801,8 +1822,7 @@ function solve0(b: Bld, maxDrop = Infinity): SecPl[] | null {
     }
     let best: { c: Cost; prev: string; pl: SecPl; j: number } | null = null;
     for (const [k, st] of [...S]) for (let j = st.i + 1; j < N; j++) {
-      if (j !== N - 1 && (mm(st.c[0] + b.p1 - bs[j]) > lim || !canDrop(j, false))) continue;
-      if (bs[j] - bs[st.i] < 3 * STEP0 - 1e-6 || st.c[1] + 1 > most) continue;
+      if (ix[st.i * N + j] < 0 || (j !== N - 1 && mm(st.c[0] + de[j]) > lim) || st.c[1] + 1 > most) continue;
       const r = bestSection(b, bs[st.i], bs[j], memo, st.first && st.i > 0, j !== N - 1); if (!r) continue;
       const tot: Cost = [mm(st.c[0] + b.p1 - bs[j]), st.c[1] + 1, st.c[2] + r[0]];
       if (!best || lt(tot, best.c)) best = { c: tot, prev: k, pl: r[1], j };
