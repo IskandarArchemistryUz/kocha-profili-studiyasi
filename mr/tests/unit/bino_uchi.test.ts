@@ -1,6 +1,8 @@
 // 22.12 (egasi, L7 varaqlari va roʻyxat ustidagi belgilari: «bino uchi rejasiz qolmasin»): yoʻlak bino uchigacha uzayadi, uchda fasaddan fasadgacha oʻtma kvartira;
 // burchakdan keyingi ortiqcha uch — qoʻshni seksiyaga; oʻrta qanot — oʻz seksiyasi yoki qurilmaydi; qiya torets — oxirgi kvartiraga
 import { describe, it, expect } from 'vitest';
+// @ts-ignore — node turlari loyihada yoʻq (faqat sinov)
+import * as fs from 'node:fs';
 import { blankProject, type Project } from '../../src/core/doc';
 import { frame, area, type XY } from '../../src/core/geo';
 import { computePlan } from '../../src/core/plan';
@@ -173,6 +175,15 @@ describe('yadro: tomoni, lift soni va yoʻlak (23.12)', () => {
       const side = (mods: Parameters<typeof rulePlan>[1]) => { const pl = rulePlan(ring, mods, [45, 35, 15, 5], 'M', null, [], undefined, { floors: 9, topZ: 26.4 }); for (const s of pl.sections) expect(s.mop.length, `${id}: yoʻlak`).toBe(1); return Math.sign(B(mid(pl.stairs))[1] - D / 2); };
       expect(side(layoutSection(ring, () => false).mods), id).toBe(side([]));
     }
+  }, 30000);
+  it('jonli namunadagi 13 bino (koordinatalari yaxlitlangan, tomonlari 1–2 sm ga farq qiladi): yadro tomoni almashmaydi, yer osti avtoturargohi shunga bogʻliq', () => {
+    const nm = JSON.parse(fs.readFileSync(new URL('../fixtures/parkovka/namuna.json', import.meta.url), 'utf8')) as { A: XY[]; blds: XY[][] }, c = mid([nm.A]);
+    // h — hovli (uchastka markazi), k — koʻcha tomonda
+    const s = nm.blds.map(b => {
+      const L = b.map((p, i) => Math.hypot(b[(i + 1) % b.length][0] - p[0], b[(i + 1) % b.length][1] - p[1])), i = L[0] >= L[1] ? 0 : 1, n: XY = [-(b[i + 1][1] - b[i][1]), b[i + 1][0] - b[i][0]], m = mid([b]), v = (p: XY) => (p[0] - m[0]) * n[0] + (p[1] - m[1]) * n[1];
+      return rulePlan(b, [], [0.3, 0.4, 0.2, 0.1]).stairs.map(q => v(mid([q])) * v(c) > 0 ? 'h' : 'k').join('');
+    });
+    expect(s.join(' ')).toBe('hh h k k k h k k h k k h h');
   }, 30000);
   it('orqasining (shimolining) 15–30 m qismi berk blok 45 × 15: ikki yadroning liftlari oʻsha berk devorda', () => {
     const c = plan(9, box(0, 0, 45, 15), box(15, 15, 30, 30)); expect(c.bad).toEqual([]); expect(c.P.sections.length).toBe(2);

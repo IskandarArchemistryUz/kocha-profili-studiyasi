@@ -521,21 +521,24 @@ function towerOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', so?: SecOp
 /** 22.12 (egasi, L7.11: «yarmini yech, ikkinchisiga koʻchir»): teng seksiyalar bir xil reja oladi. Reja zanjir yoʻnalishiga (qaysi uchdan boshlanishiga)
  *  bogʻliq edi: koʻzgu kabi teng ikki burchak seksiyasida 6 va 7 kvartira chiqardi. Kontur qirralari (uzunlik, burilish, berk joylari) boʻyicha bitta
  *  koʻrinish tanlanadi — koʻzgu kerakmi va halqa qaysi uchdan boshlanadi. Simmetrik konturda (toʻgʻri toʻrtburchak) bir nechta teng koʻrinish chiqadi —
- *  berilgan halqaning oʻz yoʻnalishidagisi olinadi: zina-lift tomoni behuda almashmaydi */
+ *  berilgan halqaning oʻz yoʻnalishidagisi olinadi: zina-lift tomoni behuda almashmaydi. Qarama-qarshi tomonlari 1–2 sm ga farq qiladigan (yaxlitlangan
+ *  koordinatali) bino ham simmetrik sanaladi: aks holda bir qatordagi 13 uydan 3 tasida yadro boshqa tomonga tushib, yer osti avtoturargohi 18 % kamayardi */
 function canonOf(r: XY[], mods: FacadeMod[]): { s: string; mir: boolean; i: number } {
   // 23.12: hamma fasadi ochiq binoda modullar soni kirmaydi — 33 × 15 da ikki uzun fasad turlicha boʻlingani uchun yadro tomoni almashib qolardi
-  const n = r.length, anyB = mods.some(m => m.blind); let best = '', eq: { mir: boolean; i: number }[] = [];
+  const n = r.length, anyB = mods.some(m => m.blind), views: { s: string; mir: boolean; i: number; t: [number, number, string][] }[] = [];
   for (const mir of [false, true]) {
     const F = (p: XY): XY => mir ? [-p[0], p[1]] : p, R = mir ? r.map(F).reverse() : r, ms = mods.map(m => ({ c: F([(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2]), b: m.blind ? '1' : '0' }));
-    const tk = R.map((p, k) => {
+    const tk = R.map((p, k): [number, number, string] => {
       const b = R[(k + 1) % n], c = R[(k + 2) % n], L = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1, u: XY = [(b[0] - p[0]) / L, (b[1] - p[1]) / L], M = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1;
       const on = ms.map(m => ({ t: (m.c[0] - p[0]) * u[0] + (m.c[1] - p[1]) * u[1], d: Math.abs((m.c[0] - p[0]) * u[1] - (m.c[1] - p[1]) * u[0]), b: m.b })).filter(m => m.d < 0.3 && m.t > 0 && m.t < L).sort((x, y) => x.t - y.t);
-      return `${String(Math.round(L * 100)).padStart(6, '0')},${Math.round((u[0] * (c[1] - b[1]) - u[1] * (c[0] - b[0])) / M * 100) + 200},${anyB ? on.map(m => m.b).join('') : ''}`;
+      return [Math.round(L * 100), Math.round((u[0] * (c[1] - b[1]) - u[1] * (c[0] - b[0])) / M * 100) + 200, anyB ? on.map(m => m.b).join('') : ''];
     });
-    for (let i = 0; i < n; i++) { const s = [...tk.slice(i), ...tk.slice(0, i)].join('|'); if (!eq.length || s < best) { best = s; eq = [{ mir, i }]; } else if (s === best) eq.push({ mir, i }); }
+    for (let i = 0; i < n; i++) { const t = [...tk.slice(i), ...tk.slice(0, i)]; views.push({ mir, i, t, s: t.map(q => `${String(q[0]).padStart(6, '0')},${q[1]},${q[2]}`).join('|') }); }
   }
+  const best = views.reduce((p, q) => q.s < p.s ? q : p), eq = views.filter(v => v.t.every(([l, w, b], k) => Math.abs(l - best.t[k][0]) <= 5 && Math.abs(w - best.t[k][1]) <= 1 && b === best.t[k][2]));
   const o = (k: number) => wingChain([...r.slice(k), ...r.slice(0, k)])?.arms[0].o, a = eq.length > 1 ? o(0) : undefined;
-  return { s: best, ...((a && eq.find(e => { const b = e.mir ? undefined : o(e.i); return !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5; })) || eq[0]) };
+  const { mir, i } = (a && eq.find(e => { const b = e.mir ? undefined : o(e.i); return !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5; })) || best;
+  return { s: best.s, mir, i };
 }
 const DIR_MEMO = new Map<string, [number, boolean]>();
 /** 23.12 (tezlik): boshqa variant bor joyda undan yaxshi boʻla olmaydigan yechim qidirilmaydi — uchi drop metrdan koʻp kesiladigani va ext moduldan koʻp uzaytiriladigani */
@@ -562,7 +565,7 @@ function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridS
     const v = finalPlan(p, r, blindAt, size, gs, so); return { bad: v.fails.length + v.lift > 0, sc: gradePlan(v.plan, r, v.mods, so, v.lift) + 150 * v.fails.filter(q => q.startsWith('ax-')).length };
   };
   const g1 = p1 && grade(p1); let gb = g1;
-  if (p1 && g1 && ((p1.chainDrop ?? 0) > 0.3 || g1.bad)) {
+  if (p1 && g1 && ((p1.chainDrop ?? 0) > 0.3 || (g1.bad && mods.length))) {   // fasad modullari berilmagan boʻlsa (faqat yadro joyi kerak) yorugʻlikni tekshirib boʻlmaydi
     const o = (q: number) => wingChain([...R0.slice(q), ...R0.slice(0, q)])?.arms[0].o, a = o(i);
     // qidiruv kanonik uchdan boshlanadi (halqa qaysi uchdan berilgani natijaga taʼsir qilmasin)
     const j = a ? R0.map((_, q) => (i + q) % R0.length).find(q => { const b = o(q); return !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5; }) ?? -1 : -1, p2 = j >= 0 ? from(j) : null, g2 = p2 && grade(p2);
