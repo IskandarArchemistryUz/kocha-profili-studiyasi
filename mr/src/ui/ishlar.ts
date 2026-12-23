@@ -2,6 +2,7 @@
  * «Bugun nima qilasiz?» — Loyihalarim tepasidagi vazifa kartalari (19.12.2026, egasi tanlagan Gemini «C · Ishdan boshlash» maketi).
  * Qabul testi: mr/tests/e2e/ishga_tushirish.spec.ts. Odam xizmat nomini yodlamaydi: vazifani tanlaydi — kerakli xizmat kerakli rejimda ochiladi.
  * Hech narsa olib tashlanmagan: «Yangi loyiha» menyusi, namuna va fayl — joyida.
+ * 23.12: kartada izoh oʻrniga xizmatning jonli chizmasi (bosh sahifadagi js/xizmat.js), sayt bilan bir xil koʻrinish.
  * Desktopda (ui/desktop.ts) xizmatlar oʻz oynasida ochiladi, ishga tushirish oynasi joyida qoladi.
  */
 import { h } from './dom';
@@ -12,8 +13,8 @@ import { createSvc, listSvc, type SvcKind } from '../storage/svcprojects';
 import { setRejim, REJIM_STEPS } from './rejim';
 import { isDesktop, openSvc, type DeskSvc } from './desktop';
 
-const C = { mr: 'var(--ink)', ks: '#4c5bd4', joy: '#c0643a', bg: '#4f8a3a', chz: '#8b4a9c', ren: '#c08a1e' } as const;
-const NAME = { mr: 'Master reja', ks: 'Koʻchasoz', joy: 'Joyshunos', bg: 'Bogʻshunos', chz: 'Chizmadon', ren: 'Render' } as const;
+const C = { mr: 'var(--ink)', ks: '#4c5bd4', joy: '#c0643a', bg: '#4f8a3a', chz: '#8b4a9c', ren: '#c08a1e', bin: '#c2416b' } as const;
+const NAME = { mr: 'Master reja', ks: 'Koʻchasoz', joy: 'Joyshunos', bg: 'Bogʻshunos', chz: 'Chizmadon', ren: 'Render', bin: 'Binokor' } as const;
 const PAGE: Partial<Record<SvcKind, string>> = { ks: './kochasoz.html', joy: './joyshunos.html', bg: './bogshunos.html', ren: './render.html' };
 
 async function newMr(rejim: 'feas' | 'tez'): Promise<void> {
@@ -28,55 +29,61 @@ async function newChz(): Promise<void> {
   const p: Project = { ...blankProject(tr('Taqdimot albomi')), svc: 'chz' }; await putProject(p); location.hash = `#/p/${p.id}/chizmadon`;
 }
 
-type Ish = { k: 'feas' | 'tez' | 'kesim' | 'joy'; svc: keyof typeof C; t: string; d: string; tag: string; ic: string; go: () => void };
+type Ish = { k: 'feas' | 'tez' | 'kesim' | 'joy'; svc: keyof typeof C; t: string; tag: string; /** js/xizmat.js dagi chizma */ m: string; go: () => void };
 const ISHLAR = (): Ish[] => [
-  { k: 'feas', svc: 'mr', t: 'Tezkor TIA', d: 'Uchastka, hajm, xarajat, sotuv va foyda — tez texnik-iqtisodiy asoslash.', tag: `${REJIM_STEPS.feas.length} ${tr('qadam')}`,
-    ic: '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/>', go: () => void newMr('feas') },
-  { k: 'tez', svc: 'mr', t: 'Dastlabki master reja', d: 'Koʻchalar, dahalar, yashillik, hajmlar, quyosh va ShNQ tekshiruvi.', tag: `${REJIM_STEPS.tez.length} ${tr('qadam')}`,
-    ic: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>', go: () => void newMr('tez') },
-  { k: 'kesim', svc: 'ks', t: 'Koʻcha kesimi', d: 'Boʻlaklar, daraxtlar, velo va trotuar — ShNQ 2.07.01-23 nazorati bilan.', tag: tr('Tayyor'),
-    ic: '<path d="M3 18h18M3 15h4v3M21 15h-4v3M12 18v-2M12 13v-2"/>', go: () => newSvc('ks', '&rejim=kesim') },
-  { k: 'joy', svc: 'joy', t: 'Joy pasporti', d: 'Aholi, xizmat radiuslari, relyef va issiqlik tahlili.', tag: tr('Tahlil'),
-    ic: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', go: () => newSvc('joy') },
+  { k: 'feas', svc: 'mr', t: 'Tezkor TIA', tag: `${REJIM_STEPS.feas.length} ${tr('qadam')}`, m: 'chz',
+    go: () => void newMr('feas') },
+  { k: 'tez', svc: 'mr', t: 'Dastlabki master reja', tag: `${REJIM_STEPS.tez.length} ${tr('qadam')}`, m: 'mr',
+    go: () => void newMr('tez') },
+  { k: 'kesim', svc: 'ks', t: 'Koʻcha kesimi', tag: tr('Tayyor'), m: 'ks',
+    go: () => newSvc('ks', '&rejim=kesim') },
+  { k: 'joy', svc: 'joy', t: 'Joy pasporti', tag: tr('Tahlil'), m: 'joy',
+    go: () => newSvc('joy') },
 ];
 
 const CSS = `
-#ishlar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}
+#ishlar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:10px}
 @media (max-width:900px){#ishlar{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ish{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:var(--surface,#fff);border:1px solid var(--line);transition:border-color .15s,transform .15s}
-.ish:hover{border-color:var(--svc);transform:translateY(-1px)}
-.ish:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.ish .ish-h{display:flex;align-items:center;justify-content:space-between}
-.ish .ish-ic{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--svc)}
-.ish .ish-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.ish .ish-tag{font:500 11px/1 var(--mono,ui-monospace,monospace);padding:4px 8px;border-radius:999px;background:var(--fill);color:var(--ink-2)}
-.ish b{font-size:16px;font-weight:600;color:var(--ink)}
-.ish .ish-d{font-size:13px;line-height:1.4;color:var(--ink-2);flex:1}
-.ish .svcbadge{border-top:1px solid var(--line);padding-top:8px;font-size:12px}
-#ishlarYana{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
-#ishlarYana>span{font-size:12px;color:var(--ink-3)}
-#ishlarYana button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--ink)}
-#ishlarYana button:hover{border-color:var(--svc)}
+.ish{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;min-width:0}
+.ish .ish-ch{position:relative;height:clamp(116px,20vh,190px);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--sd-l,var(--line));transition:box-shadow .2s}
+.ish:hover .ish-ch{box-shadow:0 0 0 1.5px var(--ink)}
+.ish:focus-visible .ish-ch{box-shadow:0 0 0 2px var(--ink)}
+.ish:active .ish-ch{background:var(--fill)}
+.ish .ish-ch :is(.xk,.xf){position:absolute;inset:0;display:block}
+.ish .ish-ch canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ish b{margin-top:12px;font-size:17px;line-height:1.3;font-weight:600;letter-spacing:-.015em;color:var(--ink)}
+.ish .ish-t{line-height:20px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;font-size:13px;color:var(--muted)}
+.ish .ish-t .svcbadge{line-height:20px;font-size:13px;color:var(--muted)}
+#ishlarYana{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:22px}
+#ishlarYana button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 12px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--sd-l,var(--line));font-size:14px;font-weight:500;color:var(--ink);transition:box-shadow .2s,background .15s}
+#ishlarYana button:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
+#ishlarYana button:active{background:var(--fill)}
+#ishlarYana button i{transition:transform .25s var(--spring,ease)}
+#ishlarYana button:hover i{transform:scale(1.18)}
 #ishlarYana button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 `;
 let cssOn = false;
 function css(): void { if (cssOn) return; cssOn = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
 
-/** «Bugun nima qilasiz?» boʻlimi: 4 vazifa kartasi va «Yana» qatori (Bogʻshunos, Chizmadon, Render) */
+/** Kartalardagi jonli chizmalar: bosh sahifa bilan bitta dvigatel (js/xizmat.js); ochilganda 5 soniya, keyin faqat kursorga javob beradi */
+export function jonliChizma(el: HTMLElement): void {
+  const X = () => (window as unknown as { XIZMAT?: (e: Element) => void }).XIZMAT;
+  if (X()) { el.querySelectorAll('.ish .xk').forEach(k => X()!(k)); return; }
+  if (document.getElementById('sdXizmat')) return;
+  const s = document.createElement('script'); s.id = 'sdXizmat'; s.src = '../js/xizmat.js?v=3'; document.head.append(s);
+}
+
+/** «Bugun nima qilasiz?» boʻlimi: 4 vazifa kartasi va qolgan xizmatlar (Bogʻshunos, Binokor, Chizmadon, Render) */
 export function ishlarEl(): HTMLElement {
   css();
-  const yana: [keyof typeof C, () => void][] = [['bg', () => newSvc('bg')], ['chz', () => void newChz()], ['ren', () => newSvc('ren')]];
-  return h('section', { class: 'ishlar-wrap', 'aria-labelledby': 'ishlarT' },
+  const yana: [keyof typeof C, () => void][] = [['bg', () => newSvc('bg')], ['bin', () => openSvc('bin', './binokor.html')], ['chz', () => void newChz()], ['ren', () => newSvc('ren')]];
+  return h('section', { class: 'ishlar-wrap st', 'aria-labelledby': 'ishlarT' },
     h('h2', { class: 't-title', id: 'ishlarT', style: 'margin-top:24px' }, tr('Bugun nima qilasiz?')),
-    h('div', { id: 'ishlar' }, ...ISHLAR().map(x => {
-      const b = h('button', { type: 'button', class: 'ish', 'data-ish': x.k, style: `--svc:${C[x.svc]}`, onclick: x.go },
-        h('span', { class: 'ish-h' }, h('span', { class: 'ish-ic', 'aria-hidden': 'true' }), h('span', { class: 'ish-tag' }, x.tag)),
-        h('b', {}, tr(x.t)), h('span', { class: 'ish-d' }, tr(x.d)),
-        h('span', { class: 'svcbadge', 'data-svc': x.svc, style: `--svc:${C[x.svc]}` }, h('i', { class: 'bl' }), tr(NAME[x.svc])));
-      b.querySelector('.ish-ic')!.innerHTML = `<svg viewBox="0 0 24 24">${x.ic}</svg>`;
-      return b;
-    })),
-    h('div', { id: 'ishlarYana' }, h('span', {}, `${tr('Yana')}:`),
+    h('div', { id: 'ishlar' }, ...ISHLAR().map((x, i) => h('button', { type: 'button', class: 'ish', 'data-ish': x.k, style: `--svc:${C[x.svc]};--i:${i + 1}`, onclick: x.go },
+      h('span', { class: 'ish-ch', 'aria-hidden': 'true' }, h('span', { class: 'xk', 'data-tinch': '', 'data-m': x.m, style: `--c:${C[x.svc]}` }, h('span', { class: 'xf' }, h('canvas', {})))),
+      h('b', {}, tr(x.t)),
+      h('span', { class: 'ish-t' }, h('span', { class: 'svcbadge', 'data-svc': x.svc, style: `--svc:${C[x.svc]}` }, h('i', { class: 'bl' }), tr(NAME[x.svc])), h('span', {}, x.tag))))),
+    h('div', { id: 'ishlarYana', style: '--i:5' },
       ...yana.map(([k, go]) => h('button', { type: 'button', 'data-svc': k, style: `--svc:${C[k]}`, onclick: go }, h('i', { class: 'bl' }), tr(NAME[k])))));
 }
 

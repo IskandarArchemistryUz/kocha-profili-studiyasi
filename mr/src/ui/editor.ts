@@ -75,6 +75,9 @@ const HAJM = () => STEPS.find(x => x.id === 'hajm')!;
 import { tr, tf, getLang, setLang, setCite, type Lang } from '../i18n';
 import { toggleTheme, isDark, onTheme } from './theme';
 import { openSettings, whoOf, initialOf, ICON_GEAR, type SetOpts } from './settings';
+import { qurilma, toliqTanla, toliqmi } from './telefon/qurilma';
+import type { Telefon } from './telefon/telefon';
+import type { Planshet } from './planshet/planshet';
 import { startTour } from './tour';   // 08.12: bitta Sozlamalar oynasi
 import { soz } from './jonli/soz';
 import { dropdown, range, stepper, sw } from './controls';
@@ -370,6 +373,12 @@ export class Editor {
   private localSave: 'saved' | 'pending' | 'error' = 'saved';
   private compute = new Compute();
   private last: Computed | null = null;
+  /** 23.12 (egasi): telefonda alohida ekran — koʻrish, tekshirish, javob berish (ui/telefon) */
+  private telmi = qurilma() === 'telefon';
+  private telefon: Telefon | null = null;
+  /** 23.12: planshetda shu muharrir boshqacha joylashadi, qalam chizadi (ui/planshet) */
+  private readonly plami = qurilma() === 'planshet';
+  private planshet: Planshet | null = null;
   private step: StepDef;
   private tool: Tool | null = null;
   /** 09.12: atrof hududi — toʻrtburchak / doira (ui/ctxarea.ts); careaEdit — atrof yuklangach hududni oʻzgartirish rejimi */
@@ -404,7 +413,7 @@ export class Editor {
     // kirish talab qilinsa: sessiya aniqlanguncha 3-qadamdan keyingisi ochilmaydi (Uchastka koʻrsatiladi)
     if (needsLogin(this.step.id)) { const want = this.step; this.step = STEPS.find(s => s.id === 'uchastka')!; void checkAuth().then(m => { if (m && this.step.id === 'uchastka') this.go(want); }); }
     track(`mr/step/${this.step.id}`, true);   // boshlangʻich qadam ham voronkaga (egasi paneli)
-    this.root = this.build();
+    this.root = this.build(); if (this.telmi) this.root.classList.add('tel-ekran'); if (this.plami) this.root.classList.add('plan-ekran');
     host.replaceChildren(this.root);
     this.scene = new Scene3D(this.el.scene); this.scene.pvStep = this.step.id === 'hajm'; this.scene.padsOn = this.step.id === 'muhandis';
     this.carea = new CtxArea(this.scene, this.el.scene, () => this.store.doc.origin, { live: () => this.careaLive(), done: () => this.renderPanel() });
@@ -433,14 +442,15 @@ export class Editor {
     void this.checkNewer(doc);
     this.off.push(this.store.subscribe(c => this.onChange(c.doc)));
     this.bindScene(); this.bindKeys();
-    this.scene.onZoomOutLimit = () => { if (!this.world.open && !document.querySelector('.gx')) void this.openWorld(); };
+    this.scene.onZoomOutLimit = () => { if (!this.telmi && !this.world.open && !document.querySelector('.gx')) void this.openWorld(); };
     { let raf = 0; const oyna = (): void => { if (raf || this.step.id !== 'kocha') return; raf = requestAnimationFrame(() => { raf = 0; this.lentaSync(); this.tugunSync(); }); }; window.addEventListener('resize', oyna); this.off.push(() => window.removeEventListener('resize', oyna)); }
-    { let raf = 0; this.scene.onView = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (this.el.scene.querySelector('.btools')) this.syncBTools(); this.followBase(); this.careaFollow(); this.lenta?.kuzat(); this.tugun?.kuzat(); this.kontur?.yangila(); this.quti?.kuzat(); this.ishora?.kuzat(); }); }; }
+    { let raf = 0; this.scene.onView = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (this.el.scene.querySelector('.btools')) this.syncBTools(); this.followBase(); this.careaFollow(); this.telefon?.kuzat(); this.planshet?.kuzat(); this.lenta?.kuzat(); this.tugun?.kuzat(); this.kontur?.yangila(); this.quti?.kuzat(); this.ishora?.kuzat(); }); }; }
     this.renderAll(); this.recompute();
     this.consumeKs();   // 05.12: Koʻchasozda (loyiha ichidan) tahrirlangan koʻcha profillari
     // 18.12 (jamoa 1-bosqich): bildirishnomadan kelgan boʻlsa — mavzu; buyurtmachi havolasi (review) — izoh paneli darhol ochiq
-    { const cid = takeFocus(doc.id); if (cid) { this.openTeam('c'); this.team?.focus(cid); } }
-    void getVia(doc.id).then(v => { if (v?.token && v.mode === 'review' && !this.team?.isOpen) this.openTeam('c'); }).catch(() => undefined);
+    const mavzu = takeFocus(doc.id); if (mavzu && !this.telmi) { this.openTeam('c'); this.team?.focus(mavzu); }
+    void this.telefonOch(mavzu); void this.planshetOch();
+    void getVia(doc.id).then(v => { if (v?.token && v.mode === 'review' && !this.team?.isOpen && !this.telmi) this.openTeam('c'); }).catch(() => undefined);
     this.consumeJoySite();   // 05.12 (sinov 11): Joyshunosda chizilgan uchastka
     void this.ensureContext();   // yuklanmagan boʻlsa — fon xaritasi
     if (buyruqYoqiq()) { const t = window.setTimeout(() => void this.qutiYukla().then(() => this.ishoraKor()).catch(() => { this.qutiK = null; }), 4000); this.off.push(() => clearTimeout(t)); }   // obyekt oynasi kodi boʻsh vaqtda yuklanadi: birinchi bosib turishda kutilmasin
@@ -533,7 +543,55 @@ export class Editor {
     } catch { /* internet yoʻq — keyinroq sinxron */ }
   }
 
-  dispose(): void { this.buyruq?.dispose(); this.quti?.dispose(); this.ishora?.yop(); this.kontur?.el.remove(); this.buyruqD?.dispose(); this.windLiveOff(); this.team?.dispose(); this.owners.dispose(); clearTimeout(this.chkTimer); this.chkW?.terminate(); document.getElementById('agTip')?.remove(); this.world.dispose(); this.saver.flush(); this.saver.dispose();
+  /** Telefon ekranini ochish; «Toʻliq koʻrinish» tanlangan telefonda — qaytish tugmasi */
+  private async telefonOch(mavzu: number | null = null): Promise<void> {
+    if (!this.telmi) {
+      if (toliqmi() && matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600) this.el.stage.append(h('button', { class: 'tel-qayt', id: 'telQayt', onclick: (e: Event) => { (e.currentTarget as HTMLElement).remove(); toliqTanla(false); this.telmi = true; this.root.classList.add('tel-ekran'); void this.telefonOch(); } }, tr('Telefon koʻrinishi')));
+      return;
+    }
+    const { telefon } = await import('./telefon/telefon'); if (this.tugadi || !this.telmi || this.telefon) return;
+    this.closePop(); this.scene.select(null); this.sel = null;
+    const ib = inboxButton({ docId: () => this.store.doc.id, focus: cid => this.telefon?.mavzu(cid) });
+    this.telefon = telefon({
+      stage: this.el.stage, scene: this.scene, inbox: ib.el, doc: () => this.store.doc, last: () => this.last, rules: () => (this.last ? this.allRules(true) : []), step: () => STEPS.indexOf(this.step) + 1,
+      hisob: d => this.compute.run(d), sahna: d => this.safeSceneUpdate(d), ulashish: () => this.openShare(), chiqish: () => this.onExit(), saqlash: () => this.el.saveT.textContent ?? '',
+      mijozga: () => this.mijozgaOch(), qatlamlar: () => { if (qatlamBor(this.store.doc)) void this.openQatlamlar(); },
+      hisobOyna: () => openSettings('hisob', this.setOpts()),
+      toliq: () => { toliqTanla(true); this.telmi = false; this.telefon?.dispose(); this.telefon = null; ib.dispose(); this.root.classList.remove('tel-ekran'); this.scene.frameDoc(this.store.doc); this.renderAll(); void this.telefonOch(); },
+    });
+    if (mavzu) this.telefon.mavzu(mavzu);
+  }
+  /** Planshet: muharrirning oʻzi, faqat joylashuvi va qalam boshqacha. «Toʻliq koʻrinish» — sahifa qayta ochiladi */
+  private async planshetOch(): Promise<void> {
+    const almash = async (b: boolean): Promise<void> => { await this.saver.flush(); toliqTanla(b); location.reload(); };
+    if (!this.plami) {
+      if (toliqmi() && matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) >= 600) this.el.stage.append(h('button', { class: 'tel-qayt', id: 'plQayt', onclick: () => void almash(false) }, tr('Planshet koʻrinishi')));
+      return;
+    }
+    const { planshet } = await import('./planshet/planshet'); if (this.tugadi || this.planshet) return;
+    const { rail, scene, stage, seg, name, save } = this.el, B = (id: string) => this.store.doc.buildings.find(b => b.id === id);
+    this.planshet = planshet({
+      root: this.root, stage, host: scene, rail, seg, name, save, scene: this.scene, top: this.root.querySelector<HTMLElement>('.top')!,
+      doc: () => this.store.doc, last: () => this.last,
+      zichlik: () => this.last ? abroadRules(this.last.results.filter(r => r.id === 'housing-82'), this.normSet(), this.store.doc.settings.normOn)[0]?.status : undefined,
+      mosEmas: () => { try { return this.last ? this.allRules(true).filter(r => r.status === 'fail').length : 0; } catch { return 0; } },
+      qadam: () => this.step.id, qadamga: id => { const s = STEPS.find(x => x.id === id); if (s) this.go(s); }, panelOchiq: () => this.panelOpen || !!this.inspOn(),
+      tanlangan: () => (this.inspOn() && !this.sahna && B(this.sel!)) || null,
+      qavat: (id, n, key) => { const b = B(id); if (b) this.run(() => this.store.dispatch({ type: 'updateBuilding', id, patch: { floors: n, nonRes: Math.min(b.nonRes, n) } }, key)); },
+      bekor: () => { this.lenta?.hozir(); this.store.undo(); }, bekormi: () => this.store.canUndo,
+      band: (x, y) => !!this.tool || this.mode !== 'select' || !!this.sframe || this.sahna || this.world.open || !!this.handleAt(x, y) || (!!this.sel && this.scene.pickBuilding(x, y) === this.sel),
+      kocha: o => { const fr = frame(this.store.doc.origin), a = o.map((p, i) => (i === 0 || i === o.length - 1 ? this.snapStreet(p) : p)); this.scene.setSnapMark(null);
+        this.run(() => { this.store.dispatch({ type: 'addStreet', axis: a.map(fr.toGeo), profile: this.profile }); const y = this.store.doc.streets[this.store.doc.streets.length - 1]; if (y) this.pickStreet(y.id); }); },
+      chegara: r => { const fr = frame(this.store.doc.origin); void this.putSite([r.map(fr.toGeo)], () => this.scene.frameDoc(this.store.doc)); },
+      izoh: p => { this.openTeam('c'); this.team?.yangi(p); }, izohlar: () => this.openTeam(),
+      meyorlar: () => this.el.kpi.querySelector<HTMLElement>('#kMore')?.click(),
+      raqamlar: () => { const b = !this.root.classList.contains('pl-kpi'); this.root.classList.toggle('pl-kpi', b); this.kpiAll = b; this.renderKpi(); },
+      chiqish: () => this.onExit(), toliq: () => void almash(true),
+    });
+  }
+  private tugadi = false;
+
+  dispose(): void { this.tugadi = true; this.telefon?.dispose(); this.telefon = null; this.planshet?.dispose(); this.planshet = null; this.buyruq?.dispose(); this.quti?.dispose(); this.ishora?.yop(); this.kontur?.el.remove(); this.buyruqD?.dispose(); this.windLiveOff(); this.team?.dispose(); this.owners.dispose(); clearTimeout(this.chkTimer); this.chkW?.terminate(); document.getElementById('agTip')?.remove(); this.world.dispose(); this.saver.flush(); this.saver.dispose();
     { const c = this.cloud; void c.flush().catch(() => {}).finally(() => c.dispose()); } this.off.forEach(f => f()); this.ul.dispose(); this.scene.dispose(); }
 
   /* ---------- qobiq ---------- */
@@ -653,7 +711,7 @@ export class Editor {
     // faqat varaqlar / vaqt belgisi oʻzgarsa (onChange qayta hisob boshlamaydi) yangi natija ham tashlanib, KPI eski qolardi
     const seq = ++this.recSeq, doc = this.store.doc, live = this.distLive(), c = await this.compute.run(live === doc.settings.district ? doc : { ...doc, settings: { ...doc.settings, district: live } });   // 05.12 (sinov 34): tuman joydan
     if (seq !== this.recSeq) return;
-    this.last = c; this.renderKpi(); this.refreshIssue();
+    this.last = c; this.renderKpi(); this.refreshIssue(); this.telefon?.yangila(); this.planshet?.yangila(true);
     this.eskCards.live(doc, c);   // 10.12: eskiz kartalari (ochiq boʻlsa)
     this.scene.setRoofBoxes(doc, c.d.roofBoxes ?? []);   // 08.12 (T2): tom ustqurmalari workerdan
     { this.scene.setStreetOverlap(c.d.streetOverlap.flatMap(x => { const b = doc.buildings.find(y => y.id === x.bid); const top = b ? bLevels(doc.settings, b).top : 0; return x.polys.map(ring => ({ ring, top })); })); }
@@ -1047,7 +1105,7 @@ export class Editor {
   private presBody(): HTMLElement {
     return h('div', { class: 'col menu-col' },
         // 22.12 (egasi: «Mijozga taqdimot»): koʻrinishdan koʻrinishga uchadigan toʻliq ekranli oyna — oʻz yengil sahnasi bilan, birinchi bosilganda yuklanadi
-        ((bor: boolean) => h('button', { class: 'mi', 'data-t': 'mijozga', disabled: !bor, style: bor ? '' : 'pointer-events:none', onclick: () => { this.closePop(); void import('../taqdimot').then(m => m.taqdimotOch({ doc: this.store.doc, scene: this.scene })).catch(e => toast((e as Error).message)); } }, h('b', { style: bor ? '' : 'color:var(--muted)' }, tr('Mijozga koʻrsatish')), bor ? h('span', {}, tr('Koʻchaga, hovliga va istalgan deraza oldiga uchib boriladigan toʻliq ekranli taqdimot')) : h('small', { style: 'font-size:12px;line-height:17px;color:var(--muted)' }, tr('Avval binolar kerak — «Hajmlar» qadamida yarating.'))))(this.store.doc.buildings.some(b => b.floors > 0)),   // small — izoh emas, sabab: izohlar yashirilganda ham koʻrinadi
+        ((bor: boolean) => h('button', { class: 'mi', 'data-t': 'mijozga', disabled: !bor, style: bor ? '' : 'pointer-events:none', onclick: () => { this.closePop(); this.mijozgaOch(); } }, h('b', { style: bor ? '' : 'color:var(--muted)' }, tr('Mijozga koʻrsatish')), bor ? h('span', {}, tr('Koʻchaga, hovliga va istalgan deraza oldiga uchib boriladigan toʻliq ekranli taqdimot')) : h('small', { style: 'font-size:12px;line-height:17px;color:var(--muted)' }, tr('Avval binolar kerak — «Hajmlar» qadamida yarating.'))))(this.store.doc.buildings.some(b => b.floors > 0)),   // small — izoh emas, sabab: izohlar yashirilganda ham koʻrinadi
         // 18.11 (T1, egasi: taqdimotda noutbuk ekranida sahna koʻrinmay qoldi): sahna rejimi; P / Esc
         h('button', { class: 'mi', id: 'sahnaBtn', 'aria-pressed': String(this.sahna), onclick: () => { this.closePop(); this.setSahna(!this.sahna); } }, h('b', {}, tr('Sahna rejimi (P)')), h('span', {}, tr('Panellar yashiriladi — taqdimot uchun. Chiqish: Esc'))),
         h('button', { class: 'mi', id: 'gxOpen', onclick: () => { this.closePop(); this.startFrame(); } }, h('b', {}, tr('Grafika')), h('span', {}, tr('Masshtabli varaqlar: bosh reja, zonalash, figure-ground, landshaft — SVG/PNG'))),
@@ -1055,6 +1113,7 @@ export class Editor {
         h('button', { class: 'mi', 'data-t': 'qatlamlar', disabled: !qatlamBor(this.store.doc), onclick: () => { this.closePop(); void this.openQatlamlar(); } }, h('b', {}, tr('Qatlamlarga ajratish')), qatlamBor(this.store.doc) ? '' : h('small', {}, tr('Avval koʻcha yoki bino chizing'))),   // small — izoh emas, sabab: izohlar yashirilganda ham koʻrinadi
       ...this.presExtras());
   }
+  private mijozgaOch(): void { void import('../taqdimot').then(m => m.taqdimotOch({ doc: this.store.doc, scene: this.scene })).catch(e => toast((e as Error).message)); }
   private async openQatlamlar(): Promise<void> {
     const doc = this.store.doc, { scene } = this;
     (this.root.querySelector('#presPop') as HTMLElement | null)?.focus();   // oyna yopilganda klaviatura shu tugmaga qaytadi
@@ -4095,7 +4154,7 @@ export class Editor {
       } catch { this.chkW?.terminate(); this.chkW = null; return; } finally { this.chkBusy = false; }
     }
     if (this.store.doc !== doc) { this.schedulePlanChecks(); return; }
-    this.planRules(); this.renderKpi();
+    this.planRules(); this.renderKpi(); this.telefon?.yangila(); this.planshet?.yangila(true);
   }
   /** light: xonadon rejasi qoidalari qayta hisoblanmaydi — keshda boʻlsa olinadi (pastki qator uchun) */
   private allRules(light = false): Result[] { return abroadRules([...(this.last?.results ?? []), ...(this.insolRule ? [this.insolRule] : []), ...(light ? (this.planRuleCache?.doc === this.store.doc ? this.planRuleCache.rules : []) : this.planRules()), this.ctxRule(), ...this.aptRules, ...(this.svcRule ? [this.svcRule] : []), ...this.gradeRuleRows()], this.normSet(), this.store.doc.settings.normOn).map(r => this.conceptRule(r)).concat(this.last ? siteCondResults(this.last.d, this.store.doc) : [], this.last && this.normSet() === 'UA' ? [...uaResults(this.last.d, this.store.doc), this.pana(this.store.doc, this.ul.data, this.svc.poi?.roads ?? this.ctxRoads())] : []); }
@@ -7338,6 +7397,7 @@ export class Editor {
     const kompas = document.activeElement?.id === 'gridAng' && this.el.panel.contains(document.activeElement);
     this.renderPanel1();
     if (kompas && (!document.activeElement || document.activeElement === document.body)) document.getElementById('gridAng')?.focus({ preventScroll: true });
+    if (this.planshet) queueMicrotask(() => this.planshet?.yangila());
   }
   private renderPanel1(): void {
     { const k = this.el.panel.querySelector<HTMLElement>('#gridAng.on'); if (k) { k.onlostpointercapture = () => this.renderPanel(); return; } }   // kompas sudralyapti: panel qoʻyib yuborilgach qayta chiziladi, aks holda sudrash uzilib qoladi (xarita yuklanayotganda sezilardi)
@@ -8334,11 +8394,11 @@ export class Editor {
     c.addEventListener('wheel', () => ushla.bekor(), { passive: true });
     c.addEventListener('pointercancel', e => { if (ushla.qoy(e)) this.scene.setOrbit(true); });
     // koʻcha nuqtasini ikki marta bosish — nuqta oʻchadi (kamida 2 nuqta qoladi)
-    c.addEventListener('dblclick', e => {
+    c.addEventListener('dblclick', e => { if (this.telmi) return;
       const hd = this.handleAt(e.clientX, e.clientY), hs = this.handleSet(); if (!hd || hd.ins || hd.floor || !hs || hs.pts.length <= hs.min) return;
       this.selVtx = null; hs.apply(hs.pts.filter((_, k) => k !== hd.i), `hdel-${Date.now()}`);
     });
-    c.addEventListener('pointerdown', e => {
+    c.addEventListener('pointerdown', e => { if (this.telmi) { down = null; rdown = null; return; }
       ushla.bos(e);
       if (this.buyruq?.korinmoqda || this.quti?.korinmoqda) { down = null; rdown = null; return; }   // sahnada taklif — faqat kamera va bosib turish
       if (e.button === 2) { rdown = { x: e.clientX, y: e.clientY }; return; }
@@ -8369,6 +8429,7 @@ export class Editor {
           hdrag = { hs, i: hd.i, a0: a, key: `hv-${hs.id}-${Date.now()}` }; this.scene.setOrbit(false); c.setPointerCapture(e.pointerId); return;
         } }
       if (this.dragMode === 'yoq' || !this.sel || this.tool) return;
+      if (this.plami && e.pointerType === 'touch' && !this.planshet?.qalamda) return;   // planshetda barmoq chizmani suradi, binoni qalam tortadi
       const hit = this.scene.pickBuildingHit(e.clientX, e.clientY), g0 = this.scene.pick(e.clientX, e.clientY);
       if (!hit || hit.id !== this.sel || !g0 || (this.dragMode === 'floor' && !hit.wall)) return;
       // avto: devor — itarish, tom — siljitish

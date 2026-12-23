@@ -97,9 +97,9 @@ export const roparasi = (v: Devor, q: number, at: XY, l: Qoshni[]): number => {
   return Math.min(...[-12, -6, 0, 6, 12].flatMap(g => { const a = az + g * Math.PI / 180; return B.map(b => nurga(p, [Math.cos(a), Math.sin(a)], b.r)); }));
 };
 
-/** «Taqdimot» menyusi › «Mijozga koʻrsatish» */
+/** «Taqdimot» menyusi › «Mijozga koʻrsatish»; telefon ekranida (23.12) — «Yana» varagʻida */
 export async function menyudan(page: Page): Promise<void> {
-  await page.locator('#presPop').click();
+  await page.locator('#presPop:visible, #telMenyu').first().click();
   await t(page, 'mijozga').click({ timeout: 5000 });
   await kut(page);
 }
