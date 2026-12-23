@@ -345,7 +345,7 @@ export function pageSvg(page: ChPage, o: PageOpts = {}): { svg: string; w: numbe
       + `<text x="${n(x + sw * 0.7 + 2)}" y="${n(y + 11.8)}" font-family="${ff('IBM Plex Mono')}" font-size="2.5" fill="#3c3b38">${esc(o.stamp.date)}${o.num ? ` · ${o.num.i}/${o.num.total}` : ''}</text>`
       + (o.stamp.norms ? `<path d="M${n(x)} ${n(y + 14)}H${n(x + sw)}" stroke="#141414" stroke-width="0.25"/><text data-norms="1" x="${n(x + 2)}" y="${n(y + 17.6)}" font-family="${ff()}" font-size="2.3" fill="#3c3b38">${esc(o.stamp.norms.length > Math.floor(sw / 1.15) ? o.stamp.norms.slice(0, Math.floor(sw / 1.15) - 1) + '…' : o.stamp.norms)}</text>` : '') + `</g>`;
   } else if (o.num) body += `<text x="${n(W - 8)}" y="${n(H - 6)}" font-family="${ff('IBM Plex Mono')}" font-size="3" fill="#6b6965" text-anchor="end">${String(o.num.i).padStart(2, '0')} / ${String(o.num.total).padStart(2, '0')}</text>`;
-  const ns = `xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"${o.ai ? ' xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"' : ''}`;
+  const ns = `xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"${o.ai || body.includes(' inkscape:') ? ' xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"' : ''}`; // xaritali varaq mazmunida inkscape: qatlamlari bor; nomlar maydonisiz rasm (PNG, eskiz) ochilmaydi
   return { svg: `<svg ${ns} width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">${body}</svg>`, w: W, h: H };
 }
 

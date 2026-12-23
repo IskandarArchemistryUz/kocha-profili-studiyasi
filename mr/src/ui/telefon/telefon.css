@@ -86,3 +86,10 @@
 .tel-cz.tik .tel-cz-oyna{top:40px;height:auto;-webkit-mask:linear-gradient(transparent,#000 26%,#000 74%,transparent);mask:linear-gradient(transparent,#000 26%,#000 74%,transparent)}.tel-cz.tik .tel-cz-tas{left:0;right:0;top:50%}
 .tel-cz.tik .tel-cz-tas span{left:0;width:auto;margin:-10px 0 0;padding:0 0 0 34px;line-height:20px;text-align:left}.tel-cz.tik .tel-cz-tas span::before{left:12px;top:9.5px;width:14px;height:1px}
 .tel-cz.tik .tel-cz-nina{left:0;right:auto;bottom:auto;top:calc(40px + (100% - 40px)/2);width:28px;height:2.5px;margin:-1px 0 0}
+
+/* pastdan chiqadigan kichik oyna (oyna.ts) va tanlov tugmasi */
+.tel .chcp{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:22px;background:var(--fill);font-weight:600;font-size:14px;white-space:nowrap;flex:none}.tel .chcp[aria-pressed=true]{background:var(--ink);color:var(--surface)}.chcp[aria-pressed=true] .tel-od{background:var(--surface);color:var(--ink)}.chcp:has(.tel-od){padding-left:8px}
+.choy-f{position:absolute;inset:0;z-index:50;background:rgba(20,20,20,.22);animation:chf .2s;transition:background-color .2s}.choy-f.ketdi{background:transparent;pointer-events:none}@keyframes chf{from{background:transparent}}
+.choy{position:absolute;left:0;right:0;bottom:0;max-height:86%;display:flex;flex-direction:column;background:var(--surface);border-radius:18px 18px 0 0;animation:choy .3s var(--ease)}@keyframes choy{from{transform:translateY(100%)}}
+.choy-t{overflow:hidden auto;padding:2px 16px calc(16px + var(--sb))}
+.tel-cz-tas .me{position:absolute;top:0;height:3px;border-radius:2px;background:var(--ok)}
