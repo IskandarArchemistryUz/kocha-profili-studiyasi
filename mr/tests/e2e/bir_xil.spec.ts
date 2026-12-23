@@ -43,7 +43,8 @@ test('Har xizmat sarlavhasi bir xil: qator, tartib, faol nom, balandlik va qogʻ
     await page.goto('./transport.html'); await page.goto(url); if (kod === 'joy') await page.evaluate(() => document.documentElement.classList.remove('top-ah'));   // Joyshunosda panel oʻzi yashirinadi (egasi, 24.11)
     await expect.poll(() => qator(page).then(q => q.nom).catch(() => ''), { message: kod, timeout: 20_000 }).toBe(NOM[kod]);
     const q = await qator(page);
-    expect(kod === 'mr' ? ['mr', ...q.ids] : q.ids, kod).toEqual(kod === 'mr' ? TARTIB.filter(x => x !== 'ys') : TARTIB);   // 23.12 (egasi): Master rejadan Yershunosga oʻtilmaydi expect(q.nuqta, kod).toEqual(['18×18']); expect(q.belgi, kod).toBe('21×20'); expect(q.oraliq, `${kod}: belgi va nom orasi`).toBeGreaterThanOrEqual(6); expect(q.oraliq, kod).toBeLessThanOrEqual(12); expect(q.birinchi, `${kod}: nom qatorning boshida`).toBe(true); expect(q.h, kod).toBe(52); expect(q.toq, kod).toBeLessThanOrEqual(0); och.push(q.och);
+    // 23.12 (egasi): Master rejadan Yershunosga oʻtilmaydi
+    expect(kod === 'mr' ? ['mr', ...q.ids] : q.ids, kod).toEqual(kod === 'mr' ? TARTIB.filter(x => x !== 'ys') : TARTIB); expect(q.nuqta, kod).toEqual(['18×18']); expect(q.belgi, kod).toBe('21×20'); expect(q.oraliq, `${kod}: belgi va nom orasi`).toBeGreaterThanOrEqual(6); expect(q.oraliq, kod).toBeLessThanOrEqual(12); expect(q.birinchi, `${kod}: nom qatorning boshida`).toBe(true); expect(q.h, kod).toBe(52); expect(q.toq, kod).toBeLessThanOrEqual(0); och.push(q.och);
   }
   expect(Math.max(...och) - Math.min(...och), `qogʻoz rangi: ${och}`).toBeLessThanOrEqual(3); expect(Math.min(...och)).toBeGreaterThan(225);
 });
