@@ -31,9 +31,20 @@ const LIVING: InKind[] = ['umumiy', 'xona', 'yotoq', 'master'];
 const BED: InKind[] = ['xona', 'yotoq', 'master'];
 const touch = (a: XY[], b: XY[]) => sharedEdge(a, b, 0.3).len;
 
+/**
+ * 23.12: ichki reja kvartiraning oʻz oʻqlarida hisoblanadi (eng uzun devori boʻylab, 5 mm gacha yaxlitlab). Shablonlar teng natijalardan birini sonlarning
+ * eng mayda qismiga qarab tanlaydi: koʻcha boʻylab burilgan aynan oʻsha binoda yashash xonasi liftga tegib qolar edi (T 39 + 24 m, 33°)
+ */
+function ownFrame(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
+  const r = a.ring, d = r.map((p, i) => { const q = r[(i + 1) % r.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); }), mx = Math.max(...d), k = d.findIndex(v => v > mx - 0.02), o = r[k], e = r[(k + 1) % r.length], u: XY = [(e[0] - o[0]) / d[k], (e[1] - o[1]) / d[k]], snap = (v: number) => Math.round(v * 200) / 200;
+  const to = (p: XY): XY => { const x = p[0] - o[0], y = p[1] - o[1]; return [snap(x * u[0] + y * u[1]), snap(y * u[0] - x * u[1])]; }, back = (p: XY): XY => [o[0] + p[0] * u[0] - p[1] * u[1], o[1] + p[0] * u[1] + p[1] * u[0]];
+  const ms = [...mods]; for (const i of a.mods) if (mods[i]) ms[i] = { ...mods[i], a: to(mods[i].a), b: to(mods[i].b) };
+  const I = pickInterior({ ...a, ring: r.map(to), door: to(a.door) }, ms); return I && { ...I, rooms: I.rooms.map(q => ({ ...q, ring: q.ring.map(back) })) };
+}
+
 export interface AdjHit { apt: number; len: number; kind: InKind }
 /** Kvartira ichki rejasidagi yashash xonalari lift shaxtasiga / yotoqxonalar zinaga tegadimi */
-export function liftAdj(P: RulePlan, mods: FacadeMod[], interior: (a: RuleApt) => AptInterior | null = a => pickInterior(a, mods)): { lift: AdjHit[]; stair: AdjHit[]; unknown: number } {
+export function liftAdj(P: RulePlan, mods: FacadeMod[], interior: (a: RuleApt) => AptInterior | null = a => ownFrame(a, mods)): { lift: AdjHit[]; stair: AdjHit[]; unknown: number } {
   const lift: AdjHit[] = [], stair: AdjHit[] = []; let unknown = 0;
   P.apts.forEach((a, i) => {
     const nl = P.lifts.filter(l => touch(a.ring, l) > 0.3), ns = P.stairs.filter(s => touch(a.ring, s) > 0.3);
@@ -54,7 +65,7 @@ export function liftAdj(P: RulePlan, mods: FacadeMod[], interior: (a: RuleApt) =
  * sinanadi; tutashuv yoʻqolsa yoki kamaysa — shu qoldiriladi. Qoʻlda tanlangan (inner.flip berilgan) kvartiraga tegilmaydi.
  */
 export function fixLiftAdj(P: RulePlan, mods: FacadeMod[]): number {
-  const lenOf = (a: RuleApt) => { let I: AptInterior | null = null; try { I = pickInterior(a, mods); } catch { I = null; } if (!I) return Infinity; return I.rooms.filter(r => LIVING.includes(r.kind)).reduce((t, r) => t + P.lifts.reduce((s, l) => s + touch(r.ring, l), 0), 0); };
+  const lenOf = (a: RuleApt) => { let I: AptInterior | null = null; try { I = ownFrame(a, mods); } catch { I = null; } if (!I) return Infinity; return I.rooms.filter(r => LIVING.includes(r.kind)).reduce((t, r) => t + P.lifts.reduce((s, l) => s + touch(r.ring, l), 0), 0); };
   let fixed = 0;
   P.apts.forEach(a => {
     if (a.inner?.flip != null || tooBig(a) || !P.lifts.some(l => touch(a.ring, l) > 0.3)) return;

@@ -30,7 +30,7 @@ import { finalPlan } from './finalplan';
 import { starOf, starRing, veeNode, type AxisOpts, type NodePlan } from './axisplan';
 import { hubVars, type HubPlan } from './hubplan';
 import { crossVars, isPlus } from './crossplan';
-import { teeOf, teeVars } from './teeplan';
+import { combOf, teeOf, teeVars } from './teeplan';
 import { band, stripAt, stripNode, stripOf, stripVars, type StripVar } from './stripplan';
 import { planFrame } from './planframe';
 import { isTall, onPN, pnKey, pnUA, withPN } from './plannorm';
@@ -59,7 +59,7 @@ export interface RuleApt {
   /** 07.12: haqiqiy sof maydon (ichki reja xonalari yigʻindisi, 34-band) — 0,85 andozasi xonalar sonini kamaytirgan chegaraviy holatda hisoblanadi */ net?: number;
 }
 /** Kvartira ichki rejasi qoʻlda: flip — umumiy xona qarama-qarshi tomonda; dK — umumiy xona devori siljishi, m; master — master-blok majburan yoqilgan/oʻchirilgan; slide — hoʻl xonalar eshigi surma */
-export interface InnerOv { /** 04.11 (egasi): 1 xonali — studiya formati (oshxona umumiy xonada) */ studio?: boolean; flip?: boolean; dK?: number; master?: boolean; slide?: boolean; /** 31.10: qoʻlda surilgan ichki devorlar — [oʻq (0: u, 1: v), asl koordinata, oraliq boshi, oxiri, siljish m] (mahalliy reja tizimida) */ mv?: [number, number, number, number, number][]; /** eshiklar: [devor, kesma, s (m, devor boshidan), tomon ±1, ilgak 0/1] */ dr?: [number, number, number, number, number][]; /** xona turlari: [xona tartibi, tur] */ rk?: [number, string][] }
+export interface InnerOv { /** 04.11 (egasi): 1 xonali — studiya formati (oshxona umumiy xonada) */ studio?: boolean; flip?: boolean; /** 23.12: koʻzgudagi seksiya — reja asl tomonda tuzilib, qaytariladi */ mir?: boolean; dK?: number; master?: boolean; slide?: boolean; /** 31.10: qoʻlda surilgan ichki devorlar — [oʻq (0: u, 1: v), asl koordinata, oraliq boshi, oxiri, siljish m] (mahalliy reja tizimida) */ mv?: [number, number, number, number, number][]; /** eshiklar: [devor, kesma, s (m, devor boshidan), tomon ±1, ilgak 0/1] */ dr?: [number, number, number, number, number][]; /** xona turlari: [xona tartibi, tur] */ rk?: [number, string][] }
 /** Kvartira boʻlmagan xona: texnik / ombor, 1-qavatda — savdo, velo-kolyaska, zal, tozalash anjomlari ombori (ShNQ 2.08.01-19, 3.14) */
 export type RoomKind = 'texnik' | 'ombor' | 'savdo' | 'velo' | 'zal' | 'tozalash';
 export interface PlanRoom { ring: XY[]; kind: RoomKind; sec: number; door: XY; /** 07.12: eshik yadro tuzilganda belgilangan (orolcha omborlari — lift tomonida), qayta hisoblanmaydi */ doorFix?: boolean }
@@ -1026,8 +1026,10 @@ function axisOpts(r: XY[], size: 'S' | 'M' | 'L', gs: GridSys, so: SecOpts): Axi
   const topZ = so.topZ ?? 0, tall = isTall(topZ), LR = chainLifts(r, so), kgs = LR ? LR.kg : [630, 630], jw = gs.seismic >= 7 ? jointWidthMm(topZ + (so.floorH ?? 3)) / 1000 : 0.05;
   return { cw: 1.6, sw: STAIR_W, sl: STAIR_LEN, lifts: kgs.map(kg => kg >= 1000 ? { kg, w: 3.0, d: 2.4 } : { kg, w: LIFT, d: LIFT }), lob: tall ? 2.1 : 1.6, n2: tall, capNet: tall ? 500 : 550, areas: AREA[size].slice(1), mix: so.mix ?? [45, 35, 15, 5], jw, LR };
 }
-function starIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, so: SecOpts): RulePlan | null {
-  const st = starOf(r), topZ = so.topZ ?? 0, tall = isTall(topZ); if (!st || tall && topZ > N2_MAX) return null;
+function starIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, so: SecOpts): RulePlan | null { return starAll(r, mods, size, gs, so, 1)[0] ?? null; }
+/** max — nechta reja kerak (taroqda boʻlaklar birga tekshiriladi: birinchisi toʻgʻri kelmasa, keyingisi); eng yaxshisi oldinda */
+function starAll(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, so: SecOpts, max: number): RulePlan[] {
+  const st = starOf(r), topZ = so.topZ ?? 0, tall = isTall(topZ); if (!st || tall && topZ > N2_MAX) return [];
   const o = axisOpts(r, size, gs, so), { jw, LR } = o, bl = mods.filter(m => m.blind);
   const blindBy = (js: [XY, XY][]) => (p: XY): boolean => bl.some(m => onSegm(p, m.a, m.b, 1)) || js.some(([a, b]) => onSegm(p, a, b, 1.1));
   const blinded = (ms: FacadeMod[], js: [XY, XY][]) => ms.map(m => js.some(([a, b]) => onSegm([(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2], a, b, jw / 2 + 0.1)) ? { ...m, blind: true } : m);
@@ -1057,9 +1059,10 @@ function starIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, 
       // T: tana butunligicha bitta boʻlmaga sigʻsa, ustunning 6 m gacha boʻlagi unga qoʻshiladi (3.1.1); qoldiq seksiyaga yetishi uchun boʻlak 5,4 m gacha
       // qisqaradi; qoldiq seksiya boʻlmasa, ustun 6 m da tugaydi. Aks holda — avvalgi yoʻl: chok ustun tubida, tana zanjir usulida
       const a = st.arms[T.S], foot = a.L - T.t, hs: [number, boolean][] = T.t <= 6.5 ? [[T.t, true]] : [[6, true], ...[6 - jw / 2, ...[0, 1, 2, 3, 4].map(e => T.t - jw - SECMIN_A / (a.hl + a.hr) + e * MOD - 0.005).filter(x => x >= 5.4 && x < 6 - jw / 2 - 0.02)].map((x): [number, boolean] => [x, false])];
+      const wall = blindBy([]), shut = T.b.map(x => { const y = T.w / 2; return wall([T.o[0] + T.u[0] * x + T.n[0] * y, T.o[1] + T.u[1] * x + T.n[1] * y]); }) as [boolean, boolean];   // tana uchi berk: qoʻshni bino yoki chok
       hs.forEach(([h, open], set) => {
         if (!fits(starRing(st, st.arms.map((q, k) => k === T.S ? foot + h : q.L)))) return;
-        const ok: Node[] = [], b = pick(teeVars(st, T, o, h, open).slice(0, 24), false, ok); if (b) nodes.push(...(ok.length ? ok : [b.node]).map(n => ({ ...n, set })));
+        const ok: Node[] = [], b = pick(teeVars(st, T, o, h, open, shut).slice(0, 24), false, ok); if (b) nodes.push(...(ok.length ? ok : [b.node]).map(n => ({ ...n, set })));
       });
     } else if (isPlus(st)) {
       // plyus: chokkacha boʻlak 6 m gacha; qoldiq seksiyaga (275 m²) yetishi uchun 5,4 m gacha qisqarishi mumkin — bino uchi kamroq uzaytiriladi
@@ -1098,7 +1101,7 @@ function starIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, 
     }
     memo.set(id, got); return got;
   };
-  let best: [number, RulePlan] | null = null, bestBad = 0;
+  const all: { sc: number; m: RulePlan; bad: number }[] = [];
   const outer = st.gaps.findIndex(g => g.al > 180), tee = !!teeOf(st);
   const done = new Set<number>();
   for (const n of nodes) {
@@ -1109,11 +1112,41 @@ function starIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, 
     if (ext > 0) m.chainExt = Math.round(((m.chainExt ?? 0) + ext) * 10) / 10; if (drop > 0) { m.chainDrop = Math.round(((m.chainDrop ?? 0) + drop) * 10) / 10; m.unbuilt = [...(m.unbuilt ?? []), ...off]; }
     if (ext > 0 || drop > 0 || n.tip) m.extRing = ccwR(starRing(st, ends, n.tip ? new Map([[outer, n.tip]]) : undefined));
     const fm = m.extRing ? facadeModsFor(m.extRing, mods, m.joints ?? []) : mods; finishPlan(m, fm, size); fixLiftAdj(m, fm);
-    const f = finalPlan(m, m.extRing ?? r, blindBy([]), size, gs, so), sc = gradePlan(m, r, fm, so, f.lift) + 400 * count(f.fails, n.whole); if (!best || sc < best[0]) { best = [sc, m]; bestBad = count(f.fails, n.whole) + f.lift; }
-    if (n.set != null && !f.fails.length && !f.lift) done.add(n.set);
+    const f = finalPlan(m, m.extRing ?? r, blindBy([]), size, gs, so), sc = gradePlan(m, r, fm, so, f.lift) + 400 * count(f.fails, n.whole); all.push({ sc, m, bad: count(f.fails, n.whole) + f.lift });
+    if (max < 2 && n.set != null && !f.fails.length && !f.lift) done.add(n.set);
     log?.push(`JAMI S=${n.cuts.map(c => c.k + ':' + c.S.toFixed(1))} ext=${ext} drop=${drop.toFixed(1)} secs=${m.sections.length} n=${m.apts.length} fails=${f.fails} lift=${f.lift} sc=${sc.toFixed(0)}`);
   }
-  return best && !(tee && bestBad) ? (best as [number, RulePlan])[1] : null;
+  // T: chizilgan yechim toza chiqmasa, avvalgi usul ishlaydi (chok ustun tubida)
+  all.sort((a, b) => a.sc - b.sc); return all.filter(q => (!tee || !q.bad) && q.sc < all[0].sc + 150).slice(0, max).map(q => q.m);   // ancha yomoni (masalan, ustunni qurmaydigani) — variant emas
+}
+/**
+ * 23.12 (egasi, «Qayerdan?» albomining qogʻoz nusxasi, E6): taroq — chok tana boʻylab tishlar orasida, har boʻlak oʻz T si (tana va tishning 6 m li boʻlagi bitta
+ * seksiya); simmetrik taroqda ikkinchi yarmi birinchisining koʻzgusi («ZERKALNO»). Biror boʻlagi yechilmasa — null, avvalgi usul ishlaydi
+ */
+function combOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts): RulePlan | null { return STAR.on ? axisFrame('k', combIn, r, mods, size, gs, so) : null; }
+function combIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, so: SecOpts): RulePlan | null {
+  const K = combOf(r); if (!K) return null; const { jw } = axisOpts(r, size, gs, so), T = K.teeth, P = (x: number, y: number): XY => [K.o[0] + K.u[0] * x + K.n[0] * y, K.o[1] + K.u[1] * x + K.n[1] * y], axis = (x: number): [XY, XY] => [P(x, 0), P(x, K.w)];
+  const bl = mods.filter(m => m.blind), eq = (a: number, b: number) => Math.abs(a - b) < 0.05, sym = !bl.length && T.every((t, i) => { const q = T[T.length - 1 - i]; return eq(t.x0, K.L - q.x1) && eq(t.t, q.t); }), flip = (p: XY): XY => { const d = 2 * ((p[0] - K.o[0]) * K.u[0] + (p[1] - K.o[1]) * K.u[1]) - K.L; return [p[0] - K.u[0] * d, p[1] - K.u[1] * d]; };
+  const ringOf = (i: number, a: number, b: number): XY[] => { const t = T[i]; return ccwR([P(a, 0), P(b, 0), P(b, K.w), P(t.x1, K.w), P(t.x1, K.w + t.t), P(t.x0, K.w + t.t), P(t.x0, K.w), P(a, K.w)]); };
+  const near = (m: FacadeMod, [a, b]: [XY, XY]) => onSegm([(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2], a, b, jw / 2 + 0.1);
+  const memo = new Map<string, RulePlan[]>(), part = (i: number, a: number, b: number): RulePlan[] => {
+    const id = `${i}|${a.toFixed(2)}|${b.toFixed(2)}`; if (memo.has(id)) return memo.get(id)!; let p: RulePlan[] = [];
+    if (sym && a + b > K.L + 0.01) p = part(T.length - 1 - i, K.L - b, K.L - a).map(m => { const q = xformPlan(m, flip, '', true); for (const x of q.apts) x.inner = { ...(x.inner ?? {}), mir: true }; return q; });
+    else if (Math.min(T[i].x0 - a, b - T[i].x1) > -0.01) { const js = [...(i ? [axis(a - jw / 2)] : []), ...(i < T.length - 1 ? [axis(b + jw / 2)] : [])], ring = ringOf(i, a, b); p = starAll(ring, facadeModsFor(ring, mods).map(m => js.some(q => near(m, q)) ? { ...m, blind: true } : m), size, gs, so, 6); }
+    memo.set(id, p); return p;
+  };
+  // choklar: tishlar oraligʻining oʻrtasi, boʻlmasa modul qadami bilan suriladi
+  const mids = T.slice(1).map((t, i) => (T[i].x1 + t.x0) / 2);
+  for (const d of sym ? [0] : [0, MOD, -MOD]) {
+    const xs = [0, ...mids.map(x => x + d), K.L], se = T.map((_, i) => [xs[i] + (i ? jw / 2 : 0), xs[i + 1] - (i < T.length - 1 ? jw / 2 : 0)]), vs = T.map((_, i) => part(i, se[i][0], se[i][1])); if (vs.some(v => !v.length)) continue;
+    // boʻlaklar birlashgach qayta tekshiriladi: birinchi variantlar toʻgʻri kelmasa, keyingilari
+    for (let k = 0; k < Math.max(...vs.map(v => v.length)); k++) {
+      const m = mergePlans(vs.map(v => v[Math.min(k, v.length - 1)]), xs.slice(1, -1).map(axis), jw, T.map((_, i) => ringOf(i, se[i][0], se[i][1]))), fm = m.extRing ? facadeModsFor(m.extRing, mods, m.joints ?? []) : mods; finishPlan(m, fm, size); fixLiftAdj(m, fm);
+      const f = finalPlan(m, m.extRing ?? r, p => bl.some(q => onSegm(p, q.a, q.b, 1)), size, gs, so); ((globalThis as any).__star as string[] | undefined)?.push(`TAROQ chok=${xs.slice(1, -1).map(x => x.toFixed(1))} k=${k} n=${m.apts.length} secs=${m.sections.length} fails=${f.fails} lift=${f.lift}${f.lift ? ' ' + JSON.stringify(liftAdj(f.plan, f.mods).lift.map(h => ({ ...h, a: f.plan.apts[h.apt].area.toFixed(0), c: cen(f.plan.apts[h.apt].ring).map(v => +v.toFixed(1)) }))) : ''}`);
+      if (!f.fails.length && !f.lift) return m;
+    }
+  }
+  return null;
 }
 /**
  * 23.12 (egasi, «Qayerdan?» albomining qogʻoz nusxasi, K10): yoysimon bino — fasadlarga konsentrik yoʻlak, yadro ichki fasad oʻrtasida, radial devorlar, uchlari
@@ -1162,6 +1195,7 @@ function planOnce(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
   // 23.12 (egasi, K2 va K4): oʻtkir burchakda zanjir yechim topmaydi yoki uchida ponasimon kvartira qoldiradi — yoʻlak oʻqi boʻyicha reja
   // va uch (Y, T) yoki toʻrt (plyus) qanotli binoda: zanjir markazni choklar bilan kesadi, qorongʻi uchburchaklar qoladi
   const star = starOf(r); if (star?.gaps.some(g => g.al < STAR.acute) || star && star.arms.length > 2 && (star.gaps.every(g => g.al > 95 && g.al < 175) || isPlus(star) || teeOf(star))) { const sp = starOnce(r, mods, size, gs, so); if (sp) return sp; }
+  if (!star && combOf(r)) { const sp = combOnce(r, mods, size, gs, so); if (sp) return sp; }
   // 23.12 (egasi, K10): yoysimon binoda (ikki va undan koʻp egilish) — konsentrik yoʻlakli tasma
   if ((stripOf(r)?.fr.filter(f => f.v).length ?? 0) > 1) { const sp = stripOnce(r, mods, size, gs, so); if (sp) return sp; }
   const cp = chainOnce(r, mods, size, gs, so);

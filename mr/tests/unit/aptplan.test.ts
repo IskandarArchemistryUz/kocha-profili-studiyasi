@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { layoutSection } from '../../src/core/apartments';
 import { rulePlan, planMods } from '../../src/core/sectionplan';
 import { aptInterior, doorClashes } from '../../src/core/aptplan';
-import { area, type XY } from '../../src/core/geo';
+import { area, signedArea, type XY } from '../../src/core/geo';
 // 12.12 (egasi 21:47): ichki rejalar keyingi bosqichda — avval faqat kvartiralarga boʻlish; true qilinsa talablar qaytadi
 const ICHKI_REJA = false;
 
@@ -114,5 +114,22 @@ describe('Burchak va L shakl seksiyalar (31.10): kemtik, eshik uzoqda, yon eshik
   });
   it('xonalar ustma-ust emas, eshik yoylari urilmaydi', () => {
     for (const { a, x } of rows) if (x) { const s = x.rooms.reduce((t, q) => t + area(q.ring), 0); expect(s).toBeLessThanOrEqual(area(a.ring) * 1.02); expect(doorClashes(x.doors, x.walls, a.ring)).toEqual([]); }
+  });
+});
+
+describe('Koʻzgudagi kvartira (23.12, egasi «ZERKALNO»): ichki rejasi asl tomondagining aynan koʻzgusi', () => {
+  const f = (p: XY): XY => [-p[0], p[1]], c = (q: XY[], k: 0 | 1) => q.reduce((t, p) => t + p[k], 0) / q.length, t1 = (v: number) => (v + 1e-4).toFixed(1);
+  it('inner.mir: xonalar, eshiklar, kirish joyi va mebel orqasi koʻzguda bir xil', () => {
+    let n = 0;
+    for (const r of [RINGS[0], RINGS[3], RINGS[5]]) {
+      const mods0 = layoutSection(r, () => false).mods, pl = rulePlan(r, mods0, MIXES[1], 'M'), mods = planMods(pl, mods0), mm = mods.map(m => ({ ...m, a: f(m.b), b: f(m.a) }));
+      for (const a of pl.apts) {
+        const x = aptInterior(a, mods), y = aptInterior({ ...a, ring: a.ring.map(f).reverse(), door: f(a.door), inner: { ...(a.inner ?? {}), mir: true } }, mm);
+        expect(!!y).toBe(!!x); if (!x || !y) continue; n++;
+        const key = (I: typeof x, g: (v: number) => number) => ({ rooms: I.rooms.map(q => `${q.kind} ${area(q.ring).toFixed(1)} ${t1(g(c(q.ring, 0)))} ${t1(c(q.ring, 1))}`).sort(), doors: I.doors.map(d => `${d.kind} ${t1(g(d.h[0]))} ${t1(d.h[1])} ${t1(g(d.a[0]))}`).sort(), entry: `${t1(g(I.entry[0]))} ${t1(I.entry[1])}`, furn: (I.furn ?? []).map(q => `${q.k} ${t1(g((q.ring[0][0] + q.ring[1][0]) / 2))} ${t1((q.ring[0][1] + q.ring[1][1]) / 2)}`).sort() });
+        expect(key(y, v => -v)).toEqual(key(x, v => v)); expect(y.rooms.every(q => signedArea(q.ring) > 0)).toBe(x.rooms.every(q => signedArea(q.ring) > 0));
+      }
+    }
+    expect(n).toBeGreaterThan(12);
   });
 });

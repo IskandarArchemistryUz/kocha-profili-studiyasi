@@ -138,3 +138,20 @@ describe('T shakl (egasi, «Qayerdan?» E2: ustunning «6» m li boʻlagi tana b
     expect(k(look(12, tee(39, 24, 12.5, 13.25, 33)))).toEqual(k(look(12, tee(39, 24, 12.5, 13.25))));
   }, 60000);
 });
+
+/** taroq: tana L × w, bir tomonida [chap cheti, eni] tishlar, uzunligi s m */
+const comb = (L: number, w: number, teeth: [number, number][], s: number, rot = 0): XY[] => {
+  const c = Math.cos(rot * Math.PI / 180), q = Math.sin(rot * Math.PI / 180), R: XY[] = [[0, 0], [L, 0], [L, w], ...[...teeth].reverse().flatMap(([x, t]): XY[] => [[x + t, w], [x + t, w + s], [x, w + s], [x, w]]), [0, w]];
+  return R.map(p => [p[0] * c - p[1] * q, p[0] * q + p[1] * c]);
+};
+describe('taroq (egasi, «Qayerdan?» E6: chok oʻrtada, yarmi — tana va tishning 6 m li boʻlagi bitta seksiya, ikkinchi yarmi «ZERKALNO»)', () => {
+  for (const fl of [9, 12]) it(`75 m, tishlari 24 m, ${fl} qavat: toʻrt seksiya, ikki yarmi koʻzgu`, () => {
+    const c = look(fl, comb(75, 15, [[10, 15], [50, 15]], 24)); expect(c.bad).toEqual([]); expect(c.secs).toBe(4); expect(c.P.joints!.length).toBe(3); expect(c.eff).toBeGreaterThan(0.72); expect(c.full).toBeGreaterThan(0.93);
+    // choklar: tana oʻrtasida va har tishda tutashuvdan 5,4–6 m narida
+    const js = c.P.joints!.map(([p, q]) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]).sort((a, b) => a[0] - b[0]); expect(js[1][0]).toBeCloseTo(37.5, 1); for (const k of [0, 2]) { expect(js[k][1] - 15).toBeGreaterThan(5.3); expect(js[k][1] - 15).toBeLessThan(6.05); }
+    // ikki yarmi koʻzgu, har birining liftlari oʻz tishi boshida
+    const mid = (r: XY[]): XY => [r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length], at = c.P.apts.map(a => ({ m: mid(a.ring), a: a.area }));
+    for (const q of at) expect(at.some(z => Math.hypot(75 - q.m[0] - z.m[0], q.m[1] - z.m[1]) < 0.05 && Math.abs(q.a - z.a) < 0.3)).toBe(true);
+    for (const x of [10, 50]) expect(c.P.lifts.filter(q => { const m = mid(q); return m[0] > x && m[0] < x + 15 && m[1] > 7.5 && m[1] < 15; }).length).toBeGreaterThan(1);
+  }, 60000);
+});

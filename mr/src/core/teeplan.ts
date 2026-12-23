@@ -31,6 +31,18 @@ export function teeOf(st: Star): Tee | null {
   const R = (k + 1) % 3, S = (k + 2) % 3, l = st.arms[k], r = st.arms[R], s = st.arms[S]; if ([R, S].some(i => Math.abs(st.gaps[i].al - 90) > 1.5)) return null;
   return { o: add(st.O, mul(r.n, -r.hr)), u: r.u, n: r.n, b: [-l.L, r.L], w: r.hl + r.hr, s: [-s.hl, s.hr], t: s.L - r.hl, L: k, R, S };
 }
+/** Taroq: toʻgʻri tananing bir tomonida, uchlaridan narida, ikki va undan koʻp parallel tish. o — tana burchagi (orqa fasadda), x — tana boʻylab, t — tish uzunligi */
+export interface Comb { o: XY; u: XY; n: XY; L: number; w: number; teeth: { x0: number; x1: number; t: number }[] }
+export function combOf(r0: XY[]): Comb | null {
+  const r = ccw(r0), n = r.length, at = (k: number) => r[(k % n + n) % n], turn = (k: number) => { const a = at(k - 1), b = at(k), c = at(k + 1); return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); };
+  if (n < 12 || (n - 4) % 4) return null; for (let k = 0; k < n; k++) { const a = at(k - 1), b = at(k), c = at(k + 1), p: XY = [a[0] - b[0], a[1] - b[1]], q: XY = [c[0] - b[0], c[1] - b[1]]; if (Math.abs(p[0] * q[0] + p[1] * q[1]) > 0.026 * Math.hypot(...p) * Math.hypot(...q)) return null; }
+  // toʻrt ketma-ket qavariq burchak — tana: orqa fasad ikkinchi va uchinchisi orasida; qolgani [ichki, qavariq, qavariq, ichki] tishlar
+  const i = r.findIndex((_, k) => [-1, 0, 1, 2].every(d => turn(k + d) > 0)); if (i < 0) return null;
+  const o = at(i), e = at(i + 1), L = Math.hypot(e[0] - o[0], e[1] - o[1]), u: XY = [(e[0] - o[0]) / L, (e[1] - o[1]) / L], nr: XY = [-u[1], u[0]], X = (p: XY) => (p[0] - o[0]) * u[0] + (p[1] - o[1]) * u[1], Y = (p: XY) => (p[0] - o[0]) * nr[0] + (p[1] - o[1]) * nr[1], w = Y(at(i + 2)), teeth: Comb['teeth'] = [];
+  if (Math.abs(Y(at(i - 1)) - w) > 0.05) return null;
+  for (let k = i + 3; k < i + n - 1; k += 4) { const q = [k, k + 1, k + 2, k + 3].map(at); if (turn(k) > 0 || turn(k + 1) < 0 || turn(k + 2) < 0 || turn(k + 3) > 0 || Math.abs(Y(q[0]) - w) > 0.05 || Math.abs(Y(q[3]) - w) > 0.05) return null; teeth.unshift({ x0: X(q[3]), x1: X(q[0]), t: Y(q[1]) - w }); }
+  return teeth.length > 1 ? { o, u, n: nr, L, w, teeth } : null;
+}
 /** koʻzgudagi T: chap va oʻng almashadi */
 const flip = (T: Tee): Tee => ({ ...T, u: mul(T.u, -1), b: [-T.b[1], -T.b[0]], s: [-T.s[1], -T.s[0]], L: T.R, R: T.L });
 
@@ -131,12 +143,16 @@ function teePlans(st: Star, T: Tee, o: AxisOpts, v: TeeIn, top: number): HubPlan
     // yorugʻ xonalar: tana boʻylab — toʻliq modullar, yon fasadda — har 2,7 m
     const S = st.arms.map((q, k) => k === T.S ? q.L - T.t + h : q.L), ring = ccw(starRing(st, S)), joint = st.arms.map((_, k) => k === T.S ? !v.open : v.joint[k === T.L ? 0 : 1]);
     const shut = [...(v.open ? [] : [P(0, H)]), ...side.filter(k => v.joint[k]).map(k => P(k ? b1 : b0, w / 2))], open = ring.map((p, i): [XY, XY] => [p, ring[(i + 1) % ring.length]]).filter(q => !shut.some(p => off(p, q) < 0.05));
-    const lit = (r: XY[]) => r.reduce((t, p, i) => { const q = r[(i + 1) % r.length], m: XY = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 1 || !open.some(e => off(m, e) < 0.05 && off(p, e) < 0.05)) return t; return t + (Math.abs((q[0] - p[0]) * T.u[0] + (q[1] - p[1]) * T.u[1]) > L * 0.9 ? Math.floor(L / STEP[0] + 0.01) : Math.floor((L + 0.05) / 2.7)); }, 0);
+    // kvartira devori fasad bilan qisman ustma-ust tushishi mumkin (ustun tubidan pastroqda boshlansa) — faqat ochiq qismi hisoblanadi
+    const lit = (r: XY[]) => r.reduce((t, p, i) => {
+      const q = r[(i + 1) % r.length], D = Math.hypot(q[0] - p[0], q[1] - p[1]); if (D < 1) return t; const e: XY = [(q[0] - p[0]) / D, (q[1] - p[1]) / D], at = (z: XY) => (z[0] - p[0]) * e[0] + (z[1] - p[1]) * e[1], far = (z: XY) => Math.abs((z[0] - p[0]) * e[1] - (z[1] - p[1]) * e[0]), along = Math.abs(e[0] * T.u[0] + e[1] * T.u[1]) > 0.9;
+      return t + open.reduce((n, [a, b]) => { const L = far(a) < 0.05 && far(b) < 0.05 ? Math.min(D, Math.max(at(a), at(b))) - Math.max(0, Math.min(at(a), at(b))) : 0; return L < 1 ? n : n + (along ? Math.floor(L / STEP[0] + 0.01) : Math.floor((L + 0.05) / 2.7)); }, 0);
+    }, 0);
     for (const q of flats) { const u = mopUnion(q.rs.filter(r => r[1] - r[0] > 0.01 && r[3] - r[2] > 0.01).map(R)); if (u.length !== 1) return null; const r = ccw(u[0]), a = area(r), n = lit(r), k = Math.min(q.door ? 4 : 3, Math.max(1, n - 1), roomsOf(a)), c = flatCost(a, 2.7 * n, o); if (c == null) return null; fit += c; apts.push({ rooms: k, ring: r, area: a, door: [0, 0] as XY, mods: [], wet: [], walls: [], wing: q.wing, sec: 0, kFix: true, k0: k, ...(q.door ? { hallDoor: P(...q.door) } : { endArm: true }) } as RuleApt); }
     if (apts.reduce((t, a) => t + a.area, 0) * NET > o.capNet) return null;
     // ---- yadro va umumiy joylar ----
     const lifts: XY[][] = [], liftDoors: [XY, XY][] = []; let y = c1; for (const q of o.lifts) { lifts.push(R([xl, xl + q.d, y, y + q.w])); liftDoors.push([P(xl, y), P(xl, y + q.w)]); y += q.w; }
-    const stair = R(n2 ? [x0, xh, c1, c1 + o.sl] : [sx[0], sx[1], c0 - o.sl, c0]), hall = [...diffK([R([xh, x1, c1, y2])], lifts), ...(n2 && y2 - c1 - o.sl > 0.05 ? [R([x0, xh, c1 + o.sl, y2])] : []), ...(!n2 && c0 - o.sl > 0.05 ? [R([sx[0], sx[1], 0, c0 - o.sl])] : [])];
+    const stair = R(n2 ? [x0, xh, c1, c1 + o.sl] : [sx[0], sx[1], 0, o.sl]), hall = [...diffK([R([xh, x1, c1, y2])], lifts), ...(n2 && y2 - c1 - o.sl > 0.05 ? [R([x0, xh, c1 + o.sl, y2])] : []), ...(!n2 && c0 - o.sl > 0.05 ? [R([sx[0], sx[1], o.sl, c0])] : [])];
     const mop = mopUnion([R([Z[0], Z[1], c0, c1]), ...hall].filter(q => area(q) > 0.05).map(ccw)), xe = n2 ? mid[Math.floor(mid.length / 2)] - 1.4 : sx[1] + 2.8 < b1 - we[1] ? sx[1] : sx[0] - 2.8;
     // 1-qavat: ikki qarama-qarshi fasadga chiqish — orqa qatordan (zina yonidan) va ustun yonidagi modul oʻrnidan
     const entry = [R([xe, xe + 2.8, 0, c0]), arm[1] - we[1] > arm[0] - we[0] ? R([s1, s1 + 2.8, c1, w]) : R([s0 - 2.8, s0, c1, w])];

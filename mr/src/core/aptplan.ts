@@ -1179,8 +1179,21 @@ function attachBits(I: AptInterior, bits: XY[][]): AptInterior {
   }
   return { ...I, rooms };
 }
+/**
+ * 23.12 (egasi, taroq: «ZERKALNO»): koʻzgudagi seksiya kvartirasi (inner.mir). Shablonlar chap-oʻngga befarq emas (kemtik, burchak va eshik tomoni tartib bilan
+ * sinaladi), shuning uchun koʻzgudagi kvartira boshqacha reja olib, liftga tegib qolishi mumkin edi. Reja asl tomonda tuziladi va qaytariladi
+ */
+function mirrored(make: (a: RuleApt, mods: FacadeMod[]) => AptInterior | null, a: RuleApt, mods: FacadeMod[]): AptInterior | null {
+  const f = (p: XY): XY => [-p[0], p[1]], r = (q: XY[]) => q.map(f).reverse(), two = ([p, q]: [XY, XY]): [XY, XY] => [f(p), f(q)], { mir: _, ...ov } = a.inner ?? {};
+  const I = make({ ...a, ring: r(a.ring), door: f(a.door), wet: r(a.wet), walls: a.walls.map(two), inner: Object.keys(ov).length ? ov : undefined }, mods.map(m => ({ ...m, a: f(m.b), b: f(m.a) }))); if (!I) return null;
+  return { ...I, rooms: I.rooms.map(q => ({ ...q, ring: r(q.ring) })), walls: I.walls.map(two), doors: I.doors.map(d => ({ ...d, h: f(d.h), a: f(d.a), n: f(d.n) })), entry: f(I.entry), ...(I.kitchen ? { kitchen: two(I.kitchen) } : {}),
+    // mebel halqasi orqa qirrasidan (0→1) boshlanadi — yoʻnalishi almashsa ham shu qirra birinchi qoladi
+    ...(I.furn ? { furn: I.furn.map(q => ({ ...q, ring: q.ring.length > 2 ? [q.ring[1], q.ring[0], ...q.ring.slice(2).reverse()].map(f) : r(q.ring) })) } : {}),
+    ...(I.handles ? { handles: I.handles.map(h => ({ ...h, p: f(h.p), q: f(h.q), n: f(h.n) })) } : {}), ...(I.doorHandles ? { doorHandles: I.doorHandles.map(h => ({ ...h, o: f(h.o), t: f(h.t) })) } : {}) };
+}
 export function aptInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
   if (a.bare) return null;
+  if (a.inner?.mir) return mirrored(aptInterior, a, mods);
   if (a.ns === 'UA' && !pnUA()) return withPN('UA', () => aptInterior(a, mods));
   // 07.12: xonalar kontur tashqarisiga chiqqan boʻlsa (kemtikli kvartira — yorugʻlik choʻntagi) — haqiqiy konturga kesiladi
   const A0 = area(a.ring), over = (I: AptInterior) => I.rooms.reduce((t, q) => t + area(q.ring), 0) > A0 * 1.01;
@@ -1443,6 +1456,7 @@ const HARD = 4;
 /** 07.12: xonalar soni rejada belgilangan (kFix — burchak ustuni) kvartira rejalanmoqda — umumiy xona kengroq boʻlishi mumkin */
 let WIDEK = false;
 export function aptInteriorK(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
+  if (a.inner?.mir) return mirrored(aptInteriorK, a, mods);
   if (a.ns === 'UA' && !pnUA()) return withPN('UA', () => aptInteriorK(a, mods));
   const g0 = GRID, w0 = WIDEK; GRID = a.mods.length > 0 && a.mods.every(i => mods[i]?.grid === true); WIDEK = !!a.kFix;
   const r0 = REPAIR;

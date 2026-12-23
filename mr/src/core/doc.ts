@@ -115,12 +115,13 @@ export interface Building {
   planEdit?: PlanEdit;
 }
 export type PlanRoomKind = 'texnik' | 'ombor' | 'savdo' | 'velo' | 'zal' | 'tozalash';
-export interface PlanEdit { key: string; apts: { ring: LngLat[]; rooms: number; /** ichki reja sozlamalari (V2) */ inner?: { flip?: boolean; dK?: number; master?: boolean; slide?: boolean; mv?: [number, number, number, number, number][]; dr?: [number, number, number, number, number][]; rk?: [number, string][] } }[]; rooms: { ring: LngLat[]; kind: PlanRoomKind }[]; /** 23.12: tahrir chizilgan zina-lift yadrosi (core/apartments planEditOf): k — amal qiladigan shartlar kaliti, plan — kvartirasiz reja, o markazli mahalliy metrda */ core?: { k: string; o: LngLat; plan: Record<string, unknown> } }
+export interface PlanEdit { key: string; apts: { ring: LngLat[]; rooms: number; /** ichki reja sozlamalari (V2) */ inner?: { flip?: boolean; mir?: boolean; dK?: number; master?: boolean; slide?: boolean; mv?: [number, number, number, number, number][]; dr?: [number, number, number, number, number][]; rk?: [number, string][] } }[]; rooms: { ring: LngLat[]; kind: PlanRoomKind }[]; /** 23.12: tahrir chizilgan zina-lift yadrosi (core/apartments planEditOf): k — amal qiladigan shartlar kaliti, plan — kvartirasiz reja, o markazli mahalliy metrda */ core?: { k: string; o: LngLat; plan: Record<string, unknown> } }
 const ROOM_KINDS: PlanRoomKind[] = ['texnik', 'ombor', 'savdo', 'velo', 'zal', 'tozalash'];
 function cleanInner(v: any): PlanEdit['apts'][number]['inner'] | null {
   if (!v || typeof v !== 'object') return null;
   const o: NonNullable<PlanEdit['apts'][number]['inner']> = {};
   if (v.flip === true) o.flip = true;
+  if (v.mir === true) o.mir = true;
   if (Number.isFinite(v.dK) && Math.abs(v.dK) <= 3) o.dK = Math.round(v.dK * 100) / 100;
   if (typeof v.master === 'boolean') o.master = v.master;
   if (v.slide === true) o.slide = true;
