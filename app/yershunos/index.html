@@ -25,7 +25,7 @@
 body.stil{
   --bg:#f2f1ee;--surface:#f6f9fa;--grouped:#ecf2f4;--fill:#e2eaee;--hairline:rgba(20,60,75,.11);
   --ink:#141414;--ink-2:#36444c;--muted:#64737c;--svc:#0f8aa0;--svc-soft:rgba(15,138,160,.12);--on-svc:#fff;
-  --mag:#d6337f;--warn:#b86a12;--ice:#0f8aa0;
+  --mag:#d6337f;--warn:#b86a12;--ice:#0f8aa0;--txt:var(--ink);--line:var(--hairline);   /* :root dagi eski nomlar tungi rangda hisoblanib qolardi */
   --sh-float:0 0 0 .5px rgba(20,60,75,.09),0 2px 4px rgba(20,60,75,.05),0 10px 24px rgba(20,60,75,.09);
 }
 *{box-sizing:border-box}
@@ -347,7 +347,7 @@ body.uz-on .lbl{display:none}
       <details class="acc" open><summary><span class="n">1</span>Ssenariy</summary>
         <div class="ab" id="tqp">
           <div class="seg full sm" id="ss"><button data-v="Q2" class="on">Q2</button><button data-v="Q100">Q100</button><button data-v="yomgir_qor">Yomg'ir+qor</button></div>
-          <div class="k" id="ssi"></div>
+          <div class="k" id="ssi" data-izohsiz></div>
           <div class="k lbl-r">Ko'prik zazori <b class="num" id="zv">3 m</b></div>
           <input type="range" id="zz" min="2" max="6" step="1" value="3">
           <div class="ticks"><span>2</span><span>3</span><span>4</span><span>5</span><span>6 m</span></div>
@@ -387,7 +387,7 @@ body.uz-on .lbl{display:none}
           <div class="k">Suv chuqurligi, m</div>
           <div class="leg"><i style="background:#a0ecf6"></i><i style="background:#3ad1e8"></i><i style="background:#1e96c8"></i><i style="background:#165aaa"></i><i style="background:#282878"></i></div>
           <div class="ticks"><span>0,05</span><span>0,3</span><span>1</span><span>2</span><span>4+</span></div>
-          <div class="k"><span style="color:var(--mag)">●</span> suv yetgan bino (≥ 0,1 m) · <span style="color:var(--ice)">—</span> havza 15,8 km²</div>
+          <div class="k" data-izohsiz><span style="color:var(--mag)">●</span> suv yetgan bino (≥ 0,1 m) · <span style="color:var(--ice)">—</span> havza 15,8 km²</div>
         </div>
       </details>
       <details class="acc" open><summary><span class="n">2</span>Chimgansoy · natija</summary>
@@ -479,7 +479,7 @@ body.uz-on .lbl{display:none}
           <div id="kleg" style="margin-top:4px"></div>
           <label class="row"><input type="checkbox" id="kv" checked><span class="sw" style="background:var(--mag);opacity:.35"></span>Vodiy tubi (toshqinga moyil)</label>
           <label class="row"><input type="checkbox" id="kq" checked><span class="sw" style="box-shadow:inset 0 0 0 1px var(--ice)"></span>Qirg'oq: 100 va 300 m</label>
-          <div class="k">Magenta — vodiy tubida yoki qirg'oqdan 100 m ichida qurilgan joylar.</div>
+          <div class="k" data-izohsiz>Magenta — vodiy tubida yoki qirg'oqdan 100 m ichida qurilgan joylar.</div>
         </div>
       </details>
       <details class="acc" open><summary><span class="n">2</span>Chorvoq bo'yi kengayishi</summary>

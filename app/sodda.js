@@ -51,6 +51,8 @@
   }
   /* desktop boshlash ekrani — egasi tanlagan alohida maket (mr/src/ui/launcher.ts): yozuvlari qisqarmaydi va yashirilmaydi */
   var MAKET = '#launcher';
+  /* Yershunos panellarida .k — ostidagi son, roʻyxat yoki rang shkalasining nomi: u yashirilsa, «1 088 km²» nimaligi bilinmaydi. Nuqta bilan tugagan gap — izoh */
+  function sonNomi(e, t) { var n = e.matches('[data-sd=ys] .k') && !/\.$/.test(t) && e.nextElementSibling; return !!n && !n.matches('.k,.lbl-r,.row,.seg,button,form,input,select'); }
   function izohmi(e) {
     if (e.closest(MAKET)) return false;
     if (e.querySelector('button,input,select,textarea')) return false;   /* ichida boshqaruv bor — funksiya yashirilmaydi */
@@ -59,6 +61,7 @@
     if (e.querySelector('a[href],canvas,img,.chip,svg:not(.ic)')) return false;
     if ([].some.call(e.querySelectorAll('b,strong,.num'), function (b) { return /\d/.test(b.textContent); })) return false; /* ajratilgan son — qiymat */
     var t = oz(e), n = t ? t.split(' ').length : 0; if (e.id === 'hint') return /^Element yoki/.test(t);
+    if (sonNomi(e, t)) return false;
     if (/^Hech narsa tanlanmagan — butun/.test(t)) return true;
     if (HOLAT.test(t) && !NORMA.test(t)) return false;
     if (/^\d+[–-]\d+$/.test(t) && e.matches('.k .sub')) return true;   /* son oraligʻi: tugmaning oʻzi chegaralaydi */

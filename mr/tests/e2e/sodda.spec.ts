@@ -67,6 +67,26 @@ test('Yershunos: izohlar yashirin boʻlsa ham mamlakat va tuman kartasi koʻrina
   })).toEqual([true, false, true]);
 });
 
+/** Yershunosda `.k` — son yoki roʻyxatning nomi; uni izoh deb yashirsak, «1 088 km²» nimaligi bilinmay qoladi */
+for (const til of ['uz', 'ru']) test(`Yershunos (${til}): izohlar yashirin boʻlsa ham har sonning nomi oʻz joyida`, async ({ page }) => {
+  test.setTimeout(150_000);
+  await yangi(page, til); await page.route(/unpkg\.com/, r => r.fulfill({ path: MAPLIBRE, contentType: 'text/javascript' }));
+  await page.goto('./yershunos/index.html');
+  await expect(page.locator('#uzd .big')).toBeVisible({ timeout: 45_000 }); await page.evaluate(() => (window as any).uzPick('Baxmal tumani', false));
+  const nomsiz = () => page.evaluate(() => [...document.querySelectorAll('.k.sd-iz + :is(.val,.big,.lst,.uzx,.grad,.leg,table,div:not([class],#uzl))')].filter(e => e.getClientRects().length).map(e => `${e.previousElementSibling!.textContent} ⇒ ${e.textContent!.slice(0, 40)}`));
+  const nomlar = () => page.evaluate(() => [...document.querySelectorAll('.k + :is(.val,.big,.lst,.uzx)')].filter(e => e.getClientRects().length && e.previousElementSibling!.getClientRects().length).length);
+  expect(await nomsiz(), 'mamlakat').toEqual([]); expect(await nomlar()).toBeGreaterThan(6);
+  for (const [v, sel, soni] of [['toshqin', '#hq', 4], ['jala', '#jq', 4], ['iqlim', '#it1', 3], ['keng', '#ka', 2], ['hudud', '#hdb .big', 1]] as [string, string, number][]) {
+    await page.click(`#rejim button[data-v=${v}]`); await expect(page.locator(sel).first()).not.toHaveText('—', { timeout: 45_000 });
+    expect(await nomsiz(), v).toEqual([]); expect(await nomlar(), v).toBeGreaterThanOrEqual(soni);
+  }
+  // xarita belgilari va tanlangan ssenariy nomi koʻrinadi, tushuntirish gapi esa yashirin qoladi
+  const holat = (ota: string, i: number) => page.locator(`${ota} .k`).nth(i).evaluate(e => e.classList.contains('sd-iz'));
+  expect([await holat('#tqp', 0), await holat('#tqp', 2), await holat('#jlp', 3), await holat('#kgp', 1)]).toEqual([false, true, false, false]);
+  // matn rangi kunduzgi mavzuda ham fon bilan qoʻshilib ketmaydi
+  expect(await page.evaluate(() => { document.body.classList.add('stil'); const b = document.createElement('b'); b.style.color = 'var(--txt)'; document.body.appendChild(b); const o = getComputedStyle(b).color === getComputedStyle(document.body).color; b.remove(); return o; })).toBe(true);
+});
+
 test('Master reja: 13 qadamning hammasida eski koʻrinishdagi har boshqaruv joyida, ogohlantirishlar koʻrinadi', async ({ page }) => {
   test.setTimeout(150_000);
   await namuna(page);
