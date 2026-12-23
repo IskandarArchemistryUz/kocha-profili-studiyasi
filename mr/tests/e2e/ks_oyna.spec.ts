@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fx';
+import { test, expect, type Page, tor } from './fx';
 
 /**
  * 12.11 (eski navbat, 4-band; egasi maketni maʼqulladi): Master reja ichida Koʻchasoz oynasi.
@@ -12,8 +12,7 @@ async function setup(page: Page, w: number, dark: boolean): Promise<void> {
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
   await page.fill('#rw', '300'); await page.fill('#rh', '200'); await page.click('#rectSite');
   await page.click('[data-step=kocha]'); await page.click('[data-gpre=barselona]'); await page.click('#gridApply');
-  await page.click('[data-ktab=chiz]');
-  await page.locator('[data-sid] .k').first().click();
+  await tor(page, false); await page.locator('[data-sid] .k').first().click();
   await page.click('#stKs');
   await expect(page.locator('#ksWin')).toBeVisible();
   await expect.poll(() => !!page.frame({ url: /kochasoz\.html/ })).toBe(true);
@@ -60,11 +59,10 @@ test('Koʻchasozda oʻzgartirib Master rejaga qoʻllash — barcha koʻchalar, b
   await expect(page.locator('#ksWin')).toHaveCount(0);
   await expect(page.locator('[data-sid] .k').first()).toContainText('14');
   // profil roʻyxatida «Loyiha (Koʻchasoz)» guruhi
-  await page.click('[data-ktab=prof]');
-  await expect(page.locator('[data-pgrp=loyiha]')).toBeVisible();
+  await page.click('#klProf');
+  await expect(page.locator('[data-pgrp=loyiha]')).toBeVisible(); await page.press('#profQ', 'Escape');
   // undo — bitta qadam
   await page.keyboard.press('Control+z');
-  await page.click('[data-ktab=chiz]');
   await expect(page.locator('[data-sid] .k').first()).not.toContainText('· 14 m');
   expect(errs).toEqual([]);
 });

@@ -1,12 +1,12 @@
 import { test, expect, pickLang } from './fx';
 
 /** Yagona ish muhiti, 1-bosqich (01.12.2026): yuqori panelda xizmat tablari — bitta bosishda shu loyihaning boshqa xizmati */
-test('xizmat tablari: 5 ta, nomi va izohi bilan; menyu oʻz joyida; tor ekranda yashirinadi', async ({ page }) => {
+test('xizmat tablari: 7 ta (hamma sarlavhadagi tartibda), nomi va izohi bilan; menyu oʻz joyida; tor ekranda yashirinadi', async ({ page }) => {
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
   const tabs = page.locator('#svcTabs');
   await expect(tabs).toBeVisible();
-  await expect(tabs.locator('.svctab')).toHaveCount(5);
-  expect(await tabs.locator('.svctab').evaluateAll(a => a.map(b => [(b as HTMLElement).dataset.svc, b.getAttribute('aria-label')]))).toEqual([['ks', 'Koʻcha'], ['joy', 'Tahlil'], ['bg', 'Bogʻ'], ['chz', 'Albom'], ['ren', 'Render']]);
+  await expect(tabs.locator('.svctab')).toHaveCount(7);
+  expect(await tabs.locator('.svctab').evaluateAll(a => a.map(b => [(b as HTMLElement).dataset.svc, b.getAttribute('aria-label')]))).toEqual([['ks', 'Koʻcha'], ['joy', 'Tahlil'], ['bg', 'Bogʻ'], ['ys', 'Yershunos'], ['chz', 'Albom'], ['dk', 'Dizayn-kod'], ['ren', 'Render']]);
   await expect(page.locator('#svcTab-ks')).toHaveAttribute('title', /Koʻcha — Koʻcha kesimi/);
   // menyu avvalgidek ishlaydi (izohli roʻyxat)
   await page.click('#svcPop'); await expect(page.locator('#svcJoy')).toBeVisible(); await page.keyboard.press('Escape');

@@ -24,6 +24,9 @@ const IC={
   redo:SV('<path d="m15 7 5 5-5 5"/><path d="M20 12H9a5 5 0 0 0 0 10h2"/>',18),
   x:SV('<path d="M6 6l12 12M18 6 6 18"/>',16),
   sat:SV('<path d="M12 4 3 9l9 5 9-5z"/><path d="M3 14l9 5 9-5"/>',18),
+  back:SV('<path d="M15 6l-6 6 6 6"/>',16),
+  help:SV('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4M12 16.6v.1"/>',18),
+  gear:SV('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',18),
 };
 const LOGO=(document.querySelector('.brand .logo')||{}).outerHTML||'';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -33,42 +36,77 @@ const JK=['x','sig','round'];
 
 /* --- DOM --- */
 const el=(h)=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild;};
-const top=el(`<div class="kt-ui kt-pn kt-top"><a class="lg" href="${KP('app/')}" title="Archemistry Lab">${LOGO.replace('class="logo"','width="22" height="21"')}Archemistry Lab</a><span class="kt-badge"><i></i>Koʻchasoz</span>
-  <nav class="kt-seg" aria-label="Koʻchasoz rejimlari"><span class="on"><b class="kt-mono">A</b>Tarmoq<span class="kt-tag">beta</span></span><a href="${KP('app/kochasoz.html#/b')}"><b class="kt-mono">B</b>Kesim</a><a href="${KP('app/kochasoz.html#/c')}"><b class="kt-mono">C</b>Chorraha<span class="kt-tag">beta</span></a></nav></div>`);
+/* 22.12 (egasi: «bir xil koʻrinishga keltirib olaylik»): sarlavha hamma xizmatdagidek — loyihaga qaytish, logotip, xizmatlar qatori
+   (js/eko.js), rejimlar; oʻngda bitta sozlamalar tugmasi (til, mavzu, qoʻllanma). Bu yozuvlar ilovadagi bilan bir xil, 10 tilda shu
+   yerda: umumiy lugʻatda (js/i18n) yangi tillarda ular yoʻq. */
+const TIL10=['uz','en','ru','es','pt','fr','az','uk','tr','kk'];
+const SOZ={
+  Tarmoq:['Tarmoq','Network','Сеть','Red','Rede','Réseau','Şəbəkə','Мережа','Ağ','Желі'],
+  Kesim:['Kesim','Section','Сечение','Corte','Corte','Coupe','Kəsik','Переріз','Kesit','Қима'],
+  Chorraha:['Chorraha','Intersection','Перекрёсток','Intersección','Interseção','Carrefour','Yol kəsişməsi','Перехрестя','Kavşak','Жол қиылысы'],
+  Qaytish:['Master rejaga qaytish','Back to the master plan','Вернуться к мастер-плану','Volver al plan maestro','Voltar ao masterplan','Retour au plan directeur','Master-plana qayıt','Повернутися до майстер-плану','Master plana dön','Мастер-жоспарға оралу'],
+  Uy:['Bosh sahifa','Home','Главная','Inicio','Início','Accueil','Ana səhifə','Головна','Ana sayfa','Басты бет'],
+  Sozlamalar:['Sozlamalar','Settings','Настройки','Configuración','Configurações','Paramètres','Parametrlər','Налаштування','Ayarlar','Баптаулар'],
+  Til:['Til','Language','Язык','Idioma','Idioma','Langue','Dil','Мова','Dil','Тіл'],
+  Mavzu:['Mavzu','Theme','Тема','Tema','Tema','Thème','Mövzu','Тема','Tema','Тақырып'],
+  auto:['Tizim','System','Система','Sistema','Sistema','Système','Sistem','Система','Sistem','Жүйе'],
+  light:['Kunduzgi','Day','Дневной','Diurno','Diurno','Jour','Gündüz','Денний','Gündüz','Күндізгі'],
+  dark:['Tungi','Night','Ночной','Nocturno','Noturno','Nuit','Gecə','Нічний','Gece','Түнгі'],
+  Yordam:['Qoʻllanma','Guide','Руководство','Guía','Guia','Guide','Təlimat','Посібник','Kılavuz','Нұсқаулық'],
+};
+const til=()=>{let l=window.KPS_LANG;if(!l)try{l=localStorage.getItem('kps_lang')||localStorage.getItem('mr-lang');}catch(e){}return TIL10.includes(l)?l:'uz';};
+const T10=k=>(SOZ[k]||[k])[TIL10.indexOf(til())]||(SOZ[k]||[k])[0];
+/* loyiha nomi — shu sahifani ochgan Master reja hujjatidan (kochasoz/totarmoq.ts) */
+const KP_NOM=(()=>{try{const m=JSON.parse(localStorage.getItem('kps_mr_doc')||'null');return m&&m.pid===KP_ID&&m.name||'';}catch(e){return '';}})();
+const top=el(`<div class="kt-ui kt-pn kt-top" data-noi18n>${KP_ID?`<a class="mr-back" href="${KP('app/')}">${IC.back}<span class="nm">${esc(KP_NOM||'Master reja')}</span></a>`:''}<a class="lg" href="index.html">${window.EKO?EKO.belgi:LOGO.replace('class="logo"','width="22" height="21"')}</a><nav class="svc"></nav>
+  <nav class="kt-seg"><span class="on" aria-current="page" data-s="Tarmoq"></span><a href="${KP('app/kochasoz.html#/b')}" data-s="Kesim"></a><a href="${KP('app/kochasoz.html#/c')}" data-s="Chorraha"></a></nav></div>`);
 const acts=el(`<div class="kt-ui kt-pn kt-acts"><span class="kt-q-slot"></span>
   <button class="kt-btn ic" data-a="undo" title="Orqaga (Ctrl+Z)" aria-label="Orqaga">${IC.undo}</button><button class="kt-btn ic" data-a="redo" title="Oldinga (Ctrl+Y)" aria-label="Oldinga">${IC.redo}</button>
   <button class="kt-btn" data-a="sat" title="Fon: sunʼiy yoʻldosh / xarita" aria-label="Sunʼiy yoʻldosh">${IC.sat}<span>Sunʼiy yoʻldosh</span></button>
-  <button class="kt-btn" data-a="fun" title="Funksional ranglar (U)">Funksional</button><button class="kt-btn" data-a="chk" title="YHQ tekshiruvi">Tekshiruv<span class="kt-cnt" hidden></span></button><button class="kt-btn" data-a="file">Fayl</button><button class="kt-btn" data-a="3d">3D</button><button class="kt-btn kt-mono" data-a="lang" data-noi18n aria-haspopup="menu" aria-expanded="false" title="Til · Language · Язык" aria-label="Til · Language · Язык">UZ</button><button class="kt-btn ic" data-a="help" title="Qoʻllanma (?)" aria-label="Qoʻllanma">?</button></div>`);
+  <button class="kt-btn" data-a="fun" title="Funksional ranglar (U)">Funksional</button><button class="kt-btn" data-a="chk" title="YHQ tekshiruvi">Tekshiruv<span class="kt-cnt" hidden></span></button><button class="kt-btn" data-a="file" aria-haspopup="dialog">Fayl</button><button class="kt-btn" data-a="3d">3D</button><button class="kt-btn ic" data-a="lang" data-noi18n aria-haspopup="menu" aria-expanded="false">${IC.gear}</button></div>`);
+/* keng ekranda xaritaga tegishli tugmalar (yoʻldosh, funksional, 3D) va qidiruv xaritaning oʻzida turadi — sarlavha qisqaradi */
+const kor=el(`<div class="kt-ui kt-kor" role="group" aria-label="Koʻrinish"></div>`);
 const hint=el(`<div class="kt-ui kt-pn kt-hint" role="status"></div>`);
 const dock=el(`<div class="kt-ui kt-dock"><div class="kt-pn kt-tray" hidden></div><div class="kt-pn kt-tools" role="toolbar" aria-label="Asboblar">${TOOLS.map(([k,n,key],i)=>`${i===1?'<span class="kt-sep"></span>':''}<button class="kt-tool" data-t="${k}" title="${n} (${key})">${IC[k]}${n}<span class="k">${key}</span></button>`).join('')}</div></div>`);
 const card=el(`<div class="kt-ui kt-pn kt-card" hidden></div>`);
-document.body.append(top,acts,hint,dock,card);
+document.body.append(top,acts,kor,hint,dock,card);
 /* joy qidirish — studiyaning oʻz formasi (natijalar roʻyxati bilan) shu yerga koʻchiriladi */
 {const f=document.getElementById('searchForm');if(f){f.classList.add('kt-q');f.querySelector('input').placeholder='Xaritada joy…';acts.querySelector('.kt-q-slot').replaceWith(f);const r=f.querySelector('#results');if(r)r.classList.add('res','kt-pn');}}
 const tray=dock.querySelector('.kt-tray');
+const tug=k=>document.querySelector(`.kt-ui [data-a="${k}"]`);
+{const KENG=matchMedia('(min-width:761px)'),joyla=()=>{const f=document.getElementById('searchForm');
+  if(KENG.matches){kor.append(tug('sat'),tug('fun'),tug('3d'));if(f)document.body.append(f);}
+  else{tug('chk').before(tug('sat'),tug('fun'));tug('file').after(tug('3d'));if(f)acts.prepend(f);}};joyla();KENG.addEventListener('change',joyla);}
 
 /* --- amallar --- */
-acts.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.a==='undo')undo();else if(b.dataset.a==='redo')redo();else if(b.dataset.a==='3d')open3D();else if(b.dataset.a==='help')openHelp();else if(b.dataset.a==='file')toggleFile(b);else if(b.dataset.a==='chk')toggleChk(b);else if(b.dataset.a==='lang')toggleLang(b);
+[acts,kor].forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.a==='undo')undo();else if(b.dataset.a==='redo')redo();else if(b.dataset.a==='3d')open3D();else if(b.dataset.a==='file')toggleFile(b);else if(b.dataset.a==='chk')toggleChk(b);else if(b.dataset.a==='lang')toggleLang(b);
   else if(b.dataset.a==='fun'){toggleDSty();try{localStorage.setItem('kt-dsty','1');}catch(e){}refresh();}
-  else if(b.dataset.a==='sat'){setBase(/^img/.test(S.base||'')?'stil':'img');refresh();}});
+  else if(b.dataset.a==='sat'){setBase(/^img/.test(S.base||'')?'stil':'img');refresh();}}));
 dock.querySelector('.kt-tools').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const k=b.dataset.t;
   if(k==='sim'){simTool();}else pickTool(k);refresh();});
-/* --- til (25.11, egasi: «interfeysda til tanlash imkoniyati yoʻq»): js/i18n.js almashtirgichi (#kpsLang) eski sarlavhaga
-   qoʻyiladi, u esa bu sahifada yashirin — shuning uchun til faqat brauzer tiliga qarab tanlanardi. Endi oʻz tugmasi. --- */
-const langP=el(`<div class="kt-ui kt-pn kt-langm" data-noi18n role="menu" aria-label="Til · Language · Язык" hidden></div>`);document.body.append(langP);
-const curLang=()=>window.KPS_LANG||document.documentElement.lang||'uz';
-/* js/i18n.js bu fayldan keyin yuklanishi mumkin — yorliq sahifa toʻliq yuklangach ham yangilanadi */
-function langLabel(){const lb=acts.querySelector('[data-a="lang"]'),lc=curLang().toUpperCase();if(lb&&lb.textContent!==lc)lb.textContent=lc;}
-addEventListener('load',langLabel);if(document.readyState==='complete')langLabel();
-function closeLang(){if(langP.hidden)return;langP.hidden=true;const b=acts.querySelector('[data-a="lang"]');if(b)b.setAttribute('aria-expanded','false');}
-function toggleLang(btn){if(!langP.hidden){closeLang();return;}
-  const LS=window.KPS_LANGS||['uz','en','ru'],NAT=window.KPS_NAT||{uz:'Oʻzbekcha',en:'English',ru:'Русский'},c=curLang();
-  langP.innerHTML=LS.map(k=>`<button role="menuitemradio" aria-checked="${k===c}"${k===c?' class="on"':''} data-l="${k}" lang="${k}">${esc(NAT[k]||k)}</button>`).join('');
-  langP.hidden=false;btn.setAttribute('aria-expanded','true');const r=btn.getBoundingClientRect();
+/* --- sozlamalar (25.11 — til; 22.12 — mavzu va qoʻllanma ham shu yerda, ilovadagi ⚙ menyusi kabi: ui/settings.ts userMenu) --- */
+const langP=el(`<div class="kt-ui kt-pn kt-langm" data-noi18n role="menu" hidden></div>`);document.body.append(langP);
+const mavzu=t=>window.EKO?EKO.mavzu(t):'auto';
+/* js/i18n.js bu fayldan keyin yuklanishi mumkin — sarlavha yozuvlari sahifa toʻliq yuklangach ham yangilanadi */
+function yozuvlar(){top.querySelector('nav.svc').innerHTML=window.EKO?EKO.qator('ks',til()):'';
+  top.querySelectorAll('[data-s]').forEach(e=>{e.textContent=T10(e.dataset.s);});
+  const o=(q,k,d)=>{const e=top.querySelector(q);if(e){e.title=T10(k)+(d?': '+d:'');e.setAttribute('aria-label',e.title);}};o('.mr-back','Qaytish',KP_NOM);o('.lg','Uy');
+  const b=tug('lang');b.title=T10('Sozlamalar');b.setAttribute('aria-label',b.title);}
+yozuvlar();addEventListener('load',yozuvlar);
+function closeLang(){if(langP.hidden)return;langP.hidden=true;tug('lang').setAttribute('aria-expanded','false');}
+function langHTML(){const c=til(),NAT=window.KPS_NAT||{},m=mavzu();
+  return `<button type="button" class="kt-mi" data-m="help" role="menuitem">${IC.help}<span>${T10('Yordam')}</span></button>
+    <div class="kt-mq"><span>${T10('Til')}</span><div class="kt-tl">${TIL10.map(k=>`<button type="button" role="menuitemradio" aria-checked="${k===c}"${k===c?' class="on"':''} data-l="${k}" lang="${k}" title="${esc(NAT[k]||k)}" aria-label="${esc(NAT[k]||k)}">${k}</button>`).join('')}</div></div>
+    ${window.EKO?`<div class="kt-mq"><span>${T10('Mavzu')}</span><div class="kt-seg" role="group" aria-label="${T10('Mavzu')}">${['auto','light','dark'].map(k=>`<button type="button" data-mv="${k}" aria-pressed="${k===m}"${k===m?' class="on"':''}>${T10(k)}</button>`).join('')}</div></div>`:''}`;}
+function toggleLang(btn){if(!langP.hidden){closeLang();return;}fileP.hidden=true;
+  langP.innerHTML=langHTML();langP.hidden=false;btn.setAttribute('aria-expanded','true');const r=btn.getBoundingClientRect();
   langP.style.left=Math.max(8,Math.min(innerWidth-langP.offsetWidth-8,r.right-langP.offsetWidth))+'px';
   if(innerHeight-r.bottom<langP.offsetHeight+22){langP.style.top='';langP.style.bottom=(innerHeight-r.top+10)+'px';}else{langP.style.bottom='';langP.style.top=(r.bottom+14)+'px';}}
-langP.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;if(b.dataset.l===curLang()){closeLang();return;}
+langP.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.m==='help'){closeLang();openHelp();return;}
+  if(b.dataset.mv){mavzu(b.dataset.mv);langP.innerHTML=langHTML();return;}
+  if(b.dataset.l===til()){closeLang();return;}
   try{localStorage.setItem('kps_lang',b.dataset.l);localStorage.setItem('mr-lang',b.dataset.l);}catch(e){}location.reload();});
 document.addEventListener('pointerdown',e=>{if(!langP.hidden&&!e.target.closest('.kt-langm,[data-a="lang"]'))closeLang();},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLang();});
@@ -77,7 +115,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLang();});
 {const _st=simTool;simTool=function(){_st();if(DS().tool==='sim'){const t=document.getElementById('toast');if(t)t.hidden=true;}};}
 /* qoʻllanma (?) — faqat shu sahifa uchun */
 window.openHelp=function(){const m=document.getElementById('helpModal'),b=document.getElementById('helpBody');if(!m||!b)return;
-  const K=(k,t)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0eee9"><span>${t}</span><kbd style="padding:1px 7px">${k}</kbd></div>`;
+  const K=(k,t)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--sd-l,#f0eee9)"><span>${t}</span><kbd style="padding:1px 7px">${k}</kbd></div>`;
   b.innerHTML=`<div class="card" style="padding:14px"><b style="font-size:15px">Besh tugma</b><ol style="margin:8px 0 0;padding-left:18px;line-height:1.7">
     <li><b>Koʻcha</b> — pastdagi modulni tanlang, xaritada nuqtalarni bosing. Mavjud koʻcha yoki chorrahaga bossangiz — ulanadi.</li>
     <li><b>Polosa</b> — koʻcha boʻylab sudrang: oʻsha qismga polosa (karman) qoʻshiladi; Alt bilan — olib tashlanadi.</li>
@@ -99,7 +137,7 @@ const fileP=el(`<div class="kt-ui kt-pn kt-card kt-file" hidden></div>`);documen
 function midBus(sg){if(!sg)return false;const st=layOf(sg).st,bus=st.filter(x=>x.k==='bus'||x.k==='tram'),rd=st.filter(x=>x.k==='lane'||x.k==='mixed');return bus.some(b=>rd.some(l=>Math.sign(l.mid)===Math.sign(b.mid)&&Math.abs(l.mid)>Math.abs(b.mid)));}
 function toggleFile(btn){if(!fileP.hidden){fileP.hidden=true;return;}const ds=DS(),r=btn.getBoundingClientRect();
   fileP.innerHTML=`<button class="x" data-f="x" aria-label="Yopish">${IC.x}</button><span class="eb">FAYL</span>
-    <div class="lbl">Loyiha nomi</div><input data-f="name" value="${esc(projName())}" style="height:36px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #ebe8e2,0 2px 0 #e2dfd8;padding:0 12px;font:600 13px Archivo,sans-serif">
+    <div class="lbl">Loyiha nomi</div><input data-f="name" value="${esc(projName())}" class="kt-in">
     <div class="row"><button class="kt-btn pr" data-f="save">Saqlash (.json)</button><label class="kt-btn" style="cursor:pointer">Ochish…<input type="file" accept=".json" data-f="open" hidden></label></div>
     <div class="lbl">Eksport</div><div class="row"><button class="kt-btn" data-f="png">PNG</button><button class="kt-btn" data-f="svg">SVG</button><button class="kt-btn" data-f="dxf">DXF</button><button class="kt-btn" data-f="dxfu">DXF (UTM)</button><button class="kt-btn" data-f="csv">Hisob (.csv)</button></div>
     <div class="lbl">Mavjud holat</div><div class="row"><button class="kt-btn" data-f="exsave" title="Hozirgi chizmani «mavjud holat» deb saqlaydi; keyin loyihani oʻzgartiring">Hozirgisini mavjud deb saqlash</button><button class="kt-btn" data-f="under" title="Syomka, skan yoki foto — xarita ustiga qoʻyib moslang">Asos rasmi…</button></div>
@@ -123,12 +161,12 @@ const chkP=el(`<div class="kt-ui kt-pn kt-card kt-chk" hidden></div>`);document.
 function issues(){let ck={};try{ck=checkYHQ();}catch(e){}const out=[];ckOrder(ck).forEach(q=>{const c=ck[q.id];(c[2]||[]).forEach((it,i)=>out.push({rid:q.id,i,it,t:q.t,st:c[0]}));});return {ck,out};}
 function chkHTML(){const {ck,out}=issues(),ds=DS();if(!ds.segs.length)return '<div class="kt-note">Hali koʻcha chizilmagan.</div>';
   const nok=Object.values(ck).filter(x=>x[0]==='ok').length;
-  return (out.length?`<div class="kt-note" style="color:#b2342a;font-weight:600">${out.length} ta muammo — bosing, xaritada koʻrsatiladi</div>`:`<div class="kt-note" style="color:#2b7449;font-weight:600">${nok} ta qoida tekshirildi — muammo yoʻq</div>`)
+  return (out.length?`<div class="kt-note" style="color:var(--bad,#b2342a);font-weight:600">${out.length} ta muammo — bosing, xaritada koʻrsatiladi</div>`:`<div class="kt-note" style="color:var(--ok,#2b7449);font-weight:600">${nok} ta qoida tekshirildi — muammo yoʻq</div>`)
     /* bir qoida — bitta sarlavha, ostida muammolar (takror sarlavha shovqin qilmasin) */
-    +(()=>{let h='',last=null;out.forEach((x,n)=>{if(x.rid!==last){last=x.rid;h+=`<div class="kt-note" style="font-weight:600;color:#141414;margin:6px 0 -4px">${esc(x.t)}</div>`;}
+    +(()=>{let h='',last=null;out.forEach((x,n)=>{if(x.rid!==last){last=x.rid;h+=`<div class="kt-note" style="font-weight:600;color:var(--ink);margin:6px 0 -4px">${esc(x.t)}</div>`;}
       const sg=segById(x.it.id);h+=`<div class="kt-iss" data-iss="${x.rid}:${x.i}"><span class="n">${n+1}</span><span class="w">${sg?'<b>'+esc(segTitle(sg))+'</b> · ':''}${x.it.why}</span>${x.it.fix?`<button class="kt-btn pr" data-fix="${x.rid}:${x.i}" style="height:28px;padding:0 10px">Tuzatish</button>`:''}</div>`;});return h;})()
     +`<div class="row" style="margin-top:4px"><button class="kt-btn" data-auto>Yoʻl belgilarini avtomatik qoʻyish</button></div><div class="kt-note">Qoida mazmuni YHQ ilovalari asosida umumlashtirilgan; band raqamini tasdiqlang. Faqat koʻcha kesimi va tugunlar tekshiriladi.</div>`;}
-function drawChk(){chkP.innerHTML=`<button class="x" data-c="x" aria-label="Yopish">${IC.x}</button><span class="eb">TEKSHIRUV · YHQ</span>`+chkHTML();}
+function drawChk(){chkP.innerHTML=`<button class="x" data-c="x" aria-label="Yopish">${IC.x}</button><span class="eb">TEKSHIRUV</span>`+chkHTML();}
 function toggleChk(btn){const ds=DS();if(!chkP.hidden){chkP.hidden=true;ds.itab='prop';ds.ckF=null;renderCheckMarks();refresh();return;}
   fileP.hidden=true;ds.itab='check';drawChk();chkP.hidden=false;renderCheckMarks();const r=btn.getBoundingClientRect();
   placeBy(chkP,r);}
@@ -146,7 +184,7 @@ function trayHTML(t){const ds=DS();
     const more=`<select class="kt-more" data-more aria-label="Boshqa modullar"><option value="">Boshqa…</option>${Object.entries(groups).map(([g,it])=>`<optgroup label="${esc(g)}">${it.map(([k,n])=>`<option value="${k}"${!COMMON.includes(k)&&k===cur?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>`;
     return chips+more;}
   if(t==='lane')return `<span class="tx">Koʻcha boʻylab sudrang — oʻsha qismga polosa qoʻshiladi (karman). <b>Alt</b> bilan — olib tashlanadi.</span>`;
-  if(t==='conn')return `<span class="tx"><b style="color:#4c5bd4">●</b> kiruvchi → <b>○</b> chiquvchi polosa · rang: <b style="color:#4c5bd4">chap</b> · <b>toʻgʻri</b> · <b style="color:#2b7449">oʻng</b></span>`;
+  if(t==='conn')return `<span class="tx"><b style="color:#4c5bd4">●</b> kiruvchi → <b>○</b> chiquvchi polosa · rang: <b style="color:#4c5bd4">chap</b> · <b>toʻgʻri</b> · <b style="color:var(--ok,#2b7449)">oʻng</b></span>`;
   if(t==='xwalk')return `<span class="tx">Koʻchaning istalgan joyiga bosing — piyoda oʻtish joyi qoʻyiladi.</span><button class="kt-btn" data-back>Tayyor</button>`;
   if(t==='obj')return `<span class="tx">${esc((ATT[ds.attType||'bus']||{}).n||'Obyekt')}: koʻchaning kerakli tomoniga bosing.</span><button class="kt-btn" data-back>Tayyor</button>`;
   if(t==='sim')return `<span class="tx">Sinash uchun chorrahadagi <b style="color:#4c5bd4">▶</b> belgisini bosing.</span>`;
@@ -180,12 +218,12 @@ function cardHTML(sel){const ds=DS();
     anchor=()=>{const ll=segLL(sg);return ll[Math.floor((ll.length-1)/2)]&&midLL(ll);};
     const groups={};Object.entries(PRESETS).forEach(([k,v])=>{if(k==='custom')return;(groups[v.g]=groups[v.g]||[]).push([k,v.n]);});
     return `<span class="eb">KOʻCHA</span><div class="ti">${esc(sg.name||(sg.st?'Tahrirlangan kesim':PRESETS[sg.p]?.n||'Koʻcha'))}</div>
-      ${lay?`<div class="kt-mut">Eni <b class="kt-mono" style="color:#141414">${lay.W.toFixed(1).replace('.',',')} m</b> · ${lay.lanes} polosa</div>`:''}
+      ${lay?`<div class="kt-mut">Eni <b class="kt-mono" style="color:var(--ink)">${lay.W.toFixed(1).replace('.',',')} m</b> · ${lay.lanes} polosa</div>`:''}
       <div class="lbl">Modul</div><select data-k="pre">${sg.st?'<option value="" selected>Tahrirlangan</option>':''}${Object.entries(groups).map(([g,it])=>`<optgroup label="${esc(g)}">${it.map(([k,n])=>`<option value="${k}"${!sg.st&&sg.p===k?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>
-      ${(()=>{const L2=issues().out.filter(x=>x.it.id===sg.id);return L2.length?`<div class="lbl" style="color:#b2342a">Tekshiruv · ${L2.length} ta muammo</div>${L2.map(x=>`<div class="kt-iss"><span class="n" style="background:#b2342a">!</span><span class="w">${x.it.why}</span>${x.it.fix?`<button class="kt-btn pr" data-fix="${x.rid}:${x.i}" style="height:28px;padding:0 10px">Tuzatish</button>`:''}</div>`).join('')}`:'';})()}
+      ${(()=>{const L2=issues().out.filter(x=>x.it.id===sg.id);return L2.length?`<div class="lbl" style="color:var(--bad,#b2342a)">Tekshiruv · ${L2.length} ta muammo</div>${L2.map(x=>`<div class="kt-iss"><span class="n" style="background:var(--bad,#b2342a)">!</span><span class="w">${x.it.why}</span>${x.it.fix?`<button class="kt-btn pr" data-fix="${x.rid}:${x.i}" style="height:28px;padding:0 10px">Tuzatish</button>`:''}</div>`).join('')}`:'';})()}
       ${apprHTML(sg)}
       <div class="lbl">Qoʻshish</div><div class="row"><button class="kt-btn" data-add="xwalk">Oʻtish joyi</button>${midBus(sg)?'<button class="kt-btn pr" data-add="tramstop" title="Avtobus boʻlaklari yoʻl oʻrtasida — bekat ular orasidagi orol platformada">Oʻrtadagi bekat</button>':''}<button class="kt-btn" data-add="bus">Bekat${midBus(sg)?' (chetda)':''}</button><button class="kt-btn" data-add="bay">Choʻntakli bekat</button></div>${midBus(sg)?'<div class="kt-note">Avtobus boʻlagi yoʻl oʻrtasida: chetdagi bekatga avtobus yetib bormaydi — «Oʻrtadagi bekat»ni qoʻying.</div>':''}
-      <div class="row"><button class="kt-btn" data-k="kesim" title="Koʻcha kesimini B rejimida ochish">Kesim (B)</button><button class="kt-btn" data-k="cut" title="Xaritada koʻchaning istalgan joyini bosing — albomda shu joydan koʻndalang kesim chiqadi">✂ Albom kesimi</button><span style="flex:1"></span><button class="kt-btn dg" data-k="del">Oʻchirish</button></div>`;}
+      <div class="row"><button class="kt-btn" data-k="kesim" title="Koʻcha kesimini B rejimida ochish">Kesim</button><button class="kt-btn" data-k="cut" title="Xaritada koʻchaning istalgan joyini bosing — albomda shu joydan koʻndalang kesim chiqadi">✂ Albom kesimi</button><span style="flex:1"></span><button class="kt-btn dg" data-k="del">Oʻchirish</button></div>`;}
   if(sel.t==='att'||sel.t==='xw'){const sg=segById(sel.id);if(!sg)return null;const it=sel.t==='att'?(sg.att||[])[sel.i]:(sg.xw||[])[sel.i];if(!it)return null;
     anchor=()=>{const ll=segLL(sg);return midLL(ll);};
     const nm=sel.t==='xw'?'Piyoda oʻtish joyi':((ATT[it.t]||{}).n||'Obyekt');
@@ -224,7 +262,7 @@ function apprHTML(sg){const ends=['a','b'].filter(k=>{const n=nodeById(k==='a'?s
     <div class="kt-arm"><span>Chapga burilish</span>${ch('L',0,'0')}${ch('L',1,'1')}${ch('L',2,'2')}</div>
     <div class="kt-arm"><span>Oʻngga burilish</span>${ch('R',0,'0')}${ch('R',1,'1')}</div>
     <div class="kt-arm"><span>Qayrilish</span>${ch('U','none','yoʻq')}${ch('U','lane','chapdan')}${ch('U','sep','alohida')}</div>
-    <div class="kt-arm"><span>Uzunligi, m</span><input type="number" data-apn="${k}" data-apk="Ls" value="${c.Ls}" min="10" step="5" style="width:64px;height:30px;border:0;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px #ebe8e2,0 1px 0 #e2dfd8;padding:0 8px;font:500 13px 'IBM Plex Mono',monospace"><span style="flex:0 0 auto" class="kt-mut kt-mono">+ ${c.Lt} m taper</span></div>`;}).join('')
+    <div class="kt-arm"><span>Uzunligi, m</span><input type="number" data-apn="${k}" data-apk="Ls" value="${c.Ls}" min="10" step="5" class="kt-in sm kt-mono"><span style="flex:0 0 auto" class="kt-mut kt-mono">+ ${c.Lt} m <span>oʻtish</span></span></div>`;}).join('')
     +`<div class="kt-note">Avtomatik — boʻlaklar soni va burilishlarga qarab (chapga choʻntak — yoʻnalishda 2+ umumiy boʻlak boʻlsa); modul almashtirilsa qayta hisoblanadi. Qiymatni saqlab qolish uchun — «Qoʻlda». Uzunlik — namuna: navbat uzunligi boʻyicha tasdiqlang.</div>`;}
 function setAppr(sg,k,fn){const c=apprCur(sg,k);const u={man:1,L:c.L,R:c.R,U:c.U,Ls:c.Ls,Lt:c.Lt};fn(u);sg.appr=sg.appr||{};sg.appr[k]=u;if(sg.arr)delete sg.arr[k];afterDesign();}
 function midLL(ll){let L=0;const d=[];for(let i=1;i<ll.length;i++){const s=map.distance(ll[i-1],ll[i]);d.push(s);L+=s;}let h=L/2;for(let i=0;i<d.length;i++){if(h<=d[i]){const t=h/(d[i]||1);return [ll[i][0]+(ll[i+1][0]-ll[i][0])*t,ll[i][1]+(ll[i+1][1]-ll[i][1])*t];}h-=d[i];}return ll[0];}
@@ -254,6 +292,7 @@ card.addEventListener('change',e=>{const s=e.target;
   if(s.dataset.apn){const sg=segById(DS().sel.id),v=Math.max(10,+s.value||30);setAppr(sg,s.dataset.apn,u=>{u.Ls=v;});return;}
   if(s.dataset.k!=='pre'||!s.value)return;const sg=segById(DS().sel.id);if(!sg)return;
   sg.p=s.value;delete sg.st;delete sg.off;delete sg.shift;delete sg.arr;delete sg.appr;delete sg.mk;DS().sel.strip=null;afterDesign();});
+new ResizeObserver(()=>document.body.style.setProperty('--kt-dok',dock.offsetHeight+'px')).observe(dock);
 map.on('move zoom resize',placeCard);addEventListener('resize',placeCard);
 
 /* --- xaritadagi imtiyoz belgilari (belgili chorrahalar; tanlanganda — barcha kirishlarda) --- */
@@ -267,12 +306,11 @@ function drawSigns(){signL.clearLayers();const ds=DS();if(S.app!=='design')retur
 /* --- yangilash --- */
 function refresh(){const ds=DS(),t=ds.tool||'select';
   document.body.classList.remove('ks2');document.body.classList.toggle('kt-sim',t==='sim');
-  dock.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  dock.querySelectorAll('[data-t]').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-pressed',String(b.dataset.t===t));});
   const th=trayHTML(t);tray.hidden=!th;if(th&&tray.dataset.k!==t+':'+ds.preset+':'+(ds.attType||'')){tray.innerHTML=th;tray.dataset.k=t+':'+ds.preset+':'+(ds.attType||'');}if(!th)tray.dataset.k='';
   hint.innerHTML=hintText(t);
-  acts.querySelector('[data-a="sat"]').classList.toggle('on',/^img/.test(S.base||''));
-  acts.querySelector('[data-a="fun"]').classList.toggle('on',S.dsty==='line');
-  langLabel();
+  {const k=/^img/.test(S.base||''),b=tug('sat');b.classList.toggle('on',k);b.setAttribute('aria-pressed',String(k));}
+  {const k=S.dsty==='line',b=tug('fun');b.classList.toggle('on',k);b.setAttribute('aria-pressed',String(k));}
   {const n=issues().out.length,c=acts.querySelector('.kt-cnt');c.hidden=!n;c.textContent=n;if(!chkP.hidden)drawChk();}
   const sel=t==='select'&&!D.start&&chkP.hidden?ds.sel:null,h=sel&&cardHTML(sel);
   if(h){const k=JSON.stringify(sel)+'|'+(sel.t==='att'?JSON.stringify(((segById(sel.id)||{}).att||[])[sel.i]||0):'')+'|'+(sel.t==='node'?JSON.stringify((nodeById(sel.id)||{}).pri||0)+(nodeById(sel.id)||{}).type+((nodeById(sel.id)||{}).rtor?'r':''):'')+'|'+(sel.t==='seg'?issues().out.filter(x=>x.it.id===sel.id).map(x=>x.rid+x.it.why).join()+(segById(sel.id)||{}).p+JSON.stringify((segById(sel.id)||{}).appr||0)+JSON.stringify(withVirtual(V=>['a','b'].map(k=>{const sg=segById(sel.id),p=sg&&endPieceOf(sg,k,V);return p&&p._cfg?[p._cfg.L,p._cfg.R,Math.round(p._cfg.Ls)]:0;}))):'');

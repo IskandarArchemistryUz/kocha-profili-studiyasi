@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext, sceneSettings, closeSettings } from './fx';
+import { test, expect, type BrowserContext, sceneSettings, closeSettings, yengilda } from './fx';
 
 /** 22.11 (egasi: sahnani yanada yengillashtirish): atrof (OSM) daraxtlari ham «Sodda» qoidasiga boʻysunadi; soya xaritasi
  *  piksel zichligi / kanvas oʻlchami oʻzgarganda qayta chizilmaydi. Retina (zichlik 2) — kamera harakatida zichlik 1 ↔ 2 almashadi */
@@ -27,7 +27,7 @@ async function mockNet(ctx: BrowserContext) {
 
 test('atrof daraxtlari uzoqdan soddalashadi, «Toʻliq» va sahna rasmida — toʻliq; soya zichlik oʻzgarganda qayta chizilmaydi', async ({ page, context }) => {
   test.setTimeout(120_000);
-  await mockNet(context);
+  await mockNet(context); await yengilda(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.scene);
   await page.click('#ctxLoad');
@@ -80,7 +80,7 @@ test('atrof daraxtlari uzoqdan soddalashadi, «Toʻliq» va sahna rasmida — to
 
 test('loyiha daraxtlari juda uzoqdan kam uchburchakli, yaqindan va GLB da — toʻliq', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.route(/^(?!http:\/\/127\.0\.0\.1)/, r => r.fulfill({ status: 404, body: '' }));
+  await page.route(/^(?!http:\/\/127\.0\.0\.1)/, r => r.fulfill({ status: 404, body: '' })); await yengilda(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
   await page.evaluate(() => { const ed = (window as any).__mr, o = ed.store.doc.origin, mx = 111320 * Math.cos(o[1] * Math.PI / 180), G = (p: number[]) => [o[0] + p[0] / mx, o[1] + p[1] / 111132];

@@ -724,7 +724,7 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
         const c = road[i], mid = (o0 + o1) / 2, prev = road[i - 1], next = road[i + 1], dx = next[0] - prev[0], dy = next[1] - prev[1], Ln = Math.hypot(dx, dy) || 1;
         b.disc([c[0] - dy / Ln * mid, c[1] + dx / Ln * mid], p.w / 2 + 0.3);
       }
-      if ((p.k === 'yashil' && p.w >= 1.4) || (p.k === 'ajratuvchi' && p.w >= 3)) {
+      if (p.daraxt !== false && ((p.k === 'yashil' && p.w >= 1.4) || (p.k === 'ajratuvchi' && p.w >= 3))) {
         const mid = (o0 + o1) / 2;
         // chorraha uchida daraxtlar yashil tasma tugashidan 2 m oldin (koʻrinish uchburchagi)
         const tax = (J[0] || J[1]) ? partAxis(o0, o1, med).map(a => a.length >= 2 ? (J[0] ? cutEnd(a, 0, 2) : a) : a).map(a => a.length >= 2 && J[1] ? cutEnd(a, 1, 2) : a).filter(a => a.length >= 2) : [body];

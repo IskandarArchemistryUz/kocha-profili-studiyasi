@@ -6,6 +6,7 @@
  * havola ikki rejimda: «Faqat koʻrish» yoki «Buyurtmachi: koʻrish, izoh va maʼqullash».
  */
 import { tr, tf } from '../i18n';
+import { kutYoz } from './kolba';
 import { injectCss } from './chzsend';
 import { getLink, moveToCloud } from '../storage/cloud';
 import { getVia, dropVia } from '../storage/via';
@@ -167,7 +168,7 @@ export function shareDialog(doc: { id: string; name: string }, onCloud?: () => v
     }
 
     async function start(): Promise<void> {
-      show(el('p', { class: 'note' }, tr('Yuklanmoqda…')));
+      show(el('p', { class: 'note' }, kutYoz(tr('Yuklanmoqda…'))));
       try {
         if (await member()) return;
         if (!(currentUser() ?? await checkAuth().catch(() => null))) {

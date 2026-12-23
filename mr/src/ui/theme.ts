@@ -6,9 +6,8 @@ const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme:
 const subs = new Set<() => void>();
 
 export const themePref = (): Theme => pref;
-/** Xizmatning oʻz rejimi (4-bosqich): sahifa <html data-svc-dark> boʻlsa, foydalanuvchi tanlamagan holda (auto) tungi ochiladi — Render */
-const svcDark = (): boolean => typeof document !== 'undefined' && document.documentElement.hasAttribute('data-svc-dark');
-export const isDark = (): boolean => pref === 'dark' || (pref === 'auto' && (svcDark() || !!mq?.matches));
+/** Bitta tanlov — hamma xizmatda (22.12, egasi: «bir xil koʻrinish»): avval Render, Joyshunos, Bogʻshunos va Dizayn-kod tanlovsiz tungi ochilardi */
+export const isDark = (): boolean => pref === 'dark' || (pref === 'auto' && !!mq?.matches);
 function apply(): void { document.documentElement.dataset.theme = isDark() ? 'dark' : 'light'; subs.forEach(f => f()); }
 export function setTheme(t: Theme): void { pref = t; try { localStorage.setItem(KEY, t); } catch { /* */ } apply(); }
 /** Tugma: yorugʻ ↔ tungi (auto dan — joriy holatning teskarisi) */

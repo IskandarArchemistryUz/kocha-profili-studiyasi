@@ -160,17 +160,17 @@ export function uzTerms(s: string): string {
  * Natija keshlanadi (til boʻyicha).
  */
 /** Xizmat nomlari har tilda (sayt: js/site.js dagi BRAND bilan bir xil). Oʻzbekchada — asl nom. */
-const BR = (ks: string, jy: string, ch: string, bg: string): [RegExp, string][] => [[/Koʻchasoz\p{L}*/gu, ks], [/Joyshunos\p{L}*/gu, jy], [/Chizmadon\p{L}*/gu, ch], [/Bogʻshunos\p{L}*/gu, bg]];
+const BR = (ks: string, jy: string, ch: string, bg: string, ys: string): [RegExp, string][] => [[/Koʻchasoz\p{L}*/gu, ks], [/Joyshunos\p{L}*/gu, jy], [/Chizmadon\p{L}*/gu, ch], [/Bogʻshunos\p{L}*/gu, bg], [/Yershunos\p{L}*/gu, ys]];
 export const BRAND: Record<Exclude<Lang, 'uz'>, [RegExp, string][]> = {
-  en: BR('Street Designer', 'Site Explorer', 'Sheet Studio', 'Landscape Designer'),
-  ru: BR('Конструктор улиц', 'Анализ места', 'Студия листов', 'Ландшафтный конструктор'),
-  es: BR('Diseñador de calles', 'Explorador del sitio', 'Estudio de láminas', 'Diseñador de paisaje'),
-  pt: BR('Designer de Ruas', 'Explorador do Terreno', 'Estúdio de Pranchas', 'Designer de Paisagem'),
-  fr: BR('Concepteur de rues', 'Explorateur de site', 'Studio de planches', 'Concepteur paysager'),
-  az: BR('Küçə konstruktoru', 'Ərazi təhlili', 'Vərəq studiyası', 'Landşaft konstruktoru'),
-  uk: BR('Конструктор вулиць', 'Аналіз місця', 'Студія аркушів', 'Ландшафтний конструктор'),
-  tr: BR('Sokak Tasarımcısı', 'Alan Analizi', 'Pafta Stüdyosu', 'Peyzaj Tasarımcısı'),
-  kk: BR('Көше конструкторы', 'Орын талдауы', 'Парақтар студиясы', 'Ландшафт конструкторы'),
+  en: BR('Street Designer', 'Site Explorer', 'Sheet Studio', 'Landscape Designer', 'Terrain Explorer'),
+  ru: BR('Конструктор улиц', 'Анализ места', 'Студия листов', 'Ландшафтный конструктор', 'Анализ территории'),
+  es: BR('Diseñador de calles', 'Explorador del sitio', 'Estudio de láminas', 'Diseñador de paisaje', 'Explorador del territorio'),
+  pt: BR('Designer de Ruas', 'Explorador do Terreno', 'Estúdio de Pranchas', 'Designer de Paisagem', 'Explorador do Território'),
+  fr: BR('Concepteur de rues', 'Explorateur de site', 'Studio de planches', 'Concepteur paysager', 'Explorateur de territoire'),
+  az: BR('Küçə konstruktoru', 'Ərazi təhlili', 'Vərəq studiyası', 'Landşaft konstruktoru', 'Region təhlili'),
+  uk: BR('Конструктор вулиць', 'Аналіз місця', 'Студія аркушів', 'Ландшафтний конструктор', 'Аналіз території'),
+  tr: BR('Sokak Tasarımcısı', 'Alan Analizi', 'Pafta Stüdyosu', 'Peyzaj Tasarımcısı', 'Bölge Analizi'),
+  kk: BR('Көше конструкторы', 'Орын талдауы', 'Парақтар студиясы', 'Ландшафт конструкторы', 'Аумақ талдауы'),
 };
 export function brand(s: string, l: Lang = lang): string {
   if (l === 'uz' || !s) return s;
@@ -185,10 +185,14 @@ export function tr(key: string): string {
   const O = OUTS[lang]; if (O.has(key)) return key;   // allaqachon tarjima qilingan matn — qayta tarjima qilinmaydi
   const r = brand(has(key) ? raw(key) : dyn(key, 0));
   if (MISS && r === key && lang !== 'uz' && /\p{L}{3}/u.test(key)) MISS.add(key);
-  if (r !== key) { if (O.size > 20000) O.clear(); O.add(r); }
+  if (r !== key) { if (O.size > 20000) O.clear(); O.set(r, key); }
   return r;
 }
-const OUTS = Object.fromEntries(IDS.map(l => [l, new Set<string>()])) as Record<Lang, Set<string>>;
+/** Chiqarilgan matn → oʻzbekcha kalit (andozada — qiymatlari qoʻyilgan satr, kerak boʻlganda yigʻiladi) */
+const OUTS = Object.fromEntries(IDS.map(l => [l, new Map<string, string | (() => string)>()])) as Record<Lang, Map<string, string | (() => string)>>;
+/** Ekrandagi matnning oʻzbekcha asli: sodda.js izoh, holat va qiymatni hamma tilda bitta qoida bilan ajratadi */
+const asli = (s: string): string | null => { const v = OUTS[lang].get(s); return v == null ? null : uzTerms(typeof v === 'string' ? S[v]?.[0] || v : v()); };
+if (typeof window !== 'undefined') (window as unknown as { LAB_ASL: typeof asli }).LAB_ASL = asli;
 
 interface Tpl { re: RegExp; key: string; names: string[] }
 let TPL: Tpl[] | null = null;
@@ -291,11 +295,13 @@ function dyn(s: string, depth: number): string {
 
 /** Kalit + nomlangan qiymatlar: kalitdagi ${ifoda} → qiymat */
 export function tf(key: string, vals: Record<string, unknown>): string {
-  return mark(raw(key).replace(PH, (_m, e: string) => (e in vals ? val(vals[e]) : `\${${e}}`)));
+  return mark(raw(key).replace(PH, (_m, e: string) => (e in vals ? val(vals[e]) : `\${${e}}`)), () => uzQoy(key, vals));
 }
 /** Joy egasidagi qiymat: matn boʻlsa — u ham tarjima qilinadi (funksiya nomi, holat va h.k.) */
 const val = (v: unknown) => (typeof v === 'string' ? tr(v) : String(v));
-const mark = (r: string) => { const O = OUTS[lang]; if (O.size > 20000) O.clear(); O.add(r); return r; };
+const uzQoy = (key: string, vals: Record<string, unknown>) => (S[key]?.[0] || key).replace(PH, (_m, e: string) => (e in vals ? String(vals[e]) : ''));
+/** Oʻz lugʻati bor matnlar (tanishtiruv — ui/tour.ts) ham shu yerda belgilanadi */
+export const mark = (r: string, uz: () => string) => { const O = OUTS[lang]; if (O.size > 20000) O.clear(); O.set(r, lang === 'uz' ? r : uz); return r; };
 
 /** Teg: t`Qavat ${n}` — kalit sifatida ${…} larni tartib bilan topadi */
 export function t(strings: TemplateStringsArray, ...vals: unknown[]): string {
@@ -305,7 +311,7 @@ export function t(strings: TemplateStringsArray, ...vals: unknown[]): string {
   // kalitdagi ifodalar tartibi → qiymatlar; tarjimada nom boʻyicha
   const names: string[] = []; key.replace(PH, (_m, e: string) => { names.push(e); return ''; });
   const byName: Record<string, unknown> = {}; names.forEach((n, i) => { byName[n] = vals[i]; });
-  return mark(raw(key).replace(PH, (_m, e: string) => (e in byName ? val(byName[e]) : `\${${e}}`)));
+  return mark(raw(key).replace(PH, (_m, e: string) => (e in byName ? val(byName[e]) : `\${${e}}`)), () => uzQoy(key, byName));
 }
 /** ${…} oʻrniga \0 qoʻyilgan kalit → asl kalit (teg uchun) */
 const CANON = new Map<string, string>();

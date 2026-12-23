@@ -51,7 +51,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`loyiha ko�
     const inside = (p: number[]) => { let ins = false; for (const r of site) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins; } return ins; };
     let fade = 0, opaqueBad = 0, red = 0, redOut = 0, trees = 0, treesOut = 0;
     s.world.traverse((o: any) => {
-      if (o.userData?.siteOut) { fade++; if (o.material.transparent && !o.userData.corrBase && o.renderOrder > 9) opaqueBad++; }
+      if (o.userData?.siteOut) { fade++; if (o.material.transparent && o.material.opacity < 1 && !o.userData.corrBase && o.renderOrder > 9) opaqueBad++; }   // 22.12: «Nozik»da `transparent` faqat chizish tartibi uchun, opacity = 1
       if (o.userData?.redLine) { red++; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const q = [p.getX(i), -p.getZ(i)]; if (!inside(q)) { let d = Infinity; for (const r of site) for (let k = 0; k < r.length; k++) { const a = r[k], b = r[(k + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)); d = Math.min(d, Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1])); } if (d > 0.5) redOut++; } } }
       if (o.userData?.streetTrees && o.isInstancedMesh) { const m = new (o.matrix.constructor)(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); const e = m.elements; trees++; if (!inside([e[12], -e[14]])) treesOut++; } }
     });

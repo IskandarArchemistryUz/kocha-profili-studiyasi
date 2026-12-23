@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fx';
+import { test, expect, type Page, tor } from './fx';
 
 async function newProject(page: Page) {
   await page.goto('./');
@@ -127,8 +127,8 @@ test('«Uchlarini mavjud yoʻllarga ulash» — qisqa qolgan koʻcha OSM yoʻlga
     ed.ctxMgr.current = { osm: { roads: [{ id: 1, cls: 'primary', w: 20, pts: [g(-200, 100), g(200, 100)] }] } };
     ed.store.dispatch({ type: 'addStreet', axis: [g(0, -50), g(0, 85)], profile: 'mahalla-15' });
   });
-  await page.click('#rectSite'); await page.click('[data-step=kocha]'); await page.click('[data-ktab=chiz]');
-  await page.click('#connEnds');
+  await page.click('#rectSite'); await page.click('[data-step=kocha]');
+  await expect(page.locator('#uchOch')).toContainText('kamchilik'); await page.click('#uchOch'); await page.click('#connEnds');
   const y = await page.evaluate(() => { const ed = (window as any).__mr, st = ed.store.doc.streets[0]; return (st.axis[st.axis.length - 1][1] - ed.store.doc.origin[1]) * 111132; });
   expect(y).toBeCloseTo(100, 0);
   expect(await page.evaluate(() => (window as any).__mr.store.doc.streets[0].axis.length)).toBe(3);
@@ -179,7 +179,7 @@ test('toʻr: mavjud koʻchalar saqlanadi — kvartallar ularning ustida emas', a
     ed.store.dispatch({ type: 'setContext', patch: { loaded: true } });
     ed.ctxMgr.current = { osm: { roads: [{ id: 21, cls: 'secondary', w: 14, pts: [g(-400, 20), g(400, 40)] }, { id: 22, cls: 'footway', w: 3, pts: [g(-400, -100), g(400, -100)] }], buildings: [], green: [], water: [], rail: [] } };
   });
-  await page.click('[data-step=kocha]'); await page.click('[data-ktab=tor]'); await page.click('[data-gpre=barselona]');
+  await page.click('[data-step=kocha]'); await tor(page); await page.click('[data-gpre=barselona]');
   await expect(page.locator('#mkCard')).toContainText('2');                 // 11.12: mavjud koʻchalar kartasi (kalit oʻrniga)
   await page.click('#gridApply');
   const r = await page.evaluate(() => {
@@ -206,7 +206,7 @@ test('toʻr: mavjud koʻchalar saqlanadi — kvartallar ularning ustida emas', a
 test('toʻr: perimetr boʻylab koʻcha', async ({ page }) => {
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
   await page.fill('#rw', '500'); await page.fill('#rh', '480'); await page.click('#rectSite');
-  await page.click('[data-step=kocha]'); await page.click('[data-ktab=tor]'); await page.click('[data-gpre=barselona]');
+  await page.click('[data-step=kocha]'); await tor(page); await page.click('[data-gpre=barselona]');
   await page.click('#gridPerim'); await expect(page.locator('#gridPerimProf')).toBeVisible();
   await page.click('#gridApply');
   const r = await page.evaluate(() => {

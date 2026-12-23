@@ -69,7 +69,7 @@ export function langGrid(o: SetOpts, id = 'setLang'): HTMLElement {
 /** Tema: Tizim · Yorugʻ · Tungi */
 export function themeSeg(id = 'setTheme'): HTMLElement {
   const g = h('div', { class: 'seg sm', id, role: 'radiogroup', 'aria-label': tr('Mavzu') });
-  const draw = () => g.replaceChildren(...([['auto', 'Tizim'], ['light', 'Yorugʻ'], ['dark', 'Tungi']] as [Theme, string][]).map(([k, t]) =>
+  const draw = () => g.replaceChildren(...([['auto', 'Tizim'], ['light', 'Kunduzgi'], ['dark', 'Tungi']] as [Theme, string][]).map(([k, t]) =>
     h('button', { type: 'button', role: 'radio', 'data-theme-k': k, 'aria-pressed': String(themePref() === k), 'aria-checked': String(themePref() === k), onclick: () => { setTheme(k); draw(); } }, tr(t))));
   draw(); return g;
 }

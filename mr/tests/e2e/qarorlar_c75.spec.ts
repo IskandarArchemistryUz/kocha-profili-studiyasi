@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, chizProfil } from './fx';
 
 /**
  * 11.11 (c75, egasining qarorlari):
@@ -76,7 +76,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`c75 qarorl
   if (shots) await page.screenshot({ path: `${shots}/c75_maktab_meyor_${tag}.png` });
   await page.keyboard.press('Escape');
   // 4) koʻcha profillari: parallel avtoturargoh 2,5 m — «Mahalla koʻchasi + avtoturargoh (2 tomon)» 17,4 m (avval 16,8)
-  await page.click('[data-step=kocha]'); await page.click('[data-ktab=prof]');
+  await page.click('[data-step=kocha]'); await chizProfil(page);
   await page.fill('#profQ', 'avtoturargoh');
   await expect(page.locator('[data-prof=s-res] .num')).toHaveText('17,4 m');
   await expect(page.locator('[data-prof=s-r2pb] .num')).toHaveText('22,5 m');

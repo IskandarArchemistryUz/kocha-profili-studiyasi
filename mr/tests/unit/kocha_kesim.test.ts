@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { blankProject, migrate, type Project } from '../../src/core/doc';
 import { frame } from '../../src/core/geo';
 import { apply } from '../../src/core/commands';
-import { cutGeom, along, project, nextCutLabel } from '../../src/core/streetcut';
+import { cutGeom, cutPlace, along, project, nextCutLabel } from '../../src/core/streetcut';
 import { cutSheet } from '../../src/core/streetcutsvg';
 import { sheetSvg, SHEET_DEFAULT } from '../../src/core/sheet';
 
@@ -30,6 +30,13 @@ describe('Koʻcha kesimi A–A', () => {
     expect(g.right!.id).toBe('bN'); expect(g.right!.dist).toBeCloseTo(15.5 - 7.5, 3); expect(g.right!.depth).toBeCloseTo(16, 3);
     expect(g.right!.H).toBeGreaterThan(g.left!.H);
     expect(nextCutLabel(d)).toBe('B');
+  });
+  it('kesim joyi: chorraha ustiga tushmaydi, yaqinida bino boʻlsa — oʻsha joyga suriladi, uzoqda boʻlsa — joyida qoladi', () => {
+    const d0 = doc(), fr = frame(d0.origin), d: Project = { ...d0, streets: [...d0.streets, { id: 's2', axis: [fr.toGeo([50, -80]), fr.toGeo([50, 80])], profile: 'mahalla-15' }] };
+    expect(cutPlace(d, 's1', 100)).toBe(100);                                   // ikki yonida bino bor — bosilgan joyning oʻzi
+    const q = cutPlace(d, 's1', 52); expect(q).toBeGreaterThanOrEqual(80); expect(q).toBeLessThanOrEqual(84);   // chorrahadan binolar orasiga
+    expect(cutPlace(d, 's1', 5)).toBe(5);                                       // binolar 75 m narida — bosilgan joy qoladi
+    const bino0 = { ...d, buildings: [] }, b = cutPlace(bino0, 's1', 50); expect(Math.abs(b - 50)).toBeGreaterThanOrEqual(11.5); expect(Math.abs(b - 50)).toBeLessThan(15);   // faqat chorrahadan chiqadi
   });
   it('koʻcha oʻchirilsa — kesimi ham; saqlanib qayta ochiladi', () => {
     let d = apply(doc(), { type: 'setCuts', cuts: [{ id: 'c1', street: 's1', t: 50, label: 'A' }] });

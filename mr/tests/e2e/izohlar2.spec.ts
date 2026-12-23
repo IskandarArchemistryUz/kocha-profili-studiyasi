@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, tor } from './fx';
 
 test('chap paneldagi bino muharriri, deraza/balkon turlari, tomlar, xarita boshqaruvi, reyestr, koʻcha kesimi', async ({ page }) => {
   test.setTimeout(150_000);
@@ -52,7 +52,11 @@ test('chap paneldagi bino muharriri, deraza/balkon turlari, tomlar, xarita boshq
   if (shots) await page.screenshot({ path: `${shots}/iz_reyestr.png` });
   await page.click('#kMore');
   // koʻcha kesimi — katta koʻrinish
-  await page.click('[data-step=kocha]');
+  await page.evaluate(() => { const ed = (window as any).__mr, o = ed.store.doc.origin, mx = 111320 * Math.cos(o[1] * Math.PI / 180); ed.store.dispatch({ type: 'addStreet', axis: [[o[0] - 60 / mx, o[1]], [o[0] + 60 / mx, o[1]]], profile: 'mahalla-15' }); });
+  await page.click('[data-step=kocha]'); await tor(page, false);
+  // 22.12: kesim koʻcha tanlanganda chiqadi — sahnadagi kartada; karta yopilsa, yon panelda (bosilsa kattalashadi)
+  // tor ekranda kartaga joy yoʻq: kesim yon panelda, «kattalashtirish» — alohida oynada
+  await page.setViewportSize({ width: 800, height: 900 }); await page.locator('[data-sid] .k').first().click();
   await expect(page.locator('#secBig svg path').first()).toBeAttached();
   await page.click('#secBig');
   await expect(page.locator('.drawer .secsvg svg')).toBeVisible();

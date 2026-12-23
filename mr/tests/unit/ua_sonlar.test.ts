@@ -6,6 +6,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import editorSrc from '../../src/ui/editor.ts?raw';
+import kompasSrc from '../../src/ui/torkompas.ts?raw';
 
 type NS = 'UA' | 'UZ';
 type Mods = Awaited<ReturnType<typeof load>>;
@@ -141,10 +142,10 @@ describe('UA qiymati — DBN bandi boʻyicha', () => {
 });
 
 describe('37, 42, 47, 50, 54, 56, 57, 59, 60: muharrir panellari UZ doimiysini UA shoxisiz ishlatmaydi', () => {
-  const src = editorSrc.split('\n');
+  const src = [editorSrc, kompasSrc].join('\n').split('\n');   // 22.12: insolyatsiya kompasi — alohida modul (ui/torkompas.ts)
   const RULES: [string, RegExp][] = [
-    ['37 GREEN_86', /GREEN_86(?!.*from ')/], ['42 demoRow(distLive)', /demoRow\(this\.distLive\(\)\)/], ['50 90-band tugmalari', /id: 'play90' /], ['54 gʻarb yoyi', /arc\(200, 290/],
-    ['56 LOW jadvali', /\bLOW\[[^\]]+\](?!\.floors)/], ['57 berk koʻcha 150', /e\.len > /], ['58 quyosh E', /PV2\.E\)/], ['59 yorugʻlik 1:10', /1:10 gacha/], ['60 H × 0,25', /\.top \* 0\.25/]];
+    ['37 GREEN_86', /GREEN_86(?!.*from ')/], ['42 demoRow(distLive)', /demoRow\(this\.distLive\(\)\)/], ['50 90-band tugmalari', /id: 'play90' /], ['54 gʻarb yoyi', /class="tk-g"/],
+    ['56 LOW jadvali', /\bLOW\[[^\]]+\](?!\.floors)/], ['57 berk koʻcha 150', /n\.len > /], ['57 burilish joyi R 15 m', /'R 15 m'/], ['58 quyosh E', /PV2\.E\)/], ['59 yorugʻlik 1:10', /1:10 gacha/], ['60 H × 0,25', /\.top \* 0\.25/]];
   for (const [n, re] of RULES) it(n, () => {
     const hit = src.filter(l => re.test(l)); if (!n.startsWith('56')) expect(hit.length).toBeGreaterThan(0);
     // istisno: `const dr = demoRow(…)` — natijasi ishlatilmaydi (void dr)

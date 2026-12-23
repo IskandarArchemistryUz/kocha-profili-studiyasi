@@ -30,6 +30,7 @@ import { sheetLayout, stageOf, type SheetInner } from '../core/sheet';
 import { sheetSvg, sheetChecks, recommendScale, layerOf, bandOn, SHEET_DEFAULT, SHEET_KINDS, SHEET_LAYERS, SCALES, PAPERS, FONTS, type SheetCtx, type SheetSvc, type SheetOpts, type SheetResult, type Paper, type SheetLayerId } from '../core/sheet';
 import { LABEL_MODES, type LabelMode } from '../core/labels';
 import { h, download, toast, svgIcon, icl, IC, fmt, uiTurn } from './dom';
+import { kutYoz } from './kolba';
 import { check, dropdown, stepper, sw } from './controls';
 import { tr, tf, trSvg, getLang } from '../i18n';
 import { stripNormRefs } from '../core/normrefs';
@@ -520,7 +521,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   const toCh = h('button', { class: 'btn btn-primary', id: 'shToCh', disabled: !host.toChizmadon, title: host.toChizmadon ? '' : tr('Chizmadon — keyingi bosqichda'), onclick: async () => { await tayyor(); const o = O(), r = run({ ...o, show: { ...o.show, title: false, legend: false, plotTable: false, stamp: false, situation: false, frame: false } }); persist(); const nm = sheetName(cur); close(); host.toChizmadon?.(r.svg, nm, o.mode === 'akso' ? 0 : r.scale, o.mode === 'qavat' ? (lastInner as { north?: number } | undefined)?.north : -(o.rot ?? 0)); } }, tr('Chizmadonga'));
   head.append(
     h('button', { class: 'btn btn-ghost icon-btn', 'aria-label': tr('Master rejaga qaytish'), title: tr('Master rejaga qaytish'), onclick: close }, svgIcon('<path d="M15 6l-6 6 6 6"/>')),
-    h('span', { class: 'brand' }, logoSvg(18), h('b', {}, 'Archemistry Lab')), h('span', { class: 'svcbadge' }, h('i'), tr('Master reja')),
+    h('span', { class: 'brand' }, logoSvg(18), h('b', {}, 'Archemistry Lab')), h('span', { class: 'svcbadge', 'data-svc': 'mr' }, h('i', { class: 'bl' }), tr('Master reja')),
     h('span', { class: 'sh-name' }, `${doc.name} · ${tr('Varaqlar')}`), h('span', { class: 'spacer' }),
     checksBtn, h('button', { class: 'btn btn-ghost', id: 'gxClose', onclick: close }, tr('Yopish (Esc)')));
 
@@ -789,7 +790,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
           return [h('div', { class: 'glabel' }, h('span', {}, tr('Shaxmatka'))),
             h('div', { class: 'seg sm', id: 'shShxMode', role: 'group', 'aria-label': tr('Rang') }, ...([[false, 'Kvartira turi'], [true, 'Insolyatsiya']] as const).map(([k, t]) => h('button', { 'data-shxins': String(k), 'aria-pressed': (S.insol === true) === k, onclick: () => setS({ insol: k }) }, tr(t)))),
             ...(S.insol && !aptIns() ? [h('div', { class: 'note' }, tr('Derazalar insolyatsiyasi hali hisoblanmagan (22 mart, SanQvaN 0102-25).')),
-              ...(host.runAptInsol ? [h('button', { class: 'btn btn-block', id: 'shShxRun', onclick: async (e: Event) => { const b = e.currentTarget as HTMLButtonElement; b.disabled = true; b.textContent = tr('Hisoblanmoqda…'); aptInsAt = (await host.runAptInsol!()) ?? null; memo.clear(); render(); } }, tr('Derazalar insolyatsiyasi'))] : [])] : []),
+              ...(host.runAptInsol ? [h('button', { class: 'btn btn-block', id: 'shShxRun', onclick: async (e: Event) => { const b = e.currentTarget as HTMLButtonElement; b.disabled = true; b.replaceChildren(kutYoz(tr('Hisoblanmoqda…'))); aptInsAt = (await host.runAptInsol!()) ?? null; memo.clear(); render(); } }, tr('Derazalar insolyatsiyasi'))] : [])] : []),
             h('div', { class: 'seg sm', id: 'shShxScope', role: 'group', 'aria-label': tr('Shaxmatka') }, ...([['bino', 'Bitta bino'], ['loyiha', 'Butun loyiha']] as const).map(([k, t]) => h('button', { 'data-scope': k, 'aria-pressed': sc === k, onclick: () => setS({ scope: k }) }, tr(t)))),
             ...(sc === 'bino' && plans.length ? [h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Bino'), h('span', { class: 'sub' }, `1–${plans.length}`)), stepper({ id: 'shShxBld', label: tr('Bino'), min: 1, max: plans.length, step: 1, value: Math.min(plans.length, (S.bi ?? 0) + 1), onchange: v => setS({ bi: v - 1 }) }))] : []),
             ...(sc === 'bino' && !S.insol ? [h('div', { class: 'glabel' }, h('span', {}, tr('Katak'))),

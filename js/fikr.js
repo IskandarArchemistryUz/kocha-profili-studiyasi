@@ -17,34 +17,41 @@ function info(){var n=navigator;return ['Sahifa: '+location.href,'Til: '+(localS
 function css(){var s=document.createElement('style');s.textContent=
 '#kbBtn{position:fixed;right:16px;bottom:16px;z-index:9000;height:36px;padding:0 14px;border-radius:18px;border:1px solid #141414;background:#141414;color:#f4f3ef;font:500 12px/34px "IBM Plex Mono",monospace;letter-spacing:.06em;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18)}'+
 '#kbBtn.c{right:12px;bottom:12px;width:34px;height:34px;padding:0;font:600 16px/32px Archivo,sans-serif;opacity:.82}#kbBtn.c:hover{opacity:1}#kbBtn.c #kbDot{position:absolute;top:2px;right:2px;margin:0}#kbBtn:hover{background:#2b2b2b}#kbDot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5484d;margin-left:7px;vertical-align:1px}#kbDot[hidden]{display:none}'+
-'#kbPn{position:fixed;right:16px;bottom:60px;z-index:9001;width:340px;max-width:calc(100vw - 32px);max-height:calc(100vh - 90px);overflow:auto;background:#fbfaf7;color:#141414;border:1px solid #141414;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.2);font:13px/1.45 "IBM Plex Sans",system-ui,sans-serif}'+
-'#kbPn[hidden]{display:none}#kbPn .h{padding:14px 16px 10px;border-bottom:1px solid #e3e0d8}#kbPn .h b{font:600 15px "Archivo",sans-serif}#kbPn .tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#f0b429;font:500 10px "IBM Plex Mono",monospace;vertical-align:2px}'+
-'#kbPn .s{padding:12px 16px;border-bottom:1px solid #e3e0d8}#kbPn .s:last-child{border-bottom:0}#kbPn .l{font:500 10px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:#6b6862;margin-bottom:6px}'+
-'#kbPn a.b,#kbPn button.b{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border:1px solid #141414;border-radius:6px;background:#fff;color:#141414;text-decoration:none;text-align:left;font:500 13px "IBM Plex Sans",sans-serif;cursor:pointer}'+
-'#kbPn a.b:hover,#kbPn button.b:hover{background:#f0eee8}#kbPn .b.k{background:#f0b429;border-color:#f0b429}#kbPn .b.k:hover{background:#e5a91d}#kbPn textarea{width:100%;box-sizing:border-box;height:84px;margin-top:6px;padding:8px;border:1px solid #cfcac0;border-radius:6px;font:12px "IBM Plex Mono",monospace;resize:vertical}'+
-'#kbPn .am{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#kbPn .am span{padding:4px 9px;border:1px solid #cfcac0;border-radius:12px;font:500 12px "IBM Plex Mono",monospace;background:#fff}#kbPn .cd{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding:10px;border:1px dashed #141414;border-radius:8px;background:#fff}#kbPn .cd .b{width:auto;margin:0;flex:none}#kbPn .cn{font:600 15px "IBM Plex Mono",monospace;letter-spacing:.04em}'+
+'#kbPn{position:fixed;right:14px;bottom:62px;z-index:9001;width:320px;max-width:calc(100vw - 28px);max-height:calc(100vh - 90px);overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:var(--surface,#fff);color:var(--ink,#141414);box-shadow:0 0 0 1px var(--hairline,var(--hl,var(--sd-l,rgba(20,20,20,.13))));font:14px/1.45 Archivo,system-ui,sans-serif}'+
+'#kbPn[hidden],#kbPn [hidden]{display:none}#kbPn .h{display:flex;align-items:center;justify-content:space-between;margin:-4px -6px -2px 0}#kbPn .h b{font-size:17px;font-weight:700;letter-spacing:-.015em}'+
+'#kbPn textarea{width:100%;box-sizing:border-box;height:104px;padding:11px 12px;border:0;border-radius:12px;background:var(--fill,#f2f1ed);color:inherit;font:inherit;resize:vertical}#kbPn .n{margin:0;font-size:12.5px;color:var(--muted,#6b6965)}'+
+'#kbPn .o{display:flex;align-items:center;gap:2px}#kbPn .i{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:12px;background:transparent;color:inherit;cursor:pointer;transition:background .2s}#kbPn .i:hover{background:var(--fill,#f2f1ed)}#kbPn .i[aria-pressed=true]{background:var(--ink,#141414);color:var(--surface,#fff)}'+
+'#kbPn .p{height:40px;margin-left:auto;padding:0 16px;border:0;border-radius:12px;background:var(--ink,#141414);color:var(--surface,#fff);font:600 14px/1 Archivo,system-ui,sans-serif;white-space:nowrap;cursor:pointer}#kbPn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#kbPn :focus-visible{outline:2px solid var(--ink,#141414);outline-offset:2px}'+
 '#kbToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9400;background:#141414;color:#f4f3ef;padding:8px 14px;border-radius:8px;font:13px "IBM Plex Sans",sans-serif}'+
-'#kbPn .n{color:#6b6862;font-size:12px;margin-top:6px}#kbPn .x{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:#6b6862}'+
 '@media print{#kbBtn,#kbPn{display:none!important}}';document.head.appendChild(s);}
 function ui(){css();
   /* sahifaning oʻz «Fikr» tugmasi boʻlsa ([data-kb-own]) — suzuvchi tugma chiqmaydi; panel KPS_openPanel() orqali ochiladi */
   var own=!!document.querySelector('[data-kb-own]');
   var home=/(^|\/)(index\.html)?$/.test(location.pathname);var b=document.createElement('button');b.id='kbBtn';b.type='button';b.title='Fikr bildirish · xato haqida xabar';if(!home)b.className='c';b.setAttribute('aria-label',L('Fikr bildirish'));b.innerHTML=(home?L('Fikr bildirish'):'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>')+'<span id="kbDot"'+(ERR.length?'':' hidden')+'></span>';if(own)b.hidden=true;document.body.appendChild(b);
   var p=document.createElement('div');p.id='kbPn';p.hidden=true;
-  p.innerHTML='<div class="h"><button class="x" id="kbX" aria-label="Yopish"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b>'+L('Fikr bildirish')+'</b><div class="n">'+L('Xato topsangiz yoki gʻoyangiz boʻlsa — yozing, tez tuzatamiz.')+'</div></div>'+
-   '<div class="s"><div class="l">'+L('Fikr va taklif')+'</div><textarea id="kbTxt" placeholder="'+L('Nima yoqdi, nima yetishmayapti, nima noqulay?')+'"></textarea>'+
-   (CFG.tg?'<button class="b" id="kbTg">'+L('Telegramda yuborish')+'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-left:6px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>':'')+(CFG.form?'<a class="b" href="'+CFG.form+'" target="_blank" rel="noopener">'+L('Batafsil soʻrovnoma (Google Form)')+'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-left:6px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>':'')+
-   '<button class="b" id="kbCp">'+L('Matnni nusxalash')+'</button></div>'+
-   '<div class="s"><div class="l">'+L('Xato haqida xabar')+'</div><div class="n">'+L('Tugma sahifa, brauzer va soʻnggi xatolar haqidagi texnik maʼlumotni matnga qoʻshadi — shaxsiy maʼlumot yuborilmaydi.')+'</div><button class="b" id="kbBug">'+L('Xato maʼlumotini qoʻshish')+'</button></div>'+
-   '';
+  var ik=function(d){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';};
+  var tugma=function(id,t,d,x){return '<button type="button" class="i" id="'+id+'" aria-label="'+t+'" title="'+t+'"'+(x||'')+'>'+ik(d)+'</button>';};
+  p.setAttribute('role','dialog');p.setAttribute('aria-label',L('Fikr bildirish'));
+  p.innerHTML='<div class="h"><b>'+L('Fikr bildirish')+'</b>'+tugma('kbX',L('Yopish'),'<path d="M6 6l12 12M18 6L6 18"/>')+'</div>'+
+   '<textarea id="kbTxt" aria-label="'+L('Fikr va taklif')+'" placeholder="'+L('Nima yoqdi, nima yetishmayapti, nima noqulay?')+'"></textarea>'+
+   '<p class="n" id="kbIz" hidden>'+L('Tugma sahifa, brauzer va soʻnggi xatolar haqidagi texnik maʼlumotni matnga qoʻshadi — shaxsiy maʼlumot yuborilmaydi.')+'</p>'+
+   '<div class="o">'+tugma('kbBug',L('Xato maʼlumotini qoʻshish'),'<path d="M12 4l9 16H3zM12 10v4.5M12 17.4v.1"/>',' aria-pressed="false"')+
+   tugma('kbCp',L('Matnni nusxalash'),'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/>')+
+   (CFG.form?'<a class="i" href="'+CFG.form+'" target="_blank" rel="noopener" aria-label="'+L('Batafsil soʻrovnoma (Google Form)')+'" title="'+L('Batafsil soʻrovnoma (Google Form)')+'">'+ik('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>')+'</a>':'')+
+   (CFG.tg?'<button type="button" class="p" id="kbTg">'+L('Telegramda yuborish')+'</button>':'')+'</div>';
   document.body.appendChild(p);
   var T=function(){return document.getElementById('kbTxt');};
-  b.onclick=function(){p.hidden=!p.hidden;};document.getElementById('kbX').onclick=function(){p.hidden=true;};
+  var och=function(q){p.hidden=!q;b.setAttribute('aria-expanded',String(q));if(q&&matchMedia('(hover:hover)').matches)T().focus();};
+  b.onclick=function(){och(p.hidden);};document.getElementById('kbX').onclick=function(){och(false);b.focus();};
+  p.addEventListener('keydown',function(e){if(e.key==='Escape'){e.stopPropagation();och(false);b.focus();}});
   function copy(t,ok){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(ok,function(){T().select();try{document.execCommand('copy');}catch(e){}ok();});}
-  document.getElementById('kbBug').onclick=function(){var t=T();if(t.value.indexOf('Sahifa: ')<0)t.value=(t.value?t.value+'\n\n':'Nima qildim va nima boʻldi: \n\n')+'— texnik —\n'+info();t.focus();};
-  document.getElementById('kbCp').onclick=function(){var x=this;copy(T().value||info(),function(){x.textContent='Nusxalandi ✓';setTimeout(function(){x.textContent='Matnni nusxalash';},1800);});};
-  window.KPS_openPanel=function(sec){p.hidden=false;var el=sec&&document.getElementById(sec);if(el)el.scrollIntoView({block:'nearest'});};
-  var tg=document.getElementById('kbTg');if(tg)tg.onclick=function(){copy(T().value||info(),function(){window.open(CFG.tg,'_blank','noopener');});tg.textContent='Matn nusxalandi — Telegramda joylang (Ctrl+V)';};
+  /* texnik maʼlumot — bosilsa qoʻshiladi, yana bosilsa olinadi; nima yuborilishi shu payt yoziladi */
+  document.getElementById('kbBug').onclick=function(){var t=T(),y=this.getAttribute('aria-pressed')!=='true',k=t.value.indexOf('— texnik —');
+    if(y)t.value=(t.value?t.value+'\n\n':'')+'— texnik —\n'+info();else if(k>=0)t.value=t.value.slice(0,k).replace(/\s+$/,'');
+    this.setAttribute('aria-pressed',String(y));document.getElementById('kbIz').hidden=!y;};
+  document.getElementById('kbCp').onclick=function(){copy(T().value||info(),function(){toast(L('Nusxalandi ✓'));});};
+  window.KPS_openPanel=function(sec){och(true);var el=sec&&document.getElementById(sec);if(el)el.scrollIntoView({block:'nearest'});};
+  var tg=document.getElementById('kbTg');if(tg)tg.onclick=function(){copy(T().value||info(),function(){window.open(CFG.tg,'_blank','noopener');});toast(L('Matn nusxalandi — Telegramda joylang (Ctrl+V)'));};
 }
 /* ---- egasi rejimi («?egasi=…» havolasi) ---- */
 function isOwner(){try{return localStorage.getItem('kps_owner')==='1';}catch(e){return false;}}

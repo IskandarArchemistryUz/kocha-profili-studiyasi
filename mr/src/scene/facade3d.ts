@@ -29,6 +29,8 @@ export interface PartIn {
   /** pastki qavat raqami (0 — yer qavati; balkon va tasma shunga koʻra) */
   floor0: number;
   bands: boolean;
+  /** 23.12: qism tepasidagi tasma (karniz). Karnizli qiya tomda tom yuzasi devordan tashqarida shu sathdan pastroq oʻtadi — tasma uni teshib chiqadi, shuning uchun u yerda false */
+  cap?: boolean;
   /** parametrik joylashuv; seed — bino id dan; topF — binoning eng yuqori qavati (gradient uchun) */
   pat?: WinPat;
   bpat?: BalPat;
@@ -207,7 +209,7 @@ export function buildFacade(parts: PartIn[], G: FacadeGeo = emptyGeo()): FacadeG
         if (P.bands && f > 0) for (const [r0, r1] of runs(L, covF, 0)) box('trim', r0, r1, zb - 0.12, zb + 0.12, 0, 0.06);
       }
       // karniz (qism tepasida)
-      { const zt = P.z0 + P.floors * P.fh; if (P.bands) for (const [r0, r1] of runs(L, (P.cover?.(k) ?? []).filter(c => c.top >= zt - 0.6), 0)) box('trim', r0, r1, zt - 0.25, zt, 0, 0.1); }
+      { const zt = P.z0 + P.floors * P.fh; if (P.bands && P.cap !== false) for (const [r0, r1] of runs(L, (P.cover?.(k) ?? []).filter(c => c.top >= zt - 0.6), 0)) box('trim', r0, r1, zt - 0.25, zt, 0, 0.1); }
     }
   }
   return G;

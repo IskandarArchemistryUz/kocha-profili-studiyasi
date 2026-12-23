@@ -60,8 +60,8 @@ test('B: oʻz kesimi — boʻsh kesim, nom, saqlash va oʻchirish; tungi rejim',
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('./kochasoz.html?asosiy=1&beta=0#/b');
   await expect(page.locator('.ws-b')).toBeVisible();
-  await page.evaluate(() => (window as any).__ks.m.inst.setState({ tOpen: true, tg: 'my', MY: [] }));
-  await expect(page.locator('.ws-b aside.panel').first()).toContainText('Hali saqlangan kesim yoʻq');
+  await page.evaluate(() => (window as any).__ks.m.inst.setState({ MY: [] }));
+  const oz = page.locator('.ws-b .ks-g:has(> [data-ksg=my])'); await expect(oz.locator('.pf-n')).toHaveCount(0);
   await page.click('[data-blank]');
   const s1 = await st(page); expect(s1.els.length).toBe(4); expect(s1.rl).toBe(13); expect(s1.tplName).toBe('Yangi kesim');
   await page.locator('[data-ed=nm]').click();
@@ -70,11 +70,11 @@ test('B: oʻz kesimi — boʻsh kesim, nom, saqlash va oʻchirish; tungi rejim',
   expect((await st(page)).tplName).toBe('Bobur koʻchasi');
   await page.click('[data-savemine]');
   const s2 = await st(page); expect(s2.MY.length).toBe(1); expect(s2.MY[0][0]).toBe('Bobur koʻchasi');
-  await expect(page.locator('.ks-tplw .tpl')).toHaveCount(1);
+  await expect(oz.locator('.pf-n')).toHaveCount(1);
   // boshqa namunaga oʻtib, qaytib yuklash
   await page.evaluate(() => (window as any).__ks.m.inst.setState({ els: [['piy', 5, {}]], rl: 5 }));
-  await page.locator('.ks-tplw .tpl').first().click();
+  await oz.locator('.pf-n').first().click();
   expect((await st(page)).els.length).toBe(4);
-  await page.locator('.ks-tplw .ks-tpldel').first().click();
+  await oz.locator('.ks-tplw').first().hover(); await oz.locator('.ks-tpldel').first().click();
   expect((await st(page)).MY.length).toBe(0);
 });

@@ -15,23 +15,21 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`berk uchla
     mr.store.dispatch({ type: 'addStreet', axis: [g(-110, 0), g(110, 0)], profile: 'mahalla-15' });
     mr.store.dispatch({ type: 'addStreet', axis: [g(0, 0), g(0, 60)], profile: 'mahalla-15' });
   });
-  await page.click('[data-step=kocha]'); await page.click('[data-ktab=chiz]');
-  await expect(page.locator('#deadEnds')).toContainText('1');
-  // aylanma faqat tanlangan joyga (31.10): «hammasiga» tugmalari yoʻq; sahnada bosish
-  await expect(page.locator('#roundsAll')).toHaveCount(0); await expect(page.locator('#endsAylana')).toHaveCount(0);
+  await page.click('[data-step=kocha]');
+  await expect(page.locator('#uchKq')).toContainText('1 ta kamchilik'); await page.click('#uchOch'); await expect(page.locator('#tekBerk')).toContainText('Burilish joyi yoʻq');
+  // 22.12: burilish joyi va aylanma — faqat bosilgan joyda, oʻsha joyning kartasida (31.10 qarori: hammasiga birdan qoʻyilmaydi)
+  await expect(page.locator('#roundPlace')).toHaveCount(0); await expect(page.locator('#roundsAll')).toHaveCount(0);
   const sc = page.locator('#scene canvas'), bb = (await sc.boundingBox())!;
-  const at = async (x: number, y: number) => { const s = await page.evaluate(([x, y]) => (window as any).__mr.scene.toScreen(x, y, 0), [x, y]) as { x: number; y: number }; await page.mouse.click(bb.x + s.x, bb.y + s.y); await page.waitForTimeout(150); };
-  await page.click('#roundPlace');
-  await at(2, 57);   // berk uch yonida → aylana
+  const at = async (x: number, y: number) => { const s = await page.evaluate(([x, y]) => (window as any).__mr.scene.toScreen(x, y, 0), [x, y]) as { x: number; y: number }; await page.mouse.click(bb.x + s.x, bb.y + s.y); };
+  const karta = page.locator('#tugunKarta'), rounds = () => page.evaluate(() => ((window as any).__mr.store.doc.rounds ?? []).map((r: any) => [r.kind, r.r]));
+  await at(2, 57); await expect(karta).toHaveAttribute('data-t', 'uch'); await expect(page.locator('[data-ek]')).toHaveCount(3);   // berk uch yonida
+  await expect(page.locator('[data-ek=""]')).toHaveAttribute('aria-pressed', 'true'); await page.click('[data-ek=aylana]');
   expect(await page.evaluate(() => (window as any).__mr.store.doc.streets[1].ends)).toEqual({ b: 'aylana' });
-  await at(3, -2);   // chorraha → kichik aylanma
-  expect(await page.evaluate(() => (window as any).__mr.store.doc.rounds.map((r: any) => r.kind))).toEqual(['kichik']);
-  await page.click('[data-rk=mini]'); await at(3, -2);   // boshqa tur — almashtiriladi
-  expect(await page.evaluate(() => (window as any).__mr.store.doc.rounds.map((r: any) => [r.kind, r.r]))).toEqual([['mini', 8]]);
-  await at(3, -2);   // xuddi shu tur — olib tashlanadi
-  expect(await page.evaluate(() => (window as any).__mr.store.doc.rounds?.length ?? 0)).toBe(0);
-  await page.click('[data-rk=kichik]'); await at(3, -2);
-  await expect(page.locator('[data-round]')).toHaveCount(1);
+  await expect(karta).toBeHidden(); await expect(page.locator('#uchKq')).toHaveCount(0);   // kamchilik qolmadi
+  await at(3, -2); await expect(karta).toHaveAttribute('data-t', 'jn'); await page.click('[data-rk=kichik]'); expect(await rounds()).toEqual([['kichik', 14]]);   // chorraha → kichik aylanma
+  await expect(karta).toBeHidden(); await at(3, -2); await page.click('[data-rk=mini]'); expect(await rounds()).toEqual([['mini', 8]]);   // boshqa tur — almashtiriladi
+  await expect(karta).toBeHidden(); await at(3, -2); await page.click('[data-rk=""]'); expect(await rounds()).toEqual([]);                 // «Oddiy» — olib tashlanadi
+  await expect(karta).toBeHidden(); await at(3, -2); await page.click('[data-rk=kichik]'); expect((await rounds()).length).toBe(1);
   await page.waitForTimeout(700);
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/berk_uch_${w}${dark ? 'd' : 'l'}.png` });
 });

@@ -20,7 +20,7 @@ const KOD: Record<string, [string, string]> = { trotuar: ['piy', 'P'], yashil: [
 function namuna(K: KskIn): KsStreet {
   const [a, b] = kskOpts(K).front!, z = (k: string, w: number, code: string): KsZone => ({ k, w, code, c: '#dddddd' });
   const zones = [...(a > 0.05 ? [z('front', a, 'B3')] : []), ...K.profile.parts.map(p => z(KOD[p.k][0], p.w, KOD[p.k][1])), ...(b > 0.05 ? [z('front', b, 'B3')] : [])];
-  return { g: '<path data-koʻchasoz="1" d="M0 0h10"/>', x0: 150, px: 20, G: 400, rl: profileWidth(K.profile), fill: {}, zones, names: Object.fromEntries(zones.map(q => [q.code, `nomi ${q.code}`])) };
+  return { g: '<path data-koʻchasoz="1" d="M0 0h10"/>', x0: 150, px: 20, G: 400, rl: profileWidth(K.profile), fill: {}, zona: [], zones, names: Object.fromEntries(zones.map(q => [q.code, `nomi ${q.code}`])) };
 }
 function loyiha(profil: string): Project {
   const d = blankProject(), fr = frame(d.origin), g = (x: number, y: number) => fr.toGeo([x, y]), box = (x0: number, y0: number, x1: number, y1: number) => [g(x0, y0), g(x1, y0), g(x1, y1), g(x0, y1)];

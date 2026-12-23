@@ -18,6 +18,11 @@ export const UZ_INIT = () => { try {
   if (!sessionStorage.getItem('chz-sodda-test') && localStorage.getItem('chz-ui') == null) localStorage.setItem('chz-ui', 'eski');
   // 17.12: akso varagʻi qisqa roʻyxati — eski testlar eski koʻrinishda; yangisining oʻz testi — akso_royxat.spec.ts
   if (!sessionStorage.getItem('akso-ui-test') && localStorage.getItem('sh-akso-ui') == null) localStorage.setItem('sh-akso-ui', 'eski');
+  // 22.12: sodda koʻrinish (public/sodda.js) — testlarda izohlar va yigʻiq boʻlimlar sukut boʻyicha ochiq; yashirilishining oʻz testi — sodda.spec.ts
+  if (!sessionStorage.getItem('sodda-test')) {
+    if (localStorage.getItem('lab-izoh') == null) localStorage.setItem('lab-izoh', '1');
+    if (localStorage.getItem('lab-yigma') == null) localStorage.setItem('lab-yigma', '{"costRes":1,"feasRes":1,"flowRes":1,"sensRes":1,"swotRes":1,"costSet":1,"reg-pass":1,"reg-na":1}');
+  }
 } catch { /* */ } };
 
 /** Sarlavha menyularidagi boshqaruvlar → menyu tugmasi */
@@ -60,6 +65,11 @@ export const test = base.extend({
   },
 });
 export { expect, type Page, type BrowserContext };
+
+/** 22.12: Master reja «Nozik» uslubida ochiladi. «Yengil»ning oʻz tuzilishini (deraza teksturasi, hajmli toj va tana) tekshiradigan sinovlar uslubni oʻzi tanlaydi — sahifa ochilishidan oldin chaqiriladi */
+export async function yengilda(page: Page): Promise<void> {
+  await page.addInitScript(() => { try { if (!localStorage.getItem('mr-style')) { localStorage.setItem('mr-style', 'yengil'); localStorage.setItem('mr-style-v', '2'); } } catch { /* */ } });
+}
 
 /** Til menyusi (10 til): menyuni ochib, tilni tanlash. Ilovalarda — #langSw, eski sahifalar sarlavhasida — #kpsLang */
 export async function pickLang(page: Page, l: string, root = '#langSw'): Promise<void> {
@@ -121,3 +131,14 @@ export async function sceneSettings(page: Page): Promise<void> {
   await page.locator('#prefPop').click(); await page.locator('#setOpen').click(); await page.locator('#setNav-korinish').click();
 }
 export async function closeSettings(page: Page): Promise<void> { if (await page.locator('#settings').count()) await page.locator('#setClose').click(); }
+
+/** 22.12: Koʻchalar qadamida yorliq yoʻq — «Toʻr» tugmasi blokni ochadi va yopadi */
+export async function tor(page: Page, ochiq = true): Promise<void> {
+  const b = page.locator('[data-ktab=tor]'); await b.waitFor();
+  if (((await b.getAttribute('aria-pressed')) === 'true') !== ochiq) await b.click();
+}
+/** 22.12: yangi koʻcha profili chizish boshlangach tanlanadi: roʻyxat ochiladi, id berilsa — tanlanadi va chizish davom etadi */
+export async function chizProfil(page: Page, id?: string): Promise<void> {
+  await page.locator('#drawStreet').click(); await page.locator('.panel .pf-q[data-ktab=prof]').click(); await page.locator('#profNarvon').waitFor();
+  if (id) await page.locator(`[data-prof=${id}]`).click();
+}

@@ -16,12 +16,12 @@
 <script>/* mavzu — sahifa chizilishidan oldin (ilova bilan umumiy kalit mr-theme) */
 (function(){var t='auto';try{t=localStorage.getItem('mr-theme')||'auto';}catch(e){}
 var d=t==='dark'||(t!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';})();</script>
-<script src="js/fikr.js?v=1"></script>
+<script src="js/fikr.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/ds2.css?v=4">
-<link rel="stylesheet" href="css/home.css?v=1">
-<script src="js/i18n.js?v=20261125"></script>
+<link rel="stylesheet" href="css/home.css?v=3">
+<script src="js/i18n.js?v=20261222"></script>
 <style>
 /* Atamalar — sayt uslubida (ds2 tokenlari): iliq kulrang fon, oq kartalar, tanlangan boshqaruv — qora (ink); koʻk faqat havola.
    Chizma ranglari — rejalashtirish chizmalari konvensiyasi: turar joy — sariq, ijtimoiy — qizgʻish, koʻkalam — yashil. */
@@ -32,23 +32,23 @@ var d=t==='dark'||(t!=='light'&&window.matchMedia&&matchMedia('(prefers-color-sc
 }
 [data-theme="dark"]{ --res:#d6a537; --soc:#e0718b; --green:#5bb287; --line2:#4a4945; }
 [hidden]{display:none!important}
-body.site{background:var(--bg)}
-.st header.nav{padding:0 40px}
-#kpsLang .kl-btn{height:32px!important;border:0!important;border-radius:var(--r-ctl)!important;background:var(--fill)!important;color:var(--ink)!important;font:500 12px/32px var(--mono)!important}
+body.site{background:var(--page)}
+#kpsLang{order:1}.st header.nav .icbtn{order:2}.st header.nav .ghost{order:3}
+#kpsLang .kl-btn{height:32px!important;padding:0!important;border:0!important;background:none!important;color:var(--muted)!important;font:400 14px/32px var(--sans)!important}#kpsLang .kl-btn:hover{color:var(--ink)!important}
 #kpsLang [role=menu]{background:var(--surface)!important}
 #kpsLang [role=menu] button{color:var(--ink)!important}
 #kpsLang [role=menu] button[aria-checked=true]{background:var(--ink)!important;color:var(--surface)!important}
 .icbtn{width:32px;height:32px;border:0;border-radius:var(--r-ctl);background:var(--fill);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
 .icbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-main.atam{max-width:1200px;margin:0 auto;padding:56px 32px 0;display:flex;flex-direction:column;gap:96px;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
+main.atam{max-width:1200px;margin:0 auto;padding:40px 32px 0;display:flex;flex-direction:column;gap:96px;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
 main.atam h1,main.atam h2,main.atam h3{margin:0;font-weight:700;text-wrap:balance}
 main.atam h1{font-size:clamp(32px,4.6vw,56px);line-height:1.02;letter-spacing:-.035em}
 main.atam h2{font-size:clamp(26px,3.2vw,40px);line-height:1.06;letter-spacing:-.03em}
 main.atam h3{font-size:18px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
 main.atam p{margin:0}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.eyebrow{display:none}
 .top{display:flex;flex-direction:column;gap:20px;max-width:860px}
 .back{font-size:13px;color:var(--muted);text-decoration:none}.back:hover{color:var(--ink)}
 .lede{font-size:19px;line-height:1.5;color:var(--muted)}

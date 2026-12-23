@@ -4,6 +4,7 @@
  */
 import './naqsh/naqsh.css';
 import { h, svgIcon } from './dom';
+import { logoSvg } from './logo';
 import { tr, tf } from '../i18n';
 import { NAQSH, type NaqshId } from './backdrop';
 
@@ -14,7 +15,7 @@ export interface PwCfg {
   create: () => void | Promise<void>;
   open: (id: string) => void;
   remove?: (id: string) => void | Promise<void>;
-  /** 22.11: eshik rejimi — xizmat loyihasiz ochilganda; yopib boʻlmaydi, sarlavhada «← Archemistry Lab» */
+  /** 22.11: eshik rejimi — xizmat loyihasiz ochilganda; yopib boʻlmaydi, sarlavhada logotip va «Archemistry Lab» (bosh sahifaga) */
   gate?: boolean;
 }
 const TRASH = '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>';
@@ -29,7 +30,7 @@ export async function openProjects(cfg: PwCfg): Promise<void> {
     const items = await cfg.list();
     w.replaceChildren(h('main', { class: 'pw-in' },
       h('header', { class: 'pw-bar glassbar' },
-        cfg.gate ? h('a', { class: 'btn btn-ghost btn-sm', id: 'pwHome', href: '../index.html', style: 'text-decoration:none' }, svgIcon('<path d="M15 6l-6 6 6 6"/>'), 'Archemistry Lab') : '',
+        cfg.gate ? h('a', { class: 'btn btn-ghost btn-sm', id: 'pwHome', href: '../index.html', style: 'text-decoration:none' }, logoSvg(20), 'Archemistry Lab') : '',
         h('span', { class: 'svcbadge' }, h('i', { style: 'background:rgb(var(--acc))' }), tr(cfg.name)),
         h('span', { class: 'sp' }),
         cfg.gate ? '' : h('button', { type: 'button', class: 'btn btn-sm btn-ghost icon-btn', id: 'pwClose', 'aria-label': tr('Yopish'), title: tr('Yopish'), onclick: close }, svgIcon('<path d="M6 6l12 12M18 6L6 18"/>'))),

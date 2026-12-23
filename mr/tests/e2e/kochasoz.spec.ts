@@ -1,4 +1,4 @@
-import { test, expect, type Page, pickLang, themeToggle } from './fx';
+import { test, expect, type Page, pickLang, themeToggle, tor } from './fx';
 import { readFileSync } from 'fs';
 
 /** Koʻchasoz (app/kochasoz.html): kanvas maketlari A, B, C, E, Grafika, Varaq — rejimlar, kesim tahriri, saqlash, A→B, Varaq→Chizmadon */
@@ -11,6 +11,8 @@ async function open(page: Page, hash: string, q = ''): Promise<void> {
 }
 const blk = (page: Page) => page.locator('.ws-b .blk');
 /** 28.10: «+ Zona» menyusidan zona qoʻshish */
+/** «Tayyor kesimlar» guruhi: ks — namunalar, my — oʻz kesimlari, pj — loyiha koʻchalari, mr-… — Master reja profillari */
+const guruh = (page: Page, id: string) => page.locator(`.ws-b .ks-g:has(> [data-ksg="${id}"])`);
 async function addZone(page: Page, n: string | RegExp): Promise<void> { await page.locator('.ws-b [data-pick=zone]').click(); await page.locator('.ws-b .ks-menu [role=menuitem]', { hasText: n }).click(); }
 
 test.beforeEach(() => { errs.length = 0; });
@@ -38,8 +40,8 @@ test('B kesim: zona tanlash, eni, qoʻshish, saqlanadi; rejimlar va tekshiruv', 
   await page.reload(); await expect(page.locator('.ws-b')).toBeVisible();
   await expect(blk(page)).toHaveCount(n0 + 1);
   // tayyor kesim: Mahalla
-  await page.locator('.ws-b .tpl', { hasText: 'Mahalla koʻchasi' }).click();
-  await expect(page.locator('.ws-b aside').first()).toContainText('Mahalla koʻchasi');
+  await guruh(page, 'ks').locator('.pf-n', { hasText: 'Mahalla koʻchasi' }).click();
+  await expect(page.locator('.ws-b [data-ed=nm]')).toHaveText('Mahalla koʻchasi');
   // muhandislik tarmoqlari — avto joylash
   await page.locator('.ws-b aside').last().getByRole('button', { name: 'Avto joylash' }).click();
   await expect(page.locator('.ws-b .ub').first()).toBeVisible();
@@ -73,17 +75,16 @@ test('saytda: Kesim (Kesim, Reja, Aksonometriya koʻrinishlari), Chorraha (beta)
   const bL = await page.evaluate(() => (window as any).__ks.m.inst.state.bL);
   await page.locator('.ws-b .ks-bb').nth(1).click();
   expect(await page.evaluate(() => (window as any).__ks.m.inst.state.bL)).toBe(bL + 1);
-  // tayyor kesimlar: Master reja profillari guruhi
-  await page.locator('.ws-b .ks-dd').click();
-  await page.locator('.ws-b .ks-menu button', { hasText: 'Asosiy' }).click();
-  await expect(page.locator('.ws-b .ks-menu')).toHaveCount(0);
-  await page.locator('.ws-b .tpl', { hasText: 'Mahalla koʻchasi' }).click();
-  await expect(page.locator('.ws-b aside').first()).toContainText('Mahalla koʻchasi');
-  // «Tayyor kesimlar» boʻlimi yigʻiladi
-  await page.locator('.ws-b .ks-acc').click();
-  await expect(page.locator('.ws-b .tpl')).toHaveCount(0);
-  await page.locator('.ws-b .ks-acc').click();
-  await expect(page.locator('.ws-b .tpl').first()).toBeVisible();
+  // tayyor kesimlar: Master reja profillari guruhi — sarlavhasi koʻrinib turadi, bosilsa ochiladi
+  await expect(guruh(page, 'mr-asosiy').locator('.pf-n')).toHaveCount(0);
+  await page.click('[data-ksg=mr-asosiy]');
+  await guruh(page, 'mr-asosiy').locator('.pf-n', { hasText: 'Mahalla koʻchasi' }).click();
+  await expect(page.locator('.ws-b [data-ed=nm]')).toHaveText('Mahalla koʻchasi');
+  await expect(guruh(page, 'mr-asosiy').locator('.pf-n[aria-selected=true]')).toHaveCount(1);
+  await expect(guruh(page, 'ks').locator('.pf-n[aria-selected=true]')).toHaveCount(0);   // bir xil nomli namuna belgilanmaydi
+  // guruh yigʻiladi va qayta ochiladi
+  await page.click('[data-ksg=ks]'); await expect(guruh(page, 'ks').locator('.pf-n')).toHaveCount(0);
+  await page.click('[data-ksg=ks]'); await expect(guruh(page, 'ks').locator('.pf-n').first()).toBeVisible();
   expect(errs).toEqual([]);
 });
 
@@ -136,7 +137,7 @@ test('Master reja koʻchasi → Koʻchasoz oynasi → «Toʻliq oyna» → B kes
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
   await page.fill('#rw', '300'); await page.fill('#rh', '200'); await page.click('#rectSite');
   await page.click('[data-step=kocha]'); await page.click('[data-gpre=barselona]'); await page.click('#gridApply');
-  await page.click('[data-ktab=chiz]');
+  await tor(page, false);
   await page.locator('[data-sid] .k').first().click();
   await expect(page.locator('#stKs')).toBeVisible();
   const name = (await page.locator('[data-sid] .k').first().textContent())!.replace(/^\d+\.\s*/, '').split(' · ')[0];
@@ -202,6 +203,7 @@ test('kesim chetlari, tashqi chetni surish, sigʻmagan tarmoq', async ({ page })
   await page.waitForFunction(() => (window as any).__ks?.id === 'b');
   await page.locator('.ws-b main .seg').first().locator('button', { hasText: 'Kesim' }).click();
   await page.evaluate(() => { const E = [['front', 2, {}], ['piy', 3, {}], ['qat', 3.25, {}], ['qat', 3.25, {}], ['piy', 3, {}], ['yash', 3, { daraxt: true }]]; (window as any).__ks.m.inst.setState({ els: E, rl: 17.5, tplName: 'T', sel: 0, selU: -1, U: [] }); });
+  await expect(page.locator('[data-ksg=chetlar]')).toContainText('Bino 7 · Bino 9'); await page.click('[data-ksg=chetlar]');
   const panelSeg = (i: number) => page.locator('.ws-b aside.panel').first().locator('div:has(> .chipb[aria-pressed])').filter({ hasText: 'Qiyalik' }).nth(i);
   await panelSeg(0).locator('button', { hasText: 'Bogʻ' }).click(); await panelSeg(1).locator('button', { hasText: 'Suv' }).click();
   await expect(page.locator('.ws-b svg[role=img] text', { hasText: 'Daryo / kanal' })).toHaveCount(1);

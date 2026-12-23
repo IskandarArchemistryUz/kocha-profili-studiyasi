@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, tor } from './fx';
 
 /** Koʻcha nuqtasini tanlash: oʻchirish, qisqartirish, boʻlish (31.10) */
 for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`koʻcha nuqtasi amallari · ${w}px${dark ? ' · tungi' : ''}`, async ({ page }) => {
@@ -13,14 +13,14 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`koʻcha nu
     const g = (x: number, y: number) => [lng + x * kx, lat + y * k];
     mr.store.dispatch({ type: 'addStreet', axis: [g(-90, 0), g(-30, 0), g(30, 0), g(90, 0)], profile: 'mahalla-15' });
   });
-  await page.click('[data-step=kocha]'); await page.click('[data-ktab=chiz]');
+  await page.click('[data-step=kocha]'); await tor(page, false);
   await page.locator('[data-sid] .k').first().click();
   await expect(page.locator('#stEditHint')).toBeVisible(); await expect(page.locator('#vtxOps')).toHaveCount(0);
   const sc = page.locator('#scene canvas'), bb = (await sc.boundingBox())!;
   const at = async (x: number, y: number) => { const s = await page.evaluate(([x, y]) => { const sc = (window as any).__mr.scene; return sc.toScreen(x, y, sc.H(x, y) + 0.8); }, [x, y]) as { x: number; y: number }; await page.mouse.click(bb.x + s.x, bb.y + s.y); await page.waitForTimeout(150); };
   const n = () => page.evaluate(() => (window as any).__mr.store.doc.streets.map((s: any) => s.axis.length));
   await at(-30, 0);
-  await expect(page.locator('#vtxOps')).toContainText('2 / 4');
+  await expect(page.locator('#tugunKarta')).toContainText('2 / 4'); await expect(page.locator('#vtxOps [data-vop]')).toHaveCount(5);   // 22.12: amallar — nuqtaning oʻz kartasida
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/yol_nuqta_${w}${dark ? 'd' : 'l'}.png` });
   await page.click('[data-vop=split]');
   expect(await n()).toEqual([2, 3]);
@@ -44,7 +44,7 @@ test('koʻcha oʻrtasini olib tashlash', async ({ page }) => {
     const mr = (window as any).__mr, [lng, lat] = mr.store.doc.origin, k = 1 / 111320, kx = k / Math.cos(lat * Math.PI / 180);
     mr.store.dispatch({ type: 'addStreet', axis: [[lng - 90 * kx, lat], [lng + 90 * kx, lat]], profile: 'mahalla-15' });
   });
-  await page.click('[data-step=kocha]'); await page.click('[data-ktab=chiz]');
+  await page.click('[data-step=kocha]'); await tor(page, false);
   await page.locator('[data-sid] .k').first().click();
   await page.click('#roadCut');
   const bb = (await page.locator('#scene canvas').boundingBox())!;

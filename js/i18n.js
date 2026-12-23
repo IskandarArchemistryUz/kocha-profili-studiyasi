@@ -42,14 +42,15 @@ var SKIP='script,style,textarea,[data-noi18n],#paper,.th,#ed,#kpsLang,.leaflet-t
 function walk(root){if(!root)return;if(root.nodeType===3){node(root);return;}if(root.nodeType!==1)return;if(root.closest&&root.closest(SKIP))return;
   var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n,list=[];while((n=w.nextNode()))list.push(n);list.forEach(node);
   attrs(root);if(root.querySelectorAll)root.querySelectorAll('[title],[placeholder],[aria-label]').forEach(attrs);}
-function node(n){var p=n.parentElement;if(!p||p.closest(SKIP))return;var r=tr(n.nodeValue);if(r!=null&&r!==n.nodeValue)n.nodeValue=r;}
+var ASL={};window.LAB_ASL=function(s){var v=ASL[s];return v==null?null:v;}; /* ekrandagi matn → oʻzbekcha asli (app/sodda.js) */
+function node(n){var p=n.parentElement;if(!p||p.closest(SKIP))return;var r=tr(n.nodeValue);if(r!=null&&r!==n.nodeValue){ASL[r.trim()]=n.nodeValue.trim();n.nodeValue=r;}}
 function attrs(el){if(!el.getAttribute||el.closest(SKIP))return;['title','placeholder','aria-label'].forEach(function(a){var v=el.getAttribute(a);if(v){var r=tr(v);if(r!=null&&r!==v)el.setAttribute(a,r);}});}
 function run(){sw();walk(document.body);var t=tr(document.title);if(t)document.title=t;
   new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData')node(m.target);else if(m.type==='attributes')attrs(m.target);else m.addedNodes.forEach(walk);});}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','placeholder','aria-label']});}
 function start(){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();}
 /* yangi tillar: lugʻat (js/i18n/<til>.json, «t») yuklanguncha sahifa yashirin (≤ 3 s); yoʻq satr — inglizcha */
 if(EXTL[L]){var de=document.documentElement;de.style.visibility='hidden';var showT=setTimeout(function(){de.style.visibility='';},3000);
-  window.kpsReady=fetch(BASE+'i18n/'+L+'.json?v=20261125').then(function(r){return r.json();}).catch(function(){return {t:{}};}).then(function(j){window.KPS_X=j;var t=j.t||{},k;D={};for(k in DICT.en)D[k]=DICT.en[k];for(k in t)D[k]=t[k];build();clearTimeout(showT);de.style.visibility='';start();});}
+  window.kpsReady=fetch(BASE+'i18n/'+L+'.json?v=20261223').then(function(r){return r.json();}).catch(function(){return {t:{}};}).then(function(j){window.KPS_X=j;var t=j.t||{},k;D={};for(k in DICT.en)D[k]=DICT.en[k];for(k in t)D[k]=t[k];build();clearTimeout(showT);de.style.visibility='';start();});}
 else{build();start();window.kpsReady=Promise.resolve();}
 window.kpsT=function(s){var r=tr(String(s));return r==null?s:r;};var A=window.alert,C=window.confirm,PR=window.prompt;window.alert=function(m){return A.call(window,window.kpsT(m));};window.confirm=function(m){return C.call(window,window.kpsT(m));};window.prompt=function(m,d){return PR.call(window,window.kpsT(m),d);};
 })();
