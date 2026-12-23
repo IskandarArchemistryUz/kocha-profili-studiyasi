@@ -5,6 +5,7 @@
  */
 import type { Project } from './doc';
 import { frame, type XY } from './geo';
+import { mustKeep } from './garajdaraxt';
 import { docCarriage } from './landscape';
 import { pointIn } from './plan';
 import type { EndShape } from './streetends';
@@ -20,12 +21,12 @@ const YAQIN = 4, KATAK = 8;
 export interface ExistTrees { /** qoladiganlari, mahalliy metr */ pts: XY[]; /** shu nuqta mavjud daraxtga 4 m dan yaqinmi */ near: (p: XY) => boolean }
 let memo: { k: unknown[]; v: ExistTrees } | null = null;
 /** Bino izi, yangi koʻchaning qatnov qismi va yer osti avtoturargoh konturi ostidagilari kesiladi (Daraxtlar xaritasi varagʻi bilan bir xil,
- *  23.12 egasi: avtoturargoh ham toʻqnashuv manbasi). Hujjat oʻzgarmasa — oʻsha obyekt qaytadi */
+ *  23.12 egasi: avtoturargoh ham toʻqnashuv manbasi; qimmatbaho tur garaj ustida ham koʻrinadi — u kesilmaydi). Hujjat oʻzgarmasa — oʻsha obyekt qaytadi */
 export function existTrees(doc: Project): ExistTrees {
   const k = [doc.treeInv, doc.buildings, doc.origin, doc.streets, doc.garages]; if (memo && memo.k.every((x, i) => x === k[i])) return memo.v;
   const fr = frame(doc.origin), inv = doc.treeInv ?? [], foot = inv.length ? doc.buildings.map(b => b.footprint.map(fr.toLocal)) : [], carr = inv.length ? docCarriage(doc) : [];
   const garage = inv.length ? doc.garages.filter(g => g.kind === 'yer_osti').map(g => g.ring.map(fr.toLocal)) : [];
-  const pts = inv.map(t => fr.toLocal(t.at)).filter(p => !foot.some(f => pointIn(p, [f])) && !carr.some(g => pointIn(p, g)) && !garage.some(f => pointIn(p, [f]))), grid = new Map<string, XY[]>();
+  const pts = inv.map(t => ({ t, p: fr.toLocal(t.at) })).filter(({ t, p }) => !foot.some(f => pointIn(p, [f])) && !carr.some(g => pointIn(p, g)) && (!garage.some(f => pointIn(p, [f])) || mustKeep(t))).map(x => x.p), grid = new Map<string, XY[]>();
   for (const p of pts) { const g = `${Math.floor(p[0] / KATAK)},${Math.floor(p[1] / KATAK)}`, a = grid.get(g); if (a) a.push(p); else grid.set(g, [p]); }
   const near = (p: XY): boolean => {
     if (!pts.length) return false; const gx = Math.floor(p[0] / KATAK), gy = Math.floor(p[1] / KATAK);
