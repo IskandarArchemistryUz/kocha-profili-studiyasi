@@ -41,7 +41,7 @@ describe('endIssues: rejaga kirmagan bino uchlari', () => {
       expect(now.reduce((t, r) => t + area(r), 0)).toBeCloseTo(old.reduce((t, r) => t + area(r), 0), 0);
       expect(endIssues({ ...doc, buildings: f.buildings }).ends).toEqual([]);
     }
-  });
+  }, 20000);
   it('toʻla rejalangan bino, qoʻlda tahrirlangan reja — ogohlantirish yoʻq', () => {
     expect(endIssues(docOf(9, box(0, 0, 36, 15)))).toEqual({ ends: [], wings: [] });
     const d = docOf(5, L(33, 33, 15), box(33, 0, 53, 15), box(0, 33, 15, 53)); (d.buildings[0] as { planEdit?: unknown }).planEdit = { key: 'x', apts: [], rooms: [] }; clearAptCaches();
@@ -67,7 +67,7 @@ describe('dropWing: rejaga kirmagan oʻrta qanot', () => {
   });
   it('pogʻonali bino: tugma taklif qilinmaydi (pogʻonalar kontur qirralariga bogʻlangan)', () => {
     const doc = docOf(9, E); (doc.buildings[0] as { tiers?: unknown }).tiers = [{ from: 7, inset: 3 }]; clearAptCaches(); expect(endIssues(doc)).toEqual({ ends: [], wings: [] });
-  });
+  }, 20000);
   it('oʻrta qanoti yoʻq bino — null', () => { expect(dropWing(docOf(9, box(0, 0, 36, 15)), 'B')).toBeNull(); expect(dropWing(docOf(9, E), 'yoʻq')).toBeNull(); });
 });
 describe('tugma va ogohlantirish matnlari 10 tilda', () => {

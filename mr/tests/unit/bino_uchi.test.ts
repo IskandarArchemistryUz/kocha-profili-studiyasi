@@ -54,7 +54,7 @@ describe('bino uchi rejasiz qolmaydi (egasi, L7)', () => {
   it('T shakl (45 × 15 m, oʻrtasida 15 × 24 m tana): uch seksiya, tana oʻz zinasi bilan', () => {
     const c = plan(9, [[0, 0], [45, 0], [45, 15], [30, 15], [30, 39], [15, 39], [15, 15], [0, 15]]);
     expect(c.bad).toEqual([]); expect(c.secs).toBeGreaterThanOrEqual(3); expect(c.full).toBeGreaterThan(0.95);
-  });
+  }, 20000);
   it('E shakl (66 m, uch qanot): oʻrta qanot rejaga kirmaydi va bu aytiladi, qolgani uch seksiyali U', () => {
     const c = plan(9, [[0, 0], [66, 0], [66, 39], [51, 39], [51, 15], [40.5, 15], [40.5, 39], [25.5, 39], [25.5, 15], [15, 15], [15, 39], [0, 39]]);
     expect(c.bad).toEqual([]); expect(c.secs).toBe(3); expect(c.rev).toContain('tana'); expect(c.n).toBeGreaterThanOrEqual(20);

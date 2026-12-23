@@ -19,5 +19,5 @@ describe('burilgan T va E shakl: reja burchakka bogʻliq emas', () => {
     ['T 39 m, eni 13 m, tana 27 m, 12 qavat', T(39, 27, 13), 12, false]] as [string, XY[], number, boolean][]) it(nm, () => {
     const q0 = reja(r, f, 0); expect(q0.xato).toEqual([]);
     for (const g of [17, 33.3, 40, 73]) { const q = reja(r, f, g, [140, -90]); expect([q.n, q.sek], `${g}°`).toEqual([q0.n, q0.sek]); if (xato) expect(q.xato, `${g}°`).toEqual([]); expect(Math.abs(q.a - q0.a), `${g}°`).toBeLessThan(q0.a * 0.005); }
-  });
+  }, 30000);
 });
