@@ -19,7 +19,7 @@
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 import { area, obb2, signedArea, type XY } from './geo';
 import { splitAtReflex } from './roof';
-import { pickInteriorK, pickInterior, deepLit, furnKey, noFurniture } from './aptplan';
+import { pickInteriorK, ownInterior, deepLit, furnKey, noFurniture } from './aptplan';
 import { snapMarks, stepSet, fillSpan, jointWidthMm, type StructGrid, type GridSystem } from './axes';
 import { liftRule, liftDim, liftHallW, type LiftPref, type LiftRule } from './liftnorm';
 import { chainPlan, cornerN2, newRejects, wingChain, type ChainOpts, type ChainResult } from './chainplan';
@@ -30,7 +30,7 @@ import { finalPlan } from './finalplan';
 import { starOf, starRing, veeNode, type AxisOpts, type NodePlan } from './axisplan';
 import { hubVars, type HubPlan } from './hubplan';
 import { crossVars, isPlus } from './crossplan';
-import { combOf, teeOf, teeVars } from './teeplan';
+import { combOf, teeOf, teeVars, zedOf, type Tee } from './teeplan';
 import { band, stripAt, stripNode, stripOf, stripVars, type StripVar } from './stripplan';
 import { planFrame } from './planframe';
 import { isTall, onPN, pnKey, pnUA, withPN } from './plannorm';
@@ -85,6 +85,8 @@ export interface RulePlan {
   extRing?: XY[]; chainExt?: number;
   /** 12.12 (egasi, Z «zerkalno»): ikkinchi L blok — birinchisining koʻzgusi (180°); uzunroq blokdan kesilgan qism, m */
   mirrorCut?: number;
+  /** 23.12 (egasi, «Qayerdan?» E3): Z — ikkinchi korpus birinchisidan 6 m chiqib turguncha surilgan, m */
+  slid?: number;
   /** 22.12: umurtqaga yopishgan oʻrta qanot (E, T) rejaga kirmadi — yuzasi, m² (tekshiruvda yoziladi) */
   wingOff?: number;
   /** 12.12 17:38 (egasi): bino 9 qavatdan baland va qavatda ≥ 8 kvartira boʻlgan seksiyalar — 4 lift (2 + 2) kerak, rejada kam: [seksiyadagi liftlar] */
@@ -770,6 +772,7 @@ function mergePlans(ps: RulePlan[], cuts: [XY, XY][], jw: number, rings: XY[][])
     if (p.chainDrop) out.chainDrop = Math.round(((out.chainDrop ?? 0) + p.chainDrop) * 10) / 10;
     if (p.chainExt) out.chainExt = Math.round(((out.chainExt ?? 0) + p.chainExt) * 10) / 10;
     if (p.mirrorCut) out.mirrorCut = Math.round(((out.mirrorCut ?? 0) + p.mirrorCut) * 10) / 10;
+    if (p.slid) out.slid = p.slid;
     if (p.lift4) out.lift4 = [...(out.lift4 ?? []), ...p.lift4];
     if (p.kMax != null) out.kMax = Math.max(out.kMax ?? 0, p.kMax);
   }
@@ -1149,6 +1152,42 @@ function combIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, 
   return null;
 }
 /**
+ * 23.12 (egasi, «Qayerdan?» albomining qogʻoz nusxasi, E3): Z — yonma-yon siljigan ikki korpus. Birinchisi va uning uchidagi 6 m li chiqiq bitta seksiya (3.1.1), chok
+ * uning uchida; ikkinchi korpus shu chiqiq bilan bir chiziqqa surilib, seksiyaga yetguncha (275 m²) uzaytiriladi. Yadro chiqiq tagidagi derazasiz joyda, past binoda
+ * zina orqa fasadda. Ikki oʻqishdan (qaysi korpus birinchi) yaxshisi olinadi; toza chiqmasa — null, avvalgi usul ishlaydi
+ */
+function zedOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts): RulePlan | null { return STAR.on ? axisFrame('z', zedIn, r, mods, size, gs, so) : null; }
+function zedIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, so: SecOpts): RulePlan | null {
+  const zs = zedOf(r), topZ = so.topZ ?? 0; if (!zs.length || isTall(topZ) && topZ > N2_MAX) return null;
+  const o = axisOpts(r, size, gs, so), { jw, LR } = o, bl = mods.filter(m => m.blind), wall = (p: XY): boolean => bl.some(m => onSegm(p, m.a, m.b, 1)), lim = gs.seismic >= 7 ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null, log = (globalThis as any).__star as string[] | undefined;
+  let best: { sc: number; m: RulePlan } | null = null;
+  for (const z of zs) {
+    const h = 6, y0 = z.w + h - z.w2, slid = z.s - y0, P = (x: number, y: number): XY => [z.o[0] + z.u[0] * x + z.n[0] * y, z.o[1] + z.u[1] * x + z.n[1] * y], box = (x0: number, x1: number, a: number, b: number) => ccwR([P(x0, a), P(x1, a), P(x1, b), P(x0, b)]);
+    if (slid < 0.05 || y0 < 0 || lim && z.L > lim) continue;                                              // chiqiq 6 m dan oshmaydigan pogʻonali bino — boshqa qoida
+    const ws = z.L - z.x, ax: [XY, XY] = [P(z.L + jw / 2, y0), P(z.L + jw / 2, z.w + h)], T: Tee = { o: P(z.x + ws / 2, 0), u: z.u, n: z.n, b: [-z.x - ws / 2, ws / 2], w: z.w, s: [-ws / 2, ws / 2], t: h, L: 0, R: 1, S: 2, shut: { k: 1, y: y0 } };
+    // ikkinchi korpus: chokdan keyin, chiqiq bilan bir chiziqda; seksiyaga yetmasa uzaytiriladi
+    const b0 = z.L + jw, need = Math.ceil((SECMIN_A / z.w2 - (z.X - b0)) * 10) / 10, onAx = (m: FacadeMod) => onSegm([(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2], ax[0], ax[1], jw / 2 + 0.1);
+    let two: { plan: RulePlan; ring: XY[]; ext: number } | null = null;
+    for (const e of need > 0 ? [need, need + MOD] : [0]) {
+      const ring = box(b0, z.X + e, y0, z.w + h), ms = facadeModsFor(ring, mods).map(m => onAx(m) ? { ...m, blind: true } : m), ok = (p: RulePlan | null) => !!p && p.apts.length >= 4, p1 = chainOnce(ring, ms, size, gs, so, undefined, true), p = ok(p1) ? p1 : chainOnce(ring, ms, size, gs, so);
+      if (ok(p)) { two = { plan: p!, ring, ext: e }; break; }
+    }
+    if (!two) { log?.push('Z: ikkinchi korpus yechilmadi'); continue; }
+    const one = ccwR([P(0, 0), P(z.L, 0), P(z.L, z.w + h), P(z.x, z.w + h), P(z.x, z.w), P(0, z.w)]), whole = union([one, two.ring, box(z.L - 0.01, b0 + 0.01, y0, z.w + h)]); if (whole.length !== 1) continue;
+    let clean = 0;
+    for (const v of teeVars(null, T, o, h, true, [wall(P(0, z.w / 2)), true]).slice(0, 24)) {
+      if (LR) v.plan.liftRule = LR; v.plan.secMax = secMaxLen(so); const g = finalPlan(v.plan, v.ring, p => wall(p) || onSegm(p, ax[0], ax[1], 1.1), size, gs, so);
+      log?.push(`Z x=${z.x.toFixed(1)} n=${v.plan.apts.length} bad=${g.fails} lift=${g.lift} v=${v.score.toFixed(2)}`); if (g.fails.length || g.lift) continue;
+      const m = mergePlans([v.plan, two.plan], [ax], jw, [one, two.ring]); m.extRing = ccwR(whole[0]); m.slid = Math.round(slid * 10) / 10; if (two.ext) m.chainExt = Math.round(((m.chainExt ?? 0) + two.ext) * 10) / 10;
+      const fm = facadeModsFor(m.extRing, mods, m.joints ?? []); finishPlan(m, fm, size); fixLiftAdj(m, fm);
+      const f = finalPlan(m, m.extRing, wall, size, gs, so), sc = gradePlan(m, r, fm, so, f.lift);
+      log?.push(`Z JAMI n=${m.apts.length} secs=${m.sections.length} ext=${two.ext} fails=${f.fails} lift=${f.lift} sc=${sc.toFixed(0)}`);
+      if (f.fails.length || f.lift) continue; if (!best || sc < best.sc - 0.5) best = { sc, m }; if (++clean > 2) break;
+    }
+  }
+  return best?.m ?? null;
+}
+/**
  * 23.12 (egasi, «Qayerdan?» albomining qogʻoz nusxasi, K10): yoysimon bino — fasadlarga konsentrik yoʻlak, yadro ichki fasad oʻrtasida, radial devorlar, uchlari
  * oʻtma kvartira. Boʻlma uzunligi (QMQ 2.01.03-19, 3.1-jadval), bitta zinaga maydon (ShNQ 2.08.01-24, 188 va 190) yoki yoʻl masofasi (173–175) oshsa — radial
  * chok bilan teng seksiyalar, eng kam soni olinadi
@@ -1196,6 +1235,7 @@ function planOnce(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
   // va uch (Y, T) yoki toʻrt (plyus) qanotli binoda: zanjir markazni choklar bilan kesadi, qorongʻi uchburchaklar qoladi
   const star = starOf(r); if (star?.gaps.some(g => g.al < STAR.acute) || star && star.arms.length > 2 && (star.gaps.every(g => g.al > 95 && g.al < 175) || isPlus(star) || teeOf(star))) { const sp = starOnce(r, mods, size, gs, so); if (sp) return sp; }
   if (!star && combOf(r)) { const sp = combOnce(r, mods, size, gs, so); if (sp) return sp; }
+  if (!star && zedOf(r).length) { const sp = zedOnce(r, mods, size, gs, so); if (sp) return sp; }
   // 23.12 (egasi, K10): yoysimon binoda (ikki va undan koʻp egilish) — konsentrik yoʻlakli tasma
   if ((stripOf(r)?.fr.filter(f => f.v).length ?? 0) > 1) { const sp = stripOnce(r, mods, size, gs, so); if (sp) return sp; }
   const cp = chainOnce(r, mods, size, gs, so);
@@ -2957,7 +2997,7 @@ function darkInfo(pl: RulePlan, mods: FacadeMod[]): { maxDeep: number; deepN: nu
     return q.some((p, i) => { const r = q[(i + 1) % q.length], l = Math.hypot(r[0] - p[0], r[1] - p[1]); if (l < 0.5) return false; const c = Math.abs(((r[0] - p[0]) * u[0] + (r[1] - p[1]) * u[1]) / l); return c > 0.05 && c < 0.999; }); };
   const dpart = pl.apts.map(a => !mods.length ? 0 : skew(a.ring) ? Infinity : darkPart(a));
   const deepN = pl.apts.filter((_a, i) => deep[i] > MAX_DEPTH + 0.05 || dpart[i] > DARK_MIN).length;
-  const dark = pl.apts.filter((a, i) => { const dp = deep[i] > MAX_DEPTH + 0.05; if (!dp && dpart[i] <= DARK_MIN) return false; return !(mods.length && deepLit(pickInterior(a, mods), a, mods, dp)); }).length;
+  const dark = pl.apts.filter((a, i) => { const dp = deep[i] > MAX_DEPTH + 0.05; if (!dp && dpart[i] <= DARK_MIN) return false; return !(mods.length && deepLit(ownInterior(a, mods), a, mods, dp)); }).length;
   return { maxDeep, deepN, dark };
 }
 export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): PlanCheck[] {
@@ -3089,6 +3129,7 @@ export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): Pla
     ...(pl.chainExt ? [{ id: 'chainext', title: 'Bino uchi seksiyaga moslab uzaytirildi', ok: null, value: `${f1(pl.chainExt)} m uzaytirildi — chokdan keyingi qoldiq kichik seksiyaga yetmadi, oʻrniga eng kichik seksiya (qavat maydoni ≥ 275 m², ≥ 4 kvartira); bino massivini ham shu uzunlikka oʻzgartiring`, norm: 'seksiya chegarasi = antiseysmik chok; burchakdan chiqqan qism ≤ 6 m; seksiya qavat maydoni ≥ 275 m² va ≥ 4 kvartira', source: 'QMQ 2.01.03-19, 3.1.1, 3.1.5; egasi qarori 08.12' } as PlanCheck] : []),
     ...(pl.lift4?.length ? [{ id: 'lift4', title: 'Koʻp kvartirali seksiyada liftlar', ok: null, value: `${pl.lift4.length} seksiyada qavatda ≥ 8 kvartira va bino 9 qavatdan baland — 4 lift (2 + 2) kerak, rejada ${pl.lift4.join(' / ')} ta; yadroni kengaytiring`, norm: 'qavatda ≥ 8 kvartira, > 9 qavat — 4 lift (liftga navbat)', source: 'egasi qarori 12.12' } as PlanCheck] : []),
     ...(pl.wingOff ? [{ id: 'tana', title: 'Oʻrta qanot rejaga kirmadi', ok: null, value: `${pl.wingOff} m² li qanot umurtqaga yopishgan: umurtqadagi kvartiralarning yorugʻligini toʻsadi yoki oʻzi seksiyaga yetmaydi`, norm: 'oʻrta qanot umurtqadan kamida 9 m uzoqda yoki qavat maydoni ≥ 275 m² li alohida seksiya', source: 'Rejalash qoidasi (egasi belgilari 22.12); ShNQ 2.07.01-23 (yongʻin masofasi)' } as PlanCheck] : []),
+    ...(pl.slid ? [{ id: 'surildi', title: 'Ikkinchi korpus surildi', ok: null, value: `${f1(pl.slid)} m — birinchi korpusdan 6 m chiqib turadigan boʻldi, chok birinchisining uchida; bino massivini ham shunday oʻzgartiring`, norm: 'boʻlmadan chiqqan qism ≤ 6 m', source: 'QMQ 2.01.03-19, 3.1.1; egasi chizmasi 23.12' } as PlanCheck] : []),
     ...(pl.mirrorCut ? [{ id: 'zerkal', title: 'Ikkinchi blok birinchisining koʻzgusi', ok: null, value: `${f1(pl.mirrorCut)} m kesildi — Z binoning ikki L bloki bir xil (koʻzgu), uzunroq blokning ortigʻi olib tashlandi; bino massivini ham shunday oʻzgartiring`, norm: 'Z: chok chiqiqlar orasida, ikki blok — koʻzgu', source: 'egasi qarori 12.12' } as PlanCheck] : []),
     ...(pl.chainDrop ? [{ id: 'chaindrop', title: 'Bino uchi seksiyaga moslab qisqartirildi', ok: null, value: `${f1(pl.chainDrop)} m kesildi — chokdan keyingi qoldiq kichik seksiyaga (qavat maydoni ≥ 275 m², ≥ 4 kvartira) yetmaydi; bino massivini ham shu uzunlikka qisqartiring`, norm: 'seksiya chegarasi = antiseysmik chok; burchakdan chiqqan qism ≤ 6 m (chok kerak emas); seksiya qavat maydoni ≥ 275 m² va ≥ 4 kvartira', source: 'QMQ 2.01.03-19, 3.1.1, 3.1.5; egasi qarori 09.12' } as PlanCheck] : []),
   ];

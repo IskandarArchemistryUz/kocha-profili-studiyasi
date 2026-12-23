@@ -14,7 +14,7 @@
  */
 import { area, signedArea, type XY } from './geo';
 import { mopUnion } from './chainplan';
-import { diffK, type RuleApt, type RulePlan, type RuleSection } from './sectionplan';
+import { diffK, type PlanRoom, type RuleApt, type RulePlan, type RuleSection } from './sectionplan';
 import { starRing, flatCost, lines, NET, STEP, type AxisOpts, type Star } from './axisplan';
 import { NONE, row, type Extra, type HubEnd, type HubPlan, type HubVar } from './hubplan';
 
@@ -23,8 +23,11 @@ const ccw = (r: XY[]): XY[] => signedArea(r) < 0 ? [...r].reverse() : r;
 /** nuqtadan kesmagacha masofa, m */
 const off = (p: XY, [a, b]: [XY, XY]): number => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]); };
 
-/** T ning oʻz oʻqlari: x — tana boʻylab (ustun oʻqidan), y — tananing orqa fasadidan ustun tomonga; t — ustunning tanadan chiqqan uzunligi; L, R, S — qanotlar raqami */
-export interface Tee { o: XY; u: XY; n: XY; b: [number, number]; w: number; s: [number, number]; t: number; L: number; R: number; S: number }
+/**
+ * T ning oʻz oʻqlari: x — tana boʻylab (ustun oʻqidan), y — tananing orqa fasadidan ustun tomonga; t — ustunning tanadan chiqqan uzunligi; L, R, S — qanotlar raqami.
+ * shut — Z (yonma-yon siljigan korpuslar): chiqiq tananing k uchida, shu yon devorning y dan yuqorisi chok (ikkinchi korpus), pasti ochiq fasad
+ */
+export interface Tee { o: XY; u: XY; n: XY; b: [number, number]; w: number; s: [number, number]; t: number; L: number; R: number; S: number; shut?: { k: 0 | 1; y: number } }
 /** Yulduz T boʻlsa: ikki qanot bir chiziqda (tana), uchinchisi tik (ustun) */
 export function teeOf(st: Star): Tee | null {
   const k = st.arms.length === 3 ? st.gaps.findIndex(g => g.al === 180) : -1; if (k < 0) return null;
@@ -44,10 +47,28 @@ export function combOf(r0: XY[]): Comb | null {
   return teeth.length > 1 ? { o, u, n: nr, L, w, teeth } : null;
 }
 /** koʻzgudagi T: chap va oʻng almashadi */
-const flip = (T: Tee): Tee => ({ ...T, u: mul(T.u, -1), b: [-T.b[1], -T.b[0]], s: [-T.s[1], -T.s[0]], L: T.R, R: T.L });
+const flip = (T: Tee): Tee => ({ ...T, u: mul(T.u, -1), b: [-T.b[1], -T.b[0]], s: [-T.s[1], -T.s[0]], L: T.R, R: T.L, ...(T.shut ? { shut: { k: T.shut.k ? 0 : 1, y: T.shut.y } } : {}) });
+/**
+ * Yonma-yon siljigan ikki korpus (Z): birinchisi [0, L] × [0, w], ikkinchisi [x, X] × [s, s + w2], yon tomoni bilan birinchisiga kirib turadi (0 < s < w). o — birinchi
+ * korpusning erkin uchidagi, ikkinchisidan uzoq burchagi. Shakl nuqtaga nisbatan simmetrik oʻqiladi: ikkinchi korpus ham birinchi boʻla oladi — ikki oʻqish
+ */
+export interface Zed { o: XY; u: XY; n: XY; L: number; w: number; x: number; X: number; s: number; w2: number }
+export function zedOf(r0: XY[]): Zed[] {
+  const id = (p: XY): XY => p, mir = (p: XY): XY => [-p[0], p[1]];
+  return [id, mir].flatMap(f => {
+    const r = ccw(ccw(r0).map(f)), m = r.length, at = (k: number) => r[(k % m + m) % m], side = (k: number): XY => [at(k + 1)[0] - at(k)[0], at(k + 1)[1] - at(k)[1]], len = (k: number) => Math.hypot(...side(k)), turn = (k: number) => { const a = side(k - 1), b = side(k); return a[0] * b[1] - a[1] * b[0]; };
+    if (m !== 8 || r.some((_, k) => { const a = side(k - 1), b = side(k); return Math.abs(a[0] * b[0] + a[1] * b[1]) > 0.026 * len(k - 1) * len(k); })) return [];
+    const rf = r.map((_, k) => k).filter(k => turn(k) < 0); if (rf.length !== 2 || rf[1] - rf[0] !== 4) return [];
+    // k — ichki burchak; undan oldingi uch qavariq burchak birinchi korpusniki: uchi (k − 3 → k − 2), uzun fasad (k − 2 → k − 1), chok tomoni (k − 1 → k)
+    return rf.flatMap((k): Zed[] => {
+      const L = len(k - 2), w = len(k - 3), s = len(k - 1), x = len(k - 4), X = L + len(k), w2 = len(k + 1), d = side(k - 2), u: XY = [d[0] / L, d[1] / L];
+      return s > 0.3 && s < w - 0.3 && x < L - 0.3 && L > 1.2 * w && X - x > 1.2 * w2 ? [{ o: f(at(k - 2)), u: f(u), n: f([-u[1], u[0]]), L, w, x, X, s, w2 }] : [];
+    });
+  });
+}
 
-/** Yadro yonidagi derazasiz tasma kimniki: shu tomondagi qatorning birinchi kvartirasi, chiqiqdagi kvartira (yoʻlakdan kirish yoʻli) yoki teng ikkiga */
-type Lane = 'qator' | 'chiqiq' | 'yarim';
+/** Yadro yonidagi derazasiz tasma kimniki: shu tomondagi qatorning birinchi kvartirasi, chiqiqdagi kvartira (yoʻlakdan kirish yoʻli), teng ikkiga yoki ombor (past binoda zina bu yerda emas — tasma katta) */
+type Lane = 'qator' | 'chiqiq' | 'yarim' | 'ombor';
 /**
  * Variant: h — chiqiq uzunligi; open — uning tepasi fasad (chok yoʻq); mid — ustun boshidagi modul chiziqlari; bay — zina turgan modul (past binoda, orqa
  * qatorda); a — yadrodan chapdagi tasma eni; cut — chiqiqdagi ikki kvartira orasidagi devor (null — bitta oʻtma kvartira); far — eng uzoq eshik zinadan
@@ -64,30 +85,30 @@ const ENDS: HubEnd[] = ['ikki', 'oyna', 5.4, 6.0, 6.6], DEEP = 10.4;   // DEEP �
 const front = (x: number) => Math.min(x, 2.7 * Math.floor(x / STEP[0] + 0.01));
 
 /** Bitta chiqiq uzunligi va yadro oʻrni uchun eng arzon rejalar (koʻpi bilan top ta). joint — tana uchlarida chok bormi */
-function teePlans(st: Star, T: Tee, o: AxisOpts, v: TeeIn, top: number): HubPlan[] {
+function teePlans(st: Star | null, T: Tee, o: AxisOpts, v: TeeIn, top: number): HubPlan[] {
   const { w } = T, { h, mid } = v, [s0, s1] = T.s, [b0, b1] = T.b, side = [0, 1] as const, W = o.lifts.reduce((t, l) => t + l.w, 0), LD = Math.max(...o.lifts.map(l => l.d)), H = w + h, n2 = v.bay == null;
   // ---- yoʻlak oʻrtada; past binoda orqa qatorga zina sigʻishi uchun nariga suriladi ----
   const c0 = n2 ? (w - o.cw) / 2 : Math.max((w - o.cw) / 2, o.sl), c1 = c0 + o.cw, d = w - c1;
   // ---- yadro: [zina | xoll | liftlar] yoki [xoll | liftlar] ----
   const x0 = s0 + v.a, xh = n2 ? x0 + o.sw : x0, xl = xh + o.lob, x1 = xl + LD, y2 = c1 + (n2 ? Math.max(o.sl, W) : W), gap: [number, number] = [v.a, s1 - x1], sx: [number, number] = n2 ? [x0, xh] : [mid[v.bay!], mid[v.bay! + 1]];
   if (gap.some(q => q < -1e-6 || q > 0.05 && q < 1.2 - 1e-6) || H - y2 < 4.5 || d < 4.8) return [];
-  const yS = Math.min(w, y2), half = (c1 + yS) / 2, kinds = side.map((k): HubEnd[] => v.joint[k] ? ['ikki'] : v.far ? ['oyna'] : ENDS), wide = (q: HubEnd) => typeof q === 'number' ? q : 0, arm = [s0 - b0, b1 - s1], roof = v.open ? 1 : 0, up = H - Math.max(w, y2);
+  const yS = Math.min(w, y2), half = (c1 + yS) / 2, arm = [s0 - b0, b1 - s1], kinds = side.map((k): HubEnd[] => v.joint[k] || arm[k] < 0.05 ? ['ikki'] : v.far ? ['oyna'] : ENDS), wide = (q: HubEnd) => typeof q === 'number' ? q : 0, roof = v.open ? 1 : 0, ups = side.map(k => T.shut?.k === k ? 0 : H - Math.max(w, y2));   // ups — chiqiqning yon fasadlari
   /** zinadan yoʻlak boʻylab eng uzoq eshikkacha: 12 m (173 va 175-bandlar), derazali yoʻlakda 25 m (174-band) */
   const xa = sx[0] + 0.45, xb = sx[1] - 0.45, reach = v.far ? 24.5 : 11.9, lim = [reach - 0.7 + s0 - xa, reach - 0.7 - (s1 - xb)];
   // ---- tana qatorlari: modul chiziqlari ustun chetidan tashqariga ----
   const M = side.map(k => kinds[k].map(q => lines(0, arm[k] - wide(q)))), last = (m: number[]) => m[Math.max(0, m.length - 3)] + 1.3;
   /** qator uchidagi qoʻshimcha: ikki kvartirali uchda yoʻlak qoldigʻining yarmi va uch fasadi */
-  const tail = (k: 0 | 1, q: HubEnd, m: number[], f: boolean): Extra => ({ a: q === 'ikki' ? Math.max(0, m[m.length - 1] - last(m)) * o.cw / 2 : 0, w: v.joint[k] || typeof q === 'number' ? 0 : (f ? d : c0) + (q === 'ikki' ? o.cw / 2 : 0) });
+  const tail = (k: 0 | 1, q: HubEnd, m: number[], f: boolean): Extra => ({ a: q === 'ikki' ? Math.max(0, m[m.length - 1] - last(m)) * o.cw / 2 : 0, w: T.shut?.k === k ? (f ? 0 : Math.min(c0, T.shut.y)) : v.joint[k] || typeof q === 'number' ? 0 : (f ? d : c0) + (q === 'ikki' ? o.cw / 2 : 0) });
   /** yadro devori qator kvartirasining chegarasi boʻlsa, u ham konstruktiv oʻq: modul chizigʻida yoki undan kamida 0,6 m narida */
   const clear = (x: number) => mid.every(q => Math.abs(q - x) < 0.02 || Math.abs(q - x) > 0.6), xk = [x0, x1];
   // ---- chiqiqdagi kvartiralar: yuzasi va fasadi (tasma ulushisiz) ----
-  const stub = v.cut == null ? [{ a: (s1 - s0) * (H - y2), w: 2 * up + (s1 - s0) * roof }] : side.map(k => { const b = k ? s1 - v.cut! : v.cut! - s0; return { a: b * (H - y2), w: up + b * roof }; });
-  const laneOf = (k: 0 | 1, l: Lane): [number, number] => { const A = gap[k] * (yS - c1), q = l === 'qator' ? 1 : l === 'yarim' ? 0.5 : 0; return [A * q, A * (1 - q)]; }, cost = (a: number, b: number) => a / b > DEEP ? null : flatCost(a, b, o);
+  const stub = v.cut == null ? [{ a: (s1 - s0) * (H - y2), w: ups[0] + ups[1] + (s1 - s0) * roof }] : side.map(k => { const b = k ? s1 - v.cut! : v.cut! - s0; return { a: b * (H - y2), w: ups[k] + b * roof }; });
+  const laneOf = (k: 0 | 1, l: Lane): [number, number] => { if (l === 'ombor') return [0, 0]; const A = gap[k] * (yS - c1), q = l === 'qator' ? 1 : l === 'yarim' ? 0.5 : 0; return [A * q, A * (1 - q)]; }, cost = (a: number, b: number) => a / b > DEEP ? null : flatCost(a, b, o);
   /** ustunning bir yoni: qator va (boʻlsa) chiqiqdagi kvartira */
   const flank = (k: 0 | 1, l: Lane, q: HubEnd, m: number[]): Side | null => {
     const [ra, sa] = laneOf(k, l), e = tail(k, q, m, true), own = v.cut != null, ok = (i: number, j: number) => (j < m.length - 1 || typeof q === 'number' || m[i] <= lim[k] + 1e-6) && (i > 0 || (m[j] * d + ra) / m[j] <= DEEP); let best: Side | null = null;
-    const base = m[m.length - 1] < 0.05 ? { cuts: [0], cost: ra > 0.05 ? Infinity : 0 } : row(m, d, o, { a: ra, w: 0 }, e, ok), one = own ? cost(stub[k].a + sa, stub[k].w) : 0;
-    if (base && one != null && isFinite(base.cost)) best = { cost: base.cost + one, cuts: base.cuts, wrap: 0 };
+    const base = m[m.length - 1] < 0.05 ? { cuts: [0], cost: ra > 0.05 ? Infinity : 0 } : row(m, d, o, { a: ra, w: 0 }, e, ok), one = own ? cost(stub[k].a + sa, stub[k].w) : 0, box = l === 'ombor' ? 0.03 * gap[k] * (y2 - c1) : 0;
+    if (base && one != null && isFinite(base.cost)) best = { cost: base.cost + one + box, cuts: base.cuts, wrap: 0 };
     // chiqiqdagi kvartira burchakni oʻrab, qatorning birinchi modullarini ham oladi
     if (own && l === 'chiqiq' && gap[k] > 1) for (let i = 1; i < m.length; i++) {
       const z = i === m.length - 1, c = cost(stub[k].a + sa + m[i] * d + (z ? e.a : 0), stub[k].w + front(m[i]) + (z ? e.w : 0)), r = c == null ? null : row(m.slice(i), d, o, NONE, e, (p, j) => ok(p + i, j + i)); if (c == null || !r || z && !ok(0, i)) continue;
@@ -96,7 +117,9 @@ function teePlans(st: Star, T: Tee, o: AxisOpts, v: TeeIn, top: number): HubPlan
     return best;
   };
   // kvartira xoll oxiridan yoki oʻz tasmasidan kiradi: xollda har biriga kamida 0,95 m devor
-  const LN: Lane[] = ['qator', 'chiqiq', 'yarim'], opts = side.map(k => gap[k] < 0.05 ? ['qator' as Lane] : LN.filter(l => l === 'chiqiq' || clear(xk[k]) && !(l === 'yarim' && v.cut == null)));
+  // tasma chiqiqdagi kvartiraning oʻzidan keng boʻlsa, yadro devori ham shu kvartiraning chekka devori — oʻqda turishi kerak
+  const wideLane = (k: 0 | 1) => v.cut != null && (k ? x1 < v.cut - 0.02 : x0 > v.cut + 0.02);
+  const LN: Lane[] = ['qator', 'chiqiq', 'yarim', 'ombor'], opts = side.map(k => gap[k] < 0.05 ? ['qator' as Lane] : LN.filter(l => l === 'ombor' ? !n2 && gap[k] > 1.5 : l === 'chiqiq' ? !wideLane(k) || clear(xk[k]) : clear(xk[k]) && !(l === 'yarim' && v.cut == null)));
   const viaLane = (k: 0 | 1, l: Lane) => l === 'chiqiq' && gap[k] > 1, doorOk = (l: [Lane, Lane]) => v.cut == null || side.every(k => viaLane(k, l[k]) || (k ? xl - v.cut! : v.cut! - xh) > 0.95);
   const F = side.map(k => opts[k].map(l => kinds[k].map((q, i) => { const m = M[k][i]; return m && flank(k, l, q, m); })));
   // ---- orqa qator: tananing butun uzunligi boʻylab (past binoda — zinaning ikki yonida) ----
@@ -131,18 +154,19 @@ function teePlans(st: Star, T: Tee, o: AxisOpts, v: TeeIn, top: number): HubPlan
     const lane = side.map((k): Rect | null => gap[k] < 0.05 ? null : k ? [x1, s1, c1, yS] : [s0, x0, c1, yS]);
     for (const k of side) {
       const c = f[k].cuts, X = (t: number) => k ? s1 + t : s0 - t, box = (p: number, q: number, y: number, z: number): Rect => k ? [X(p), X(q), y, z] : [X(q), X(p), y, z], q = lane[k];
-      for (let i = 1; i < c.length; i++) { const z = i === c.length - 1, own = i === 1 && q && l[k] !== 'chiqiq'; flats.push({ rs: [box(c[i - 1], c[i], c1, w), ...(z ? rest(k, true) : []), ...(own ? [[q[0], q[1], c1, l[k] === 'yarim' ? half : yS] as Rect] : [])], door: [inZ(own ? (k ? q[0] + 0.7 : q[1] - 0.7) : X(c[i - 1] + 0.7)), c1], wing: 1 }); }
+      for (let i = 1; i < c.length; i++) { const z = i === c.length - 1, own = i === 1 && q && (l[k] === 'qator' || l[k] === 'yarim'); flats.push({ rs: [box(c[i - 1], c[i], c1, w), ...(z ? rest(k, true) : []), ...(own ? [[q[0], q[1], c1, l[k] === 'yarim' ? half : yS] as Rect] : [])], door: [inZ(own ? (k ? q[0] + 0.7 : q[1] - 0.7) : X(c[i - 1] + 0.7)), c1], wing: 1 }); }
     }
     // ---- chiqiqdagi kvartiralar ----
-    const strip = (k: 0 | 1): Rect[] => { const q = lane[k], y = l[k] === 'chiqiq' ? c1 : l[k] === 'yarim' ? half : yS; return q && y2 - y > 0.01 ? [[q[0], q[1], y, y2]] : []; };
+    const strip = (k: 0 | 1): Rect[] => { const q = lane[k], y = l[k] === 'chiqiq' ? c1 : l[k] === 'yarim' ? half : yS; return q && l[k] !== 'ombor' && y2 - y > 0.01 ? [[q[0], q[1], y, y2]] : []; };
     const wrap = (k: 0 | 1): Rect[] => f[k].wrap ? [k ? [s1, s1 + f[k].wrap, c1, w] : [s0 - f[k].wrap, s0, c1, w], ...(f[k].cuts.length < 2 ? rest(k, true) : [])] : [], fromLane = (k: 0 | 1): [number, number] => [inZ(k ? x1 + 0.7 : x0 - 0.7), c1], cut = v.cut;
     if (cut == null) flats.push({ rs: [[s0, s1, y2, H], ...strip(0), ...strip(1)], door: viaLane(0, l[0]) ? fromLane(0) : viaLane(1, l[1]) ? fromLane(1) : [(xh + xl) / 2, y2], wing: 2 });
     else for (const k of side) flats.push({ rs: [k ? [cut, s1, y2, H] : [s0, cut, y2, H], ...strip(k), ...wrap(k)], door: viaLane(k, l[k]) ? fromLane(k) : [k ? (Math.max(cut, xh) + xl) / 2 : (xh + Math.min(cut, xl)) / 2, y2], wing: 2 });
     for (const k of side) if (we[k]) flats.push({ rs: [k ? [E[1], b1, 0, w] : [b0, E[0], 0, w]], door: null, wing: 3 });
     const roomsOf = (a: number) => { const x = a * NET; return x < 48 ? 1 : x < 64 ? 2 : x < 80 ? 3 : 4; }, apts: RuleApt[] = []; let fit = 0;
     // yorugʻ xonalar: tana boʻylab — toʻliq modullar, yon fasadda — har 2,7 m
-    const S = st.arms.map((q, k) => k === T.S ? q.L - T.t + h : q.L), ring = ccw(starRing(st, S)), joint = st.arms.map((_, k) => k === T.S ? !v.open : v.joint[k === T.L ? 0 : 1]);
-    const shut = [...(v.open ? [] : [P(0, H)]), ...side.filter(k => v.joint[k]).map(k => P(k ? b1 : b0, w / 2))], open = ring.map((p, i): [XY, XY] => [p, ring[(i + 1) % ring.length]]).filter(q => !shut.some(p => off(p, q) < 0.05));
+    const arms = st?.arms ?? [], S = arms.map((q, k) => k === T.S ? q.L - T.t + h : q.L), joint = arms.map((_, k) => k === T.S ? !v.open : v.joint[k === T.L ? 0 : 1]);
+    const ring = ccw(st ? starRing(st, S) : [P(b0, 0), P(b1, 0), ...(arm[1] > 0.05 ? [P(b1, w), P(s1, w)] : []), P(s1, H), P(s0, H), ...(arm[0] > 0.05 ? [P(s0, w), P(b0, w)] : [])]), xz = T.shut?.k ? s1 : s0;
+    const shut = [...(v.open ? [] : [P(0, H)]), ...side.filter(k => v.joint[k] || T.shut?.k === k).map(k => P(k ? b1 : b0, w / 2))], open = [...ring.map((p, i): [XY, XY] => [p, ring[(i + 1) % ring.length]]).filter(q => !shut.some(p => off(p, q) < 0.05)), ...(T.shut && T.shut.y > 0.05 ? [[P(xz, 0), P(xz, T.shut.y)] as [XY, XY]] : [])];
     // kvartira devori fasad bilan qisman ustma-ust tushishi mumkin (ustun tubidan pastroqda boshlansa) — faqat ochiq qismi hisoblanadi
     const lit = (r: XY[]) => r.reduce((t, p, i) => {
       const q = r[(i + 1) % r.length], D = Math.hypot(q[0] - p[0], q[1] - p[1]); if (D < 1) return t; const e: XY = [(q[0] - p[0]) / D, (q[1] - p[1]) / D], at = (z: XY) => (z[0] - p[0]) * e[0] + (z[1] - p[1]) * e[1], far = (z: XY) => Math.abs((z[0] - p[0]) * e[1] - (z[1] - p[1]) * e[0]), along = Math.abs(e[0] * T.u[0] + e[1] * T.u[1]) > 0.9;
@@ -157,11 +181,11 @@ function teePlans(st: Star, T: Tee, o: AxisOpts, v: TeeIn, top: number): HubPlan
     // 1-qavat: ikki qarama-qarshi fasadga chiqish — orqa qatordan (zina yonidan) va ustun yonidagi modul oʻrnidan
     const entry = [R([xe, xe + 2.8, 0, c0]), arm[1] - we[1] > arm[0] - we[0] ? R([s1, s1 + 2.8, c1, w]) : R([s0 - 2.8, s0, c1, w])];
     const sec: RuleSection = { mop, stairs: [stair], lifts, apts: apts.map((_, i) => i), corridorLen: Z[1] - Z[0], corner: true, hall, entry };
-    const inner = mid.slice(1, -1), core = side.flatMap(k => lane[k] && l[k] !== 'chiqiq' && !mid.some(q => Math.abs(q - xk[k]) < 0.02) ? [xk[k]] : []), across = (q: number, p: number, r: number): [XY, XY] => [P(q, p), P(q, r)];
+    const inner = mid.slice(1, -1), core = side.flatMap(k => lane[k] && l[k] !== 'ombor' && (l[k] !== 'chiqiq' || wideLane(k)) && !mid.some(q => Math.abs(q - xk[k]) < 0.02) ? [xk[k]] : []), across = (q: number, p: number, r: number): [XY, XY] => [P(q, p), P(q, r)];
     const ax = [...[...m[0].map(q => s0 - q), ...inner, ...core, ...m[1].map(q => s1 + q)].filter(q => q > b0 + 0.3 && q < b1 - 0.3).map(q => across(q, 0, w)), ...inner.map(q => across(q, w, H))], total = o.mix.reduce((t, q) => t + q, 0) || 1;
     const mixGap = [1, 2, 3, 4].reduce((t, r) => t + Math.abs(apts.filter(a => a.rooms === r).length / apts.length - (o.mix[r - 1] ?? 0) / total), 0);
-    const plan: RulePlan = { kind: 'ikki', stairs: [stair], lifts: [...lifts], liftDoors, mop: [...mop], apts, sections: [sec], fireWalls: [], rest: [], rooms: [], corridorLen: Z[1] - Z[0], corridorW: o.cw, gridCuts: [[P(s0, w), P(s1, w)]], armGrid: true, axisLines: ax, joints: [], ...(n2 ? { pressStairs: [stair] } : {}) } as RulePlan;
-    const cuts = st.arms.map((_, k): [XY, XY] | null => k === T.S && !v.open ? [P(s1, H + o.jw / 2), P(s0, H + o.jw / 2)] : null);
+    const plan: RulePlan = { kind: 'ikki', stairs: [stair], lifts: [...lifts], liftDoors, mop: [...mop], apts, sections: [sec], fireWalls: [], rest: [], rooms: side.flatMap((k): PlanRoom[] => { const q = lane[k]; return q && l[k] === 'ombor' ? [{ ring: R([q[0], q[1], c1, y2]), kind: 'ombor', sec: 0, door: P((q[0] + q[1]) / 2, c1), doorFix: true }] : []; }), corridorLen: Z[1] - Z[0], corridorW: o.cw, gridCuts: [[P(s0, w), P(s1, w)]], armGrid: true, axisLines: ax, joints: [], ...(n2 ? { pressStairs: [stair] } : {}) } as RulePlan;
+    const xj = xz + (T.shut?.k ? o.jw : -o.jw) / 2, cuts = T.shut ? [[P(xj, T.shut.y), P(xj, H)] as [XY, XY]] : arms.map((_, k): [XY, XY] | null => k === T.S && !v.open ? [P(s1, H + o.jw / 2), P(s0, H + o.jw / 2)] : null);
     return { plan, ring, v: { S, joint, cores: [], end: [end[0], end[1]], e: v.a, h, open: v.open, lane: l, cut: v.cut } as TeeVar, cuts, score: fit + 0.025 * (Z[1] - Z[0]) * o.cw + 2 * mixGap };
   }
 }
@@ -180,7 +204,7 @@ function mids(s0: number, s1: number, o: AxisOpts): { mid: number[]; bay: number
  * T variantlari, koʻzgudagilari bilan: h — chiqiq uzunligi (tepasida chok bilan yoki open — ochiq fasad). Har xil boʻlinishdan ikkitadan ortiq emas, arzoni
  * oldinda
  */
-export function teeVars(st: Star, T0: Tee, o: AxisOpts, h: number, open: boolean, joint: [boolean, boolean] = [false, false]): HubPlan[] {
+export function teeVars(st: Star | null, T0: Tee, o: AxisOpts, h: number, open: boolean, joint: [boolean, boolean] = [false, false]): HubPlan[] {
   const got: { p: HubPlan; id: string }[] = [], ws = T0.s[1] - T0.s[0], LD = Math.max(...o.lifts.map(l => l.d));
   for (const mir of [false, true]) {
     const T = mir ? flip(T0) : T0, jt: [boolean, boolean] = mir ? [joint[1], joint[0]] : joint, s0 = T.s[0];

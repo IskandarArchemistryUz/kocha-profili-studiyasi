@@ -155,3 +155,24 @@ describe('taroq (egasi, «Qayerdan?» E6: chok oʻrtada, yarmi — tana va tishn
     for (const x of [10, 50]) expect(c.P.lifts.filter(q => { const m = mid(q); return m[0] > x && m[0] < x + 15 && m[1] > 7.5 && m[1] < 15; }).length).toBeGreaterThan(1);
   }, 60000);
 });
+
+/** yonma-yon siljigan ikki korpus: pastkisi [0, a] × [0, w], ustkisi x dan boshlanadi, uzunligi b, s m yuqoriga surilgan */
+const zed = (a: number, b: number, w: number, x: number, s: number, rot = 0): XY[] => {
+  const c = Math.cos(rot * Math.PI / 180), q = Math.sin(rot * Math.PI / 180), R: XY[] = [[0, 0], [a, 0], [a, s], [x + b, s], [x + b, s + w], [x, s + w], [x, w], [0, w]];
+  return R.map(p => [p[0] * c - p[1] * q, p[0] * q + p[1] * c]);
+};
+describe('Z: yonma-yon siljigan korpuslar (egasi, «Qayerdan?» E3: ikkinchi korpus chiqiq «6» m boʻlguncha suriladi, chok birinchisining uchida, liftlar xoll oʻrtasida, zina chok yonida)', () => {
+  const mid = (r: XY[]): XY => [r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length];
+  for (const fl of [5, 9, 12]) it(`30 + 30 m, siljish 9 m, ${fl} qavat`, () => {
+    const c = look(fl, zed(30, 30, 15, 15, 9)); expect(c.bad).toEqual([]); expect(c.secs).toBe(2); expect(c.P.joints!.length).toBe(1); expect(c.full).toBeGreaterThan(0.93); expect(c.eff).toBeGreaterThan(0.72);
+    const [p, q] = c.P.joints![0]; expect(Math.abs(p[0] - q[0])).toBeLessThan(0.02);
+    // koʻrinish ikki tomondan ham bir xil: chok birinchi korpusning uchida, ikkinchisi undan 6 m chiqib turadi
+    const R = c.P.extRing!, xs = R.map(v => v[0]), ys = R.map(v => v[1]), H = Math.max(...ys) - Math.min(...ys); expect(H).toBeCloseTo(21, 1); expect(c.P.slid).toBeCloseTo(3, 1); expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(52);
+    // birinchi seksiya: liftlar chokdan 15 m gacha, zina ham
+    const jx = (p[0] + q[0]) / 2, main = c.P.sections.reduce((a, b) => a.apts.length >= b.apts.length ? a : b); for (const l of main.lifts) expect(Math.abs(mid(l)[0] - jx)).toBeLessThan(15); for (const l of main.stairs) expect(Math.abs(mid(l)[0] - jx)).toBeLessThan(15);
+  }, 60000);
+  it('koʻcha boʻylab 33° burilgan binoda reja aynan oʻsha', () => {
+    const k = (c: ReturnType<typeof look>) => ({ bad: c.bad, secs: c.secs, areas: c.P.apts.map(a => Math.round(a.area)).sort((x, y) => x - y) });
+    expect(k(look(5, zed(30, 30, 15, 15, 9, 33)))).toEqual(k(look(5, zed(30, 30, 15, 15, 9))));
+  }, 60000);
+});
