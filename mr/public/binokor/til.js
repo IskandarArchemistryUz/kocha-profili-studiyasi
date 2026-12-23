@@ -29,7 +29,7 @@ const TIL = (() => {
   function aynan(s, { m, V } = belgila(s)) { let v = top(s); if (v == null && V.length) v = top(m.replace(joyR, '#')); return v == null ? null : toldir(v, V, []); } // butun matn bitta kalit boʻlsa
 
   function hal(s) { // → { s: tarjimasi, y: [tarjimasi yoʻq boʻlaklar] }
-    if (CHIQDI.has(s)) return { s, y: [] }; let r = KESH.get(s); if (r) return r; r = hisobla(s); if (KESH.size > 6000) KESH.clear(); KESH.set(s, r); return r; }
+    if (CHIQDI.get(s)) return { s, y: [] }; let r = KESH.get(s); if (r) return r; r = hisobla(s); if (KESH.size > 6000) KESH.clear(); KESH.set(s, r); return r; }
   function hisobla(s) {
     const o = s.trim(); if (o !== s) { if (!o) return { s, y: [] }; const i = s.indexOf(o), r = hal(o); return { s: s.slice(0, i) + r.s + s.slice(i + o.length), y: r.y }; }
     const { m, V } = belgila(s); if (!HARF.test(m)) return { s: tikla(m, V, son), y: [] };
@@ -41,12 +41,12 @@ const TIL = (() => {
     for (const q of Q) { const g = m.match(q.re); if (!g) continue; const S = [], G = [], y = []; q.turi.forEach((x, i) => { if (x === '#') S.push(V[g[i + 1].charCodeAt(0) - BIR]); else { const r = hal(tikla(g[i + 1], V)); G.push(r.s); y.push(...r.y); } }); if (kor({ s: toldir(q.v, S, G), y })) return eng; }
     for (const re of BOLUV) { const B = s.split(re); if (B.length < 3) continue; const y = []; let r = '';
       for (let i = 0; i < B.length; i += 2) { let j = B.length - 1, x = null; for (; j > i; j -= 2) if (B.length > j - i + 1 && (x = aynan(B.slice(i, j + 1).join(''))) != null) break; // yonma-yon bir necha boʻlak bitta kalit boʻlsa, eng uzuni olinadi
-        if (x == null) { const h = B[i] ? hal(B[i]) : { s: '', y: [] }; y.push(...h.y); x = h.s; } r += x + (B[j + 1] || ''); i = j; }
+        if (x == null) { const h = B[i] ? hal(B[i]) : { s: '', y: [] }; y.push(...h.y); x = h.s; } if (i && /^\d/.test(B[i]) && !/^(\n|\. )/.test(B[i - 1])) x = kichikH(x); r += x + (B[j + 1] || ''); i = j; } // «1-qavat, 3-oraliq»: son bilan boshlangan boʻlakda bosh harf yoʻq, tarjimasida gap oʻrtasida kichik boʻladi
       kor({ s: r, y }); break; }
     return eng && eng.y.length && eng.y[0] !== s ? eng : eng && !eng.y.length ? eng : { s: tikla(m, V, son), y: [s] }; }
-  // chiqqan tarjima qayta kelishi mumkin (chizma uni oʻlchab, qirqib yoki qatorga boʻlib, keyin ekranga beradi): u oʻzgarmaydi. tayyor(matn) — qirqilgan yoki boʻlingan boʻlak
-  const CHIQDI = new Set(), tayyor = s => { if (CHIQDI.size > 8000) CHIQDI.clear(); CHIQDI.add(toza(s)); return s; }, toza = s => s.replace(/\u00ad/g, '').replace(/\u00a0(?!\d{3}(?!\d))/g, ' '), uzilmas = s => s.replace(/(\d) (?=(?:m²|mm|cm|m|м²|мм|см|м|%)(?!\p{L}))/gu, '$1\u00a0');
-  const t = s => { if (til === 'uz' || s == null || s === '') return s; s = String(s); const z = toza(s); if (CHIQDI.has(z)) return s; const r = hal(z); r.y.forEach(x => yoqlar.add(x)); return tayyor(z === s ? r.s : uzilmas(r.s)); };
+  // chiqqan tarjima qayta kelishi mumkin (chizma uni oʻlchab, qirqib yoki qatorga boʻlib, keyin ekranga beradi): u oʻzgarmaydi. Qiymati: toʻliq tarjima qilinganmi. tayyor(matn) — qirqilgan yoki boʻlingan boʻlak
+  const CHIQDI = new Map(), tayyor = (s, toliq = true) => { if (CHIQDI.size > 8000) CHIQDI.clear(); CHIQDI.set(toza(s), toliq); return s; }, toza = s => s.replace(/\u00ad/g, '').replace(/\u00a0(?!\d{3}(?!\d))/g, ' '), uzilmas = s => s.replace(/(\d) (?=(?:m²|mm|cm|m|м²|мм|см|м|%)(?!\p{L}))/gu, '$1\u00a0');
+  const t = s => { if (til === 'uz' || s == null || s === '') return s; s = String(s); const z = toza(s); if (CHIQDI.has(z)) return s; const r = hal(z); r.y.forEach(x => yoqlar.add(x)); return tayyor(z === s ? r.s : uzilmas(r.s), !r.y.length); };
 
   const kalit = s => toza(String(t(String(s || '').trim()))).trim(); // yozuvning oʻzbekchasi ham, ekrandagi tarjimasi ham bitta kalit beradi: boshqaruvni yozuvi boʻyicha topish uchun
 

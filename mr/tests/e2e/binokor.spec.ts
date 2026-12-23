@@ -158,7 +158,7 @@ for (const til of ['en', 'ru']) test(`Hamma yozuv tarjima qilingan: ${til}`, asy
   const bos = async (s: string) => { for (const e of await page.locator(s).elementHandles()) await e.evaluate(x => (x as HTMLElement).click()).catch(() => null); };
   for (const v of ['3d', 'reja', 'kesim']) { await page.click(`.kor [data-v="${v}"]`); await page.waitForTimeout(300);
     const L = await page.locator('#bolimlar button').evaluateAll(B => B.map(b => [(b as HTMLElement).dataset.v, (b as HTMLElement).dataset.ich || '']));
-    for (const [b, ich] of L) { await page.locator(`#bolimlar [data-v="${b}"]${ich ? `[data-ich="${ich}"]` : ''}`).first().click(); await page.waitForTimeout(120); await bos('#panel [data-amal=tanoch]'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); } }
+    for (const [b, ich] of L) { if ((await bino(page)).tab !== v) await page.click(`.kor [data-v="${v}"]`); await page.locator(`#bolimlar [data-v="${b}"]${ich ? `[data-ich="${ich}"]` : ''}`).first().click(); await page.waitForTimeout(120); await bos('#panel [data-amal=tanoch]'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); } }
   await page.click('.kor [data-v=varaq]'); await expect(page.locator('#varaqQogoz .kutish')).toHaveCount(0, { timeout: 90_000 });
   await page.click('.kor [data-v="3d"]'); await page.click('[data-amal=katalog]'); await page.waitForTimeout(200); await page.click('.loy'); await page.keyboard.press('Escape'); await page.click('.um-btn');
   expect(await page.evaluate(() => [...TIL.yoqlar].sort())).toEqual([]);

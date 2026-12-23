@@ -70,6 +70,13 @@ describe('Binokor tarjimoni', () => {
   it('tarjima qilingan boʻlaklardan qayta yigʻilgan matn oʻzgarmaydi', () => {
     const E = och(L, 'en'); const a = E.t('Kengligi'), b = E.t('1 dan 4 gacha'); expect(E.t(`${a}: ${b}`)).toBe('Width: 1 to 4'); expect(E.t(`«${E.tayyor('sink')}» qoʻyildi`)).toBe('“sink” applied'); expect([...E.yoqlar]).toEqual([]);
   });
+  it('tarjimasiz qolgan matn tayyor tarjima deb hisoblanmaydi', () => { // u keyin boshqa matn ichida kelsa, toʻgʻri qolip oʻrniga tarjimasiz boʻlak tanlanib qolardi
+    const E = och({ ...L, '{} surildi': ['{} moved', '{}: сдвинуто'], '# sm chapga surildi': ['moved # cm left', 'сдвинуто влево на # см'] }, 'en'); expect(E.t('5 sm chapga')).toBe('5 sm chapga'); expect(E.t('Deraza: 5 sm chapga surildi')).toBe('Window: moved 5 cm left');
+  });
+  it('son bilan boshlangan boʻlak gap oʻrtasida kichik harf bilan yoziladi', () => {
+    const E = och({ ...L, '#-oraliq': ['Bay #', 'Пролёт #'] }, 'en'), R = och({ '#-qavat': ['Floor #', '#-й этаж'], '#-oraliq': ['Bay #', 'Пролёт #'], 'Devor': ['Wall', 'Стена'], 'Uslub': ['Style', 'Стиль'] }, 'ru');
+    expect(R.t('1-qavat, 3-oraliq: devor')).toBe('1-й этаж, пролёт 3: стена'); expect(E.t('Deraza, 2-qavat, 3-oraliq')).toBe('Window, floor 2, bay 3'); expect(R.t('Devor. 3-oraliq')).toBe('Стена. Пролёт 3'); expect(R.t('3-oraliq')).toBe('Пролёт 3');
+  });
   it('kalit: oʻzbekcha yozuv ham, uning ekrandagi tarjimasi ham bitta kalit beradi', () => {
     const E = och(L, 'en'), U = och(L, 'uz'); expect(E.kalit('Balkon')).toBe(E.kalit(E.t('Balkon'))); expect(E.kalit(' Qadami 5 mm ')).toBe(E.kalit('5\u00a0mm pitch')); expect(E.kalit('Balkon')).not.toBe(E.kalit('Deraza')); expect(U.kalit('Bal\u00adkon\u00a02')).toBe('Balkon 2');
   });
