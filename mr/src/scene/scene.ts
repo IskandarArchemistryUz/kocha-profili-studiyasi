@@ -1258,7 +1258,7 @@ export class Scene3D {
       const bx = B.RB.get(b.id) ?? [], u = roofUseOf(b), pvli = u.pv > 0 && !dim && shapeOf(b.roof) === 'tekis' && !isSlant(b.slant), y0 = B.P3[i].base + bLevels(doc.settings, b).h; let past = y0; if (R) for (let k = 1; k < R.tris.length; k += 3) past = Math.min(past, R.tris[k]);
       const yon = tallNear(tom, past, B.P3, B.P3[i]), kalit = JSON.stringify([ring, kes ? r : 0, y0, pvli ? u : 0, bx.map(q => [q.ring, q.h]), yon.map(q => [q.ring, q.top])]);
       out.push({ ...this.numMemo.get(b.id, R, kalit, () => {
-        const tekis = (): { at: XY; y: number; panel: boolean } => { const pv = pvli ? roofZones(ring, u).pv : [], at = roofSpot(ring, bx.map(x => x.ring), pv), panel = pv.some(z => insideRings(at, [z])); return { at, panel, y: y0 + (panel ? 0.9 : 0) }; };   // butun tom panel bilan band boʻlsa — raqam panellar ustida
+        const tekis = (): { at: XY; y: number; panel: boolean } => { const pv = pvli ? roofZones(ring, u).pv : [], at = roofSpot(ring, bx.map(x => x.ring), pv, yon, y0), panel = pv.some(z => insideRings(at, [z])); return { at, panel, y: y0 + (panel ? 0.9 : 0) }; };   // butun tom panel bilan band boʻlsa — raqam panellar ustida
         const [s1, s2] = R ? roofSpots(R, tom, yon) : [];
         if (!s1) { const { at, y, panel } = tekis(), two = panel ? null : numBack(ring, bx, at, y, yon); return { x: at[0], y, z: -at[1], ...(two ? { two } : {}) }; }
         const two: FineNum['two'] = s2 ? { at: [s2.at[0], s2.at[1], -s2.at[2]], n: s2.n } : kes ? (({ at, y }) => ({ at: [at[0], y, -at[1]], n: [0, 1, 0] }) as FineNum['two'])(tekis()) : undefined;   // qiya kesilgan bino orqadan qaralganda — raqam tekis tepasida

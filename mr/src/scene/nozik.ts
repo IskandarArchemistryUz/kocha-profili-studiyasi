@@ -558,18 +558,20 @@ export function fineCuts(v: number[], P: FinePal): THREE.Mesh | null {
 
 type P2 = [number, number];
 /** Reja toʻrida eng yaxshi nuqta: `ok` — ruxsat etilgan joy, qolgani — chetdan (`ring`) va toʻsiqlardan (`far`) uzoqlik, markazga yaqinrogʻi afzal */
-function bestSpot(box: P2[], c: P2, ok: (p: P2) => boolean, ring: P2[], far: P2[][], n = 12, /** qimmat shart — faqat hozirgisidan yaxshi nuqtada tekshiriladi */ last?: (p: P2) => boolean): P2 | null {
+function bestSpot(box: P2[], c: P2, ok: (p: P2) => boolean, ring: P2[], far: P2[][], n = 12, /** qimmat shart — faqat hozirgisidan yaxshi nuqtada tekshiriladi */ last?: (p: P2) => boolean, /** joyning kamchiligi, m */ kam?: (p: P2) => number): P2 | null {
   const xs = box.map(p => p[0]), ys = box.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, D = Math.hypot(w, h) || 1; let best: P2 | null = null, top = -Infinity;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const p: P2 = [x0 + w * (i + 0.5) / n, y0 + h * (j + 0.5) / n]; if (!ok(p)) continue;
-    const d = Math.min(8, ...far.map(b => distToRings(p, [b]))), v = Math.min(1.4 * distToRings(p, [ring]), 7, d) + 0.5 * d - 2 * Math.hypot(p[0] - c[0], p[1] - c[1]) / D; if (v > top && (!last || last(p))) { top = v; best = p; }   // ensiz tomda chetdan masofa hamma joyda bir xil — ustqurmadan nariroq (0,5 d)
+    const d = Math.min(8, ...far.map(b => distToRings(p, [b]))); let v = Math.min(1.4 * distToRings(p, [ring]), 7, d) + 0.5 * d - 2 * Math.hypot(p[0] - c[0], p[1] - c[1]) / D; if (kam && v > top) v -= kam(p); if (v > top && (!last || last(p))) { top = v; best = p; }   // ensiz tomda chetdan masofa hamma joyda bir xil — ustqurmadan nariroq (0,5 d)
   }
   return best;
 }
-/** Raqam joyi: tom ichida chetdan va ustqurmalardan eng uzoq nuqta; `soft` — sigʻsa ulardan ham tashqarida (quyosh panellari) */
-export function roofSpot(ring: P2[], boxes: P2[][], soft: P2[][] = []): P2 {
+/** Raqam joyi: tom ichida chetdan va ustqurmalardan eng uzoq nuqta; `soft` — sigʻsa ulardan ham tashqarida (quyosh panellari).
+ *  `yon` — baland qoʻshnilar, `y` — tom sathi: raqam ulardan aksonometriyadagidek (35°, tangensi 0,7) qaralganda toʻsilmaydigan uzoqlikka intiladi */
+export function roofSpot(ring: P2[], boxes: P2[][], soft: P2[][] = [], yon: { ring: P2[]; top: number }[] = [], y = 0): P2 {
   const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]), c: P2 = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-  const at = (B: P2[][]) => bestSpot(ring, c, p => insideRings(p, [ring]) && !B.some(b => insideRings(p, [b])), ring, B), all = [...boxes, ...soft], a = soft.length ? at(all) : null;
+  const baland = yon.filter(b => b.top > y + 0.5), kam = baland.length ? (p: P2) => Math.max(0, ...baland.map(b => (b.top - y) / 0.7 - distToRings(p, [b.ring]))) : undefined;
+  const at = (B: P2[][]) => bestSpot(ring, c, p => insideRings(p, [ring]) && !B.some(b => insideRings(p, [b])), ring, B, 12, undefined, kam), all = [...boxes, ...soft], a = soft.length ? at(all) : null;
   return a && Math.min(...[ring, ...all].map(b => distToRings(a, [b]))) > 1.5 ? a : at(boxes) ?? c;
 }
 /** Raqamning ikkinchi joyi: lift uyi birinchisini (`a`) toʻsadigan tomondan qaralganda shu joy ishlatiladi — u yerdan na ustqurma, na baland qoʻshni bino toʻsadi.

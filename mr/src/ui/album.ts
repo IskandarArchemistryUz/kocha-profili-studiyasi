@@ -411,7 +411,7 @@ export function genplanSvg(plans: SecPlan[], bid: string, name: (pl: SecPlan, i:
   const add = (ring: XY[], id: string, label: string, house: boolean) => {
     const g = document.createElementNS(ns, 'path'), on = id === bid;
     g.setAttribute('d', ring.map((p, j) => `${j ? 'L' : 'M'}${(ox + (p[0] - x0) * k).toFixed(1)} ${(oy + (y1 - p[1]) * k).toFixed(1)}`).join('') + 'Z');
-    g.setAttribute('fill', on ? '#0a84ff' : house ? '#e9e4da' : '#fff'); g.setAttribute('stroke', on ? '#0a84ff' : '#8e8a82'); g.setAttribute('stroke-width', '1');
+    g.setAttribute('fill', on ? 'var(--sel)' : house ? '#e9e4da' : '#fff'); g.setAttribute('stroke', on ? 'var(--sel)' : '#8e8a82'); g.setAttribute('stroke-width', '1');
     g.setAttribute('data-bld', id); if (house) g.setAttribute('data-house', '1'); g.style.cursor = 'pointer';
     const t = document.createElementNS(ns, 'title'); t.textContent = label; g.append(t);
     g.addEventListener('click', () => pick(id));

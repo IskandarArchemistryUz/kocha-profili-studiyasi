@@ -9,6 +9,7 @@ import { seams } from '../../src/core/seams';
 import { slantRidge, slantTiers, slantWedge, type Slant } from '../../src/core/slant';
 import { offsetEdges, tierParts } from '../../src/core/tiers';
 import type { ULFeature, UserLayerMeta } from '../../src/core/userlayers';
+import { insideRings } from '../../src/scene/fog';
 
 /** 22.12 (egasi): telefon va planshet prototipidagi oq nozik chizma kompyuterdagi Master rejada ham — «daraxtlar, yoʻllar, koʻchalar, binolar, konturlari juda nozik» */
 const S = STYLE2.nozik, P = S.fine!;
@@ -443,6 +444,17 @@ describe('Nozik — tomdagi qavat raqami', () => {
   it('raqam quyosh panellaridan tashqarida turadi; panellar butun tomni qoplasa — ustqurmadan uzoqda, panel ustida', () => {
     const ring = sq(0, 0, 40, 14), box = sq(17, 4, 6, 6), chap = sq(1, 1, 14, 12), [x] = roofSpot(ring, [box], [chap]); expect(x).toBeGreaterThan(24.5);
     const [a, b] = roofSpot(ring, [box], [sq(0.2, 0.2, 39.6, 13.6)]); expect([a, b]).toEqual(roofSpot(ring, [box]));
+  });
+  it('past seksiya raqami baland qoʻshni ortida qolmaydi: aksonometriyadagidek qaralganda hech tomondan toʻsilmaydi', () => {
+    // 160 × 140 m perimetrdan (23.12): 9 qavatli seksiya, chapda 12 qavatli burchak
+    const ring = sq(-53, -64, 25, 15), box = [sq(-40.2, -54.7, 2.8, 5.7), sq(-37.3, -55.7, 2.2, 4.4)], y = 29.7, yon = [{ ring: [[-74, -64], [-53, -64], [-53, -49], [-59, -49], [-59, -43], [-74, -43]] as P2[], top: 39.6 }];
+    const tosildi = (a: P2, Y: typeof yon, k = 0.7) => Array.from({ length: 24 }, (_, j) => new THREE.Vector3(Math.cos(j * Math.PI / 12), k, Math.sin(j * Math.PI / 12))).filter(d => hiddenBy([a[0], a[1], y], d, Y)).length;
+    expect(tosildi(roofSpot(ring, box), yon)).toBeGreaterThan(5);   // qoʻshni aytilmasa — raqam uning yonida
+    const a = roofSpot(ring, box, [], yon, y); expect(tosildi(a, yon)).toBe(0);
+    const chet = (p: P2) => Math.min(p[0] + 53, -28 - p[0], p[1] + 64, -49 - p[1]); expect(chet(a)).toBeGreaterThan(2.4); for (const b of box) expect(insideRings(a, [b])).toBe(false);
+    // ikki yonda baland qoʻshni — oʻrtasiga yaqin; undan past qoʻshni — joyi oʻzgarmaydi
+    const ikki = [yon[0], { ring: sq(-28, -64, 25, 15), top: 39.6 }], m = roofSpot(ring, [], [], ikki, y); expect(Math.abs(m[0] + 40.5)).toBeLessThan(3);
+    expect(roofSpot(ring, box, [], [{ ring: yon[0].ring, top: 29.7 }], y)).toEqual(roofSpot(ring, box));
   });
   /** ikki nishabli tom: 40 × 12 m, karniz 10 m, tizma 14 m */
   const gable = (): FineRoof => {
