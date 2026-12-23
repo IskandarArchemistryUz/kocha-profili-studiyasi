@@ -17,3 +17,18 @@ test('Render tabi: rakurs tanlash oynasi, rakurs → Render studiyasi', async ({
   await pick.locator('[data-ren-view="v_t1"]').click();
   await page.waitForURL(/render\.html\?p=/, { timeout: 30_000 });
 });
+
+/** 23.12 (egasi, ThinkPad 1024×498): xizmat nuqtalari sigʻmay yashirinadi, menyu va eksportdagi «Render» esa tanlovsiz bitta kadr bilan oʻtib ketardi — «Rakurslar toʻplami» hech qayerda koʻrinmasdi */
+test('Kichik ekran: menyu va eksportdagi «Render» ham rakurs tanlovini ochadi, «Rakurslar toʻplami» ekran ichida', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1024, height: 498 });
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await page.fill('#rw', '120'); await page.fill('#rh', '100'); await page.click('#rectSite');
+  const toplam = page.locator('#renPick [data-ren-view="toplam"]');
+  await page.click('#svcPop'); await page.click('#svcRen');
+  await page.waitForTimeout(400); await expect(toplam).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => (window as any).__mr.closePop());
+  await page.click('[data-step=eksport]'); await page.click('#exRen');
+  await page.waitForTimeout(400); await expect(toplam).toBeInViewport({ ratio: 1 });
+  expect(page.url()).not.toContain('render.html');
+});
