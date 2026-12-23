@@ -122,7 +122,7 @@ export function buildUserLayer(m: UserLayerMeta, data: ULFeature[], fr: Frame, H
       const mat = new THREE.MeshBasicMaterial({ color: m.color, transparent: true, opacity: m.opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
       const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = 4; mesh.frustumCulled = false; put(COVER, mesh); fills.push(mat);
       const e = new THREE.BufferGeometry(); e.setAttribute('position', v3(cv.edge, 0.3));
-      const ln = new THREE.LineSegments(e, new THREE.LineBasicMaterial({ color: m.color, depthTest: false })); ln.renderOrder = 44; ln.frustumCulled = false; put(COVER, ln);
+      const ln = new THREE.LineSegments(e, new THREE.LineBasicMaterial({ color: m.color, depthTest: false, transparent: true })); ln.renderOrder = 44; ln.frustumCulled = false; put(COVER, ln);
     }
   }
   return {

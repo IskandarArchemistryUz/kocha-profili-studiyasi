@@ -259,7 +259,7 @@ function landscapeRaw(doc: Project): Yard[] {
   const sig = (r: XY[]) => r.map(p => `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`).join(';');
   // 12.12: yongʻin yoʻlagi ogʻizlari loyiha koʻchalariga va uchastka chegarasiga bogʻliq (pruneMouths) — hovli keshi ham
   const stSig = doc.streets.map(s => `${s.profile}:${sig(s.axis.map(fr.toLocal))}`).join('#') + '|' + (doc.site ? sig(doc.site.rings[0].map(fr.toLocal)) : '') + '|' + (doc.siteEdges ?? '');
-  const eluSig = doc.limits?.length ? limitZones(doc).elu.map(p => sig(p[0])).join('#') : '';
+  const eluSig = doc.limits?.length ? [...limitZones(doc).elu, ...limitZones(doc).yopiq].map(p => sig(p[0])).join('#') : '';
   // UA past uylar loyihasi: qolgan maydoncha talabi (oldingi kvartallarga joylangani ayiriladi)
   const uaP = projNorm(doc) === 'UA', resid = bl.filter(x => x.b.id && x.b.floors > 0 && resShare(x.b.use, x.b.nonRes) > 0), uaShared = uaP && resid.length > 0 && resid.every(x => x.b.floors <= 3);
   const popAll = uaShared ? peopleOf(doc, resid) : 0;
@@ -1199,7 +1199,7 @@ function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], pa
     const pop = peopleOf(doc, own);
     // nomzod nuqtalar: erkin hududda, binolardan uzoqligi bilan
     // 04.11 (egasi, VMQ 1050): ELU muhofaza zonasida maydonchalar (15 «г») va daraxtlar (17 «в» — egasining roziligisiz) yoʻq, maysa — mumkin
-    const eluMP: MultiPolygon = doc.limits?.length ? limitZones(doc).elu.map(p => p.map(close)) as MultiPolygon : [];
+    const eluMP: MultiPolygon = doc.limits?.length ? [...limitZones(doc).elu, ...limitZones(doc).yopiq].map(p => p.map(close)) as MultiPolygon : [];   // 23.12: usti yopilgan suv ustida ham maydoncha va daraxt yoʻq, maysa mumkin
     const freePlay = eluMP.length ? tryOp(() => polygonClipping.difference(free, eluMP), free) : free;
     const freeR = toMP(freePlay), cand: { p: XY; d: number }[] = [];
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of blk.rings[0]) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }

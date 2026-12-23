@@ -2204,7 +2204,7 @@ export class Scene3D {
         const arr: number[] = [];
         for (const q of quads) for (const i of [0, 1, 2, 0, 2, 3]) { const v = q[i]; arr.push(v[0], this.H(v[0], v[1]) + 0.9, -v[1]); }
         const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
-        const cm = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0x8f2f22, depthTest: false, side: THREE.DoubleSide })); cm.renderOrder = 46; cm.userData.sec = c.id; this.world.add(cm);
+        const cm = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0x8f2f22, depthTest: false, transparent: true, side: THREE.DoubleSide })); cm.renderOrder = 46; cm.userData.sec = c.id; this.world.add(cm);
         for (const p of [a, b]) { const sp = labelSprite(c.label, true), q: XY = [p[0] + nx * 9, p[1] + ny * 9]; sp.position.set(q[0], this.H(q[0], q[1]) + 1, -q[1]); sp.center.set(0.5, 0.5); (sp.material as THREE.SpriteMaterial).depthTest = false; sp.renderOrder = 47; sp.userData.secLbl = c.label; this.world.add(sp); }
       }
       for (const c of this.inShot ? [] : doc.cuts ?? []) {
@@ -2217,7 +2217,7 @@ export class Scene3D {
         const arr: number[] = [];
         for (const q of quads) for (const i of [0, 1, 2, 0, 2, 3]) { const v = q[i]; arr.push(v[0], this.H(v[0], v[1]) + 0.8, -v[1]); }
         const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
-        const cm = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0x1d1d1b, depthTest: false, side: THREE.DoubleSide })); cm.renderOrder = 46; cm.userData.cut = c.id; this.world.add(cm);
+        const cm = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0x1d1d1b, depthTest: false, transparent: true, side: THREE.DoubleSide })); cm.renderOrder = 46; cm.userData.cut = c.id; this.world.add(cm);
         for (const [p, sg] of [[g.a, -1], [g.b, 1]] as [XY, number][]) {
           const sp = labelSprite(c.label, true), q: XY = [p[0] + g.n[0] * sg * 3, p[1] + g.n[1] * sg * 3];
           sp.position.set(q[0], this.H(q[0], q[1]) + 1, -q[1]); sp.center.set(0.5, 0.5); (sp.material as THREE.SpriteMaterial).depthTest = false; sp.renderOrder = 47; sp.userData.cutLbl = c.label; this.world.add(sp);
@@ -2433,8 +2433,8 @@ export class Scene3D {
     for (const r of rings) if (r.length >= 3) this.prev.add(line(densify(r, 10, true), C.preview, 0.5, true, 20, this.H, false));
     if (pts.length) {
       this.prev.add(line(densify(pts, 10, closed), C.preview, 0.5, closed, 20, this.H, false));
-      const dots = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(p[0], this.H(p[0], p[1]) + 0.5, -p[1]))), new THREE.PointsMaterial({ color: C.preview, size: 7, sizeAttenuation: false, depthTest: false }));
-      dots.renderOrder = 6; this.prev.add(dots);
+      const dots = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(p[0], this.H(p[0], p[1]) + 0.5, -p[1]))), new THREE.PointsMaterial({ color: C.preview, size: 7, sizeAttenuation: false, depthTest: false, transparent: true }));
+      dots.renderOrder = 21; this.prev.add(dots);
       if (labels) {
         const n = closed ? pts.length : pts.length - 1;
         for (let i = 0; i < n; i++) {
@@ -2452,7 +2452,7 @@ export class Scene3D {
     if (this.snapMark) { this.scene.remove(this.snapMark); (this.snapMark.material as THREE.Material).dispose(); this.snapMark.geometry.dispose(); this.snapMark = null; }
     if (p) {
       const g = kind === 'uch' ? new THREE.RingGeometry(0.9, 1.3, 24) : new THREE.RingGeometry(0.5, 0.75, 24); g.rotateX(-Math.PI / 2);
-      this.snapMark = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: kind === 'uch' ? 0xd9534f : 0x2a6fb0, depthTest: false, side: THREE.DoubleSide })); this.snapMark.position.set(p[0], this.H(p[0], p[1]) + 0.6, -p[1]); this.snapMark.renderOrder = 60; this.scene.add(this.snapMark);
+      this.snapMark = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: kind === 'uch' ? 0xd9534f : 0x2a6fb0, depthTest: false, transparent: true, side: THREE.DoubleSide })); this.snapMark.position.set(p[0], this.H(p[0], p[1]) + 0.6, -p[1]); this.snapMark.renderOrder = 60; this.scene.add(this.snapMark);
     }
     this.invalidate();
   }
@@ -2568,7 +2568,7 @@ export class Scene3D {
       o.renderOrder = 71; o.name = 'tutqich'; this.scene.add(o); this.handles.push(o);
       // tutqichdan tomgacha ingichka chiziq
       const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(fl.c[0], fl.z - 1.5, -fl.c[1]), new THREE.Vector3(fl.c[0], fl.z, -fl.c[1])]);
-      const ln = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xd9822b, depthTest: false })); ln.renderOrder = 70; ln.name = 'tutqich'; this.scene.add(ln); this.handles.push(ln as unknown as THREE.Points);
+      const ln = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xd9822b, depthTest: false, transparent: true })); ln.renderOrder = 70; ln.name = 'tutqich'; this.scene.add(ln); this.handles.push(ln as unknown as THREE.Points);
     }
     this.invalidate();
   }
@@ -2880,7 +2880,7 @@ export class Scene3D {
       const rect = (u0: number, v0: number, u1: number, v1: number): XY[] => [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
       const hw = f.w / 2, hh = f.h / 2, R = rect(-hw, -hh, hw, hh);
       const z = (p: XY) => this.H(p[0], p[1]) + 1.2;
-      const ln = (pts: XY[], col: number, dash = false) => { const g = new THREE.BufferGeometry().setFromPoints([...pts, pts[0]].map(p => new THREE.Vector3(p[0], z(p), -p[1]))); const m = dash ? new THREE.LineDashedMaterial({ color: col, dashSize: Math.max(4, f.w / 60), gapSize: Math.max(3, f.w / 90), depthTest: false }) : new THREE.LineBasicMaterial({ color: col, depthTest: false }); const l = new THREE.Line(g, m); if (dash) l.computeLineDistances(); l.renderOrder = 80; this.frameG.add(l); };
+      const ln = (pts: XY[], col: number, dash = false) => { const g = new THREE.BufferGeometry().setFromPoints([...pts, pts[0]].map(p => new THREE.Vector3(p[0], z(p), -p[1]))); const m = dash ? new THREE.LineDashedMaterial({ color: col, dashSize: Math.max(4, f.w / 60), gapSize: Math.max(3, f.w / 90), depthTest: false, transparent: true }) : new THREE.LineBasicMaterial({ color: col, depthTest: false, transparent: true }); const l = new THREE.Line(g, m); if (dash) l.computeLineDistances(); l.renderOrder = 80; this.frameG.add(l); };
       ln(R, 0x141414); ln(rect(-hw - 0.4, -hh - 0.4, hw + 0.4, hh + 0.4), 0x141414);
       if (f.col > 0) ln(rect(hw, -hh, hw + f.col, hh), 0x6b6965, true);
       if (f.dim) {
@@ -2890,7 +2890,7 @@ export class Scene3D {
         const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x141414, transparent: true, opacity: 0.28, depthWrite: false, depthTest: false })); m.renderOrder = 79; this.frameG.add(m);
       }
       // tutqichlar: burchaklar (masshtab) va burish
-      const dot = (p: XY, col: number, r: number) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color: col, depthTest: false })); m.rotation.x = -Math.PI / 2; m.position.set(p[0], z(p) + 0.1, -p[1]); m.renderOrder = 81; this.frameG.add(m); };
+      const dot = (p: XY, col: number, r: number) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(p[0], z(p) + 0.1, -p[1]); m.renderOrder = 81; this.frameG.add(m); };
       const r0 = Math.max(2, f.w / 90);
       R.forEach(p => dot(p, 0xffffff, r0 * 1.25)); R.forEach(p => dot(p, 0x141414, r0 * 0.8));
       const knob = P(0, hh + Math.max(10, f.h * 0.06)); ln([P(0, hh), knob], 0x141414); dot(knob, 0x141414, r0 * 1.1);
@@ -4016,10 +4016,11 @@ function minExtent(r: XY[]): number {
   return best;
 }
 
-/** depth — binolar orqasida yashirinsin (reja chiziqlari); chizilayotgan shakl (preview) uchun false */
+/** depth — binolar orqasida yashirinsin (reja chiziqlari); chizilayotgan shakl (preview) uchun false.
+ *  23.12: ustda turadigan har narsa (depthTest: false) shaffof navbatda boʻlishi shart — aks holda «Nozik»dagi hudud varagʻi (finePlate, shaffof) uni renderOrder ga qaramay yopadi */
 function line(pts: XY[], color: number, lift: number, closed: boolean, order: number, H: HeightFn = () => 0, depth = true): THREE.Line {
   const v = pts.map(p => new THREE.Vector3(p[0], H(p[0], p[1]) + lift, -p[1])); if (closed && v.length) v.push(v[0].clone());
-  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(v), new THREE.LineBasicMaterial({ color, depthTest: depth }));
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(v), new THREE.LineBasicMaterial({ color, depthTest: depth, transparent: !depth }));
   l.renderOrder = order; return l;
 }
 
