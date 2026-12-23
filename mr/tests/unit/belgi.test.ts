@@ -35,7 +35,8 @@ describe('Xizmat belgilari — «Qalin chiziq»', () => {
   it('bosh sahifada har xizmat oʻz belgisi bilan', () => {
     const html = oqi('../index.html'), ids = (s: string): string[] => [...s.matchAll(/data-svc="(\w+)"/g)].map(m => m[1]);
     const nuqta = ids(html.match(/<nav class="dots"[\s\S]*?<\/nav>/)![0]), karta = [...html.matchAll(/<a[^>]*class="xk[^>]*data-svc="(\w+)"|<a[^>]*data-svc="(\w+)"[^>]*class="xk/g)].map(m => m[1] ?? m[2]);
-    expect(nuqta.length).toBe(8); expect(karta.length).toBe(9);
+    expect(nuqta.length).toBe(7); expect(karta.length).toBe(8); expect([...nuqta, ...karta]).not.toContain('dk');   // 23.12 (egasi): Dizayn-kod yashirin, Binokor qaytdi
+    expect(nuqta).toContain('bin'); expect(karta).toContain('bin');
     for (const id of [...nuqta, ...karta]) expect(BELGILAR as readonly string[]).toContain(id);
   });
 });
