@@ -42,7 +42,7 @@ export const AMAL_TURI: Record<string, 'bino' | 'daha' | 'kocha' | 'atrof' | 'yo
   funksiya: 'daha', joylash: 'daha', yangi_bino: 'daha',
   qizildan: 'bino', kocha_profili: 'kocha', kocha_en: 'kocha', kocha_qism: 'kocha', kocha_sur: 'kocha', kocha_ochir: 'kocha', atrof_bino: 'atrof', atrof_yol: 'yol',
 };
-const TUR_NOM = { bino: 'bino', daha: 'daha', kocha: 'koʻcha', atrof: 'atrofdagi bino', yol: 'mavjud yoʻl' } as const;
+const TUR_NOM = { bino: 'Bino', daha: 'Daha', kocha: 'Koʻcha', atrof: 'Atrofdagi bino', yol: 'Mavjud yoʻl' } as const;
 export { OBYEKT_AMAL };
 
 export const son = (v: number, d = 1): string => String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ',').replace('-', '−');
@@ -63,7 +63,7 @@ export function qulfla(x: any, H: Holat, q: Qulf): any {
   if (y.amal === 'ochir' && !T.binolar.length && !T.dahalar.length) { if (T.kochalar.length) return { amal: 'kocha_ochir' }; if (T.atrof.length) return { amal: 'atrof_bino', ish: 'olib' }; if (T.yol.length) return { amal: 'atrof_yol', ish: 'olib' }; }
   const tur = AMAL_TURI[y.amal];
   if (!tur) throw new Xato(y.amal === 'xonadon' ? 'Xonadon tarkibi butun loyihaga tegishli, bitta obyektga emas.' : y.amal === 'meyor_tuzat' ? 'Meʼyor tuzatish boshqa binolarga ham tegadi, shuning uchun bitta obyektga berilmaydi.' : `«${String(y.amal)}» degan amal yoʻq`);
-  if (!tur.split('+').some(t => bor.includes(t as any))) throw new Xato(`Bu buyruq ${tur.split('+').map(t => TUR_NOM[t as keyof typeof TUR_NOM]).join(' yoki ')} uchun, siz esa ${bor.map(t => TUR_NOM[t]).join(' va ')} ushlagansiz.`);
+  if (!tur.split('+').some(t => bor.includes(t as any))) throw new Xato(`Bu buyruq tanlangan obyektga mos emas. Kerakli obyekt: ${tur.split('+').map(t => TUR_NOM[t as keyof typeof TUR_NOM]).join(' / ')}. Tanlangani: ${bor.map(t => TUR_NOM[t]).join(' / ')}.`);
   { // stilobat ustidagi seksiyalar havoda qolmasin
     const st = T.binolar.filter(b => b.kind === 'stilobat'), ust = st.length ? H.binolar.filter(b => b.kind !== 'stilobat' && !T.binolar.includes(b) && st.some(s => ichida(b.c, s.ring))) : [];
     if (y.amal === 'ochir' && ust.length) throw new Xato(`${st[0].nom} ustida ${nomlar(ust.map(b => b.nom), 'seksiya')} turibdi, yolgʻiz stilobat olib tashlansa, ular havoda qoladi.`, [{ nom: `Ustidagi ${ust.length} seksiya bilan olib tashla`, amallar: [{ amal: 'ochir' }], qosh: ust.map(b => b.id) }]);
@@ -227,7 +227,7 @@ function qizildan(e: any, _a: AmalX, q: Qulf, J: Jurnal, baho: Baho): void {
   garajMosla(e, new Set(holat(e.store.doc).dahalar.filter(d => d.grp && d.bino.some(n => [...jami.keys()].some(id => binoNomi(id) === n))).map(d => d.grp!)), J, baho);
   // tutash seksiyalar bitta bino sanaladi
   const H = holat(e.store.doc), soni = (xs: string[]) => { const ids = H.binolar.filter(b => xs.includes(b.nom)).map(b => b.id), kor = new Set<string>(); let n = 0; for (const id of ids) if (!kor.has(id)) { n++; zanjir(H.binolar.filter(b => b.kind !== 'stilobat'), [id]).forEach(b => kor.add(b.id)); } return n; };
-  for (const [k, xs] of [...g].slice(0, 4)) { const n = soni(xs); J.xulosa.push(`${xs.length <= 4 ? xs.join(', ') : n < xs.length ? `${n} ta bino (${xs.length} seksiya)` : `${n} ta bino`} ${k} ichkariga surildi`); } if (g.size > 4) J.xulosa.push(`yana ${g.size - 4} guruh bino ichkariga surildi`); if (sabab) J.izoh.push(`Toʻliq sigʻmadi: ${sabab}.`);
+  for (const [k, xs] of [...g].slice(0, 4)) { const n = soni(xs); J.xulosa.push(`${xs.length <= 4 ? xs.join(', ') : n < xs.length ? `${n} ta bino (${xs.length} seksiya)` : `${n} ta bino`}: ${k} ichkariga surildi`); } if (g.size > 4) J.xulosa.push(`yana ${g.size - 4} guruh bino ichkariga surildi`); if (sabab) J.izoh.push(`Toʻliq sigʻmadi: ${sabab}.`);
 }
 function sur(e: any, a: AmalX, q: Qulf, J: Jurnal): void {
   const S = sahna(e, q, J, true), bz = bazalar(S), ids = S.bs.map(b => b.id), nom = nomlar(S.T.binolar.map(b => b.nom)), { v, oq } = yonalish(a.yon, S), qayoqqa = TOMGA[rumb(v)];
@@ -243,7 +243,7 @@ function sur(e: any, a: AmalX, q: Qulf, J: Jurnal): void {
   } else soralgan = d = a.m;
   if (soralgan != null) { const s = sabab(d); if (s) { const m = engKop(x => !sabab(x), d); if (Math.abs(m) < 0.3) joyYoq(S, bz, nom, qayoqqa, s, a); J.izoh.unshift(`${son(Math.abs(d))} m sigʻmadi: ${s}. Mumkin boʻlgan eng uzoq joy, ${son(Math.abs(m))} m.`); d = m; } }
   J.oxirgi = d; joy(d).forEach((r, i) => yoz(e, S, S.bs[i], r, J)); const w: XY = d < 0 ? [-v[0], -v[1]] : v;
-  J.xulosa.push(`${nom} ${TOMGA[rumb(w)]} ${son(Math.abs(d))} m surildi`); if (oq) J.izoh.push('Bino oʻz oʻqi boʻyicha surildi, qoʻshnilari bilan parallel qoldi.');
+  J.xulosa.push(`${nom}: ${TOMGA[rumb(w)]} ${son(Math.abs(d))} m surildi`); if (oq) J.izoh.push('Bino oʻz oʻqi boʻyicha surildi, qoʻshnilari bilan parallel qoldi.');
 }
 function bur(e: any, a: AmalX, q: Qulf, J: Jurnal): void {
   const S = sahna(e, q, J, true), bz = bazalar(S), nom = nomlar(S.T.binolar.map(b => b.nom));
@@ -275,7 +275,7 @@ function olcham(e: any, a: AmalX, q: Qulf, J: Jurnal): void {
     // ikki uchdagi devorlar; tutash seksiya tomoni — oxirgi navbatda (chok uzilmasin), barmoq bosgan devor — birinchi
     const uchlar = [ax, [-ax[0], -ax[1]] as XY].map(v => { let k = -1, bw = -Infinity; b.ring.forEach((_, i) => { const E = edgeOf(b.ring, i), c = E.n[0] * v[0] + E.n[1] * v[1]; if (c < 0.97) return; const w = E.a[0] * v[0] + E.a[1] * v[1] + E.L * 0.01; if (w > bw) { bw = w; k = i; } }); return k; }).filter(k => k >= 0);
     const z = S.M.baza(b.ring, ustmi(S, b), b.kind === 'stilobat'), xs = uchlar.map(k => { const ok = (m: number) => { const r = pushEdge(b.ring, k, m); return !!r && r.length === b.ring.length && edgeSize(r, k) > 5.9 && !S.M.sabab(z, r, ustmi(S, b), b.kind === 'stilobat'); }; const m = engKop(ok, d), bosh = d > 0 ? yolda(x => ok(d + x), 40) : 0; return { k, m, w: Math.abs(m) * 100 - (tutash(S, b.ring, k) ? 1e5 : 0) + (k === S.q.devor ? 1e4 : 0) + bosh, sabab: S.M.sabab(z, pushEdge(b.ring, k, d) ?? b.ring) }; }).sort((p, r) => r.w - p.w), t = xs.find(x => Math.abs(x.m) >= 0.3);
-    if (!t) throw new Xato(`${b.nom} ${soz} ${son(hozir)} m: ${d > 0 ? 'kattalashtirishga' : 'kichraytirishga'} joy yoʻq${xs[0]?.sabab ? `, ${xs[0].sabab}` : ''}.`);
+    if (!t) throw new Xato(`${b.nom} ${soz} ${son(hozir)} m: ${d > 0 ? 'kattalashtirishga' : 'kichraytirishga'} joy yoʻq.${xs[0]?.sabab ? ` Sababi: ${xs[0].sabab}.` : ''}`);
     if (Math.abs(t.m - d) > 0.05) J.izoh.unshift(`${son(kerak)} m sigʻmadi: ${t.sabab ?? 'devor qoʻshni devorga yetib qoladi'}. Mumkin boʻlgani ${son(hozir + t.m)} m.`);
     yoz(e, S, b, pushEdge(b.ring, t.k, t.m)!, J); J.xulosa.push(`${b.nom} ${soz} ${son(hozir)} m dan ${son(hozir + t.m)} m ga keldi (${TOMON_S[rumb(edgeOf(b.ring, t.k).n)]} devori surildi)`);
     if (a.nima === 'en' && useDef(b.vazifa).res > 0 && (kerak > 18 || kerak < 10)) J.izoh.push('Turar joy seksiyasi eni odatda 12–16 m: bu enda kvartira rejasi qiyinlashadi.');
@@ -352,12 +352,12 @@ function binoFunksiya(e: any, a: AmalX, q: Qulf, J: Jurnal): void {
     const nonRes = useDef(a.vazifa as Use).res > 0 ? Math.min(b.noturar, b.qavat - 1) : 0; e.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { use: a.vazifa, nonRes, ground: undefined } }); J.bino++; J.xulosa.push(`${b.nom}: «${useDef(b.vazifa).name}» oʻrniga «${n}»`);
   }
 }
-function navbat(e: any, a: AmalX, q: Qulf, J: Jurnal): void { const S = sahna(e, q, J), bs = binolari(S); if (!bs.length) throw new Xato('Bu yerda bino yoʻq'); for (const b of bs) { e.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { stage: a.n === 1 ? undefined : a.n } }); J.bino++; } J.xulosa.push(`${nomlar(bs.map(b => b.nom))} ${a.n}-qurilish navbatiga oʻtdi`); }
+function navbat(e: any, a: AmalX, q: Qulf, J: Jurnal): void { const S = sahna(e, q, J), bs = binolari(S); if (!bs.length) throw new Xato('Bu yerda bino yoʻq'); for (const b of bs) { e.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { stage: a.n === 1 ? undefined : a.n } }); J.bino++; } J.xulosa.push(`${nomlar(bs.map(b => b.nom))}: ${a.n}-qurilish navbatiga oʻtdi`); }
 function dek(e: any, a: AmalX, q: Qulf, J: Jurnal): void {
   const S = sahna(e, q, J), o = S.H.binolar.find(b => b.nom === a.bino)!, src: any = S.doc.buildings.find(x => x.id === o.id)!, bs = S.bs.filter(b => b.id !== o.id && b.kind !== 'stilobat'); if (!bs.length) throw new Xato('Bino oʻziga oʻxshatilmaydi: boshqa binoni ayting.');
   const patch: any = { floors: src.floors, nonRes: src.nonRes }; for (const k of ['ground', 'use', 'mat', 'col', 'acp', 'base', 'roof', 'roofUse', 'rail', 'parapet', 'shade', 'win', 'bal', 'winPat', 'balPat', 'ayvon', 'gh', 'antresol']) patch[k] = src[k];
   for (const b of bs) { const d = S.H.dahalar.find(x => x.nom === b.daha); e.store.dispatch({ type: 'updateBuilding', id: b.id, patch: d && !useCompatible(d.vazifa, src.use) ? { ...patch, use: b.vazifa } : patch }); J.bino++; }
-  J.xulosa.push(`${nomlar(bs.map(b => b.nom))} ${o.nom} ga oʻxshatildi: ${src.floors} qavat, oʻsha fasad va tom`); J.izoh.push('Oʻlchami va joyi oʻzgarmadi.');
+  J.xulosa.push(`${nomlar(bs.map(b => b.nom))}: ${o.nom} ga oʻxshatildi, ${src.floors} qavat, oʻsha fasad va tom`); J.izoh.push('Oʻlchami va joyi oʻzgarmadi.');
 }
 function balandlik(e: any, a: AmalX, q: Qulf, J: Jurnal): void { const S = sahna(e, q, J); for (const b of S.bs) { e.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { gh: a.m } }); J.bino++; } J.xulosa.push(`${nomlar(S.bs.map(b => b.nom))}: 1-qavat balandligi ${son(a.m, 2)} m`); }
 
@@ -414,6 +414,7 @@ function kochaQism(e: any, a: AmalX, q: Qulf, J: Jurnal): void {
   const S = sahna(e, q, J), soz = (KOCHA_TUR as any)[a.qism] as string;
   for (const k of S.T.kochalar) {
     const base = profileById(k.profil), z0 = profileToKs(base).els as Zona[], W = jami(z0), sim = a.tomon === 'ikki' && turSimmetrik(z0); let z = z0;
+    const t = a.tomon === 'ikki' ? '' : ` (${TOMON_S[TOM_ID.indexOf(a.tomon)]} tomonda)`;
     // 0-qism oʻqning oʻng tomonida turadi (sahnadagi chizish tartibi)
     let boshi: boolean | null = null; if (a.tomon !== 'ikki') { const A = k.axis[0], B = k.axis[k.axis.length - 1], ong = birlik([B[1] - A[1], A[0] - B[0]]), t = TOM[a.tomon], d = ong[0] * t[0] + ong[1] * t[1]; if (Math.abs(d) < 0.2) throw new Xato(`${k.nom} ${k.yon} yoʻnalishida: uning ${a.tomon === 'shimol' ? 'shimoliy' : a.tomon === 'janub' ? 'janubiy' : a.tomon === 'sharq' ? 'sharqiy' : a.tomon === 'garb' ? 'gʻarbiy' : 'bunday'} tomoni yoʻq.`); boshi = d > 0; }
     const yarim = (i: number) => boshi == null || (boshi ? i < z.length / 2 - 0.5 + (z.length % 2 ? 0 : 0.01) : i > (z.length - 1) / 2), bor = () => z.map((x, i) => (x[0] === a.qism && yarim(i) ? i : -1)).filter(i => i >= 0);
@@ -425,14 +426,14 @@ function kochaQism(e: any, a: AmalX, q: Qulf, J: Jurnal): void {
     } else if (a.ish === 'qosh') {
       if (bor().length && !['qat', 'piy', 'yash'].includes(a.qism)) { J.izoh.push(`${k.nom}: ${soz} bor edi, yana qoʻshilmadi.`); if (a.m == null) continue; }
       else if (a.tomon === 'ikki' && !sim) { const o = qosh(z, a.qism, 0, false); z = o.z; const p = qosh(z, a.qism, z.length - 1, false); z = p.z; } else z = qosh(z, a.qism, boshi == null ? 0 : boshi ? 0 : z.length - 1, sim).z;
-    } else if (!bor().length) throw new Xato(`${k.nom} da ${soz} yoʻq.`, a.ish !== 'olib' ? [{ nom: `${soz[0].toUpperCase()}${soz.slice(1)} qoʻsh`, amallar: [{ amal: 'kocha_qism', qism: a.qism, ish: 'qosh', tomon: a.tomon, ...(a.ish === 'eni' ? { m: a.m } : {}) }] }] : undefined);
+    } else if (!bor().length) throw new Xato(`${k.nom} da ${soz} yoʻq.`, a.ish !== 'olib' ? [{ nom: `Qoʻshish: ${soz}`, amallar: [{ amal: 'kocha_qism', qism: a.qism, ish: 'qosh', tomon: a.tomon, ...(a.ish === 'eni' ? { m: a.m } : {}) }] }] : undefined);
     if (a.ish === 'olib') { if (a.qism === 'qat' && bor().length === z.filter(x => x[0] === 'qat').length && base.cat !== 'piyoda') { if (bor().length <= 2) throw new Xato(`${k.nom} da harakat boʻlagi qolmaydi. Piyoda koʻchasi qilish mumkin.`, [{ nom: 'Piyoda koʻchasi', amallar: [{ amal: 'kocha_profili', profil: 'piyoda-12' }] }]); const ix = bor(); z = olib(z, ix[ix.length - 1], false); z = olib(z, bor()[0], false); } else for (let i = bor()[0]; i != null; i = bor()[0]) { const n = z.length; z = olib(z, i, false); if (z.length === n) break; } }
-    if (a.ish === 'farq') { const w0 = z[bor()[0]][1]; for (const i of bor()) z = eni(z, i, Math.max(0.5, z[i][1] + a.m), false); hajm = `${soz} eni ${son(w0, 2)} → ${son(z[bor()[0]][1], 2)} m`; }
+    if (a.ish === 'farq') { const w0 = z[bor()[0]][1]; for (const i of bor()) z = eni(z, i, Math.max(0.5, z[i][1] + a.m), false); hajm = `${soz}${t} eni ${son(w0, 2)} → ${son(z[bor()[0]][1], 2)} m`; }
     else if (a.m != null) for (const i of bor()) z = eni(z, i, a.m, false);
     // umumiy eni berilgan boʻlsa — ortgani yashil va piyoda qismidan (meʼyordan pastga tushmay) olinadi
     if (a.jami != null) { const T = a.jami === 'shu' ? W : a.jami as number, r = enKel(base.cat, z, T); if (Math.abs(r.eng - T) > 0.05) throw new Xato(`${k.nom} ${son(T, 2)} m da qolsa, ${soz} sigʻmaydi: qolgan qismlari meʼyorda boʻlsa, eng tori ${son(r.eng, 2)} m.`, [{ nom: `${son(r.eng, 2)} m bilan`, amallar: [{ ...a, jami: Math.round(r.eng * 100) / 100 }] }]); z = r.z; }
     if (JSON.stringify(z) === JSON.stringify(z0)) { if (!J.izoh.length) J.izoh.push(`${k.nom} allaqachon shunday.`); continue; }
-    const p = kesimYoz(e, k, base, z), W2 = jami(z), t = a.tomon === 'ikki' ? '' : ` (${TOMON_S[TOM_ID.indexOf(a.tomon)]} tomonda)`; J.xulosa.push(`${k.nom}: ${hajm ? `${hajm}${t}` : `${soz}${t} ${a.ish === 'qosh' ? 'qoʻshildi' : a.ish === 'olib' ? 'olib tashlandi' : `eni ${son(a.m, 2)} m`}`}, ${Math.abs(W - W2) < 0.02 ? `koʻcha ${son(W, 2)} m ligicha qoldi` : `kengligi ${son(W, 2)} → ${son(W2, 2)} m`}`); if (a.jami != null) { const f = kesimFarq(z0.filter(x => x[0] !== a.qism), z.filter(x => x[0] !== a.qism)); if (f) J.izoh.push(f); } xatoIzoh(p, J); chetIzoh(e, S, k, J);
+    const p = kesimYoz(e, k, base, z), W2 = jami(z); J.xulosa.push(`${k.nom}: ${hajm ? hajm : `${soz}${t} ${a.ish === 'qosh' ? 'qoʻshildi' : a.ish === 'olib' ? 'olib tashlandi' : `eni ${son(a.m, 2)} m`}`}, ${Math.abs(W - W2) < 0.02 ? `koʻcha ${son(W, 2)} m ligicha qoldi` : `kengligi ${son(W, 2)} → ${son(W2, 2)} m`}`); if (a.jami != null) { const f = kesimFarq(z0.filter(x => x[0] !== a.qism), z.filter(x => x[0] !== a.qism)); if (f) J.izoh.push(f); } xatoIzoh(p, J); chetIzoh(e, S, k, J);
   }
 }
 /** Oʻqni yonga surish: uchlari oʻsha koʻcha yoki chegarada qoladi, unga taqalgan koʻchalar yangi oʻqqa yetkaziladi */
@@ -448,7 +449,7 @@ function kochaSur(e: any, a: AmalX, q: Qulf, J: Jurnal): void {
   if (a.m !== 'max' && s) { m = engKop(x => !band(x), m); if (m < 0.3) throw new Xato(`${k.nom} ni ${TOMGA[rumb(v)]} surishga joy yoʻq: ${s}.`, [{ nom: `Teskari tomonga ${son(a.m)} m`, amallar: [{ ...a, yon: TOM_ID[rumb([-v[0], -v[1]])] }] }]); J.izoh.unshift(`${son(a.m)} m sigʻmadi: ${s}. Mumkin boʻlgani ${son(m)} m.`); } else if (a.m === 'max') { if (m < 0.3) throw new Xato(`${k.nom} ni ${TOMGA[rumb(v)]} surishga joy yoʻq: ${s}.`); if (s) J.izoh.push(`${son(m)} m dan keyin ${s}.`); }
   J.oxirgi = m; const ax = oqi(m); e.store.dispatch({ type: 'updateStreet', id: k.id, patch: { axis: ax.map(p => S.fr.toGeo(p)) } });
   for (const x of boshqa) for (const [i, j] of [[0, 1], [x.axis.length - 1, x.axis.length - 2]]) { if (nuqtagacha(x.axis[i], k.axis).d > 2) continue; if (nuqtagacha(k.axis[0], x.axis).d < 2 || nuqtagacha(k.axis[k.axis.length - 1], x.axis).d < 2) continue; const p = kesish(x.axis[i], birlik([x.axis[i][0] - x.axis[j][0], x.axis[i][1] - x.axis[j][1]]), ax); if (!p) continue; const y = x.axis.map(r => [r[0], r[1]] as XY); y[i] = p; e.store.dispatch({ type: 'updateStreet', id: x.id, patch: { axis: y.map(r => S.fr.toGeo(r)) } }); J.ruxsat.push(x.id); J.izoh.push(`${x.nom} uchi yangi oʻqqa ulandi.`); }
-  J.xulosa.push(`${k.nom} ${TOMGA[rumb(v)]} ${son(m)} m surildi`); chetIzoh(e, S, k, J);
+  J.xulosa.push(`${k.nom}: ${TOMGA[rumb(v)]} ${son(m)} m surildi`); chetIzoh(e, S, k, J);
 }
 function kochaOchir(e: any, _a: AmalX, q: Qulf, J: Jurnal): void { const S = sahna(e, q, J); for (const k of S.T.kochalar) { const s = S.doc.streets.find(x => x.id === k.id)!; if (s.osm != null) J.yolRuxsat.push(s.osm); e.store.dispatch({ type: 'removeStreet', id: k.id }); } const H = holat(e.store.doc); J.xulosa.push(`${nomlar(S.T.kochalar.map(k => k.nom), 'koʻcha')} olib tashlandi`); if (H.dahalar.length < S.H.dahalar.length) J.izoh.push(`Dahalar ${S.H.dahalar.length} tadan ${H.dahalar.length} taga tushdi: ikki tomoni birlashdi, binolar joyida.`); }
 

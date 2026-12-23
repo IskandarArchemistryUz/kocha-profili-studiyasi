@@ -11,7 +11,7 @@ import { fmt } from '../../ui/dom';
 import type { Nima, ObTur } from './oddiy';
 import type { Qulf } from './tur';
 import { kichik } from './kichik';
-import { tf, tr } from '../../i18n';
+import { kalitmi, mark, tf, tr } from '../../i18n';
 import { zanjir } from './zanjir';
 
 /** ids — bino va koʻchada id, dahada nomi (D-3), atrofdagilarda OSM raqami. nuqta, z — barmoq bosgan joy (z — dengiz sathidan emas, sahna balandligi) */
@@ -28,11 +28,18 @@ const n1 = (v: number): string => fmt(v, Math.abs(v - Math.round(v)) < 0.05 ? 0 
 const nomlar = (xs: string[], nima: string): string => (xs.length <= 3 ? xs.join(', ') : `${xs.length} ta ${nima}`);
 const uzunligi = (l: XY[]): number => l.reduce((t, p, i) => t + (i ? Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0);
 
+/** Qismlardan yigʻiladigan izoh: kaliti lugʻatda «¦» bilan tugaydi, shunda u butun saytdagi teskari qidiruvga (tr) aralashmaydi */
+export const tq = (kalit: string, q: Record<string, unknown>): string => tf(`${kalit}¦`, q);
+const GAP = /(?<=[.!?])\s+(?=[\p{Lu}«(\d])/u;
 /**
  * Hisob va AI koʻchani K-1 deb biladi, odam esa Labdagi nomini koʻradi: «Koʻcha 1» — tanlangan tilda.
- * Avval butun matn tarjima qilinadi (andozada nom boʻshliqsiz «K-1» holida ushlanadi), keyin nom qoʻyiladi.
+ * Avval matn tarjima qilinadi (andozada nom boʻshliqsiz «K-1» holida ushlanadi), keyin nom qoʻyiladi.
+ * Dvigatel izohi bir necha gapdan yigʻiladi: lugʻatda butun matn boʻlmasa, har gap alohida tarjima qilinadi.
  */
-export const nomla = (s: string): string => tr(s).replace(/\bK-(\d+)/g, (_m, n: string) => tf('Koʻcha ${a}', { a: n }));
+export const nomla = (s: string): string => {
+  const r = (kalitmi(s) ? tr(s) : s.split(GAP).map(tr).join(' ')).replace(/\bK-(\d+)/g, (_m, n: string) => tq('Koʻcha ${a}', { a: n }));
+  return r === s ? r : mark(r, () => s);
+};
 /** null — obyekt hujjatda qolmagan */
 export function fakt(doc: Project, u: Ushlangan, m: Manba): Fakt | null {
   const fr = frame(doc.origin);
@@ -58,7 +65,7 @@ export function fakt(doc: Project, u: Ushlangan, m: Manba): Fakt | null {
   if (u.tur === 'daha') {
     const ds = m.dahalar().filter(d => u.ids.includes(d.nom)); if (!ds.length) return null; const f = doc.buildings.filter(b => ds.some(d => d.bino.includes(b.id)) && b.gen?.kind !== 'stilobat').map(b => b.floors), n = ds.reduce((t, d) => t + d.bino.length, 0), mx = Math.max(0, ...f), tur = useDef(ds[0].vazifa);
     return {
-      nom: nomlar(ds.map(d => d.nom), 'daha'), izoh: `${fmt(ds.reduce((t, d) => t + d.ga, 0), 2)} ga, ${n ? `${n} bino, ${oraliq(f.length ? f : [0])} qavat` : 'binosiz'}, ${kichik(tur.name)}`, butun: [],
+      nom: nomlar(ds.map(d => d.nom), 'daha'), izoh: `${fmt(ds.reduce((t, d) => t + d.ga, 0), 2)} ga, ${n ? `${n} ta bino, ${oraliq(f.length ? f : [0])} qavat` : 'binosiz'}, ${kichik(tur.name)}`, butun: [],
       nima: { tur: 'daha', hozir: { qavat: mx || undefined } },
       tayyor: [...(tur.build && tur.group !== 'Ijtimoiy' ? [n ? 'Boshqa variant' : 'Binolarni joyla', ...(mx > 4 ? [`${mx > 9 ? 9 : mx - 1} qavatdan oshmasin`] : [])] : []), tur.id === 'maktab' ? 'Bogʻcha qil' : 'Maktab qil', 'Shu yerga bino qoʻy'],
     };

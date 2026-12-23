@@ -61,6 +61,8 @@ function raw(key: string): string {
 }
 let citeUA = false;
 const has = (k: string): boolean => !!S[k] || (citeUA && UA_TEXT[k] != null);
+/** Lugʻatda aynan shu kalit bormi */
+export const kalitmi = has;
 /** Faol loyihaning meʼyorlar toʻplami: 'UA' da Oʻzbekiston hujjatlariga havola chiqmaydi. UZ va xalqaroda hech narsa oʻzgarmaydi */
 export const isUaCite = (): boolean => citeUA;
 export function setCite(norms: string): void {
@@ -201,7 +203,7 @@ function tpls(): Tpl[] {
   if (TPL) return TPL;
   TPL = [];
   for (const k of Object.keys(S)) {
-    if (!k.includes('${')) continue;
+    if (!k.includes('${') || k.endsWith('¦')) continue;   // «¦» — faqat tf() uchun yigʻma kalit (agent/buyruq/nima.ts tq)
     const lit = k.replace(PH, ''); if ((lit.match(/\p{L}/gu) ?? []).length < 3) continue;
     // 22.12: faqat bogʻlovchidan iborat andoza (`${a}, lekin ${b}.`) — tf() uchun; qidiruvda ikki gapli izohni «lekin» dan boʻlib, gap tarjimasini toʻsardi
     if (/^\$\{[^}]*\},? \p{L}+ \$\{[^}]*\}\.?$/u.test(k)) continue;

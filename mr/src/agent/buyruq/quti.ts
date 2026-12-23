@@ -171,7 +171,7 @@ export class ObyektQuti {
     const u = this.u, f = this.f; if (!u || !f) return; this.gap = null; this.qoyildi = null; const r = oddiy(matn, f.nima);
     if (r && 'amallar' in r) return this.ber(matn, r.amallar, r.yoki);
     if (r) return this.ayt('savol', r.savol, r.variant);
-    const b = boshqasi(matn, f.nima); if (b) return u.tur === 'atrof' && b !== 'kocha' ? this.mavjud() : this.ayt('xato', `Bu buyruq ${NIMAGA[b]} tegishli: ${NIMANI[b]} bosib turing va qayta ayting.`);
+    const b = boshqasi(matn, f.nima); if (b) return u.tur === 'atrof' && b !== 'kocha' ? this.mavjud() : this.ayt('xato', `Bu buyruq ${NIMAGA[b]} tegishli. Avval ${NIMANI[b]} bosib turing, keyin qayta ayting.`);
     this.uzil(); const n = this.nav, ac = this.ac = new AbortController(); this.hisob = true; this.bosqich = 'Buyruq oʻqilmoqda'; this.pastChiz();
     try {
       const [m] = await Promise.all([this.d.ulan(), this.d.tayyorla()]); if (n !== this.nav) return;
@@ -276,7 +276,7 @@ export class ObyektQuti {
     return [g ? `${s(g)} m² maydon` : '', ap ? `${s(ap)} xonadon` : '', u ? `UMN ${fmt(a.umn ?? 0, 2)} → ${fmt(b.umn ?? 0, 2)}` : '', y ? `koʻkalam ${fmt(a.green ?? 0, 1)} → ${fmt(b.green ?? 0, 1)} %` : '', !g && j ? `${s(j)} avtoturargoh joyi` : ''].filter(Boolean).slice(0, 3);
   }
   private qoida(z: FarqX, yomon = false): HTMLElement {
-    const r = z.keyin!, w = r.where, bor = !!(w && (w.bids?.length || w.segs?.length || w.rings?.length || w.pts?.length)), J = jami(r), v0 = J ? `${r.value} / ${r.limit} ${r.unit}` : qiymat(r), v = yomon && !J && typeof z.oldin?.value === 'number' && z.oldin.value !== r.value ? `${qiymat(z.oldin).replace(r.unit, '').trim()} → ${v0}` : v0, ich: Child[] = [h('span', {}, yomon ? `Avval ham bor edi, kuchaydi: ${z.title.charAt(0).toLowerCase()}${z.title.slice(1)}` : z.title), h('b', {}, v), !J && r.limit !== '' ? h('em', {}, `talab ${r.limit}`) : null];
+    const r = z.keyin!, w = r.where, bor = !!(w && (w.bids?.length || w.segs?.length || w.rings?.length || w.pts?.length)), J = jami(r), v0 = J ? `${r.value} / ${r.limit} ${r.unit}` : qiymat(r), v = yomon && !J && typeof z.oldin?.value === 'number' && z.oldin.value !== r.value ? `${qiymat(z.oldin).replace(r.unit, '').trim()} → ${v0}` : v0, ich: Child[] = [h('span', {}, yomon ? `Avval ham bor edi, kuchaydi: ${z.title}` : z.title), h('b', {}, v), !J && r.limit !== '' ? h('em', {}, `talab ${r.limit}`) : null];
     return bor ? h('button', { type: 'button', class: 'oq-r', 'data-q': z.id, 'aria-pressed': this.belgi === z.id, title: 'Joyini sahnada koʻrsatish', onclick: () => { const on = this.belgi !== z.id; this.belgi = on ? z.id : null; this.sahna(on ? w : null, on); this.pastChiz(); } }, ...ich) : h('div', { class: 'oq-r', 'data-q': z.id }, ...ich);
   }
   private vars(xs: Variant[], xatodan = false): HTMLElement | null { return xs.length ? h('div', { class: 'oq-t v' }, ...xs.slice(0, 5).map(v => h('button', { type: 'button', class: 'oq-q', onclick: () => this.variant(v, xatodan) }, nomla(v.nom)))) : null; }
