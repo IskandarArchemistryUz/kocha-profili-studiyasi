@@ -139,6 +139,17 @@ test('Gapirib buyruq berish: brauzer nutqi tanigan gap bajariladi', async ({ pag
   await page.keyboard.press('Escape'); await expect(m).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('Inglizcha sahifada ham topilgan boshqaruv belgilanadi, raqam yozilganda fokus joyida qoladi', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('mr-lang', 'en'); localStorage.setItem('kps_lang', 'en'); });
+  await yangi(page); await page.locator('#soz').click(); await page.locator('#misollar button', { hasText: 'Balcony with glass railing' }).click();
+  await expect(page.locator('#panel .topildi')).toContainText('glass railing'); await expect(page.locator('#soz')).toHaveValue('');
+  await yoz(page, 'xyzzy window'); await expect(page.locator('#xabar')).toHaveText('“xyzzy window” not found. For example: Select floor 3');
+  await yoz(page, 'Bino'); const q = page.locator('#panel .qadam input').first(); await q.focus(); const oldin = await q.inputValue();
+  await page.keyboard.press('ArrowUp'); await expect.poll(() => page.locator('#panel .qadam input').first().inputValue()).not.toBe(oldin);
+  expect(await page.evaluate(() => document.activeElement === document.querySelector('#panel .qadam input'))).toBe(true);
+  expect(await page.evaluate(() => [...TIL.yoqlar])).toEqual([]);
+});
+
 /* Sahifadagi hamma yozuv lugʻatdan oʻtadi: tarjimasi topilmagan boʻlak qolsa, TIL.yoqlar da turadi */
 for (const til of ['en', 'ru']) test(`Hamma yozuv tarjima qilingan: ${til}`, async ({ page }) => {
   test.setTimeout(240_000);

@@ -15,7 +15,7 @@
   mis.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; yoz(b.textContent); f.requestSubmit(); });
 
   f.addEventListener('submit', e => { e.preventDefault(); if (OVZ.band()) { OVZ.tugat(); return; } const t = i.value.replace(/\s+/g, ' ').trim(); if (!t) { i.focus(); misollar(true); return; }
-    misollar(false); if (!darhol(t) && !qidir(t)) { xabar(`«${t.length > 40 ? t.slice(0, 40) + '…' : t}» topilmadi. Masalan: ${BYR.MISOL[1]}`); i.select(); return; } i.blur(); yoz(''); });
+    misollar(false); if (!darhol(t) && !qidir(t)) { xabar(`«${TIL.tayyor(t.length > 40 ? t.slice(0, 40) + '…' : t)}» topilmadi. Masalan: ${BYR.MISOL[1]}`); i.select(); return; } i.blur(); yoz(''); });
   i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });
   i.addEventListener('focus', () => misollar(!i.value)); i.addEventListener('input', () => { boyi(); misollar(!i.value); });
   f.addEventListener('focusout', e => { if (!f.contains(e.relatedTarget)) misollar(false); });

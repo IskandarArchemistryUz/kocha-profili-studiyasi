@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const manba = readFileSync(fileURLToPath(new URL('../../public/binokor/til.js', import.meta.url)), 'utf8') as string;
 function och(lugat: Record<string, [string, string]>, til: string, { tillar = ['en-US'], saqlangan = til as string | null } = {}) {
   const c: any = createContext({ localStorage: { getItem: (k: string) => k === 'mr-lang' ? saqlangan : null }, navigator: { languages: tillar }, BINOKOR_LUGAT: lugat });
-  c.window = c; runInContext(manba + '\n;globalThis.TIL = TIL;', c); return c.TIL as { til: string; t: (s: string) => string; html: (s: string) => string; tayyor: (s: string) => string; yoqlar: Set<string> };
+  c.window = c; runInContext(manba + '\n;globalThis.TIL = TIL;', c); return c.TIL as { til: string; t: (s: string) => string; html: (s: string) => string; tayyor: (s: string) => string; kalit: (s: string) => string; yoqlar: Set<string> };
 }
 const L: Record<string, [string, string]> = {
   'Deraza': ['Window', 'Окно'], 'Balkon': ['Balcony', 'Балкон'], 'PVX rom': ['PVC frame', 'ПВХ рама'], 'Qadami # mm': ['# mm pitch', 'Шаг # мм'], 'Koʻcha': ['Street', 'Улица'],
@@ -26,7 +26,7 @@ describe('Binokor tarjimoni', () => {
       expect(och(L, '', { saqlangan: s as string | null, tillar: [...B] }).til, `${s} ${B}`).toBe(k);
   });
   it('matn lugʻatdan olinadi, chetidagi boʻshliq va oxiridagi belgi saqlanadi', () => {
-    const E = och(L, 'en'), R = och(L, 'ru'); expect(E.t('Deraza')).toBe('Window'); expect(R.t('Deraza')).toBe('Окно'); expect(E.t('  Deraza: ')).toBe('  Window: '); expect(R.t('Deraza.')).toBe('Окно.'); expect(E.t('«Deraza»')).toBe('«Window»');
+    const E = och(L, 'en'), R = och(L, 'ru'); expect(E.t('Deraza')).toBe('Window'); expect(R.t('Deraza')).toBe('Окно'); expect(E.t('  Deraza: ')).toBe('  Window: '); expect(R.t('Deraza.')).toBe('Окно.'); expect(E.t('«Deraza»')).toBe('“Window”'); expect(R.t('«Deraza»')).toBe('«Окно»');
   });
   it('bosh harf manbadagidek boʻladi, qisqartma kichraytirilmaydi', () => { const E = och(L, 'en'), R = och(L, 'ru'); expect(E.t('deraza')).toBe('window'); expect(R.t('balkon')).toBe('балкон'); expect(E.t('Kengligi 3 m')).toBe('3 m wide'); expect(R.t('Kengligi 3 m')).toBe('Шириной 3 м'); expect(R.t('pVX rom')).toBe('ПВХ рама'); });
   it('son qanday boʻlsa ham bitta kalit; inglizchada oʻnli vergul nuqta boʻladi', () => {
@@ -42,6 +42,22 @@ describe('Binokor tarjimoni', () => {
   it('yigʻma matn gap, vergul va qavs boʻyicha boʻlinadi', () => {
     const E = och(L, 'en'), R = och(L, 'ru'); expect(E.t('Tashqi qatlam. Issiq saqlaydi.')).toBe('Outer layer. Keeps heat.'); expect(R.t('Deraza, balkon')).toBe('Окно, балкон'); expect(E.t('Deraza (Qadami 1,2 mm)')).toBe('Window (1.2 mm pitch)'); expect(R.t('Deraza: 4 ta; Balkon: 2 ta')).toBe('Окно: 4 шт.; Балкон: 2 шт.');
   });
+  it('boʻlingan matnda bir necha gap bitta kalit boʻlsa, oʻsha kalit olinadi', () => {
+    const E = och({ ...L, 'Paxta yelimlanadi, ustiga suvoq beriladi. Eng arzon yechim': ['Wool is glued and rendered. The cheapest option', 'Вату клеят и штукатурят. Самый дешёвый вариант'], 'Zich, yengil': ['Dense yet light', 'Плотный и лёгкий'] }, 'en');
+    expect(E.t('Paxta yelimlanadi, ustiga suvoq beriladi. Eng arzon yechim. Qadami 5 mm.')).toBe('Wool is glued and rendered. The cheapest option. 5 mm pitch.');
+    expect(E.t('Deraza. Paxta yelimlanadi, ustiga suvoq beriladi. Eng arzon yechim.')).toBe('Window. Wool is glued and rendered. The cheapest option.'); expect(E.t('Deraza, zich, yengil, balkon')).toBe('Window, dense yet light, balcony'); expect([...E.yoqlar]).toEqual([]);
+  });
+  it('qolipdagi nom gap chegarasidan oʻtmaydi va ikki nuqta bilan tugamaydi', () => {
+    const R = och({ ...L, 'Balkon qoʻyildi': ['Balcony added', 'Балкон добавлен'], 'qoʻyildi': ['added', 'добавлено'] }, 'ru'); expect(R.t('Deraza. PVX rom qoʻyildi')).toBe('Окно. ПВХ рама: применено'); expect(R.t('Deraza: qoʻyildi')).toBe('Окно: добавлено');
+  });
+  it('qavs ichidagi vergul gapni boʻlmaydi', () => {
+    const E = och({ ...L, 'ShNQ #-#, #-band': ['ShNQ #-#, clause #', 'ШНК #-#, п. #'], 'Baland': ['Tall', 'Высокая'] }, 'en'); expect(E.t('Deraza, balkon (ShNQ 2.08.01-24, 38-band)')).toBe('Window, balcony (ShNQ 2.08.01-24, clause 38)'); expect(E.t('Deraza (Baland), balkon (Baland)')).toBe('Window (Tall), balcony (Tall)');
+  });
+  it('nom va yonidagi son uchun alohida kalit kerak emas', () => {
+    const E = och(L, 'en'), R = och(L, 'ru'); expect(E.t('balkon 1,2 m')).toBe('balcony 1.2 m'); expect(R.t('Deraza, balkon 12,5 → 12,3 m²')).toBe('Окно, балкон 12,5 → 12,3 м²'); expect(E.t('Balkon 38 % → 36 %')).toBe('Balcony 38 % → 36 %');
+    expect(E.t('Deraza PVX rom')).toBe('Deraza PVX rom'); expect(E.t('begona 3 m')).toBe('begona 3 m'); expect([...E.yoqlar]).toEqual(['Deraza PVX rom', 'begona 3 m']);
+  });
+  it('«→» bilan yozilgan oʻzgarishning ikki tomoni alohida tarjima qilinadi', () => { expect(och(L, 'ru').t('Deraza → balkon')).toBe('Окно → балкон'); });
   it('faqat son va birlikdan iborat matn lugʻatsiz oʻtadi', () => {
     const E = och({}, 'en'), R = och({}, 'ru'); expect(E.t('3,0 m')).toBe('3.0 m'); expect(E.t('90 sm')).toBe('90 cm'); expect(R.t('3,0 m')).toBe('3,0 м'); expect(R.t('1\u00a0250 m²')).toBe('1\u00a0250 м²'); expect(R.t('600 × 900 mm')).toBe('600 × 900 мм'); expect(R.t('+3,000')).toBe('+3,000'); expect(E.t('+3,000')).toBe('+3.000'); expect(R.t('1:50')).toBe('1:50'); expect(R.t('A–B')).toBe('A–B');
     expect([...E.yoqlar, ...R.yoqlar]).toEqual([]);
@@ -49,6 +65,13 @@ describe('Binokor tarjimoni', () => {
   it('uzilmas boʻshliq va yumshoq chiziqcha qidirishga xalal bermaydi', () => { const E = och(L, 'en'), R = och(L, 'ru'); expect(E.t('Qadami 5\u00a0mm')).toBe('5\u00a0mm pitch'); expect(R.t('Kengligi 3\u00a0m')).toBe('Шириной 3\u00a0м'); expect(E.t('Bal\u00adkon')).toBe('Balcony'); });
   it('tarjima qilingan matn qayta kelsa oʻzgarmaydi va «topilmadi» roʻyxatiga tushmaydi', () => {
     const E = och(L, 'en'); expect(E.t(E.t('Deraza, balkon'))).toBe('Window, balcony'); expect(E.t(E.tayyor('Outer la…'))).toBe('Outer la…'); expect(E.t('Outer')).toBe('Outer'); expect([...E.yoqlar]).toEqual(['Outer']);
+  });
+  it('tarjimaga keyin uzilmas boʻshliq qoʻyilsa ham u tayyor hisoblanadi', () => { const E = och(L, 'en'); expect(E.t('Qadami 5 mm')).toBe('5 mm pitch'); expect(E.t('5\u00a0mm pitch')).toBe('5\u00a0mm pitch'); expect([...E.yoqlar]).toEqual([]); });
+  it('tarjima qilingan boʻlaklardan qayta yigʻilgan matn oʻzgarmaydi', () => {
+    const E = och(L, 'en'); const a = E.t('Kengligi'), b = E.t('1 dan 4 gacha'); expect(E.t(`${a}: ${b}`)).toBe('Width: 1 to 4'); expect(E.t(`«${E.tayyor('sink')}» qoʻyildi`)).toBe('“sink” applied'); expect([...E.yoqlar]).toEqual([]);
+  });
+  it('kalit: oʻzbekcha yozuv ham, uning ekrandagi tarjimasi ham bitta kalit beradi', () => {
+    const E = och(L, 'en'), U = och(L, 'uz'); expect(E.kalit('Balkon')).toBe(E.kalit(E.t('Balkon'))); expect(E.kalit(' Qadami 5 mm ')).toBe(E.kalit('5\u00a0mm pitch')); expect(E.kalit('Balkon')).not.toBe(E.kalit('Deraza')); expect(U.kalit('Bal\u00adkon\u00a02')).toBe('Balkon 2');
   });
   it('tarjimasi yoʻq matn oʻzbekcha qoladi va roʻyxatga tushadi', () => { const E = och(L, 'en'); expect(E.t('Deraza, nomaʼlum narsa')).toBe('Window, nomaʼlum narsa'); expect([...E.yoqlar]).toEqual(['nomaʼlum narsa']); });
   it('belgilangan matn (varaq, PDF) ichidagi yozuvlar ham tarjima qilinadi, oʻzi buzilmaydi', () => {

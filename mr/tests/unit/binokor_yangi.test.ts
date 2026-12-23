@@ -5,29 +5,16 @@
  */
 import { describe, it, expect } from 'vitest';
 // @ts-ignore
-import * as vm from 'node:vm';
-// @ts-ignore
-import * as fs from 'node:fs';
-// @ts-ignore
 import blok from './binokor/blok.mjs'; // @ts-ignore
 import burish from './binokor/burish.mjs'; // @ts-ignore
 import buyruq from './binokor/buyruq.mjs'; // @ts-ignore
 import jihoz from './binokor/jihoz.mjs'; // @ts-ignore
 import menyu from './binokor/menyu.mjs'; // @ts-ignore
 import model from './binokor/model.mjs'; // @ts-ignore
-import nusxa from './binokor/nusxa.mjs';
+import nusxa from './binokor/nusxa.mjs'; // @ts-ignore
+import { yukla } from './binokor/yukla.mjs';
 
 type Sinov = (o: { J: (s: string) => any; j: (s: string) => any; ok: (nom: string, shart: unknown, izoh?: unknown) => void; rad: (nom: string, f: string | (() => unknown), re: RegExp) => void }) => void;
-
-/** Sahifadagi tartib; brauzerga bogʻliqlari (3D, ovoz, app) yoʻq. */
-const FAYL = ['binokor-yadro', 'binokor-korinish', ...['namuna', 'material', 'modul', 'katalog', 'zina', 'mebel', 'jihoz', 'joylash', 'tomlar', 'chekin', 'model', 'tarkib', 'qobiq',
-  'fasad-ulagich', 'fasadulash', 'kesim', 'chizma', 'olcham', 'kesimchizma', 'kesimoyna', 'ichkari', 'ushla', 'katalogbor', 'panel', 'varaq', 'nusxa', 'blok', 'menyu', 'buyruq'].map(n => `binokor/${n}`)];
-
-export function yukla(): (s: string) => any {
-  const c: any = vm.createContext({ console, performance }); c.window = c;
-  vm.runInContext(FAYL.map(f => fs.readFileSync(`public/${f}.js`, 'utf8')).join('\n;\n'), c, { filename: 'binokor-hammasi.js' });
-  return s => vm.runInContext(s, c);
-}
 
 function tekshir(sinov: Sinov): { soni: number; xato: string[] } {
   const J = yukla(), xato: string[] = []; let soni = 0;
