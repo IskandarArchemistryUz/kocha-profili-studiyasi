@@ -82,3 +82,32 @@ describe('Y shakl (egasi, «Qayerdan?» 7- va 8-bet)', () => {
     expect(k(look(5, why(36, 15, 17)))).toEqual(k(look(5, why(36, 15))));
   }, 60000);
 });
+
+/** plyus: markazdan toʻrt qanot, uchidan uchigacha a, eni w */
+const plus = (a: number, w: number, rot = 0): XY[] => {
+  const h = a / 2, k = w / 2, c = Math.cos(rot * Math.PI / 180), q = Math.sin(rot * Math.PI / 180), R: XY[] = [[-k, -h], [k, -h], [k, -k], [h, -k], [h, k], [k, k], [k, h], [-k, h], [-k, k], [-h, k], [-h, -k], [-k, -k]];
+  return R.map(p => [p[0] * c - p[1] * q, p[0] * q + p[1] * c]);
+};
+describe('plyus (egasi, «Qayerdan?» E5: «PLYUS SHAKL MUSTAHKAM, CHOK OʻRTADA KERAK MAS»)', () => {
+  const far = (p: XY[]) => Math.max(...p.map(q => Math.hypot(q[0], q[1])));
+  for (const [a, w] of [[39, 13], [45, 15]] as const) it(`${a} × ${a} m, eni ${w} m, 5 qavat: bitta seksiya, chok yoʻq, liftlar markazda, yoʻlak toʻrt qanotga`, () => {
+    const c = look(5, plus(a, w)); expect(c.secs).toBe(1); expect(c.P.joints ?? []).toEqual([]);
+    // chiqiq 6 m dan uzun (QMQ 2.01.03-19, 3.1.1) — bu ochiq koʻrsatiladi, qolgan tekshiruvlarning hammasi oʻtadi
+    expect(c.bad).toEqual(['ax-T4d']);
+    expect(c.P.lifts.length).toBe(2); for (const l of c.P.lifts) expect(far(l)).toBeLessThan(w / 2);
+    for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) expect(c.P.sections[0].mop.some(m => pin([x * (w / 2 + 1) + 0.03, y * (w / 2 + 1) + 0.04], m)), `qanot ${x},${y}`).toBe(true);
+    expect(Math.min(...c.P.apts.map(x => minAng(x.ring)))).toBeGreaterThan(89);       // kvartira devorlari fasadga tik yoki parallel
+    expect(c.full).toBeGreaterThan(0.98); expect(c.eff).toBeGreaterThan(0.72);
+  }, 60000);
+  it('57 × 57 m, eni 15 m, 12 qavat: markaz va toʻrt qanotning 6 m li boʻlagi — derazasiz bosimli zinali bitta seksiya, qanotlarning qolgani alohida', () => {
+    const c = look(12, plus(57, 15)); expect(c.bad).toEqual([]); expect(c.secs).toBe(5);
+    expect(c.P.pressStairs!.length).toBe(1); expect(far(c.P.pressStairs![0])).toBeLessThan(7.5);       // markazniki derazasiz (N2), qanotlarniki fasadda
+    expect(c.P.joints!.length).toBe(4); for (const [p, q] of c.P.joints!) { const m = Math.hypot((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); expect(m).toBeGreaterThan(7.5 + 5.3); expect(m).toBeLessThan(7.5 + 6.05); }
+    const hub = c.P.sections.filter(s => s.stairs.some(q => far(q) < 7.5)); expect(hub.length).toBe(1); expect(hub[0].lifts.every(l => far(l) < 7.5)).toBe(true);
+    expect(c.full).toBeGreaterThan(0.97); expect(c.eff).toBeGreaterThan(0.68);
+  }, 60000);
+  it('koʻcha boʻylab 33° burilgan binoda reja aynan oʻsha', () => {
+    const k = (c: ReturnType<typeof look>) => ({ bad: c.bad, secs: c.secs, areas: c.P.apts.map(a => Math.round(a.area)).sort((x, y) => x - y) });
+    expect(k(look(5, plus(39, 13, 33)))).toEqual(k(look(5, plus(39, 13))));
+  }, 60000);
+});

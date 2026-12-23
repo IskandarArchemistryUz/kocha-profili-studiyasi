@@ -36,10 +36,10 @@ export interface HubVar { S: number[]; joint: boolean[]; cores: HubCore[]; end: 
 export interface HubPlan { plan: RulePlan; ring: XY[]; v: HubVar; cuts: ([XY, XY] | null)[]; score: number }
 
 /** Qator uchidagi kvartiraga qoʻshimcha yuza (m²) va fasad (m) */
-interface Extra { a: number; w: number }
-const NONE: Extra = { a: 0, w: 0 };
+export interface Extra { a: number; w: number }
+export const NONE: Extra = { a: 0, w: 0 };
 /** Qatorni modul chiziqlari boʻylab eng arzon kvartiralarga boʻlish: first — ichki burchakdagi, last — qanot uchidagi kvartiraning qoʻshimchasi; boʻlinmasa — null */
-function row(xs: number[], depth: number, o: AxisOpts, first: Extra, last: Extra): { cuts: number[]; cost: number } | null {
+export function row(xs: number[], depth: number, o: AxisOpts, first: Extra, last: Extra): { cuts: number[]; cost: number } | null {
   const n = xs.length - 1; if (n < 1) return first.a > 0.05 ? null : { cuts: xs.slice(0, 1), cost: 0 };
   const best = [0], from = [0];
   for (let j = 1; j <= n; j++) {
