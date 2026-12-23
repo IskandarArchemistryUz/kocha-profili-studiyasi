@@ -29,7 +29,7 @@ export async function loyihaOch(page: Page, nom = 'etalon-yt', ozgartir?: (p: an
 }
 /** «Taqdimot» menyusi › «Qatlamlarga ajratish» */
 export async function menyudan(page: Page): Promise<void> {
-  if (!PROTO) await page.locator('#presPop').click();
+  if (!PROTO) await page.locator('#presPop:visible, #telMenyu').first().click();   // telefon ekranida (23.12) — «Yana» varagʻida
   await t(page, 'qatlamlar').click({ timeout: 5000 }); await kut(page);
 }
 export async function och(page: Page, nom?: string): Promise<void> {

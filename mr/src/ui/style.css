@@ -1217,3 +1217,5 @@ body:has(.home2){background-color:var(--bg);background-image:radial-gradient(col
 @media (max-height:640px){.sh-head.cmp .t-title,.sh-head.cmp>.t-small{display:none}.sh-head.cmp{padding-bottom:6px}.sh-head.cmp+.sh-scroll{padding-bottom:6px}.sh-akso .li.frow{min-height:30px;padding-top:4px;padding-bottom:4px}}
 .sh-main{position:relative}.sh-compass{position:absolute;left:14px;top:48px;z-index:3;display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;background:var(--surface);border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.12);color:var(--ink);user-select:none}
 .sh-compass[hidden]{display:none}.sh-compass svg{cursor:grab;touch-action:none}.sh-compass>span{display:flex;flex-direction:column;gap:1px;font-size:12px}
+/* 23.12: «Toʻliq koʻrinish» tanlangan telefon va planshetda — qaytish tugmasi */
+.tel-qayt{position:absolute;right:12px;top:calc(var(--hdr-h,52px) + 8px);z-index:45;min-height:44px;padding:0 16px;border:0;border-radius:14px;background:var(--ink);color:var(--surface);font:600 15px var(--sans);box-shadow:var(--sh-pop,0 6px 20px rgba(0,0,0,.2))}
