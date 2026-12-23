@@ -384,6 +384,77 @@ describe('agent — Yershunos', () => {
   });
 });
 
+describe('agent — Buyruq (mr.buyruq)', () => {
+  const javob = (text) => ({ status: 200, body: { content: [{ type: 'text', text }], stop_reason: 'end_turn', usage: { input_tokens: 6000, output_tokens: 80 } } });
+  // 16 va 25 savolda ham, maʼlumotda ham yoʻq: «manbasiz raqam» filtri ishlasa, modeldan qayta soʻraladi va JSON buziladi
+  const AMAL = '{"turi":"buyruq","amallar":[{"amal":"joylash","qamrov":{"daha":["D-1"]},"maxQavat":16,"chekinish":25}]}';
+  const boshla = async (ck) => (await post('/agent/run', { scenario: 'mr.buyruq' }, ck)).json();
+
+  it('narx — 1 tanga, haftalik bepul savolga kiradi', async () => {
+    const ck = await login();
+    expect((await get('/agent/config', ck)).json().scenarios['mr.buyruq']).toEqual({ svc: 'mr', tier: 'short', coins: 1 });
+    expect(await boshla(ck)).toMatchObject({ free: true, charged: 0, freeLeft: 2 });
+  });
+  it('oʻz yoʻriqnomasi va katta model; buyruqlar yuborilmaydi; JSON dagi sonlar qayta soʻralmaydi', async () => {
+    const ck = await login();
+    const { run } = await boshla(ck);
+    upstream.push(javob(AMAL));
+    const r = (await ask(run, ck, 'Yoʻriqnoma va holat. FOYDALANUVCHI JUMLASI: "D-1 balandroq boʻlsin"')).json();
+    expect(r.content).toEqual([{ type: 'text', text: AMAL }]);
+    expect(r.unsourced).toBeUndefined();
+    expect(calls).toHaveLength(1);
+    const b = calls[0].body;
+    expect(b.model).toBe('claude-sonnet-5-5');
+    expect(b.output_config).toEqual({ effort: 'low' });
+    expect(b.tools).toBeUndefined();
+    expect(b.system[0].text).toMatch(/exactly one JSON object/);
+    expect(b.system[0].text).not.toMatch(/read-only advisor/);
+    expect(b.system[1].text).toMatch(/Master reja.*Uzbek/);
+  });
+  it('bitta yurishda bir marta tekin tuzatish: ikkinchi qadam bor, uchinchisi yoʻq, qayta yechilmaydi', async () => {
+    const ck = await login();
+    const { run, freeLeft } = await boshla(ck);
+    upstream.push(javob('tushunarsiz'), javob(AMAL));
+    expect((await ask(run, ck)).json()).toMatchObject({ status: 'open', stepsLeft: 1 });
+    expect((await ask(run, ck)).json()).toMatchObject({ status: 'done', stepsLeft: 0 });
+    expect((await ask(run, ck)).statusCode).toBe(409);
+    expect((await get('/agent/config', ck)).json().freeLeft).toBe(freeLeft);
+  });
+  it('javob «maslahat» (savol maslahatchiga oʻtadi) — yoʻnaltirish tekin: bepul savol qaytadi, ortiqcha matn berilmaydi', async () => {
+    const ck = await login();
+    const { run, freeLeft } = await boshla(ck);
+    expect(freeLeft).toBe(2);
+    upstream.push(javob('{"turi":"maslahat","matn":"uzun insho"}'));
+    const r = (await ask(run, ck, 'Nega 3-bino mos emas?')).json();
+    expect(r).toMatchObject({ status: 'done', stepsLeft: 0 });
+    expect(r.content).toEqual([{ type: 'text', text: '{"turi":"maslahat"}' }]);
+    expect((await get('/agent/config', ck)).json().freeLeft).toBe(3);
+    expect((await ask(run, ck)).statusCode).toBe(409);
+  });
+  it('javob «maslahat» — tanga bilan boshlangan boʻlsa tanga qaytadi', async () => {
+    const ck = await login();
+    for (let i = 0; i < 3; i++) await boshla(ck);
+    await give('ali@mail.uz', 2);
+    const r = await boshla(ck);
+    expect(r).toMatchObject({ free: false, charged: 1, balance: 1 });
+    upstream.push(javob('{"turi":"maslahat"}'));
+    await ask(r.run, ck, 'Audit qilib ber');
+    expect(await app.wallet.balance(await userId('ali@mail.uz'))).toBe(2);
+  });
+  it('parallel ikki qadam bilan aldab boʻlmaydi: biri «maslahat», biri buyruq olsa — qaytarilmaydi', async () => {
+    const ck = await login();
+    const { run } = await boshla(ck);
+    let open; gate = new Promise((r) => { open = r; });
+    upstream.push(javob('{"turi":"maslahat"}'), javob(AMAL));
+    const pending = Promise.all([ask(run, ck), ask(run, ck)]);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(calls).toHaveLength(2);
+    open(); gate = null;
+    await pending;
+    expect((await get('/agent/config', ck)).json().freeLeft).toBe(2);
+  });
+});
+
 describe('agent — yordamchilar', () => {
   it('Toshkent kuni boshi', () => {
     expect(dayStart(new Date('2026-11-13T20:30:00Z')).toISOString()).toBe('2026-11-13T19:00:00.000Z');
