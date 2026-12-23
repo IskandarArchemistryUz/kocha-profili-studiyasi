@@ -34,7 +34,7 @@
  *
  * Reja (mahalliy u — bino uzunligi, v — eni): [pandus tasmasi 7,5 m: ikki yoʻnalish 3,5 + 3,5 + ajratgich 0,5] [yoʻlak 6] [joylar 5,3],
  * keyin ikki tomonlama qatorlar [joylar 5,3][yoʻlak 6][joylar 5,3]; ikki uchida koʻndalang yoʻlak 6 m (qatorlar yoʻlaklarini ulaydi).
- * Pandus tasmasining pandusdan boshqa qismida — joylar (yoʻlakka tutash 5,5 m). Pandus barcha qavatlarda bir joyda (ustma-ust).
+ * Pandus barcha qavatlarda bir joyda (ustma-ust): ikki uchi ham yoʻlakka ochiq (22.12). Tasmaning qolgan qismida — tugun va joylar (yoʻlakka tutash 5,5 m).
  */
 import type { XY } from './geo';
 import { pnUA } from './plannorm';
@@ -153,9 +153,11 @@ function floorPlan(L: number, W: number, nb: number, rl: number, minCores = 2): 
   const ra = u0, rb = u0 + rl;   // pandus — birinchi koʻndalang yoʻlakdan keyin
   ramps.push([ra, 0, rb, ML.lane], [ra, ML.lane + ML.sep, rb, rw]);
   const row = (v0: number, from: number, to: number, skip: (u: number) => boolean) => { for (let u = from; u + sw <= to + 1e-6; u += sw) if (!skip(u)) stalls.push([u, v0, u + sw, v0 + sl]); };
-  // 1-qator: pandus tasmasi (pandusdan keyin — joylar, yoʻlakka tutash), 2-yadro tuguni pandusdan keyin
-  const c1: [number, number, number, number] = [rb, rw - sl, rb + ML.coreStalls * sw, rw]; cores.push(c1);
-  row(rw - sl, rb + ML.coreStalls * sw, u1, () => false);
+  // 22.12: pandusning yuqori uchi — yoʻlak: pastdan chiqqan mashina qavat yoʻlagiga chiqadi va keyingi pandus boshiga qaytadi (avval tugun bilan yopiq edi)
+  const rc = rb + A; aisles.push([rb, 0, rc, rw]);
+  // 1-qator: pandus tasmasi (oʻtish yoʻlagidan keyin — tugun va joylar, yoʻlakka tutash)
+  const c1: [number, number, number, number] = [rc, rw - sl, rc + ML.coreStalls * sw, rw]; cores.push(c1);
+  row(rw - sl, rc + ML.coreStalls * sw, u1, () => false);
   aisles.push([u0, rw, u1, rw + A]);
   let v = rw + A;
   row(v, u0, u1, () => false); v += sl;
@@ -244,12 +246,14 @@ export function t30Need(use: string, res: boolean, c: number, ua = false): numbe
 /** ДБН Б.2.2-12:2019 (Зміна № 1), табл. 10.6, m; maktab > 300 — jadvalda yoʻq (101–300 qiymati olindi) */
 export const UA106 = { win: [10, 15, 25, 35, 50], blind: [10, 10, 15, 25, 35], pub: [10, 10, 15, 25, 25], school: [15, 25, 25, 50, 50] } as const;
 export interface T30Obs { ring: XY[]; use: string; res: boolean; /** maktab/MTM hududi (kvartal) — school ustuni */ terr?: boolean }
+/** toʻsiqqacha 30-jadval masofasi (bino yoki maktab, MTM, sport hududi); null — jadvalda yoʻq */
+export const obsNeed = (o: Omit<T30Obs, 'ring'>, c: number, ua = false): number | null => o.terr ? ua ? UA106.school[c] : SOC30[c] ?? SOC30[3] : t30Need(o.use, o.res, c, ua);
 /**
  * 30-jadvalni buzayotgan joylarni olib tashlash. Har sigʻim ustuni c uchun: shu ustun masofasini bajaradigan joylar, koʻpi bilan
  * ustun chegarasicha (binolardan eng uzoqlari qoladi); eng koʻp joy qoladigan ustun tanlanadi. Natija — qoladigan joylar indekslari.
  */
 export function trimT30(stalls: XY[][], obs: T30Obs[], ua = false): number[] {
-  const near = (i: number, c: number) => Math.min(...obs.map(o => { const n = o.terr ? ua ? UA106.school[c] : SOC30[c] ?? SOC30[3] : t30Need(o.use, o.res, c, ua); return n == null ? Infinity : ringDist(stalls[i], o.ring) - n; }));
+  const near = (i: number, c: number) => Math.min(...obs.map(o => { const n = obsNeed(o, c, ua); return n == null ? Infinity : ringDist(stalls[i], o.ring) - n; }));
   let best: number[] = [];
   for (let c = 0; c < COL_MAX.length; c++) {
     const ok = stalls.map((_, i) => ({ i, m: near(i, c) })).filter(x => x.m >= -0.3).sort((a, b) => b.m - a.m);

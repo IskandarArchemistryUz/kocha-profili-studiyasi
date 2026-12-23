@@ -17,7 +17,7 @@ import { firePairs } from './firedist';
 import { bLevels } from './levels';
 import { frame, area, type XY } from './geo';
 import { computePlan } from './plan';
-import { derive, polyDist } from './derive';
+import { streetOverlap, polyDist } from './derive';
 import { useDef } from './uses';
 import { heightLimit, tallMax, checkBlock, jointOpt } from './seysmik';
 
@@ -59,7 +59,7 @@ export function repairGen(doc0: Project, opts: { grps?: Set<string>; maxIter?: n
     const gone = new Set<string>();
     const pick = (ids: string[]) => ids.map(mine).filter((b): b is B => !!b && !gone.has(b.id));
     // 1) koʻcha koridori
-    for (const x of derive(doc).streetOverlap) { const b = pick([x.bid])[0]; if (b) { del(b); gone.add(b.id); changed = true; } else left.push('street-overlap'); }
+    for (const x of streetOverlap(doc)) { const b = pick([x.bid])[0]; if (b) { del(b); gone.add(b.id); changed = true; } else left.push('street-overlap'); }
     // 2) seysmik balandlik (3.1-jadval)
     const lim = heightLimit(doc.settings.construct ?? 'monolit', doc.settings.seismic, ns);
     // 04.11: monolit — ShNQ 2.01.06-25 (≤ 100 m, alohida seysmik hisob — «koʻrib chiqish»); boshqa tizimlar — 3.1-jadval

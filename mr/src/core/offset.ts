@@ -28,7 +28,9 @@ export function insetRobust(ring: XY[], d: number | number[], minArea = 1): XY[]
     cut.push([cl(c)]);
   }
   let res;
-  try { res = cut.length ? polygonClipping.difference([cl(r)], ...cut) : [[cl(r)]]; } catch { return null; }
+  try { res = cut.length ? polygonClipping.difference([cl(r)], ...cut) : [[cl(r)]]; }
+  // 22.12: mayda (≤ 30 sm) qirrali halqada tasmalar deyarli ustma-ust tushib, kutubxona yiqiladi — 1 mm toʻrda qayta
+  catch { try { res = polygonClipping.difference([clr(r)], ...cut.map(c => [clr(c[0].slice(0, -1))] as Polygon)); } catch { return null; } }
   let best: XY[] | null = null, ba = minArea;
   for (const p of res) { const o = p[0].slice(0, -1).map(q => [q[0], q[1]] as XY), a = Math.abs(signedArea(o)); if (a > ba) { ba = a; best = o; } }
   if (!best) return null;

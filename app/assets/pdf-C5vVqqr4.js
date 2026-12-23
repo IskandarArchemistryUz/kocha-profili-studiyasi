@@ -1,0 +1,1 @@
+export{a as svgPdf}from"./pdf-B2OM-GT1.js";

@@ -2,8 +2,8 @@
  * Yer usti (ochiq, hovlida) va koʻp qavatli avtoturargoh — aniqlik koʻrsatkichi (09.12.2026, egasi: «endi yer usti, yer yuzi, koʻp
  * qavatli parkinglarni ham qil»). Usul — parkovka_aniqlik (yer osti) bilan bir xil: korpus → mustaqil tekshiruvlar → «toza» ulushi → toʻsiq.
  *
- * Yer usti (generator.placeParking yer_usti tarmogʻi bilan bir xil oqim: 30-jadval buferi ustunlar boʻyicha, hovlining 35 % i, trimStalls,
- * parkAccess) — tekshiruvlar:
+ * Yer usti (22.12 dan core/yardfit bilan bir xil oqim: core/yardlot rejasi, 30-jadval buferi sigʻim ustuni boʻyicha, hovlining 35 % i; avval
+ * layoutStalls + trimStalls + parkAccess edi: 28/56 → 42/56) — tekshiruvlar:
  *   ustma-ust — joy boshqa joy, boʻlak, kirish yoʻli yoki bino bilan kesishmaydi; kontur — hammasi kvartal ichida;
  *   kirish    — har joyning qisqa tomoni boʻlakka ochiladi; ulanish — har boʻlak kirish yoʻli orqali koʻchaga (kvartal chegarasi) chiqadi;
  *   bufer     — joydan turar binogacha ≥ 30-jadval masofasi (ShNQ 2.07.01-23, 418-band; sigʻim ustuni joylar sonidan);
@@ -20,8 +20,10 @@
 import { describe, it, expect } from 'vitest';
 // @ts-ignore
 import * as fs from 'node:fs';
-import { layoutStalls, trimStalls, parkAccess, stallGross, type ParkModule } from '../../src/core/parking';
-import { mlParking, rampNeed, rampLen, liftNeed, need413, t30Need, capCol, COL_MAX, ML, type MlPark } from '../../src/core/mlpark';
+import { stallGross, type ParkModule } from '../../src/core/parking';
+import { yardLot, type YardLot } from '../../src/core/yardlot';
+import { SPARE, YARD_SHARE } from '../../src/core/yardfit';
+import { mlParking, rampNeed, rampLen, liftNeed, need413, t30Need, capCol, ML, type MlPark } from '../../src/core/mlpark';
 import { turnOk, EVAC_MAX } from '../../src/core/parkplan';
 import type { XY } from '../../src/core/geo';
 
@@ -86,16 +88,12 @@ const SHAPES: [string, XY[]][] = [['r60x40', rect(60, 40)], ['r100x70', rect(100
 type SRow = { id: string; n: number; m2: number; bad: Record<string, string> };
 const S_CHECKS = ['ustma-ust', 'kontur', 'kirish', 'ulanish', 'bufer', 'samara'] as const;
 function surface(A: XY[], blds: XY[][], mod: ParkModule) {
-  // generator.placeParking (yer_usti) bilan bir xil: bufer — 30-jadval (turar, +0,5 m), sigʻim — hovlining 35 % i
-  const free = Math.max(0, area(A) - blds.reduce((s, b) => s + area(b), 0)), want = Math.floor(free * 0.35 / stallGross(mod));
-  const buf = (c: number) => (t30Need('turar', true, c) ?? 3) + 0.5;
-  let L = layoutStalls(A, blds.map(b => ({ ring: b, buf: buf(0) })), mod), n = Math.min(L.n, want, COL_MAX[0]);
-  for (let c = 1; c < COL_MAX.length && n >= COL_MAX[c - 1] && want > COL_MAX[c - 1]; c++) { const Lc = layoutStalls(A, blds.map(b => ({ ring: b, buf: buf(c) })), mod), nc = Math.min(Lc.n, want, COL_MAX[c]); if (nc > n) { L = Lc; n = nc; } else break; }
-  const K = trimStalls(L, n, A), acc = parkAccess(K, A, blds);
-  return { K, acc };
+  // core/yardfit bilan bir xil: bufer — 30-jadval (turar) + SPARE, sigʻim — hovlining 35 % i; koʻcha — kontur chetida
+  const free = Math.max(0, area(A) - blds.reduce((s, b) => s + area(b), 0)), want = Math.floor(free * YARD_SHARE / stallGross(mod));
+  return yardLot({ block: A, A, obs: blds.map(b => ({ ring: b, buf: c => (t30Need('turar', true, c) ?? 3) + SPARE })), mod, want });
 }
-function sCheck(A: XY[], blds: XY[][], mod: ParkModule, K: ReturnType<typeof trimStalls>, acc: ReturnType<typeof parkAccess>): Record<string, string> {
-  const bad: Record<string, string> = {}, S = K.stalls, Ai = K.aisles, lanes = acc?.lanes ?? [], ways = [...Ai, ...lanes];
+function sCheck(A: XY[], blds: XY[][], mod: ParkModule, P: YardLot): Record<string, string> {
+  const bad: Record<string, string> = {}, S = P.stalls, ways = P.ways, dr = new Set(P.drive), Ai = ways.filter((_, i) => !dr.has(i)), lanes = ways.filter((_, i) => dr.has(i));
   let ov = 0; const ok2: Record<string, number> = {};
   for (let i = 0; i < S.length; i++) {
     for (let j = i + 1; j < S.length; j++) if (near(S[i], S[j], 0) && hit(S[i], S[j])) { ov++; ok2.joy = (ok2.joy ?? 0) + 1; }
@@ -107,7 +105,7 @@ function sCheck(A: XY[], blds: XY[][], mod: ParkModule, K: ReturnType<typeof tri
   const out = [...S, ...Ai, ...lanes].filter(q => q.some(p => !inR(p, A) && ringD(p, A) > 0.05)).length;
   if (out) bad.kontur = `${out} ta tashqarida`;
   const na = S.filter(q => !opens(q, ways)).length; if (na) bad.kirish = `${na} joy boʻlakka chiqmaydi`;
-  if (Ai.length) { const parts = connected(ways, A); if (parts || !acc) bad.ulanish = `${parts} boʻlak ajralgan${acc ? '' : ', koʻchaga chiqish yoʻq'}`; }
+  if (Ai.length) { const parts = connected(ways, A); if (parts || !P.exits.length) bad.ulanish = `${parts} boʻlak ajralgan${P.exits.length ? '' : ', koʻchaga chiqish yoʻq'}`; }
   const c = capCol(S.length), need = t30Need('turar', true, c) ?? 0; let nb = 0;
   for (const q of S) if (blds.some(b => minD(q, b) < need - 0.3)) nb++;
   if (nb) bad.bufer = `${nb} joy binoga < ${need} m (30-jadval, ${S.length} joy)`;
@@ -119,10 +117,10 @@ function measureS(): { rows: SRow[]; clean: number; total: number; pct: number; 
   const rows: SRow[] = [];
   for (const [sid, A] of SHAPES) for (const bk of ['yoq', 'perimetr', 'burchak', 'minora']) for (const mod of ['p90', 'p60'] as ParkModule[]) {
     const blds = bldsFor(bk, A); if (bk !== 'yoq' && !blds.length) continue;
-    const id = `${sid}/${bk}/${mod}`, { K, acc } = surface(A, blds, mod);
-    const bad = K.n ? sCheck(A, blds, mod, K, acc) : { samara: 'joy yoʻq' };
-    rows.push({ id, n: K.n, m2: K.n ? Math.round((area(A) - blds.reduce((s, b) => s + area(b), 0)) / K.n * 10) / 10 : 0, bad });
-    if (ENV.PARKOVKA_SVG && (!ENV.PARKOVKA_ONLY || new RegExp(ENV.PARKOVKA_ONLY).test(id))) svg(id, A, blds, { stalls: K.stalls, aisles: [...K.aisles, ...(acc?.lanes ?? [])], ramps: [], cores: [] }, bad);
+    const id = `${sid}/${bk}/${mod}`, P = surface(A, blds, mod);
+    const bad = P ? sCheck(A, blds, mod, P) : { samara: 'joy yoʻq' };
+    rows.push({ id, n: P?.n ?? 0, m2: P ? Math.round((area(A) - blds.reduce((s, b) => s + area(b), 0)) / P.n * 10) / 10 : 0, bad });
+    if (ENV.PARKOVKA_SVG && (!ENV.PARKOVKA_ONLY || new RegExp(ENV.PARKOVKA_ONLY).test(id))) svg(id, A, blds, { stalls: P?.stalls ?? [], aisles: P?.ways ?? [], ramps: [], cores: [] }, bad);
   }
   const by = Object.fromEntries(S_CHECKS.map(k => [k, rows.filter(r => r.bad[k]).length]));
   const clean = rows.filter(r => !Object.keys(r.bad).length).length;

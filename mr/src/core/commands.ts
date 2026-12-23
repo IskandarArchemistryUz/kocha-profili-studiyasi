@@ -88,7 +88,9 @@ export type Command =
   | { type: 'setParcels'; block: string; parcels: Omit<Parcel, 'block'>[]; label?: ZoneLabel }
   | { type: 'updateParcel'; id: string; patch: Partial<Pick<Parcel, 'use' | 'rings'>> }
   /** 05.11: avtoturargoh kirish-chiqish va shamollatish shaxtalari */
-  | { type: 'updateGarage'; id: string; patch: Partial<Pick<Garage, 'entries' | 'kind' | 'stalls' | 'aisles' | 'spaces' | 'levels' | 'ramps' | 'cores' | 'cols'>> }
+  | { type: 'updateGarage'; id: string; patch: Partial<Pick<Garage, 'entries' | 'kind' | 'stalls' | 'aisles' | 'spaces' | 'levels' | 'ramps' | 'cores' | 'cols' | 'ring' | 'need' | 'islands' | 'trees' | 'sweeps' | 'drive'>> }
+  /** 22.12: rejasi chiqmagan garaj olinadi (binolar qoladi) */
+  | { type: 'removeGarage'; id: string }
   /** generator natijasi: shu guruhdagi seksiyalarni almashtirish (boʻsh roʻyxat — tozalash); zona belgisiga parametrlar yoziladi */
   | { type: 'replaceGroup'; grp: string; sections: { footprint: Ring; floors: number; nonRes: number; use: Building['use']; kind: string; z0?: number; blind?: number[]; plot?: Ring; joint?: boolean; docks?: { edge: number; n: number }[]; hall?: number; ground?: 'yarim' | 'yordamchi' }[]; label?: ZoneLabel; garage?: Omit<Garage, 'id' | 'grp'> | null; /** yer uchastkasi (grp = parsel id) parametrlari */ parcelGen?: Record<string, unknown>; /** shu hududdagi boshqa guruhlarning eski avtomatik binolari va avtoturargohlari (ustiga qurilmasin) */ drop?: { bids: string[]; gids: string[] } };
 
@@ -145,6 +147,7 @@ export function label(c: Command): string {
     case 'setParcels': return tr('Parsellar');
     case 'updateParcel': return tr('Parsel funksiyasi');
     case 'updateGarage': return tr('Avtoturargoh kirish-chiqishi');
+    case 'removeGarage': return tr('Avtoturargoh olib tashlandi');
     case 'replaceGroup': return c.sections.length ? tr('Seksiyalar generatsiyasi') : tr('Seksiyalar tozalandi');
   }
 }
@@ -324,12 +327,15 @@ function apply0(doc: Project, c: Command, now: Date): Project {
       const i = doc.parcels.findIndex(p => p.id === c.id); if (i < 0) throw new CommandError('Parsel topilmadi');
       d.parcels = doc.parcels.slice(); d.parcels[i] = { ...doc.parcels[i], ...c.patch }; return d;
     }
+    case 'removeGarage': d.garages = doc.garages.filter(g => g.id !== c.id); return d;
     case 'updateGarage': {
       const i = doc.garages.findIndex(g => g.id === c.id); if (i < 0) throw new CommandError('Avtoturargoh topilmadi');
-      d.garages = doc.garages.slice(); d.garages[i] = { ...doc.garages[i], ...(c.patch.kind ? { kind: c.patch.kind } : {}), ...(c.patch.entries ? { entries: c.patch.entries.map(e => ({ ...e, at: [e.at[0], e.at[1]] as LngLat })) } : {}), ...(c.patch.stalls ? { stalls: c.patch.stalls.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.aisles ? { aisles: c.patch.aisles.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.spaces != null ? { spaces: c.patch.spaces } : {}), ...(c.patch.levels != null ? { levels: c.patch.levels } : {}) /* 11.12: placeEntries sath qoʻshsa — avval tushib qolardi */, ...(c.patch.ramps ? { ramps: c.patch.ramps.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.cores ? { cores: c.patch.cores.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.cols ? { cols: c.patch.cols.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}) };
+      const base = { ...doc.garages[i] };
+      // 05.11 (92-band): yer usti → yer osti — joylar va yoʻlaklar sxemasi yer ustida qolmaydi (hovli boʻshaydi); 08.12: tur oʻzgarsa — eski
+      // turning rejasi yaroqsiz; 22.12: yamoqda yangi tur rejasi boʻlsa — u saqlanadi
+      if (c.patch.kind && c.patch.kind !== base.kind) for (const k of ['stalls', 'aisles', 'ramps', 'cores', 'cols', 'islands', 'trees', 'sweeps', 'drive', 'acc'] as const) delete base[k];
+      d.garages = doc.garages.slice(); d.garages[i] = { ...base, ...(c.patch.kind ? { kind: c.patch.kind } : {}), ...(c.patch.entries ? { entries: c.patch.entries.map(e => ({ ...e, at: [e.at[0], e.at[1]] as LngLat })) } : {}), ...(c.patch.stalls ? { stalls: c.patch.stalls.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.aisles ? { aisles: c.patch.aisles.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.ring ? { ring: copyRing(c.patch.ring) } : {}), ...(c.patch.need != null ? { need: c.patch.need } : {}) /* 22.12: garaj izi va talabi yakuniy hisobdan (core/garagefit) */, ...(c.patch.spaces != null ? { spaces: c.patch.spaces } : {}), ...(c.patch.levels != null ? { levels: c.patch.levels } : {}) /* 11.12: placeEntries sath qoʻshsa — avval tushib qolardi */, ...(c.patch.ramps ? { ramps: c.patch.ramps.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.cores ? { cores: c.patch.cores.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.cols ? { cols: c.patch.cols.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.islands ? { islands: c.patch.islands.map(copyRing) } : {}), ...(c.patch.trees ? { trees: copyRing(c.patch.trees) } : {}), ...(c.patch.sweeps ? { sweeps: c.patch.sweeps.map(copyRing) } : {}), ...(c.patch.drive ? { drive: [...c.patch.drive] } : {}) };
       if (c.patch.entries === undefined && 'entries' in c.patch) delete d.garages[i].entries;
-      // 05.11 (92-band): yer usti → yer osti — joylar va yoʻlaklar sxemasi yer ustida qolmaydi (hovli boʻshaydi)
-      if (c.patch.kind && c.patch.kind !== doc.garages[i].kind) { const g = d.garages[i]; delete g.stalls; delete g.aisles; delete g.ramps; delete g.cores; delete g.cols; }   // 08.12: tur oʻzgarsa — eski turning rejasi yaroqsiz
       return d;
     }
     case 'replaceGroup': {
@@ -340,7 +346,7 @@ function apply0(doc: Project, c: Command, now: Date): Project {
         const floors = Math.max(1, Math.round(x.floors));
         return { ...(st0 ? { stage: st0 } : {}), id: uid('b_'), footprint: copyRing(x.footprint), floors, nonRes: x.kind === 'stilobat' || x.kind === 'parking' ? floors : Math.max(0, Math.min(floors - 1, Math.round(x.nonRes))), use: x.use, gen: { grp: c.grp, kind: x.kind, ...(x.blind?.length ? { blind: [...x.blind] } : {}), ...(x.plot?.length ? { plot: copyRing(x.plot) } : {}) }, ...(x.z0 ? { z0: x.z0 } : {}), ...(x.joint ? { joint: true as const } : {}), ...(x.docks?.length ? { docks: x.docks.map(q => ({ ...q })) } : {}), ...(x.hall ? { hall: x.hall } : {}), ...(x.ground ? { ground: x.ground } : {}) };
       })];
-      d.garages = [...doc.garages.filter(g => g.grp !== c.grp && !dropG.has(g.id)), ...(c.garage ? [{ ...c.garage, id: uid('g_'), grp: c.grp, ring: copyRing(c.garage.ring), ...(c.garage.stalls ? { stalls: c.garage.stalls.map(copyRing) } : {}), ...(c.garage.aisles ? { aisles: c.garage.aisles.map(copyRing) } : {}), ...(c.garage.spur ? { spur: copyRing(c.garage.spur) } : {}), ...(c.garage.ramps ? { ramps: c.garage.ramps.map(copyRing) } : {}), ...(c.garage.cores ? { cores: c.garage.cores.map(copyRing) } : {}), ...(c.garage.cols ? { cols: c.garage.cols.map(copyRing) } : {}), ...(c.garage.perFloor ? { perFloor: [...c.garage.perFloor] } : {}), ...(c.garage.islands ? { islands: c.garage.islands.map(copyRing) } : {}), ...(c.garage.trees ? { trees: c.garage.trees.map(t => [t[0], t[1]] as LngLat) } : {}), ...(c.garage.acc ? { acc: [...c.garage.acc] } : {}), ...(c.garage.sweeps ? { sweeps: c.garage.sweeps.map(copyRing) } : {}), ...(c.garage.entries ? { entries: c.garage.entries.map(e => ({ ...e, at: [e.at[0], e.at[1]] as LngLat })) } : {}) }] : [])];
+      d.garages = [...doc.garages.filter(g => g.grp !== c.grp && !dropG.has(g.id)), ...(c.garage ? [{ ...c.garage, id: uid('g_'), grp: c.grp, ring: copyRing(c.garage.ring), ...(c.garage.stalls ? { stalls: c.garage.stalls.map(copyRing) } : {}), ...(c.garage.aisles ? { aisles: c.garage.aisles.map(copyRing) } : {}), ...(c.garage.spur ? { spur: copyRing(c.garage.spur) } : {}), ...(c.garage.ramps ? { ramps: c.garage.ramps.map(copyRing) } : {}), ...(c.garage.cores ? { cores: c.garage.cores.map(copyRing) } : {}), ...(c.garage.cols ? { cols: c.garage.cols.map(copyRing) } : {}), ...(c.garage.perFloor ? { perFloor: [...c.garage.perFloor] } : {}), ...(c.garage.islands ? { islands: c.garage.islands.map(copyRing) } : {}), ...(c.garage.trees ? { trees: c.garage.trees.map(t => [t[0], t[1]] as LngLat) } : {}), ...(c.garage.acc ? { acc: [...c.garage.acc] } : {}), ...(c.garage.sweeps ? { sweeps: c.garage.sweeps.map(copyRing) } : {}), ...(c.garage.drive ? { drive: [...c.garage.drive] } : {}), ...(c.garage.entries ? { entries: c.garage.entries.map(e => ({ ...e, at: [e.at[0], e.at[1]] as LngLat })) } : {}) }] : [])];
       if (c.parcelGen) d.parcels = doc.parcels.map(p => p.id === c.grp ? { ...p, gen: { ...c.parcelGen } } : p);
       if (c.label) { const z = c.label; d.zones = [...doc.zones.filter(q => q.id !== z.id), { ...z, at: [z.at[0], z.at[1]] as LngLat }]; }
       return d;

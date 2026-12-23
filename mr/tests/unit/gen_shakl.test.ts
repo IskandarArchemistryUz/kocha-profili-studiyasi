@@ -18,6 +18,14 @@ describe('chekinish: oʻtkir burchak va egri qirralar', () => {
     expect(area(r)).toBeGreaterThan(1500); expect(area(r)).toBeLessThan(area(wedge));
     expect(inset(wedge, 6)).not.toBeNull();   // generator chekinishi endi null emas
   });
+  it('22.12: burchagi 5–30 sm ga kesilgan burilgan toʻrtburchak — chekinish doim chiqadi (polygon-clipping deyarli ustma-ust qirrada yiqilardi)', () => {
+    const bad: string[] = [];
+    for (let g = 0; g < 90; g += 3.1) for (const c of [0.05, 0.1, 0.15, 0.2, 0.29]) {
+      const C = Math.cos(g * Math.PI / 180), S = Math.sin(g * Math.PI / 180), q = ([[0, 0], [60 - c, 0], [60, c * 1.7], [60, 40], [0, 40]] as XY[]).map(p => [p[0] * C - p[1] * S, p[0] * S + p[1] * C] as XY), r = inset(q, 0.3);
+      if (!r || Math.abs(area(r) - 59.4 * 39.4) > 2) bad.push(`${g.toFixed(1)}°, ${c} m: ${r ? area(r).toFixed(1) + ' m²' : 'null'}`);
+    }
+    expect(bad).toEqual([]);
+  });
   for (const [nm, ring] of [['oʻtkir burchak', wedge], ['egri burchak', fillet], ['uchburchak', tri]] as const)
     for (const u of ['ofis', 'savdo', 'mehmonxona']) it(`${nm}: ${u} joylashadi`, () => {
       const r = generate(ring as XY[], usePreset(u, DEFAULT_GEN) ?? DEFAULT_GEN);

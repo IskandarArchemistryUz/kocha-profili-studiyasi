@@ -11,8 +11,10 @@
  */
 import polygonClipping, { type MultiPolygon, type Polygon } from 'polygon-clipping';
 import { bLevels } from './levels';
-import type { Building, Project } from './doc';
+import type { Building, Garage, LngLat, Project, Ring } from './doc';
 import { frame, area, signedArea, type XY } from './geo';
+import { Bins, cen } from './parkgeo';
+import { ringDist } from './mlpark';
 import { computePlan, corridor, safeUnion, pointIn, offsetLine } from './plan';
 import { profileById } from './profiles';
 import { fireMouths, reachCarriage, crossing, carriageOf, FIRE_TURN, type FireMouth } from './firelink';
@@ -234,6 +236,21 @@ function hull(P: XY[]): XY[] {
   for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
   return [...lo.slice(0, -1), ...up.slice(0, -1)];
 }
+/**
+ * 22.12: yer usti avtoturargoh hovlida — har yaxlit turargoh (joylar, yoʻlaklar, orolchalar) alohida qobiq: turargohlar orasi hovlida qoladi (avval bitta
+ * qobiq butun hovlini yopardi). Kirish yoʻli (Garage.drive) — alohida: maydoncha va daraxt tushmaydi, lekin yongʻin yoʻlagi undan oʻta oladi.
+ */
+const PARK = new WeakMap<Garage, { at: string; lots: XY[][]; roads: XY[][] }>();
+function parkShapes(g: Garage, origin: LngLat): { lots: XY[][]; roads: XY[][] } {
+  const at = origin.join(), m = PARK.get(g); if (m?.at === at) return m;
+  const fr = frame(origin), L = (qs: Ring[] = []) => qs.map(r => r.map(fr.toLocal)), W = L(g.aisles), dr = new Set(g.drive), A = W.filter((_, i) => !dr.has(i)), S = L(g.stalls), B = new Bins(A);
+  const id = A.map((_, i) => i), root = (i: number): number => id[i] === i ? i : (id[i] = root(id[i])); A.forEach((a, i) => { for (const j of B.hits(a, -0.2)) id[root(j)] = root(i); });
+  const P = new Map<number, XY[]>(), put = (k: number, q: XY[]) => { const x = P.get(k); if (x) x.push(...q); else P.set(k, [...q]); };
+  A.forEach((a, i) => put(root(i), a));
+  for (const q of S) { let k = B.hits(q, -0.2)[0] ?? -1, d = Infinity; if (k < 0) A.forEach((a, i) => { const v = ringDist(q, a); if (v < d) { d = v; k = i; } }); put(k < 0 ? -1 : root(k), q); }
+  for (const q of L(g.islands)) { const k = B.hits(q, -0.2)[0]; if (k !== undefined) put(root(k), q); }
+  const v = { at, lots: [...P.values()].map(hull), roads: W.filter((_, i) => dr.has(i)) }; PARK.set(g, v); return v;
+}
 function landscapeRaw(doc: Project): Yard[] {
   const fr = frame(doc.origin), plan = computePlan(doc), out: Yard[] = [];
   const bl = doc.buildings.map(b => ({ b, r: b.footprint.map(fr.toLocal) }));
@@ -252,7 +269,7 @@ function landscapeRaw(doc: Project): Yard[] {
     let r = 0, s = 0; for (const y of out) if (!y.social) for (const q of y.play) { if (q.kind === 'sport') s += q.area; else r += q.area; }
     return { rest: Math.max(0, popAll * (UA_PLAY_NORM.bolalar + UA_PLAY_NORM.kattalar) - r), sport: Math.max(0, popAll * UA_PLAY_NORM.sport - s), sportMin: Math.max(0, popAll * UA_PLAY_NORM.sportMin - s) };
   };
-  const parkAll = doc.garages.filter(g => g.kind === 'yer_usti' && g.stalls?.length).map(g => ({ g, h: hull([...g.stalls!, ...(g.aisles ?? [])].flat().map(fr.toLocal)) }));
+  const parkAll = doc.garages.filter(g => g.kind === 'yer_usti' && g.stalls?.length).map(g => parkShapes(g, doc.origin));
   plan.blocks.forEach((blk, bi) => {
     const quota = quotaNow(), bsig = `${uaP ? `UA${doc.settings.aptNet}/${uaHomes}${quota ? `${quota.rest.toFixed(1)},${quota.sport.toFixed(1)},${quota.sportMin.toFixed(1)}` : ''}|` : ''}${blk.use}|${blk.rings.map(sig).join('/')}|${eluSig}|${stSig}`;   // 04.11: ELU zonasi kvartalda qoladi — yard keshi unga bogʻliq
     if (blk.use === 'yashil' || blk.use === 'himoya' || blk.use === 'maydon' || blk.use === 'sport') { const y = cached(`o|${bsig}`, () => openSpace(blk, bi)); if (y) out.push({ ...y, block: bi }); return; }
@@ -281,7 +298,7 @@ function landscapeRaw(doc: Project): Yard[] {
     // 31.10 (egasi: «taunhauslar oʻtmagan»): bloklangan uylar — har uyning orqa bogʻi (hovli tomonda, chuqurligi andoza 6 m) va panjara
     if (own.every(x => x.b.gen?.kind === 'taunhaus' || x.b.gen?.plot)) { const y = cached(`t|${bsig}|${own.map(x => sig(x.r)).join('#')}|${doc.settings.m2PerPerson}`, () => lowYard(blk, bi, own, fr, townPlots(blk.rings[0], own), doc)); if (y) out.push({ ...y, block: bi }); return; }
     // 27.10 yengillik: kvartal hovlisi faqat shu kvartal binolari, avtoturargohi yoki shakli oʻzgarsa qayta hisoblanadi
-    const parkIn = parkAll.filter(p => p.h.length && pointIn(p.h.reduce((a, q) => [a[0] + q[0] / p.h.length, a[1] + q[1] / p.h.length] as XY, [0, 0] as XY), blk.rings));
+    const here = (r: XY[]) => r.length > 0 && pointIn(cen(r), blk.rings), poly = (r: XY[]) => [close(r)] as Polygon, parkIn = parkAll.flatMap(p => p.lots).filter(here), roadIn = parkAll.flatMap(p => p.roads).filter(here);
     // 02.11 (egasi: «yakka uylarning baʼzilari uchastkasi bilan, baʼzilari hech nimasiz chiqyapti»): aralash kvartal — uchastkali uylar
     // oʻz hovlisini oladi (uchastka, bogʻ, panjara), qolgan binolar umumiy hovlini uchastkalarni chetlab oladi
     const withPlot = own.filter(x => x.b.gen?.plot);
@@ -290,8 +307,8 @@ function landscapeRaw(doc: Project): Yard[] {
       if (lp) out.push({ ...lp, block: bi });
       const rest = own.filter(x => !x.b.gen?.plot), plotPolys = withPlot.map(x => [close(x.b.gen!.plot!.map(q => fr.toLocal(q)))] as Polygon);
       if (!rest.length) return;
-      const yk = `rm|${bsig}|${rest.map(x => `${x.b.floors},${x.b.nonRes},${x.b.use},${sig(x.r)}`).join('#')}|${withPlot.map(x => sig(x.r)).join('#')}|${doc.settings.m2PerPerson}|${doc.settings.netToGross}`;
-      const yr = cached(yk, () => { const y = yardOf(blk, bi, rest, [...parkIn.map(q => [close(q.h)] as Polygon), ...plotPolys], doc, arches, undefined, undefined, quota); if (y) y.entries = entriesOf(blk.rings[0], rest, arches); return y; });
+      const yk = `rm|${bsig}|${rest.map(x => `${x.b.floors},${x.b.nonRes},${x.b.use},${sig(x.r)}`).join('#')}|${withPlot.map(x => sig(x.r)).join('#')}|${doc.settings.m2PerPerson}|${doc.settings.netToGross}|${[...parkIn, ...roadIn].map(sig).join('#')}`;   // 22.12: avtoturargoh oʻzgarsa ham qayta hisoblanadi
+      const yr = cached(yk, () => { const y = yardOf(blk, bi, rest, [...parkIn.map(poly), ...plotPolys], doc, arches, undefined, undefined, quota, roadIn.map(poly)); if (y) y.entries = entriesOf(blk.rings[0], rest, arches); return y; });
       if (yr) out.push({ ...yr, block: bi });
       return;
     }
@@ -304,8 +321,8 @@ function landscapeRaw(doc: Project): Yard[] {
       const y = cached(k, () => podiumRoof(pod, tw, own.filter(x => x !== pod), blk, bi, z, doc));
       if (y) { roofs.push({ ...y, block: bi }); if (y.ramp && !y.ramp.inside) ramps.push([close(y.ramp.ring)]); }
     }
-    const key = `r|${bsig}|${arches.map(x => sig(x.r)).join('#')}|${doc.settings.m2PerPerson}|${doc.settings.netToGross}|${own.map(x => `${x.b.floors},${x.b.nonRes},${x.b.use},${sig(x.r)}`).join('#')}|${parkIn.map(p => sig(p.h)).join('#')}`;
-    const y0 = cached(key + `|${ramps.map(r => sig(open(r[0]))).join('#')}`, () => { const y = yardOf(blk, bi, own, [...parkIn.map(p => [close(p.h)] as Polygon), ...ramps], doc, arches, undefined, undefined, quota); if (y) y.entries = entriesOf(blk.rings[0], own, arches); return y; });
+    const key = `r|${bsig}|${arches.map(x => sig(x.r)).join('#')}|${doc.settings.m2PerPerson}|${doc.settings.netToGross}|${own.map(x => `${x.b.floors},${x.b.nonRes},${x.b.use},${sig(x.r)}`).join('#')}|${parkIn.map(sig).join('#')}${roadIn.length ? `|${roadIn.map(sig).join('#')}` : ''}`;
+    const y0 = cached(key + `|${ramps.map(r => sig(open(r[0]))).join('#')}`, () => { const y = yardOf(blk, bi, own, [...parkIn.map(poly), ...ramps], doc, arches, undefined, undefined, quota, roadIn.map(poly)); if (y) y.entries = entriesOf(blk.rings[0], own, arches); return y; });
     if (y0) out.push({ ...y0, block: bi });
     out.push(...roofs);
   });
@@ -1160,7 +1177,7 @@ export function entriesOf(outer: XY[], own: Own[], arches: Own[]): Entry[] {
   }
   return out;
 }
-function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], park: Polygon[], doc: Project, arches: Own[] = [], roof?: { extra: MultiPolygon[] }, zones?: Zone[], quota?: PlayQuota): Yard | null {
+function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], park: Polygon[], doc: Project, arches: Own[] = [], roof?: { extra: MultiPolygon[] }, zones?: Zone[], quota?: PlayQuota, /** avtoturargohga kirish yoʻli */ road: Polygon[] = []): Yard | null {
     const B: Polygon = blk.rings.map(close);
     const fp = safeUnion(own.map(x => [close(x.r)] as Polygon));
     // binolar atrofidagi 3 m trotuar
@@ -1174,7 +1191,9 @@ function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], pa
     // 12.12 (egasi, doska «Hovli variantlari»: 1–3-qoidalar): ogʻiz faqat koʻcha tomonda, ortigʻi olib tashlanadi — boʻshagan joy hovliga qaytadi
     if (fire?.mp.length && !roof) { const fr = frame(doc.origin); fire = { ...fire, mp: pruneMouths(fire.mp, fire.w, FB[0], docCarriage(doc), doc.site ? doc.site.rings[0].map(fr.toLocal) : null, doc.siteEdges) }; }
     if (fire?.mp.length) free = diffSafe(free, [fire.mp], free);
+    if (road.length) free = diffSafe(free, road, free);
     if (!free.length) return null;
+    const pave = road.length ? diffSafe(paveAll, road, paveAll) : paveAll;   // arka yoki tor oʻtishdagi kirish yoʻli trotuar emas
     // aholi (shu kvartal binolari)
     const pop = peopleOf(doc, own);
     // nomzod nuqtalar: erkin hududda, binolardan uzoqligi bilan
@@ -1287,9 +1306,9 @@ function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], pa
       trees.push(p);
     }
     return {
-      block: bi, paving: toMP(paveAll), green: gR, paths: toMP(pathsIn), play, trees,
+      block: bi, paving: toMP(pave), green: gR, paths: toMP(pathsIn), play, trees,
       ...(fire ? { fire: { lane: toMP(fire.mp), w: fire.w, d: fire.d, hmax: fire.hmax, area: mpArea(fire.mp), ...(fire.through ? { through: true } : {}), ...(fire.ends ? { ends: fire.ends } : {}), ...(fire.alley ? { alley: fire.alley.map(a => ({ band: toMP(a.band), axis: a.axis })) } : {}) } } : {}),
-      areas: { block: blk.area, paving: mpArea(paveAll) + (fire ? mpArea(fire.mp) : 0), green: mpArea(green), play: play.reduce((t, q) => t + q.area, 0), paths: mpArea(pathsIn) },
+      areas: { block: blk.area, paving: mpArea(pave) + (fire ? mpArea(fire.mp) : 0), green: mpArea(green), play: play.reduce((t, q) => t + q.area, 0), paths: mpArea(pathsIn) },
     };
 }
 
