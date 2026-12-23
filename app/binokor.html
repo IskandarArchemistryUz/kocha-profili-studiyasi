@@ -10,7 +10,9 @@
 <meta name="description" content="Binokor: turar joy binosining fasadi, rejasi, kesimi va varaqlari bitta modeldan. Brauzerda ishlaydi, tekin.">
 <style>html{background:#f2f1ee}html[data-theme=dark]{background:#121212}</style>
 <script>try{var t=localStorage.getItem("mr-theme");document.documentElement.dataset.theme=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";var l=localStorage.getItem("mr-lang")||localStorage.getItem("kps_lang");document.documentElement.lang=l||"en";if(window.__ARCHEMISTRY_DESKTOP__)document.documentElement.classList.add("desk")}catch(e){}</script>
-<link rel="stylesheet" href="./binokor/binokor.css?v=b157dba2">
+<!-- ochiq loyiha telefon va planshetda oʻz ekranida ochiladi (mr/src/ui/telefon/qurilma.ts dagi shart) -->
+<script>try{var q=new URLSearchParams(location.search),k=q.get("qurilma");if(/^s_[A-Za-z0-9]{4,40}$/.test(q.get("p")||"")&&(k==="telefon"||k==="planshet"||k!=="kompyuter"&&!window.__ARCHEMISTRY_DESKTOP__&&localStorage.getItem("lab-qurilma")!=="toliq"&&matchMedia("(pointer:coarse)").matches))location.replace("./binokor-qurilma.html"+location.search)}catch(e){}</script>
+<link rel="stylesheet" href="./binokor/binokor.css?v=607ff5c4">
 <link rel="stylesheet" href="./sodda.css?v=2">
 <script src="./kolba.js?v=1"></script>
 <script src="./harakat.js?v=1" defer></script>
@@ -18,7 +20,7 @@
 <script src="./binokor-yadro.js?v=66fa4766" defer></script>
 <script src="./binokor-korinish.js?v=ae8423fb" defer></script>
 <script src="./binokor/fasad-lugat.js?v=ac6fe272" defer></script>
-<script src="./binokor/lugat.js?v=d89a0e0f" defer></script>
+<script src="./binokor/lugat.js?v=b4efba79" defer></script>
 <script src="./binokor/til.js?v=78fa4efd" defer></script>
 <script src="./binokor/loyiha.js?v=b5e1776d" defer></script>
 <script src="./binokor/namuna.js?v=a76ac850" defer></script>
@@ -58,7 +60,7 @@
 <script src="./binokor/blokoyna.js?v=f504c274" defer></script>
 <script src="./binokor/app.js?v=9ef8a5d5" defer></script>
 <script src="./binokor/satr.js?v=bc967794" defer></script>
-<script src="./binokor/sozlama.js?v=b37e79ed" defer></script>
+<script src="./binokor/sozlama.js?v=08fa8771" defer></script>
 <script src="./binokor/royxat.js?v=bf08fa0f" defer></script>
 </head>
 <body class="bn">
