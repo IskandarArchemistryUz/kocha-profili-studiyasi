@@ -10,7 +10,7 @@ import { planApartments } from './apartments';
 import { groupParkingParts } from './derive';
 import { fitGarage, garageNotes } from './garagefit';
 import { inset } from './generator';
-import { autoEntries, entryEnv } from './parkenv';
+import { autoEntries, entriesLocal, entryEnv } from './parkenv';
 import { entryChecks, type EntryEnv, type EntryLocal } from './parkentry';
 import { sumNeed } from './parking';
 import { liftCores, type PlanOpts } from './parkplan';
@@ -27,6 +27,7 @@ export interface SizeAsk {
   /** ruxsat etilgan eng katta kontur (mahalliy m) */ A: XY[]; levels: number;
   /** true — sathlar va iz talabga moslanadi; 'sath' — iz oʻzgarmaydi, joy yetmasa sath qoʻshiladi; false — berilgan sathlar bilan */ fit: boolean | 'sath';
   /** yer usti: koʻpi bilan shuncha joy; berilmasa — hovlining 35 % i (savdo markazida — ∞) */ most?: number;
+  /** kirish va shaxtalar avtomatik topilmaydi, hujjatdagi oʻrnida qoladi */ own?: boolean;
 }
 export type GaragePatch = Partial<Pick<Garage, 'ring' | 'levels' | 'spaces' | 'need' | 'entries' | 'stalls' | 'aisles' | 'ramps' | 'cores' | 'cols' | 'islands' | 'trees' | 'sweeps' | 'drive'>>;
 /** patch: null — joy sigʻmadi, sababi izohda */
@@ -58,7 +59,7 @@ export function sizeGarage(doc: Project, g: Garage, q: SizeAsk): Sized | null {
   // garaj ustidagi binolar; stilobatning oʻzi garaj qobigʻi, uning ustunlari shu rejadan
   const blds = doc.buildings.filter(b => !(b.gen?.kind === 'stilobat' && b.gen.grp === g.grp)).map(b => b.footprint.map(fr.toLocal));
   const bldCores = planApartments(doc).flatMap(p => { const P = p.layout.plan; return P ? liftCores(P.sections?.length ? P.sections : [P], p.ring) : []; });
-  const seen = new Map<XY[], { es: EntryLocal[]; env: EntryEnv }>(), entry = (ring: XY[]) => { let e = seen.get(ring); if (!e) { const x = { ...g, ring: toG(ring) }; e = { es: autoEntries(doc, x), env: entryEnv(doc, x) }; seen.set(ring, e); } return e; };
+  const seen = new Map<XY[], { es: EntryLocal[]; env: EntryEnv }>(), entry = (ring: XY[]) => { let e = seen.get(ring); if (!e) { const x = { ...g, ring: toG(ring) }; e = { es: q.own ? entriesLocal(doc, g) : autoEntries(doc, x), env: entryEnv(doc, x) }; seen.set(ring, e); } return e; };
   const opts = (ring: XY[]): PlanOpts => {
     const { es, env } = entry(ring), r = es.find(e => e.kind === 'rampa');
     return { ...(r ? { entry: { at: r.at, dir: r.dir ?? 0 } } : {}), shafts: es.filter(e => e.kind === 'shaxta').map(e => e.at), shaftOk: p => entryChecks(p, env, true, 'shaxta').every(c => c.ok), avoid: blds, blds, seismic: doc.settings.seismic, bldCores, mouthCost: mouthCost(env, ug) };

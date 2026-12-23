@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { layoutSection } from '../../src/core/apartments';
-import { floorInsol } from '../../src/core/insolplan';
+import { facadeMods, layoutSection } from '../../src/core/apartments';
+import { floorInsol, matchMods } from '../../src/core/insolplan';
 import type { XY } from '../../src/core/geo';
 
 describe('qavat rejasida insolyatsiya (V5)', () => {
@@ -26,5 +26,13 @@ describe('qavat rejasida insolyatsiya (V5)', () => {
     const L4 = layoutSection(ring, () => false, [0, 0, 0, 100], 3.3, 'M'), P4 = L4.plan!;
     const r = floorInsol(P4, L4.mods, () => 2.5);
     for (const a of r.apts) expect(a.need).toBe(a.rooms >= 4 ? 2 : 1);
+  });
+  it('variantda derazalar boshqa boʻlingan: soat shu devorning eng yaqin derazasidan olinadi', () => {
+    const v = facadeMods(ring, () => false, 2.6), k = matchMods(v, mods); expect(v.length).not.toBe(mods.length);
+    v.forEach((m, i) => { const q = mods[k[i]]; expect(q.az).toBeCloseTo(m.az, 6); expect(Math.hypot(q.p[0] - m.p[0], q.p[1] - m.p[1])).toBeLessThan(1.7); });
+    expect(matchMods(mods, mods)).toEqual(mods.map((_, i) => i));
+    // hisobda bu devor berk boʻlgan (qoʻshni seksiya tegib turgan) — soat yoʻq
+    const berk = mods.map(m => (Math.cos(m.az * Math.PI / 180) > 0.5 ? { ...m, blind: true } : m)), kb = matchMods(v, berk);
+    v.forEach((m, i) => expect(kb[i] < 0).toBe(Math.cos(m.az * Math.PI / 180) > 0.5));
   });
 });

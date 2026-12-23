@@ -30,9 +30,9 @@ export type EndsDoc = { origin: Project['origin']; settings: Pick<Project['setti
 const SKIP = new Set(['uy', 'taunhaus', 'villa', 'stilobat', 'parking', 'ijtimoiy']);
 interface E { bi: number; k: number; a: XY; u: XY; n: XY; L: number; end: boolean; joined: string | null }
 const dot = (a: XY, b: XY) => a[0] * b[0] + a[1] * b[1];
-/** qirra oʻrtasidan ichkariga qarshi devorgacha */
-function depth(e: E, r: XY[]): { t: number; j: number } {
-  const p: XY = [e.a[0] + e.u[0] * e.L / 2, e.a[1] + e.u[1] * e.L / 2], d: XY = [-e.n[0], -e.n[1]]; let t = Infinity, j = -1;
+/** qirraning s nuqtasidan (0–1) ichkariga qarshi devorgacha */
+function depth(e: E, r: XY[], at = 0.5): { t: number; j: number } {
+  const p: XY = [e.a[0] + e.u[0] * e.L * at, e.a[1] + e.u[1] * e.L * at], d: XY = [-e.n[0], -e.n[1]]; let t = Infinity, j = -1;
   for (let i = 0; i < r.length; i++) {
     if (i === e.k) continue; const c = r[i], q = r[(i + 1) % r.length], x = q[0] - c[0], y = q[1] - c[1], den = d[0] * y - d[1] * x; if (Math.abs(den) < 1e-9) continue;
     const s = ((c[0] - p[0]) * y - (c[1] - p[1]) * x) / den, w = ((c[0] - p[0]) * d[1] - (c[1] - p[1]) * d[0]) / den; if (s > 0.3 && w >= 0 && w <= 1 && s < t) { t = s; j = i; }
@@ -70,7 +70,16 @@ function calc(doc: EndsDoc, ua: boolean): Map<string, EndState[]> {
     return { d: Math.min(at(s0), at(s1)), ov: s1 - s0 };
   };
   bs.forEach((x, i) => { if (!x.res || x.ex) return; for (const e of es[i]) bs.forEach((y, j) => { if (!near(i, j, 1) || y.b.gen?.kind === 'stilobat' || y.z0 >= x.H - 0.1 || y.H <= x.z0 + 0.1) return; for (const f of es[j]) { const g = face(e, f); if (g && Math.abs(g.d) < 0.5 && g.ov >= 0.6 * e.L) e.joined = y.b.id; } }); });
-  bs.forEach((x, i) => { if (!x.res) return; for (const e of es[i]) { if (e.L < 5 || e.L > 24) continue; const h = depth(e, x.r); e.end = h.t >= 1.2 * e.L || (h.j >= 0 && !!es[i][h.j].joined && h.t >= 0.8 * e.L); } });
+  bs.forEach((x, i) => { if (!x.res) return; for (const e of es[i]) {
+    if (e.L < 5 || e.L > 24) continue;
+    // 22.12: burchak seksiyasining uzun fasadlari torets emas — ichki burchakdagi 6 m li qirra (bir uchi botiq, yonidagi qanot ≥ 3 m) ham, tashqi 21–27 m li
+    // fasad ham (binoning qalinligi butun qirra boʻylab emas, faqat bir qismida uzun). Avval qalinlik faqat qirra oʻrtasida oʻlchanardi va qoʻshnisi yaqin
+    // burchakning butun fasadi derazasiz qolardi
+    const n = es[i].length, prev = es[i][(e.k + n - 1) % n], next = es[i][(e.k + 1) % n], notch = (o: E, before: boolean) => (before ? dot(o.n, e.u) > 0.35 : dot(o.n, e.u) < -0.35) && o.L >= 3;
+    if (notch(prev, true) || notch(next, false)) continue;
+    const h = [0.1, 0.5, 0.9].map(at => depth(e, x.r, at)).reduce((q, z) => z.t < q.t ? z : q);
+    e.end = h.t >= 1.2 * e.L || (h.j >= 0 && !!es[i][h.j].joined && h.t >= 0.8 * e.L);
+  } });
   // har torets roʻparasidagi eng yaqin qirra
   interface T { e: E; f?: E; d: number; c: number; need: number; blind?: boolean; st: EndState }
   const ts: T[] = [];

@@ -38,6 +38,17 @@ describe('toretslar', () => {
     expect(st(f(n + 1), 'a', 1).win).toBe(true); expect(st(f(n - 2), 'a', 1)).toMatchObject({ win: false, why: 'uzun', kam: true });
   });
   it('minora torets emas', () => { const d = doc(bld('a', 0, 20, 16, 0, 20), bld('b', 30, 50, 16, 0, 20)); expect(endStates(d).size).toBe(0); });
+  it('burchak seksiyasining uzun fasadlari torets emas: yaqin minora ularni derazasiz qoldirmaydi, haqiqiy uchlari esa qoida boʻyicha', () => {
+    const L = (dx: number): Building => ({ id: 'c', footprint: ([[0, 0], [27, 0], [27, 15], [15, 15], [15, 21], [0, 21]] as XY[]).map(p => fr.toGeo([p[0] + dx, p[1]])), floors: 9, nonRes: 0, use: 'turar' } as Building);
+    // ikki uchi qoʻshni seksiyaga tutash; tashqi 21 m li gʻarb fasadi roʻparasida, 14 m da minora
+    const row = doc(L(0), bld('s', 27, 54), bld('t', 0, 15, 9, 21, 48), bld('m', -34, -14, 9, 0, 20)), e = endStates(row).get('c')!;
+    expect(e.map(x => [x.k, x.win, x.why])).toEqual([[1, false, 'tutash'], [4, false, 'tutash']]);
+    clearAptCaches(); const west = planApartments(row).find(x => x.bid === 'c')!.layout.mods.filter(m => Math.abs(m.az - 270) < 1);
+    expect(west.length).toBeGreaterThan(0); expect(west.every(m => !m.blind)).toBe(true);
+    // yakka burchak bino: faqat ikki uchi torets, ichki burchakdagi 12 va 6 m li qirralar emas
+    expect(endStates(doc(L(0))).get('c')!.map(x => [x.k, x.win])).toEqual([[1, true], [4, true]]);
+    expect(endStates(doc(L(0), bld('b', 27 + S * 0.2, 60 + S * 0.2))).get('c')!.map(x => [x.k, x.win])).toEqual([[1, false], [4, true]]);
+  });
   it('qoʻlda tanlov ustun, 79-band buni koʻradi', () => {
     const g = S * 0.2; expect(spacingIssues(pair(g)).pairs).toEqual([]);
     const d = pair(g, 9, 9, { ends: { 1: 'oynali' } }); expect(st(d, 'a', 1)).toMatchObject({ win: true, why: 'qolda' }); expect(spacingIssues(d).pairs.length).toBe(1);

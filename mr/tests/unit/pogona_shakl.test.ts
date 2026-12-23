@@ -42,9 +42,16 @@ describe('konsol konturi', () => {
     expect(area(stepRing(insetRing(r, -1.2)!, r, rect(27, 15)))).toBeCloseTo(29.4 * 17.4);   // qisqartirsa ham
     // keng savdo qavati ustidagi minora: savdo qavati konturi oʻzgarmaydi
     expect(area(stepRing([[-8, -8], [38, -8], [38, 23], [-8, 23]], r, sr))).toBeCloseTo(46 * 31);
-    // toʻliq zanjir: T shaklli uy, 1-qavat turar, 2-qavatdan konsol — poyasi yuqorida ham qoladi
-    const T18: XY[] = [[0, 0], [64.5, 0], [64.5, 18], [41.25, 18], [41.25, 31.5], [23.25, 31.5], [23.25, 18], [0, 18]], p = cold(mk([{ r: T18, floors: 10, nonRes: 0, tiers: [{ from: 2, inset: -0.9 }] }]))[0];
-    expect(area(p.ring)).toBeGreaterThan(area(T18) + 100); expect(p.up![0].layout.apts.length).toBe(p.layout.apts.length);
+    // toʻliq zanjir: T shaklli uy, 1-qavat turar, 2-qavatdan konsol. Generator poya uchini uzaytiradi — konsol konturi uzaytirilgan konturdan hamma tomonga 0,9 m, poyasi yuqorida ham qoladi
+    const T = (a: number, b: number, w: number, d: number): XY[] => [[0, 0], [a, 0], [a, b], [(a + w) / 2, b], [(a + w) / 2, b + d], [(a - w) / 2, b + d], [(a - w) / 2, b], [0, b]];
+    const uy = (r: XY[]) => cold(mk([{ r, floors: 10, nonRes: 0, tiers: [{ from: 2, inset: -0.9 }] }]))[0], net = (l: SecPlan['layout']) => l.plan!.apts.reduce((t, a) => t + area(a.ring), 0);
+    const konsol = (r: XY[]) => area(r) + 0.9 * r.reduce((t, p, i) => { const q = r[(i + 1) % r.length]; return t + Math.hypot(q[0] - p[0], q[1] - p[1]); }, 0) + 4 * 0.9 * 0.9;
+    const t24 = T(60, 15, 15, 24), p = uy(t24);
+    expect(area(p.ring)).toBeGreaterThan(area(t24) + 60); expect(Math.abs(area(p.up![0].ring) - konsol(p.ring))).toBeLessThan(3); expect(net(p.up![0].layout)).toBeGreaterThan(net(p.layout) + 100);
+    // 23.12: 13,5 m li poya (243 m²) seksiyaga yetmaydi — rejaga kirmaydi, asosi esa toʻliq rejalanadi (avval asosining oʻrtasida 20 m boʻsh qolardi)
+    const q = uy(T(64.5, 18, 18, 13.5));
+    expect(area(q.ring)).toBeCloseTo(64.5 * 18, 0); expect(q.layout.plan!.wingOff).toBeGreaterThan(200); expect(q.layout.apts.length).toBeGreaterThanOrEqual(12);
+    expect(Math.abs(area(q.up![0].ring) - konsol(q.ring))).toBeLessThan(3); expect(q.up![0].layout.apts.length).toBe(q.layout.apts.length);
   }, 30000);
 });
 
