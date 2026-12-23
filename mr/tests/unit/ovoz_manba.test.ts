@@ -122,3 +122,83 @@ it('boʻlaklar oraliq bilan ulanadi, tinish belgisidan oldin oraliq qoʻyilmaydi
   const { qosh } = (await och()).OVM;
   expect([qosh('', ' salom'), qosh('salom', ''), qosh('1 qavat', 'qoʻsh'), qosh('1 qavat', ' qoʻsh'), qosh('1 qavat ', 'qoʻsh'), qosh('1 qavat', ', keyin')]).toEqual(['salom', 'salom', '1 qavat qoʻsh', '1 qavat qoʻsh', '1 qavat qoʻsh', '1 qavat, keyin']);
 });
+
+/* ---------- Lab serveri ---------- */
+type Javob = { status?: number; body?: unknown } | 'uzildi' | 'osildi';
+/** Saytdagi sahifa: soxta mikrofon, yozgich, dekoder va server. `chrome` — haqiqiy Google Chrome */
+async function sayt({ user = true, leftSec = 600 as number | null, enabled = true, chrome = false, brauzer = false, desktop = false, vendor = 'Google Inc.', tovush = 0.3, sek = 2, javob = {} as Record<string, Javob>, ruxsat = null as string | null } = {}) {
+  const S: { url: string; o: any }[] = [], izlar: { stop: number } = { stop: 0 }, yozgich: any[] = [], soatlar: { f: () => void; ms: number }[] = [], R: any[] = [];
+  const J: Record<string, Javob> = { '/speech/config': { body: { enabled, maxSec: 60, langs: ['uz', 'ru', 'en'], user, leftSec } }, '/speech/url': { body: { key: 'in/u1/nutq-x.wav', url: 'https://r2.test/put', headers: { 'content-type': 'audio/wav' } } }, 'https://r2.test/put': {}, '/speech': { body: { text: 'binolar 9 qavatdan oshmasin', sec: sek, leftSec: 500 } }, ...javob };
+  const fetch = async (url: string, o: any = {}) => { S.push({ url: url.replace('https://api.archemistry.uz', ''), o }); const j = J[url.replace('https://api.archemistry.uz', '')]; if (j === 'osildi') return new Promise<never>(() => {}); if (j === 'uzildi' || !j) throw new Error('tarmoq'); const st = j.status ?? 200; return { ok: st < 400, status: st, json: async () => j.body ?? {} }; };
+  let uzil = () => {}; const iz = { stop: () => { izlar.stop++; }, addEventListener: (_: string, f: () => void) => { uzil = f; } };
+  class MediaRecorder { state = 'inactive'; mimeType = 'audio/webm'; ondataavailable: any; onstop: any; onerror: any; constructor(public oqim: any) { yozgich.push(this); } start() { this.state = 'recording'; } stop() { if (this.state === 'inactive') throw new Error('InvalidStateError'); this.state = 'inactive'; queueMicrotask(() => { this.ondataavailable?.({ data: 'ovoz' }); this.onstop?.(); }); } }
+  class OfflineAudioContext { constructor(public ch: number, public n: number, public rate: number) {} async decodeAudioData() { const n = sek * this.rate; return { length: n, numberOfChannels: 2, getChannelData: () => Float32Array.from({ length: n }, (_, i) => (i % 2 ? tovush : -tovush)) }; } }
+  class Blob { size: number; type: string; constructor(public qism: any[], o: any = {}) { this.type = o.type; this.size = qism.reduce((t, q) => t + (q.byteLength ?? 1), 0); } async arrayBuffer() { return new ArrayBuffer(8); } }
+  class Tanish { lang = ''; onstart: any; constructor() { R.push(this); } start() {} stop() {} abort() {} }
+  const getUserMedia = async () => { if (ruxsat) throw Object.assign(new Error(ruxsat), { name: ruxsat }); return { getTracks: () => [iz], getAudioTracks: () => [iz] }; };
+  const window: any = { MediaRecorder, OfflineAudioContext, ...(brauzer ? { webkitSpeechRecognition: Tanish } : {}), ...(desktop ? { __ARCHEMISTRY_DESKTOP__: { version: '1' } } : {}) };
+  const navigator = { vendor, mediaDevices: { getUserMedia }, userAgentData: chrome ? { brands: [{ brand: 'Google Chrome', version: '143' }] } : undefined };
+  vm.runInContext(KOD(), vm.createContext({ window, navigator, location: { hostname: 'archemistry.uz' }, Date, fetch, Blob, MediaRecorder, OfflineAudioContext, setTimeout: (f: () => void, ms: number) => { soatlar.push({ f, ms }); return soatlar.length; }, clearTimeout: (n: number) => { if (soatlar[n - 1]) soatlar[n - 1].f = () => {}; }, localStorage: { getItem: () => null, setItem: () => {} } }));
+  await window.OVM.tayyor;
+  const eshitildi: string[][] = [], o = { jonli: (t: string) => eshitildi.push(['jonli', t]), oxir: (t: string) => eshitildi.push(['oxir', t]), tugadi: (s: string) => eshitildi.push(['tugadi', s]), tugayapti: () => eshitildi.push(['tugayapti']) };
+  return { OVM: window.OVM, S, J, R, uzil: () => uzil(), izlar, yozgich, soatlar, eshitildi, o };
+}
+
+describe('ovoz manbalari: Lab serveri (desktop ilova, iPhone, Firefox)', () => {
+  it('Google Chrome da avval brauzer, qolgan joyda avval server; desktop ilovada faqat server', async () => {
+    const ids = async (m: Parameters<typeof sayt>[0]) => IDS((await sayt(m)).OVM.usullar('uz'));
+    expect(await ids({ chrome: true, brauzer: true })).toEqual(['b-uz-UZ', 's-uz']);
+    expect(await ids({ brauzer: true })).toEqual(['s-uz', 'b-uz-UZ']);                      // Edge: oʻzbekchani goh taniydi, goh yoʻq
+    expect(await ids({ brauzer: true, user: false })).toEqual(['b-uz-UZ', 's-uz']);         // hisobsiz: kirishni soʻrashdan oldin brauzer sinaladi
+    expect(await ids({ brauzer: true, user: false, desktop: true })).toEqual(['s-uz']);     // WebView2: tanish bordek koʻrinadi, lekin ishlamaydi
+    expect(await ids({ brauzer: true, vendor: 'Apple Computer, Inc.', user: false })).toEqual(['s-uz']);
+    expect(await ids({})).toEqual(['s-uz']);
+    expect(await ids({ enabled: false })).toEqual([]); expect(await ids({ javob: { '/speech/config': 'uzildi' } })).toEqual([]);
+    expect(IDS((await sayt()).OVM.usullar('kk'))).toEqual([]);                               // server bilmaydigan til
+  });
+  it('yozadi, toʻxtatilganda 16 kHz mono WAV yuboradi, matn bir boʻlak boʻlib keladi, mikrofon oʻchadi', async () => {
+    const { OVM, S, izlar, eshitildi, o } = await sayt(), u = OVM.usullar('uz')[0];
+    expect(u.jonli).toBe(false); await u.boshla(o); expect(S.map(x => x.url)).toEqual(['/speech/config']);
+    await u.toxta();
+    expect(S.slice(1).map(x => x.url)).toEqual(['/speech/url', 'https://r2.test/put', '/speech']);
+    expect(JSON.parse(S[1].o.body)).toEqual({ bytes: 44 + 2 * 32000 }); expect(JSON.parse(S[3].o.body)).toEqual({ key: 'in/u1/nutq-x.wav', lang: 'uz' });
+    expect([S[1].o.credentials, S[2].o.credentials]).toEqual(['include', undefined]);   // cookie begona omborga bormaydi
+    const w = S[2].o.body, d = new DataView(w.qism[0]), T = (i: number, n: number) => String.fromCharCode(...new Uint8Array(w.qism[0], i, n));
+    expect([w.type, T(0, 4), T(8, 8), d.getUint16(20, true), d.getUint16(22, true), d.getUint32(24, true), d.getUint16(34, true), T(36, 4), d.getUint32(40, true)]).toEqual(['audio/wav', 'RIFF', 'WAVEfmt ', 1, 1, 16000, 16, 'data', 64000]);
+    expect(Math.abs(d.getInt16(44, true) / 32768 + 0.3)).toBeLessThan(0.001);
+    expect(eshitildi).toEqual([['oxir', 'binolar 9 qavatdan oshmasin']]); expect(izlar.stop).toBe(1);
+  });
+  it('jimlik serverga yuborilmaydi; bekor qilinsa hech narsa yuborilmaydi va mikrofon oʻchadi', async () => {
+    const a = await sayt({ tovush: 0.0005 }), u = a.OVM.usullar('uz')[0]; await u.boshla(a.o); await u.toxta(); expect([a.S.length, a.eshitildi, a.izlar.stop]).toEqual([1, [], 1]);
+    const b = await sayt(), v = b.OVM.usullar('uz')[0]; await v.boshla(b.o); await v.bekor(); expect([b.S.length, b.eshitildi, b.izlar.stop]).toEqual([1, [], 1]);
+    const c = await sayt(), w = c.OVM.usullar('uz')[0], p = kod(w.boshla(c.o)); await w.bekor(); expect(await p).toBe('stopped'); expect(c.izlar.stop).toBe(1);   // ruxsat kutilayotganda bekor qilindi
+  });
+  it('sabablar: kirilmagan, vaqt tugagan, ruxsat, mikrofon yoʻq, internet, server', async () => {
+    const boshla = async (m: Parameters<typeof sayt>[0]) => { const x = await sayt(m); return kod(x.OVM.usullar('uz')[0].boshla(x.o)); };
+    expect(await boshla({ user: false })).toBe('login'); expect(await boshla({ leftSec: 0 })).toBe('limit'); expect(await boshla({ leftSec: null })).toBe('boshlandi');
+    expect(await boshla({ ruxsat: 'NotAllowedError' })).toBe('not_granted'); expect(await boshla({ ruxsat: 'NotFoundError' })).toBe('mikrofon');
+    const toxta = async (javob: Record<string, Javob>) => { const x = await sayt({ javob }), u = x.OVM.usullar('uz')[0]; await u.boshla(x.o); return [await kod(u.toxta()), x.OVM.usullar('uz').length]; };
+    expect(await toxta({ '/speech/url': { status: 401, body: { error: 'auth' } } })).toEqual(['login', 1]);
+    expect(await toxta({ '/speech': { status: 429, body: { error: 'speech_limit' } } })).toEqual(['limit', 1]);
+    expect(await toxta({ '/speech': { status: 429, body: { error: 'rate' } } })).toEqual(['rate_limited', 1]);
+    expect(await toxta({ 'https://r2.test/put': 'uzildi' })).toEqual(['aloqa', 1]); expect(await toxta({ '/speech': { status: 502, body: { error: 'speech_fail' } } })).toEqual(['upstream_error', 1]);
+    expect(await toxta({ '/speech': { status: 503, body: { error: 'speech_off' } } })).toEqual(['unavailable', 0]);   // xizmat oʻchgan: qayta taklif qilinmaydi
+  });
+  it('vaqt chegarasida oʻzi toʻxtaydi, aytilgani yoʻqolmaydi', async () => {
+    const x = await sayt({ leftSec: 20 }), u = x.OVM.usullar('uz')[0]; await u.boshla(x.o); const q = x.soatlar.at(-1)!; expect(q.ms).toBe(20_000);   // bugun 20 soniya qolgan
+    q.f(); for (let i = 0; i < 40; i++) await Promise.resolve();
+    expect(x.eshitildi).toEqual([['tugayapti'], ['oxir', 'binolar 9 qavatdan oshmasin'], ['tugadi', 'stopped']]); expect(x.izlar.stop).toBe(1);
+  });
+  it('mikrofon oʻzi uzilsa (telefon jiringladi), aytilgani tanilib, sababi bilan tugaydi', async () => {
+    const x = await sayt(), u = x.OVM.usullar('uz')[0]; await u.boshla(x.o); x.yozgich[0].stop(); x.uzil();   // brauzer avval yozgichni toʻxtatadi, keyin «ended»
+    for (let i = 0; i < 40; i++) await Promise.resolve(); expect(x.eshitildi).toEqual([['tugayapti'], ['oxir', 'binolar 9 qavatdan oshmasin'], ['tugadi', 'mikrofon']]);
+  });
+  it('server javob bermay osilib qolsa, 45 soniyadan keyin «aloqa» deyiladi: tugma abadiy kutib qolmaydi', async () => {
+    const x = await sayt({ javob: { '/speech': 'osildi' } }), u = x.OVM.usullar('uz')[0]; await u.boshla(x.o); const p = kod(u.toxta()); for (let i = 0; i < 40; i++) await Promise.resolve();
+    const q = x.soatlar.at(-1)!; expect(q.ms).toBe(45_000); q.f(); expect(await p).toBe('aloqa'); expect(x.eshitildi).toEqual([]);
+  });
+  it('kirgandan keyin holat yangilanadi', async () => {
+    const x = await sayt({ user: false }); x.J['/speech/config'] = { body: { enabled: true, maxSec: 60, langs: ['uz'], user: true, leftSec: 600 } }; await x.OVM.yangila();
+    expect(await kod(x.OVM.usullar('uz')[0].boshla(x.o))).toBe('boshlandi');
+  });
+});

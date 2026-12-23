@@ -11405,5 +11405,9 @@
 "Mikrofonni yana bir marta bosing": "Appuyez encore une fois sur le micro",
 "Ovoz tanilmadi, yana bir marta bosib koʻring": "La voix n’a pas été reconnue, appuyez et réessayez",
 "Ovoz eshitilmadi, yana bir marta bosib gapiring": "Rien entendu, appuyez de nouveau et parlez",
-"Tinglash toʻxtadi, aytilgani maydonda qoldi": "L’écoute s’est arrêtée, vos mots restent dans le champ"
+"Tinglash toʻxtadi, aytilgani maydonda qoldi": "L’écoute s’est arrêtée, vos mots restent dans le champ",
+"Gapiring, tugagach yana bosing…": "Parlez, puis appuyez de nouveau…",
+"Bugungi ovoz vaqti tugadi, yozib yuboring": "Le temps de dictée du jour est épuisé, écrivez",
+"Internet uzildi, yana bir marta bosib ayting": "La connexion a été coupée, appuyez de nouveau et répétez",
+"Ovoz bilan aytish uchun hisobga kiring. Hisob bepul.": "Connectez-vous pour dicter. Le compte est gratuit."
 }

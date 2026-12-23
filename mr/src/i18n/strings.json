@@ -11406,6 +11406,10 @@
 "Mikrofonni yana bir marta bosing": ["","Press the microphone once more","Нажмите на микрофон ещё раз"],
 "Ovoz tanilmadi, yana bir marta bosib koʻring": ["","Speech was not recognised, press and try again","Речь не распознана, нажмите и попробуйте ещё раз"],
 "Ovoz eshitilmadi, yana bir marta bosib gapiring": ["","Nothing was heard, press again and speak","Ничего не слышно, нажмите ещё раз и говорите"],
-"Tinglash toʻxtadi, aytilgani maydonda qoldi": ["","Listening stopped, your words are still in the field","Запись остановилась, сказанное осталось в поле"]
+"Tinglash toʻxtadi, aytilgani maydonda qoldi": ["","Listening stopped, your words are still in the field","Запись остановилась, сказанное осталось в поле"],
+"Gapiring, tugagach yana bosing…": ["","Speak, then press again…","Говорите, затем нажмите ещё раз…"],
+"Bugungi ovoz vaqti tugadi, yozib yuboring": ["","Today’s voice time is used up, type instead","Время голосового ввода на сегодня закончилось, напишите текстом"],
+"Internet uzildi, yana bir marta bosib ayting": ["","The connection dropped, press again and repeat","Связь прервалась, нажмите ещё раз и повторите"],
+"Ovoz bilan aytish uchun hisobga kiring. Hisob bepul.": ["","Sign in to use your voice. The account is free.","Войдите, чтобы говорить голосом. Аккаунт бесплатный."]
 }
 }

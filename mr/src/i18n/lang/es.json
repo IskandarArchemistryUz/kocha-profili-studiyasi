@@ -11405,5 +11405,9 @@
 "Mikrofonni yana bir marta bosing": "Pulse el micrófono otra vez",
 "Ovoz tanilmadi, yana bir marta bosib koʻring": "No se reconoció la voz, pulse e inténtelo de nuevo",
 "Ovoz eshitilmadi, yana bir marta bosib gapiring": "No se oyó nada, pulse otra vez y hable",
-"Tinglash toʻxtadi, aytilgani maydonda qoldi": "La escucha se detuvo, lo dicho sigue en el campo"
+"Tinglash toʻxtadi, aytilgani maydonda qoldi": "La escucha se detuvo, lo dicho sigue en el campo",
+"Gapiring, tugagach yana bosing…": "Hable y pulse otra vez…",
+"Bugungi ovoz vaqti tugadi, yozib yuboring": "El tiempo de voz de hoy se agotó, escríbalo",
+"Internet uzildi, yana bir marta bosib ayting": "Se cortó la conexión, pulse otra vez y repita",
+"Ovoz bilan aytish uchun hisobga kiring. Hisob bepul.": "Inicie sesión para usar la voz. La cuenta es gratuita."
 }
