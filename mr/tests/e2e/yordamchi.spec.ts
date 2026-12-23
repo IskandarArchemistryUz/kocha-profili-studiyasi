@@ -140,7 +140,8 @@ test('prototip (server yoʻq): savolga sahifaning Claude ulanishi Lab hisobidan 
   });
   await och(page); await page.click('#buyruqTb');
   await yoz(page, 'Nima mos emas?');
-  await expect(page.locator('#buyruqPanel .ag-ans')).toContainText('Tekshiruv boʻyicha javob.');
+  // panel ochilishi bilan yozilgan savol birinchi hisobni kutadi (loyiha ishchi oqimda oʻqiladi: bu yerda ~4 s, sekin mashinada 5 s dan koʻp)
+  await expect(page.locator('#buyruqPanel .ag-ans')).toContainText('Tekshiruv boʻyicha javob.', { timeout: 60_000 });
   await expect(page.locator('#buyruqPanel .ag-done summary')).toContainText('1');
 });
 

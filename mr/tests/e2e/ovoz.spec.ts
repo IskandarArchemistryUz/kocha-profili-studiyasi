@@ -11,6 +11,9 @@ const och = async (page: Page) => { await page.goto('./'); await page.locator('#
 
 /** Sahifaning Claude ulanishi oʻrnida: model (sample) va nutq (dictation); __ovoz bilan «gapiriladi» */
 const claude = (page: Page) => page.addInitScript(() => {
+  // Claude sahifasida brauzerning oʻz tanishi yopiq. Haqiqiysi mashinaga qarab har xil: bu yerda darhol rad etadi, GitHub da na boshlanadi, na xato beradi
+  class Yopiq { onerror: any; onend: any; start() { setTimeout(() => { this.onerror?.({ error: 'not-allowed' }); this.onend?.(); }, 20); } stop() {} abort() {} }
+  (window as any).SpeechRecognition = Yopiq; (window as any).webkitSpeechRecognition = Yopiq;
   type H = (e: any) => void; const P: H[] = [], F: H[] = [], S: H[] = [];
   const o = (window as any).__ovoz = { til: [] as (string | undefined)[], ochiq: false, rad: {} as Record<string, string>,
     ayt: (qisman: string, aniq?: string) => { P.forEach(f => f({ text: qisman })); if (aniq != null) { F.forEach(f => f({ text: aniq })); P.forEach(f => f({ text: '' })); } },
@@ -46,7 +49,7 @@ test('«Yordamchi»: bosib gapiriladi, yana bosilsa joʻnaydi; «yubor», Enter 
   await mik.click();
   await expect(savol).toHaveText(['binolar 9 qavatdan oshmasin']);
   await expect(mik).toHaveAttribute('aria-pressed', 'false'); await expect(matn).toHaveValue(''); await expect(matn).toBeEditable();
-  await expect(mik).toBeEnabled();
+  await expect(mik).toBeEnabled({ timeout: 60_000 });   // birinchi topshiriq loyiha hisobini kutadi, mikrofon shundan keyin boʻshaydi
   // gap oxirida «yubor»: tugmaga tegmasdan joʻnaydi, soʻzning oʻzi topshiriqqa kirmaydi
   await mik.click(); await ovoz(page, 'ayt', '', 'shimolga 2 qavat qoʻsh, yubor.');
   await expect(savol.nth(1)).toHaveText('shimolga 2 qavat qoʻsh'); await expect(mik).toBeEnabled();

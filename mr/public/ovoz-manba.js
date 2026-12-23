@@ -16,7 +16,7 @@
    Uch manba bor: Claude nutqi (faqat Claude sahifasida), brauzerning oʻzi, Lab serveri (server/src/speech.js). */
 'use strict';
 window.OVM = (() => {
-  const XK = 'lab-ovoz', YK = 'lab-ovoz-ruxsat', HAFTA = 6048e5, RUXSAT = 18e4, KUT = 8000;
+  const XK = 'lab-ovoz', YK = 'lab-ovoz-ruxsat', HAFTA = 6048e5, RUXSAT = 18e4, KUT = 8000, SUST = 3000;
   const MINTAQA = { uz: 'uz-UZ', en: 'en-US', ru: 'ru-RU', es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', az: 'az-AZ', uk: 'uk-UA', tr: 'tr-TR', kk: 'kk-KZ' };
   // Safari bu tillarni bilmaydi, lekin xato ham bermaydi: boshqa tilda yozib beraveradi
   const APPLE = /Apple/.test(navigator.vendor || ''), APPLE_BILMAYDI = ['uz', 'az', 'kk'];
@@ -71,6 +71,14 @@ window.OVM = (() => {
         r.onerror = e => { sabab = e.error; rad(OLDIN[e.error] || 'unavailable'); };
         r.onend = () => { rad(OLDIN[sabab] || 'unavailable'); tugagan = true; if (tamom) tamom(); else if (bor) o.tugadi(KEYIN[sabab] || 'stopped'); };
         try { r.start(); } catch { rad('unavailable'); tugagan = true; }
+        // baʼzi brauzerlarda tanish na boshlanadi, na xato beradi. Ruxsat oynasi ochiq boʻlmasa (yoki buni bilib boʻlmasa, kutamiz), ikki tekshiruvdan keyin keyingi usulga oʻtiladi
+        const men = r; let sust = 0;
+        const qara = async () => {
+          if (bor || tugagan || r !== men) return; let h = null; try { h = (await navigator.permissions.query({ name: 'microphone' })).state; } catch { return; }
+          if (bor || tugagan || r !== men) return; sust = h === 'prompt' ? 0 : sust + 1; if (sust < 2) { setTimeout(qara, SUST); return; }
+          rad(h === 'denied' ? OLDIN['not-allowed'] : 'unavailable'); tugagan = true; men.onstart = men.onresult = null; men.abort();
+        };
+        setTimeout(qara, SUST);
       }),
       toxta: () => new Promise(ok => { if (tugagan) { ok(); return; } tamom = ok; if (bor) r.stop(); else r.abort(); }) };
   }

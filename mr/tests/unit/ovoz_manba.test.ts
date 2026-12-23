@@ -2,7 +2,7 @@
  * 23.12: nutq manbalari (public/ovoz-manba.js) — Master reja va Binokor mikrofoni shu bittasidan foydalanadi.
  * Brauzer skripti (modul emas), shuning uchun vm ichida, soxta Claude nutqi va soxta SpeechRecognition bilan yuklanadi.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 // @ts-ignore
 import * as vm from 'node:vm';
 // @ts-ignore
@@ -10,10 +10,10 @@ import * as fs from 'node:fs';
 
 const KOD = (): string => fs.readFileSync('public/ovoz-manba.js', 'utf8');
 const KUN = 86_400_000, IDS = (xs: any[]) => xs.map(x => x.id);
-type Muhit = { claude?: boolean; brauzer?: boolean; vendor?: string; xotira?: Map<string, string>; vaqt?: () => number };
+type Muhit = { claude?: boolean; brauzer?: boolean; vendor?: string; xotira?: Map<string, string>; vaqt?: () => number; ruxsat?: () => string };
 
 /** Sahifa ochildi: skript yuklanadi, Claude nutqi (boʻlsa) ulanadi */
-async function och({ claude = false, brauzer = false, vendor = 'Google Inc.', xotira = new Map(), vaqt = Date.now }: Muhit = {}) {
+async function och({ claude = false, brauzer = false, vendor = 'Google Inc.', xotira = new Map(), vaqt = Date.now, ruxsat }: Muhit = {}) {
   type H = (e: any) => void; const P: H[] = [], F: H[] = [], S: H[] = [], boshi: unknown[] = []; let rad: string | null = null;
   const C = {
     start: (o: unknown) => { boshi.push(o); return rad ? Promise.reject({ code: rad }) : Promise.resolve(); }, stop: async () => { S.forEach(f => f({ state: 'idle', reason: 'stopped' })); },
@@ -23,7 +23,7 @@ async function och({ claude = false, brauzer = false, vendor = 'Google Inc.', xo
   class Tanish { lang = ''; continuous = false; interimResults = false; onstart: any; onresult: any; onerror: any; onend: any; amal: string[] = []; constructor() { R.push(this); } start() { this.amal.push('start'); } stop() { this.amal.push('stop'); } abort() { this.amal.push('abort'); } }
   const window: any = { ...(claude ? { claude: { use: async (n: string) => n === 'dictation' ? C : null } } : {}), ...(brauzer ? { webkitSpeechRecognition: Tanish } : {}) };
   class Sana extends Date { static now(): number { return vaqt(); } }
-  vm.runInContext(KOD(), vm.createContext({ window, navigator: { vendor }, Date: Sana, setTimeout, clearTimeout, localStorage: { getItem: (k: string) => xotira.get(k) ?? null, setItem: (k: string, v: string) => { xotira.set(k, v); } } }));
+  vm.runInContext(KOD(), vm.createContext({ window, navigator: { vendor, ...(ruxsat ? { permissions: { query: async () => ({ state: ruxsat() }) } } : {}) }, Date: Sana, setTimeout, clearTimeout, localStorage: { getItem: (k: string) => xotira.get(k) ?? null, setItem: (k: string, v: string) => { xotira.set(k, v); } } }));
   await window.OVM.tayyor;
   const eshitildi: [string, string][] = [], o = { jonli: (t: string) => eshitildi.push(['jonli', t]), oxir: (t: string) => eshitildi.push(['oxir', t]), tugadi: (s: string) => eshitildi.push(['tugadi', s]) };
   return { OVM: window.OVM, C, R, boshi, o, eshitildi, radEt: (k: string | null) => { rad = k; }, ayt: (q: string, t: string) => { P.forEach(f => f({ text: q })); F.forEach(f => f({ text: t })); }, holat: (state: string, reason?: string) => S.forEach(f => f({ state, reason })) };
@@ -109,6 +109,24 @@ describe('ovoz manbalari: brauzer', () => {
   it('yoqilayotganda bekor qilinsa, mikrofon ochiq qolmaydi; tugab boʻlganini toʻxtatish osilib qolmaydi', async () => {
     const { u, R, o, eshitildi } = await brauzerda(); const p = kod(u.boshla(o)), t = u.toxta(); expect(R[0].amal).toEqual(['start', 'abort']); R[0].onerror({ error: 'aborted' }); R[0].onend(); await t;
     expect(await p).toBe('stopped'); expect(eshitildi).toEqual([]); await u.toxta();
+  });
+  it('na boshlanib, na xato berib osilib qolsa, 6 soniyada keyingi usulga oʻtiladi; ruxsat oynasi ochiq turganda kutadi', async () => {
+    vi.useFakeTimers();
+    try {
+      let holat = 'prompt'; const { OVM, R, o } = await och({ brauzer: true, ruxsat: () => holat }), b = OVM.usullar('uz')[0]; let natijasi = ''; void kod(b.boshla(o)).then(k => { natijasi = k; });
+      await vi.advanceTimersByTimeAsync(60_000); expect(natijasi).toBe('');   // odam ruxsat oynasini oʻqiyapti
+      holat = 'granted'; await vi.advanceTimersByTimeAsync(7000); expect(natijasi).toBe('unavailable'); expect(R[0].amal).toEqual(['start', 'abort']);
+      R[0].onend(); expect(OVM.usullar('uz')).toEqual([]);   // shu sahifada qayta taklif qilinmaydi
+    } finally { vi.useRealTimers(); }
+  });
+  it('kech boʻlsa ham boshlangan tinglash uzilmaydi; ruxsat holati nomaʼlum boʻlsa ham', async () => {
+    vi.useFakeTimers();
+    try {
+      for (const ruxsat of [() => 'granted', undefined]) {
+        const { OVM, R, o, eshitildi } = await och({ brauzer: true, ruxsat }), p = kod(OVM.usullar('uz')[0].boshla(o)); await vi.advanceTimersByTimeAsync(2000); R[0].onstart(); expect(await p).toBe('boshlandi');
+        await vi.advanceTimersByTimeAsync(60_000); expect(R[0].amal).toEqual(['start']); expect(eshitildi).toEqual([]);
+      }
+    } finally { vi.useRealTimers(); }
   });
   it('ruxsat uchun Claude sahifasi qayta ochilsa, bir marta aytiladi', async () => {
     const xotira = new Map<string, string>(); let s = 0; const m = { claude: true, xotira, vaqt: () => 1e12 + s * 1000 };
