@@ -19,14 +19,14 @@
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 import { area, obb2, signedArea, type XY } from './geo';
 import { splitAtReflex } from './roof';
-import { aptInteriorK, aptInterior, deepLit, noFurniture } from './aptplan';
+import { pickInteriorK, pickInterior, deepLit, furnKey, noFurniture } from './aptplan';
 import { snapMarks, stepSet, fillSpan, jointWidthMm, type StructGrid, type GridSystem } from './axes';
 import { liftRule, liftDim, liftHallW, type LiftPref, type LiftRule } from './liftnorm';
-import { chainPlan, cornerN2, wingChain, type ChainOpts } from './chainplan';
+import { chainPlan, cornerN2, newRejects, wingChain, type ChainOpts, type ChainResult } from './chainplan';
 import { towerPlans } from './towerplan';
 import { lenLimit } from './seysmik';
 import { liftAdj, fixLiftAdj } from './liftadj';
-import { finalPlan } from './apartments';
+import { finalPlan } from './finalplan';
 import { isTall, onPN, pnKey, pnUA, withPN } from './plannorm';
 import { uaPlanChecks } from './planua';
 
@@ -46,6 +46,7 @@ export interface RuleApt {
   /** 05.11: koridor uchidagi C/L torets kvartirasi (dahlizi — koridor qoldigʻi) */ torets?: boolean;
   /** 07.12: xonalar soni rejada belgilangan (burchak ustuni — egasi: «3x»), maydon boʻyicha qayta hisoblanmaydi (1-jadval va derazalar chegarasi qoladi) */ kFix?: boolean;
   /** 22.12: zanjir bergan xona soni. Oraliq hisobda deraza oraliqlari toʻri hali kvartira devorlariga moslanmagan boʻladi (95 m² li oʻtma kvartirada 4 oʻrniga 2) — yakuniy hisob shu sondan boshlanadi; qoʻlda oʻzgartirilsa — oʻchadi */ k0?: number;
+  /** 22.12: pogʻona qavatidagi kvartira — andozalar shakliga tushmadi, ichki reja chizilmaydi (core/stepplan.ts) */ bare?: boolean;
   /** 07.12: burchak seksiyasining qisqa qoʻli — bitta tekis kvartira (ikki qarama-qarshi fasadli boʻlishi mumkin) */ endArm?: boolean;
   /** 11.12 (egasi): eshik lift xolliga — yoʻlak uchidagi eshikdan zinagacha > 12 m boʻlganda zanjir rejasi tanlagan nuqta (yakuniy tekshiruv ham shundan oʻlchaydi) */ hallDoor?: XY;
   /** 11.12: 28 m dan baland binoning uch kvartirasi zina yonidagi qoldiqni olgan (egasi: «4x») — torets cheklovi 3 emas, 4 xona (miks ruxsat bersa) */ grown?: boolean;
@@ -418,7 +419,7 @@ const INTERIOR_CAP = 250;
 const aptBad = (a: RuleApt, mods: FacadeMod[]): boolean => {
   const key = `${a.rooms}${pnKey()}|${JSON.stringify([a.ring, a.door ?? null, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
   const hit = BAD_MEMO.get(key); if (hit !== undefined) return hit;
-  const I = aptInteriorK(a, mods), bad = !I || !!I.simple || (I.kFit !== undefined && I.kFit < a.rooms);
+  const I = pickInteriorK(a, mods), bad = !I || !!I.simple || (I.kFit !== undefined && I.kFit < a.rooms);
   if (BAD_MEMO.size > 3000) BAD_MEMO.clear(); BAD_MEMO.set(key, bad); return bad;
 };
 /** torets kvartiralari yoki ularning qoʻshnilaridan birining ichki rejasi chiqmadi (ichki reja qimmat — faqat shu kvartiralar tekshiriladi) */
@@ -473,11 +474,19 @@ function robust(pl: RulePlan): boolean {
 /** 08.12 (egasi): yangi generator — qanotlar zanjiri (blok, L, qiyshiq L, U, Z) prototip qoidalari bilan (core/chainplan); oʻchirib qoʻyish — CHAIN.on = false */
 export const CHAIN = { on: true, /** qoldiq kesilgan reja oʻrniga eski generator (egasi 09.12: kesish maqbul — false) */ dropFallback: false, /** qoldiq oʻrniga bino uchini uzaytirish (false: qoldiq kesiladi) */ extend: true };
 const CHAIN_MEMO = new Map<string, RulePlan | null>();
+/** 23.12: zanjir rejasida har seksiyaning oʻz yadrosi bor, shuning uchun lift soni butun bino emas, bitta seksiya boʻyicha hisoblanadi (6-ilova:
+ *  qavatdagi kvartiralar maydoni va yashovchilar). Avval 12–16 qavatli katta L, U va E da har seksiyaga uchinchi lift qoʻshilib, shaxtasi
+ *  fasaddan 0,7 m chiqib ketardi */
+function chainLifts(r: XY[], so?: SecOpts): LiftRule | null {
+  if (so?.floors == null || so.topZ == null) return null;
+  const A = area(r) * 0.85, k = Math.min(1, (pnUA() || isTall(so.topZ) ? 500 : 550) / A);   // seksiyada kvartiralar ≤ 550 m² (28 m dan baland binoda 500)
+  return liftRule({ floors: so.floors, topZ: so.topZ, floorArea: A * k, pref: so.lifts, floorH: so.floorH, ...(so.popPerFloor != null ? { popPerFloor: so.popPerFloor * k } : {}) });
+}
 /** 09.12 (egasi: «100 lab generatsiya»): qanotlar zanjirida burchak seksiyasining barcha yaroqli variantlari — butun bino rejasi bilan
  *  (chainOnce dagi kabi: liftlar qoidasi, qisqartirilgan / uzaytirilgan kontur, finishPlan). Tadqiqot va variantlar sahifasi uchun */
 export function chainExplore(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, tipOvers = [75, 95, 130], oneLift = false): { plan: RulePlan; desc: string; gen: string[] }[] {
   const tall = isTall(so?.topZ ?? 0);
-  const LR: LiftRule | null = so?.floors != null && so.topZ != null ? liftRule({ floors: so.floors, topZ: so.topZ, floorArea: area(r) * 0.85, pref: so.lifts, floorH: so.floorH, popPerFloor: so.popPerFloor }) : null;
+  const LR = chainLifts(r, so);
   const chok = !!gs && gs.seismic >= 7, maxLen = gs ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null;
   const out: { plan: RulePlan; desc: string; gen: string[] }[] = [];
   // 1 lift — «meʼyor minimumi» (≤ 9 qavat, 6-ilova); sukut — 2 lift (egasi 06.12); liftBuf — 230-band: lift orqasida ombor (chainOnce dagi ikkinchi oʻtish)
@@ -511,34 +520,39 @@ function towerOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', so?: SecOp
 }
 /** 22.12 (egasi, L7.11: «yarmini yech, ikkinchisiga koʻchir»): teng seksiyalar bir xil reja oladi. Reja zanjir yoʻnalishiga (qaysi uchdan boshlanishiga)
  *  bogʻliq edi: koʻzgu kabi teng ikki burchak seksiyasida 6 va 7 kvartira chiqardi. Kontur qirralari (uzunlik, burilish, berk joylari) boʻyicha bitta
- *  koʻrinish tanlanadi — koʻzgu kerakmi va halqa qaysi uchdan boshlanadi */
+ *  koʻrinish tanlanadi — koʻzgu kerakmi va halqa qaysi uchdan boshlanadi. Simmetrik konturda (toʻgʻri toʻrtburchak) bir nechta teng koʻrinish chiqadi —
+ *  berilgan halqaning oʻz yoʻnalishidagisi olinadi: zina-lift tomoni behuda almashmaydi */
 function canonOf(r: XY[], mods: FacadeMod[]): { s: string; mir: boolean; i: number } {
-  const n = r.length; let best: { s: string; mir: boolean; i: number } | null = null;
+  // 23.12: hamma fasadi ochiq binoda modullar soni kirmaydi — 33 × 15 da ikki uzun fasad turlicha boʻlingani uchun yadro tomoni almashib qolardi
+  const n = r.length, anyB = mods.some(m => m.blind); let best = '', eq: { mir: boolean; i: number }[] = [];
   for (const mir of [false, true]) {
     const F = (p: XY): XY => mir ? [-p[0], p[1]] : p, R = mir ? r.map(F).reverse() : r, ms = mods.map(m => ({ c: F([(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2]), b: m.blind ? '1' : '0' }));
     const tk = R.map((p, k) => {
       const b = R[(k + 1) % n], c = R[(k + 2) % n], L = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1, u: XY = [(b[0] - p[0]) / L, (b[1] - p[1]) / L], M = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1;
       const on = ms.map(m => ({ t: (m.c[0] - p[0]) * u[0] + (m.c[1] - p[1]) * u[1], d: Math.abs((m.c[0] - p[0]) * u[1] - (m.c[1] - p[1]) * u[0]), b: m.b })).filter(m => m.d < 0.3 && m.t > 0 && m.t < L).sort((x, y) => x.t - y.t);
-      return `${String(Math.round(L * 100)).padStart(6, '0')},${Math.round((u[0] * (c[1] - b[1]) - u[1] * (c[0] - b[0])) / M * 100) + 200},${on.map(m => m.b).join('')}`;
+      return `${String(Math.round(L * 100)).padStart(6, '0')},${Math.round((u[0] * (c[1] - b[1]) - u[1] * (c[0] - b[0])) / M * 100) + 200},${anyB ? on.map(m => m.b).join('') : ''}`;
     });
-    for (let i = 0; i < n; i++) { const s = [...tk.slice(i), ...tk.slice(0, i)].join('|'); if (!best || s < best.s) best = { s, mir, i }; }
+    for (let i = 0; i < n; i++) { const s = [...tk.slice(i), ...tk.slice(0, i)].join('|'); if (!eq.length || s < best) { best = s; eq = [{ mir, i }]; } else if (s === best) eq.push({ mir, i }); }
   }
-  return best!;
+  const o = (k: number) => wingChain([...r.slice(k), ...r.slice(0, k)])?.arms[0].o, a = eq.length > 1 ? o(0) : undefined;
+  return { s: best, ...((a && eq.find(e => { const b = e.mir ? undefined : o(e.i); return !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5; })) || eq[0]) };
 }
 const DIR_MEMO = new Map<string, [number, boolean]>();
+/** 23.12 (tezlik): boshqa variant bor joyda undan yaxshi boʻla olmaydigan yechim qidirilmaydi — uchi drop metrdan koʻp kesiladigani va ext moduldan koʻp uzaytiriladigani */
+type ChainLim = { drop: number; ext: number };
 /** zanjir rejasi bitta (kanonik) koʻrinishda tuziladi va joyiga qaytariladi; tekshiruvdan oʻtmasa yoki uchi qolsa — teskari yoʻnalishda ham tuzilib, yaxshisi olinadi */
-function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }, stemEnds = false, forceBuf = false): RulePlan | null {
+function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }, stemEnds = false, forceBuf = false, lim?: ChainLim): RulePlan | null {
   if (!CHAIN.on) return null;
-  if (stub || r.length < 4) return chainRaw(r, mods, size, gs, so, stub, stemEnds, forceBuf);
+  if (stub || r.length < 4) return chainRaw(r, mods, size, gs, so, stub, stemEnds, forceBuf, false, lim);
   const { s, mir, i } = canonOf(r, mods), F = (p: XY): XY => mir ? [-p[0], p[1]] : p, R0 = mir ? r.map(F).reverse() : r, M0 = mir ? mods.map(m => ({ ...m, a: F(m.b), b: F(m.a), az: (360 - m.az) % 360 })) : mods;
   const from = (k: number, pocket = false): RulePlan | null => {
     const R = [...R0.slice(k), ...R0.slice(0, k)], L = R.map((p, q) => { const b = R[(q + 1) % R.length]; return Math.hypot(b[0] - p[0], b[1] - p[1]) || 1; });
     const at = (m: FacadeMod) => { const c: XY = [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2]; let w = 0, d = Infinity, z = 0; R.forEach((p, q) => { const b = R[(q + 1) % R.length], t = Math.max(0, Math.min(1, ((c[0] - p[0]) * (b[0] - p[0]) + (c[1] - p[1]) * (b[1] - p[1])) / L[q] ** 2)), e = Math.hypot(p[0] + (b[0] - p[0]) * t - c[0], p[1] + (b[1] - p[1]) * t - c[1]); if (e < d - 1e-6) { d = e; w = z + t * L[q]; } z += L[q]; }); return w; };
-    const loc = chainRaw(R, k || mir ? M0.map(m => ({ m, w: at(m) })).sort((x, y) => x.w - y.w).map(x => x.m) : mods, size, gs, so, undefined, stemEnds, forceBuf, pocket); if (!loc || (!k && !mir)) return loc;
+    const loc = chainRaw(R, k || mir ? M0.map(m => ({ m, w: at(m) })).sort((x, y) => x.w - y.w).map(x => x.m) : mods, size, gs, so, undefined, stemEnds, forceBuf, pocket, lim); if (!loc || (!k && !mir)) return loc;
     const p = xformPlan(loc, F, '', mir), pm = planMods(p, mods); for (const a of p.apts) a.mods = winsIn(a.ring, pm);
     return p;
   };
-  const key = pnKey() + s + JSON.stringify([size, so?.mix ?? null, so?.floors ?? null, so?.topZ ?? null, so?.floorH ?? null, so?.lifts ?? null, gs ?? null, stemEnds, forceBuf, cornerN2(), CHAIN.extend, CHAIN.dropFallback]), hit = DIR_MEMO.get(key);
+  const key = pnKey() + s + JSON.stringify([size, so?.mix ?? null, so?.floors ?? null, so?.topZ ?? null, so?.floorH ?? null, so?.lifts ?? null, gs ?? null, stemEnds, forceBuf, cornerN2(), CHAIN.extend, CHAIN.dropFallback, lim ?? 0]), hit = DIR_MEMO.get(key);
   if (hit) return from((i + hit[0]) % R0.length, hit[1]);
   const p1 = from(i); let k = i, best = p1, pocket = false;
   // berk joylar — modullardan (nuqtaga eng yaqin modul)
@@ -564,28 +578,33 @@ function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridS
   DIR_MEMO.set(key, [(k - i + R0.length) % R0.length, pocket]);     // kanonik uchdan surilish: teng seksiyaning halqasi boshqa uchdan boshlanishi mumkin
   return best;
 }
-function chainRaw(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }, stemEnds = false, forceBuf = false, pocket = false): RulePlan | null {
+function chainRaw(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }, stemEnds = false, forceBuf = false, pocket = false, cap?: ChainLim): RulePlan | null {
   // 12.12 kech (tezlik, Olmaota: 48 binodan 8 xil shakl): reja bino oʻz koordinatasida (chap-past burchak — 0) quriladi va eslab qolinadi —
   // bir xil shakl va berk fasadli binolar qayta hisoblanmaydi; natija joyiga surib qaytariladi
   { let ox = Infinity, oy = Infinity; for (const p of r) { if (p[0] < ox) ox = p[0]; if (p[1] < oy) oy = p[1]; }
     if (Math.abs(ox) > 1e-9 || Math.abs(oy) > 1e-9) {
       const T = (q: XY): XY => [q[0] - ox, q[1] - oy];
-      const loc = chainRaw(r.map(T), mods.map(m => ({ ...m, a: T(m.a), b: T(m.b) })), size, gs, so, stub ? { ...stub, poly: stub.poly.map(T), ring: stub.ring.map(T) } : undefined, stemEnds, forceBuf, pocket);
+      const loc = chainRaw(r.map(T), mods.map(m => ({ ...m, a: T(m.a), b: T(m.b) })), size, gs, so, stub ? { ...stub, poly: stub.poly.map(T), ring: stub.ring.map(T) } : undefined, stemEnds, forceBuf, pocket, cap);
       return loc ? xformPlan(loc, q => [q[0] + ox, q[1] + oy]) : null;
     } }
   const tall = isTall(so?.topZ ?? 0);
-  const key = pnKey() + JSON.stringify([r.map(p => [Math.round(p[0] * 1e3), Math.round(p[1] * 1e3)]), mods.map(m => m.blind ? 1 : 0).join(''), tall, gs?.seismic ?? 8, CHAIN.dropFallback, CHAIN.extend, cornerN2(), stemEnds, forceBuf, pocket, size, so?.mix ?? null, so?.floors ?? null, so?.topZ ?? null, stub ? [stub.poly.map(p => [Math.round(p[0] * 1e3), Math.round(p[1] * 1e3)]), stub.mir ?? -1, stub.endBlind ? 1 : 0] : 0]);
+  const key = pnKey() + JSON.stringify([r.map(p => [Math.round(p[0] * 1e3), Math.round(p[1] * 1e3)]), mods.map(m => m.blind ? 1 : 0).join(''), mods.filter(m => m.blind).map(m => [...m.a, ...m.b].map(v => Math.round(v * 100))), tall, gs?.seismic ?? 8, CHAIN.dropFallback, CHAIN.extend, cornerN2(), stemEnds, forceBuf, pocket, cap ?? 0, size, so?.mix ?? null, so?.floors ?? null, so?.topZ ?? null, stub ? [stub.poly.map(p => [Math.round(p[0] * 1e3), Math.round(p[1] * 1e3)]), stub.mir ?? -1, stub.endBlind ? 1 : 0] : 0]);
   if (CHAIN_MEMO.has(key)) { const hit = CHAIN_MEMO.get(key); return hit ? structuredClone(hit) : null; }
-  const LR: LiftRule | null = so?.floors != null && so.topZ != null ? liftRule({ floors: so.floors, topZ: so.topZ, floorArea: area(stub ? stub.ring : r) * 0.85, pref: so.lifts, floorH: so.floorH, popPerFloor: so.popPerFloor }) : null;
+  const LR = chainLifts(stub ? stub.ring : r, so);
   const blind = mods.filter(m => m.blind), blindAt = blind.length ? (p: XY) => blind.some(m => { const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - m.a[0]) * dx + (p[1] - m.a[1]) * dy) / L2)); return Math.hypot(m.a[0] + dx * t - p[0], m.a[1] + dy * t - p[1]) < 0.3; }) : undefined;
   // seysmik 1-variant (egasi 08.12): chok — seksiyalar chegarasida; konstruktiv tizim berilmagan (eski sinovlar) — choksiz, butun bino
   const chok = !!gs && gs.seismic >= 7, maxLen = gs ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null;
-  let mixW: number | undefined, deepOk = false, quick: ChainOpts['quick'], resume: ChainOpts['resume'], cornerOff = pnUA();   // 22.12: burchak qoidasi (egasining J5 / K4 varaqlari) — faqat Oʻzbekiston toʻplamida
+  const rej = newRejects(), deepLog = { hit: false };   // 22.12 (tezlik): chuqur kvartira sababli rad etilgan reja boʻlmagan boʻlsa, deepOk bilan qayta hisob keraksiz — natija aynan bir xil
+  let mixW: number | undefined, deepOk = false, quick: ChainOpts['quick'], resume: ChainOpts['resume'], cornerOff = pnUA(), maxDrop = cap?.drop;   // 22.12: burchak qoidasi (egasining J5 / K4 varaqlari) — faqat Oʻzbekiston toʻplamida
   const make = (liftBuf: boolean): RulePlan | null => {
     // 12.12: liftlar soni qoidadan (sukut 2; «norma» — meʼyor minimumi, 9 qavatgacha 1 lift)
-    const res = chainPlan(r, { tall, ...(tall && (so?.topZ ?? 0) <= N2_MAX && !pnUA() ? { n2: true } : {}), ...(cornerOff ? { cornerOff } : {}), ...(deepOk ? { deepOk } : {}), ...(pocket ? { pocket } : {}), ...(quick ? { quick: liftBuf === forceBuf ? quick : { hit: false } } : {}), ...(resume && liftBuf === forceBuf ? { resume } : {}), ...(size !== 'M' ? { size } : {}), ...(mixW != null ? { mixW } : {}), kgs: LR && LR.kg.length >= 1 ? LR.kg : undefined, chok, maxLen, blindAt, liftBuf, extend: stub || stemEnds ? false : CHAIN.extend, ...(stub ? { stub } : {}), ...(stemEnds ? { stemEnds } : {}), ...(so?.mix ? { mix: so.mix } : {}), ...((so?.floors ?? 0) > 9 ? { lifts4: true } : {}), jointW: chok ? jointWidthMm((so?.topZ ?? 0) + (so?.floorH ?? 3)) / 1000 : 0 }); if (!res) return null;
-    const p = res.plan;
+    const res = chainPlan(r, { tall, ...(tall && (so?.topZ ?? 0) <= N2_MAX && !pnUA() ? { n2: true } : {}), ...(cornerOff ? { cornerOff } : {}), rej, ...(maxDrop != null ? { maxDrop } : {}), ...(cap ? { maxExt: cap.ext } : {}), ...(deepOk ? { deepOk } : { deepLog }), ...(pocket ? { pocket } : {}), ...(quick ? { quick: liftBuf === forceBuf ? quick : { hit: false } } : {}), ...(resume && liftBuf === forceBuf ? { resume } : {}), ...(size !== 'M' ? { size } : {}), ...(mixW != null ? { mixW } : {}), kgs: LR && LR.kg.length >= 1 ? LR.kg : undefined, chok, maxLen, blindAt, liftBuf, extend: stub || stemEnds ? false : CHAIN.extend, ...(stub ? { stub } : {}), ...(stemEnds ? { stemEnds } : {}), ...(so?.mix ? { mix: so.mix } : {}), ...((so?.floors ?? 0) > 9 ? { lifts4: true } : {}), jointW: chok ? jointWidthMm((so?.topZ ?? 0) + (so?.floorH ?? 3)) / 1000 : 0 }); if (!res) return null;
+    return post(res);
+  };
+  const resOf = new Map<RulePlan, ChainResult>(), post = (res: ChainResult): RulePlan => {
+    const p = res.plan; resOf.set(p, res);
     p.liftRule = LR ?? { n: 2, kg: [630, 630], fire: false, min: 1, calc: false, areaCap: null, src: 'qavat soni berilmagan — sukut 2 lift (630 kg)' };
+    if (LR) { const kam = p.sections.reduce((t, sc) => t + Math.max(0, LR.n - sc.lifts.length), 0); if (kam) p.liftShort = kam; }   // 23.12: yadroga sigʻmagan lift — tekshiruvda «koʻrib chiqish»
     p.secMax = secMaxLen(so);
     // 12.12 17:38 (egasi: «qavatda kvartira koʻp, bino 10 qavatdan baland boʻlsa liftga navbat boshlanadi — shu seksiyada liftlar koʻpaytiriladi»)
     if ((so?.floors ?? 0) > 9) { const l4 = p.sections.filter(sc => sc.apts.length >= 8 && sc.lifts.length < 4).map(sc => sc.lifts.length); if (l4.length) p.lift4 = l4; }
@@ -600,14 +619,20 @@ function chainRaw(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSy
     return p;
   };
   // 230-band (egasi 08.12): avval qoʻshni kvartira ichki rejasi aylantiriladi (lift devoriga sanuzel / dahliz / oshxona); yetmasa — lift orqasida ombor
-  const hits = (p: RulePlan) => { const m = p.extRing ? facadeModsFor(p.extRing, mods) : mods; fixLiftAdj(p, m); return new Set(liftAdj(p, m).lift.map(h => h.apt)).size; };
+  const hitApts = (p: RulePlan) => { const m = p.extRing ? facadeModsFor(p.extRing, mods) : mods; fixLiftAdj(p, m); return [...new Set(liftAdj(p, m).lift.map(h => h.apt))]; }, hits = (p: RulePlan) => hitApts(p).length;
   // lift shaxtasi kvartira devoriga tegadimi (0,1 m devor orqali); tegsa — ichki reja bilan tekshiriladi, yetmasa ombor rejimi
   const touch = (p: RulePlan) => p.apts.filter(a => p.lifts.some(l => sharedEdge(a.ring, l, 0.16).len > 0.5)).length;
   const pick = (first?: RulePlan | null): RulePlan | null => {
     let pl = first ?? make(forceBuf);
     if (pl && touch(pl) > 0) {
-      const h1 = hits(pl);
-      if (h1 > 0) { const p2 = make(true); if (p2) { const h2 = touch(p2) === 0 ? 0 : hits(p2); if (h2 < h1) pl = p2; } }
+      const a1 = hitApts(pl), h1 = a1.length;
+      // 22.12: lift yonidagi xona uchun (gradePlan da har biri 200) bino uchi shundan qimmatga (1 m ≈ 60) kesilmaydi — E 78 × 15 da 21 m qolib ketardi
+      if (h1 > 0) {
+        const lim = maxDrop, d1 = pl.chainDrop ?? 0; maxDrop = Math.min(lim ?? Infinity, d1 + 3 * h1); const p2 = make(true); maxDrop = lim;
+        if (p2) { const h2 = touch(p2) === 0 ? 0 : hits(p2); if (h2 < h1 && (p2.chainDrop ?? 0) - d1 < 3 * (h1 - h2) + 0.3) pl = p2; }
+        // butun binoda ombor bilan yechim yoʻq (yoki uchi kesiladi) — faqat lifti tegib turgan seksiyalar oʻz joyida qayta
+        if (pl !== p2) { const r3 = resOf.get(pl)?.clear?.([...new Set(a1.map(i => pl!.apts[i].sec))]), p3 = r3 && post(r3); if (p3 && (touch(p3) === 0 ? 0 : hits(p3)) < h1) pl = p3; }
+      }
     }
     return pl;
   };
@@ -620,14 +645,14 @@ function chainRaw(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSy
     // 22.12 (tezlik, 120 × 16 m, orqasi ikki chetda berk): birinchi natija uchni kesgan boʻlsa — pastdagi deepOk urinishi oldinga olinadi. U uchni toʻliq yopib,
     // yorugʻlikdan oʻtsa, tartib bilan ham aynan shu natija tanlanardi — qolgan urinishlar kerak emas
     quick = { hit: false }; const p0 = make(forceBuf), hit = quick.hit, q0 = quick;
-    if (!p0 || (p0.chainDrop ?? 0) > 0.3) { quick = { hit: false }; deepOk = true; const p5 = pick(); deepOk = false; if (p5 && !p5.chainDrop && dk(p5) === 0) { pl = p5; done = true; } qDeep = quick.st; if (!quick.hit) pDeep = p5; }
+    if (deepLog.hit && (!p0 || (p0.chainDrop ?? 0) > 0.3)) { quick = { hit: false }; deepOk = true; const p5 = pick(); deepOk = false; if (p5 && !p5.chainDrop && dk(p5) === 0) { pl = p5; done = true; } qDeep = quick.st; if (!quick.hit) pDeep = p5; }
     quick = undefined; if (!done) { resume = q0.st; pl = pick(hit ? null : p0); resume = undefined; }
   } else pl = pick();
   if (!done && pl && so?.mix) { const d1 = dk(pl); if (d1 > 0) { mixW = 10; const p3 = pick(); if (p3 && dk(p3) < d1) pl = p3; mixW = undefined; } }
   // 22.12: burchak qoidasi (egasi, J5 / K4) qiyaroq (80–100°) burchakda ichki rejasi chiqmaydigan kvartira bersa — avvalgi baho bilan qayta
   if (!done && pl && !cornerOff) { const d1 = dk(pl); if (d1 > 0) { cornerOff = true; const p4 = pick(); if (p4 && dk(p4) < d1) pl = p4; cornerOff = false; } }
   // 22.12 (egasi, L7): orqasi berk binoda uch boʻsh qolsa — chuqur kvartira ham olinadi, faqat ichki rejasi yorugʻlikdan oʻtsa (qorongʻi qismda dahliz va hoʻl xonalar)
-  if (!done && blind.length && (!pl || (pl.chainDrop ?? 0) > 0.3)) { deepOk = true; resume = qDeep; const p5 = pDeep !== undefined ? pDeep : pick(); resume = undefined; if (p5 && (p5.chainDrop ?? 0) < (pl ? pl.chainDrop! - 0.3 : Infinity) && dk(p5) <= (pl ? dk(pl) : 0)) pl = p5; deepOk = false; }
+  if (!done && deepLog.hit && (!pl || (pl.chainDrop ?? 0) > 0.3)) { deepOk = true; resume = qDeep; const p5 = pDeep !== undefined ? pDeep : pick(); resume = undefined; if (p5 && (p5.chainDrop ?? 0) < (pl ? pl.chainDrop! - 0.3 : Infinity) && dk(p5) <= (pl ? dk(pl) : 0)) pl = p5; deepOk = false; }
   // egasi 09.12: qoldiq seksiyaga yetmasa (kichik L) — kesiladi, reja qisqartirilgan kontur boʻyicha (tekshiruvda yoziladi)
   if (pl?.chainDrop && CHAIN.dropFallback) pl = null;
   if (CHAIN_MEMO.size > 200) CHAIN_MEMO.delete(CHAIN_MEMO.keys().next().value!);
@@ -680,10 +705,10 @@ function splitAt(r: XY[], cut: [XY, XY], jw: number): { parts: [XY[], XY[]]; axi
   return null;
 }
 const ccwR = (q: XY[]): XY[] => signedArea(q) > 0 ? q : [...q].reverse();
-/** 12.12 (egasi, Z «zerkalno»): reja nuqtalarini f bilan almashtiradi (indeks roʻyxatlari — mods, seksiya apts, lift kg — oʻzgarmaydi) */
-function xformPlan<T>(o: T, f: (q: XY) => XY, key = '', flip = false): T {
+/** 12.12 (egasi, Z «zerkalno»): reja nuqtalarini f bilan almashtiradi (nuqta boʻlmagan roʻyxatlar — mods, seksiya apts, lift kg, lift4 — oʻzgarmaydi) */
+export function xformPlan<T>(o: T, f: (q: XY) => XY, key = '', flip = false): T {
   if (Array.isArray(o)) {
-    if (key === 'mods' || key === 'kg' || (key === 'apts' && typeof o[0] === 'number')) return o.slice() as T;
+    if (key === 'mods' || key === 'kg' || key === 'lift4' || (key === 'apts' && typeof o[0] === 'number')) return o.slice() as T;
     if (o.length === 2 && typeof o[0] === 'number' && typeof o[1] === 'number') return f(o as unknown as XY) as unknown as T;
     const m = o.map(x => xformPlan(x, f, key, flip));
     // koʻzgu (flip) koʻpburchak aylanish yoʻnalishini teskari qiladi — halqalar yana soat strelkasiga qarshi
@@ -781,7 +806,9 @@ function decompOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: Grid
       if (ps.length < g.length) continue;
       // berk joy chegarasi fasad modullari chegarasiga tushsin: kesma uchlari kontur nuqtasi sifatida qoʻshiladi
       let Rm = C[0]; for (const s of g) for (const p of [s.c, s.q]) { const k = Rm.findIndex((a, i) => { const b = Rm[(i + 1) % Rm.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l; return t > 0.05 && t < l - 0.05 && Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / l < 0.05; }); if (k >= 0) Rm = [...Rm.slice(0, k + 1), p, ...Rm.slice(k + 1)]; }
-      const pc = chainOnce(C[0], facadeModsFor(Rm, mods).map(m => g.some(s => on(s, m, 0, 0)) ? { ...m, blind: true } : m), size, gs, so); if (!pc) continue;
+      // tanasiz variantdan (yuqorida) yaxshi boʻlishi uchun umurtqa shundan ortiq kesilmasin: baho — 40/m, qolgan joy 1,5/m², seksiya 60, kvartira maydoni −0,5/m² (≤ 85 %)
+      const D = wingChain(C[0])?.D ?? 15, bs0 = best ? (best as [number, RulePlan])[0] : null, lim = bs0 == null ? undefined : { drop: Math.max(0, Math.round((bs0 - 60 * (1 + ps.length) + 0.425 * (area(r) + 6.6 * D)) / (40 + 1.925 * D) * 10) / 10), ext: 2 };
+      const pc = chainOnce(C[0], facadeModsFor(Rm, mods).map(m => g.some(s => on(s, m, 0, 0)) ? { ...m, blind: true } : m), size, gs, so, undefined, false, false, lim); if (!pc) continue;
       const ax = g.map(s => [[s.c[0] + s.nr[0] * s.sg * jw / 2, s.c[1] + s.nr[1] * s.sg * jw / 2], [s.q[0] + s.nr[0] * s.sg * jw / 2, s.q[1] + s.nr[1] * s.sg * jw / 2]] as [XY, XY]);
       const m = mergePlans([pc, ...ps], ax, jw, [C[0], ...rs]);
       if (ext > 0) { m.chainExt = Math.round(((m.chainExt ?? 0) + ext) * 10) / 10; const ur = union([pc.extRing ?? C[0], ...rs, ...m.fireWalls.slice(-g.length).map(grow)]); if (ur.length === 1) m.extRing = ur[0]; }
@@ -2449,20 +2476,20 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     if (!pnUA()) { const sc = plan.sections[a.sec], ds = doorSpot(a, sc?.mop ?? plan.mop, [...(sc?.stairs ?? plan.stairs), ...(sc?.lifts ?? plan.lifts)], mods); if (ds) { a.door = ds.x; a.doorLen = ds.len; delete a.hallDoor; } }
     a.wet = wetZone(a.ring, a.door);
     if (a.rooms === 1 && a.area * NET_OF_GROSS < MIN_AREA[1] - 0.05 && a.area <= INTERIOR_CAP) {
-      const key = `N1${pnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
+      const key = `N1${pnKey()}${furnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
       let net = NET_MEMO.get(key);
-      if (net === undefined) { const I = aptInteriorK({ ...a, rooms: 1, walls: [] }, mods); net = I && !I.simple ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
+      if (net === undefined) { const I = pickInteriorK({ ...a, rooms: 1, walls: [] }, mods); net = I && !I.simple ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
       if (net >= MIN_AREA[1] - 0.05) a.net = Math.round(net * 10) / 10;
     }
     // 07.12 (egasi: «0,7 m² yetmayapti xolos — 2x qilsakchi?»): 1-jadval maydoni — kvartiraning sof maydoni (yashash + yordamchi xonalar,
     // 34-band). 0,85 ANDOZA koeffitsiyenti bitta xonaga kam chiqarsa (chegaraviy, ≤ 4 m²) — shu xonalar soni bilan ichki reja tuziladi va
     // xonalar yigʻindisi tekshiriladi: yetsa — xonalar soni saqlanadi, sof maydon (net) yoziladi
     if (a.rooms < kWant && a.rooms < 6 && a.area <= INTERIOR_CAP && a.area * NET_OF_GROSS >= MIN_AREA[a.rooms + 1] - 4) {
-      const k1 = a.rooms + 1, key = `${k1}${pnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
+      const k1 = a.rooms + 1, key = `${k1}${pnKey()}${furnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
       let net = NET_MEMO.get(key);
-      if (net === undefined) { const okI = (I: ReturnType<typeof aptInteriorK>) => I && !I.simple && !(I.kFit && I.kFit < k1) ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0;
+      if (net === undefined) { const okI = (I: ReturnType<typeof pickInteriorK>) => I && !I.simple && !(I.kFit && I.kFit < k1) ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0;
         // tezlik: avval mebelsiz (arzon) — yetmasa, mebelli tekshirilmaydi; yetsa — mebelli (yakuniy reja bilan bir xil) bilan tasdiqlanadi
-        net = okI(noFurniture(() => aptInteriorK({ ...a, rooms: k1, walls: [] }, mods))) >= MIN_AREA[k1] - 0.05 ? okI(aptInteriorK({ ...a, rooms: k1, walls: [] }, mods)) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
+        net = okI(noFurniture(() => pickInteriorK({ ...a, rooms: k1, walls: [] }, mods))) >= MIN_AREA[k1] - 0.05 ? okI(pickInteriorK({ ...a, rooms: k1, walls: [] }, mods)) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
       if (net >= MIN_AREA[k1] - 0.05) { a.rooms = k1; a.net = Math.round(net * 10) / 10; }
     }
     // 07.12 kech (egasi: «1»): 3+ xonali kvartirada derazali modullar tor (< 3,0 m — umumiy xona eni) va andoza reja sigʻmasa
@@ -2471,11 +2498,11 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     // (45 × 15 m, 12 qavatda 95 m² li oʻtma kvartira 2 xonali boʻlib qolardi)
     const lit = a.mods.reduce((t, i) => t + (mods[i] && !mods[i].blind ? Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1]) : 0), 0);
     if (a.rooms >= 3 && (pnUA() || lit < 3 * (a.rooms + 1) - 0.1) && a.area <= INTERIOR_CAP && a.mods.some(i => mods[i] && Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1]) < 3.0 - 1e-6)) {
-      const key = `K${a.rooms}${pnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
+      const key = `K${a.rooms}${pnKey()}${furnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
       let down = KDOWN_MEMO.get(key);
       if (down === undefined) {
-        const I = aptInteriorK({ ...a, walls: [] }, mods), bad = !I || I.simple || (!!I.kFit && I.kFit < a.rooms);
-        const J = bad ? aptInteriorK({ ...a, rooms: a.rooms - 1, walls: [] }, mods) : null;
+        const I = pickInteriorK({ ...a, walls: [] }, mods), bad = !I || I.simple || (!!I.kFit && I.kFit < a.rooms);
+        const J = bad ? pickInteriorK({ ...a, rooms: a.rooms - 1, walls: [] }, mods) : null;
         down = bad && !!J && !J.simple && !(J.kFit && J.kFit < a.rooms - 1);
         if (KDOWN_MEMO.size > 3000) KDOWN_MEMO.clear(); KDOWN_MEMO.set(key, down);
       }
@@ -2694,7 +2721,7 @@ function darkInfo(pl: RulePlan, mods: FacadeMod[]): { maxDeep: number; deepN: nu
     return q.some((p, i) => { const r = q[(i + 1) % q.length], l = Math.hypot(r[0] - p[0], r[1] - p[1]); if (l < 0.5) return false; const c = Math.abs(((r[0] - p[0]) * u[0] + (r[1] - p[1]) * u[1]) / l); return c > 0.05 && c < 0.999; }); };
   const dpart = pl.apts.map(a => !mods.length ? 0 : skew(a.ring) ? Infinity : darkPart(a));
   const deepN = pl.apts.filter((_a, i) => deep[i] > MAX_DEPTH + 0.05 || dpart[i] > DARK_MIN).length;
-  const dark = pl.apts.filter((a, i) => { const dp = deep[i] > MAX_DEPTH + 0.05; if (!dp && dpart[i] <= DARK_MIN) return false; return !(mods.length && deepLit(aptInterior(a, mods), a, mods, dp)); }).length;
+  const dark = pl.apts.filter((a, i) => { const dp = deep[i] > MAX_DEPTH + 0.05; if (!dp && dpart[i] <= DARK_MIN) return false; return !(mods.length && deepLit(pickInterior(a, mods), a, mods, dp)); }).length;
   return { maxDeep, deepN, dark };
 }
 export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): PlanCheck[] {

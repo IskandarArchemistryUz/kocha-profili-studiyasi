@@ -7,7 +7,7 @@
  */
 import type { Project } from './doc';
 import type { SecPlan } from './apartments';
-import { MIX_DEFAULT } from './apartments';
+import { MIX_DEFAULT, atFloor } from './apartments';
 import { floorVariant, type RulePlan } from './sectionplan';
 import { floorTypeOf, floorPlanSvg, APT_FILL, type PlanOpts } from './floorplan';
 import { projNorm } from './projnorm';
@@ -33,11 +33,11 @@ const isNorth = (az: number) => (az > 290 || az < 67.5) && !(az >= 200 && az <= 
 
 /** Bino maʼlumoti: har qavat kvartiralari (floorVariant), raqamlash, ixtiyoriy insolyatsiya */
 export function shxBuilding(doc: Project, plans: SecPlan[], bi: number, insol?: ShxInsolAt | null): ShxBld {
-  const pl = plans[bi], b = doc.buildings.find(x => x.id === pl.bid), size = doc.settings.aptSize ?? 'M';
-  const nF = Math.max(pl.f1, b?.floors ?? pl.f1), P: RulePlan | undefined = pl.layout.plan;
+  const pA = plans[bi], b = doc.buildings.find(x => x.id === pA.bid), size = doc.settings.aptSize ?? 'M';
+  const nF = Math.max(pA.f1, b?.floors ?? pA.f1);
   const floors: ShxFloor[] = [];
   for (let f = 1; f <= nF; f++) {
-    const ft = floorTypeOf(pl, f);
+    const pl = atFloor(pA, f), P: RulePlan | undefined = pl.layout.plan, ft = floorTypeOf(pl, f);
     if (!P || (ft !== 'typical' && ft !== 'first') || f > pl.f1) { floors.push({ f, res: false, apts: [] }); continue; }
     const V = floorVariant(P, ft, pl.layout.mods, size);
     const FI = insol ? floorInsol(V, pl.layout.mods, m => insol(pl.bid, f, m)) : null;
@@ -51,7 +51,7 @@ export function shxBuilding(doc: Project, plans: SecPlan[], bi: number, insol?: 
   const secs = [...new Set(floors.flatMap(f => f.apts.map(a => a.sec)))].sort((a, c) => a - c);
   let n = 0;
   for (const s of secs) for (const f of floors) for (const a of f.apts) if (a.sec === s) a.n = ++n;
-  return { no: bi + 1, bid: pl.bid, nF, secs, floors };
+  return { no: bi + 1, bid: pA.bid, nF, secs, floors };
 }
 
 /** Tarkib: xonalar soni (4+ birga) boʻyicha soni va maydoni */
@@ -246,7 +246,7 @@ export function shxSheet(doc: Project, plans: SecPlan[], o: ShxOpts, tr: (s: str
       },
     };
   }
-  const bi = Math.max(0, Math.min(plans.length - 1, o.bi)), B = shxBuilding(doc, plans, bi, ins), pl = plans[bi];
+  const bi = Math.max(0, Math.min(plans.length - 1, o.bi)), B = shxBuilding(doc, plans, bi, ins), tip = B.floors.find(f => f.res && f.f > 1) ?? B.floors.find(f => f.res), pl = tip ? atFloor(plans[bi], tip.f) : plans[bi];
   return {
     label: 'M —', name: `${tr(`${bi + 1}-bino`)} · ${tr(o.insol ? 'insolyatsiya' : 'shaxmatka')}`, legend,
     body: (vx, vy, vw, vh) => {
@@ -254,7 +254,7 @@ export function shxSheet(doc: Project, plans: SecPlan[], o: ShxOpts, tr: (s: str
       const wide = vw / vh > 1.25, bw = wide ? vw * 0.66 : vw;
       const r = shxBoard(B, vx, vy, bw, wide ? vh : vh * 0.66, o.cell, o.insol, tr);
       let out = HATCH + r.svg;
-      const tf = B.floors.find(f => f.res && f.f > 1) ?? B.floors.find(f => f.res);
+      const tf = tip;
       if (tf && pl.layout.plan) {
         // keng varaqda — oʻngda, aks holda — toʻr ostida
         const px = wide ? vx + bw + 6 : vx + 6, pw = wide ? vw - bw - 6 : vw * 0.7, py0 = wide ? vy : vy + r.h + 6;
@@ -263,7 +263,7 @@ export function shxSheet(doc: Project, plans: SecPlan[], o: ShxOpts, tr: (s: str
           const V = floorVariant(pl.layout.plan, floorTypeOf(pl, tf.f), pl.layout.mods, doc.settings.aptSize ?? 'M'), FI = floorInsol(V, pl.layout.mods, m => ins(pl.bid, tf.f, m));
           tint = { fill: FI.apts.map(a => ST_FILL[a.status]), stroke: FI.apts.map(a => ST_COL[a.status]), sub: FI.apts.map(a => (a.status === 'na' ? '—' : `${a.ok}/${a.need} ${a.status === 'ok' ? '✓' : '✗'}`)) };
         }
-        const P = floorPlanSvg(pl, { scale: 100, dims: false, title: '', floor: tf.f, bare: true, num: true, ...opt(pl), ...(tint ? { tint } : {}) });
+        const P = floorPlanSvg(pl, { scale: 100, lab: 0.85, dims: false, title: '', floor: tf.f, bare: true, num: true, ...opt(pl), ...(tint ? { tint } : {}) });
         let dots = '';
         if (o.insol && ins) for (let m = 0; m < pl.layout.mods.length; m++) {
           const hv = ins(pl.bid, tf.f, m); if (hv == null) continue;

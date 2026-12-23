@@ -18,6 +18,7 @@ export interface SecAxis {
   /** qiyshiq qanot oʻqi */ prime: boolean;
   /** antiseysmik chok oʻqi */ joint: boolean;
   /** chiziq: nuqta + birlik yoʻnalish; segs — seksiya konturi ichidagi boʻlaklar (t, m) */ p: XY; d: XY; segs: [number, number][];
+  /** pogʻona qavati: oʻqning asosiy qavat konturidagi chetlari (t) — yorliq terrasadan tashqarida, hamma qavatda bir joyda turadi */ far?: [number, number];
 }
 
 const pin = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
@@ -58,8 +59,11 @@ function overlapArea(a: XY[], b: XY[]): number {
   } catch { return 0; }
 }
 
-/** Seksiya oʻqlari: grid — bino konstruktiv toʻri, ring — seksiya konturi (bino koordinatalarida) */
-export function sectionAxes(g: StructGrid, ring: XY[], cyr = false): SecAxis[] {
+/**
+ * Seksiya oʻqlari: grid — bino konstruktiv toʻri, ring — seksiya konturi (bino koordinatalarida).
+ * base — shu seksiyaning asosiy qavatdagi konturi (22.12, pogʻonali bino): oʻq nomi hamma qavatda bir xil — torayganda «3» oʻqi «2» boʻlib qolmaydi.
+ */
+export function sectionAxes(g: StructGrid, ring: XY[], cyr = false, base?: XY[]): SecAxis[] {
   if (ring.length < 3 || !g.blocks.length) return [];
   const L = cyr ? LETTERS_CYR : LETTERS;
   const ov = g.blocks.map(b => overlapArea(b.ring, ring));
@@ -118,6 +122,14 @@ export function sectionAxes(g: StructGrid, ring: XY[], cyr = false): SecAxis[] {
       const id = fam === 'num' ? `${i + 1}${pr}` : `${L[i] ?? `${L[L.length - 1]}${i - L.length + 2}`}${pr}`;
       out.push({ id, fam, prime: c.prime, joint: c.joint, p: c.p, d: c.d, segs: c.segs });
     });
+  }
+  if (base) {
+    const low = sectionAxes(g, base, cyr);
+    for (const a of out) {
+      const b = low.find(b => a.fam === b.fam && a.joint === b.joint && Math.abs(cross(a.d, b.d)) < s3 && Math.abs(cross(a.d, [b.p[0] - a.p[0], b.p[1] - a.p[1]])) < 0.15); if (!b) continue;
+      const S = b.segs.map(q => q.map(t => { const p = at(b.p, b.d, t); return dot([p[0] - a.p[0], p[1] - a.p[1]], a.d); }).sort((x, y) => x - y)), t0 = a.segs[0][0], t1 = a.segs[a.segs.length - 1][1], of = (t: number) => S.find(([x, y]) => t > x - 0.1 && t < y + 0.1);
+      a.id = b.id; a.far = [Math.min(t0, of(t0)?.[0] ?? t0), Math.max(t1, of(t1)?.[1] ?? t1)];
+    }
   }
   return out;
 }

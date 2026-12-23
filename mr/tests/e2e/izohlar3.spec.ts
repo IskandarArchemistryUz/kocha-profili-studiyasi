@@ -25,12 +25,13 @@ test('erkin shakl bino, yopishish va kesma yorliqlari, toza terrasa, qavat devor
   await page.click('[data-view=axo]');
   await page.mouse.click(cx - 80, cy + 10);
   await expect(page.locator('.panel[data-mode=bino]')).toBeVisible();
-  const gfa0 = Number((await page.locator('#kGfa b').textContent())!.replace(/\D/g, ''));
+  // 22.12: koʻrsatkichlar fonda hisoblanadi — tayyor boʻlishini kutamiz
+  const gfa = async () => Number((await page.locator('#kGfa b').textContent())!.replace(/\D/g, ''));
+  await expect.poll(gfa, { timeout: 30_000 }).toBeGreaterThan(0); const gfa0 = await gfa();
   await page.click('[data-itab=qavat]'); await page.click('[data-floor="5"]');
   await page.fill('#tInset', '3'); await page.press('#tInset', 'Tab'); await page.click('#tAdd');
   await expect(page.locator('#tierList')).toContainText('ichkariga');
-  const gfa1 = Number((await page.locator('#kGfa b').textContent())!.replace(/\D/g, ''));
-  expect(gfa1).toBeLessThan(gfa0);
+  await expect.poll(gfa, { timeout: 30_000 }).toBeLessThan(gfa0);
   if (shots) await page.screenshot({ path: `${shots}/iz3_terrasa.png` });
   // qavat devorini sudrash: tashqariga — konsol
   await page.click('#floorDrag');

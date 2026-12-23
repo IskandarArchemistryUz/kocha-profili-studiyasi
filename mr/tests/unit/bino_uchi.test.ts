@@ -8,9 +8,10 @@ import { apply } from '../../src/core/commands';
 import { generate, DEFAULT_GEN } from '../../src/core/generator';
 import { repairGen } from '../../src/core/normfix';
 import { faceLen } from '../../src/core/seysmik';
-import { planApartments, clearAptCaches } from '../../src/core/apartments';
+import { planApartments, clearAptCaches, layoutSection } from '../../src/core/apartments';
 import { sectionChecks, sectionPlan } from '../../src/core/floorplan';
 import { wingChain } from '../../src/core/chainplan';
+import { rulePlan } from '../../src/core/sectionplan';
 import { fitEnds } from '../../src/core/fitends';
 
 const box = (x0: number, y0: number, x1: number, y1: number): XY[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -156,4 +157,29 @@ describe('teng seksiyalar bir xil reja oladi (egasi, L7.11: «yarmini yech, ikki
   it('koʻzgudan qaytgan rejada har kvartira oʻz derazalari va eshigi bilan', () => {
     for (const r of [corner, mirror(corner)]) { const c = plan(9, r); expect(c.bad).toEqual([]); for (const a of c.P.apts) { expect(a.mods.length).toBeGreaterThan(0); expect(area(a.ring)).toBeGreaterThan(0); expect(a.ring.some((p, k) => { const q = a.ring[(k + 1) % a.ring.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return Math.abs((a.door[0] - p[0]) * (q[1] - p[1]) - (a.door[1] - p[1]) * (q[0] - p[0])) / L < 0.05; })).toBe(true); } }
   });
+  it('butun E bino (78 m, 12 qavat): ikki yon qanot bir xil, lift kvartiraga tegib turmaydi', () => {
+    const E: XY[] = [[0, 0], [78, 0], [78, 39], [63, 39], [63, 15], [46.5, 15], [46.5, 39], [31.5, 39], [31.5, 15], [15, 15], [15, 39], [0, 39]], c = plan(12, E);
+    expect(c.bad).toEqual([]); const on = (a: { ring: XY[] }, lo: number, hi: number) => a.ring.every(p => p[0] > lo - 0.1 && p[0] < hi + 0.1 && p[1] > 14.9);
+    const wing = (lo: number, hi: number) => c.P.apts.filter(a => on(a, lo, hi)).map(a => `${a.rooms}x ${a.area.toFixed(0)}`).sort();
+    expect(wing(0, 15).length).toBeGreaterThan(1); expect(wing(63, 78)).toEqual(wing(0, 15));
+  }, 30000);
+});
+describe('yadro: tomoni, lift soni va yoʻlak (23.12)', () => {
+  const mid = (qs: XY[][]): XY => { const c = qs.map(q => [q.reduce((t, p) => t + p[0], 0) / q.length, q.reduce((t, p) => t + p[1], 0) / q.length]); return [c.reduce((t, p) => t + p[0], 0) / c.length, c.reduce((t, p) => t + p[1], 0) / c.length]; };
+  it('toʻgʻri blok: yadro tomoni deraza modullari soniga bogʻliq emas, yoʻlak bitta boʻlak — kontur qaysi burchakdan boshlansa ham, koʻcha boʻylab burilganda ham', () => {
+    for (const [L, D] of [[33, 15], [45, 15], [60, 16]]) for (const deg of [0, 26]) for (const k of [0, 1, 2, 3]) {
+      const a = deg * Math.PI / 180, R = (p: XY): XY => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)], B = (p: XY): XY => [p[0] * Math.cos(a) + p[1] * Math.sin(a), -p[0] * Math.sin(a) + p[1] * Math.cos(a)];
+      const r = box(0, 0, L, D).map(R), ring = [...r.slice(k), ...r.slice(0, k)], id = `${L}×${D} ${deg}° k=${k}`;
+      const side = (mods: Parameters<typeof rulePlan>[1]) => { const pl = rulePlan(ring, mods, [45, 35, 15, 5], 'M', null, [], undefined, { floors: 9, topZ: 26.4 }); for (const s of pl.sections) expect(s.mop.length, `${id}: yoʻlak`).toBe(1); return Math.sign(B(mid(pl.stairs))[1] - D / 2); };
+      expect(side(layoutSection(ring, () => false).mods), id).toBe(side([]));
+    }
+  }, 30000);
+  it('orqasining (shimolining) 15–30 m qismi berk blok 45 × 15: ikki yadroning liftlari oʻsha berk devorda', () => {
+    const c = plan(9, box(0, 0, 45, 15), box(15, 15, 30, 30)); expect(c.bad).toEqual([]); expect(c.P.sections.length).toBe(2);
+    for (const s of c.P.sections) { const q = mid(s.lifts); expect(q[1]).toBeGreaterThan(7.5); expect(q[0]).toBeGreaterThan(15); expect(q[0]).toBeLessThan(30); }
+  }, 30000);
+  it('lift soni har seksiyaning oʻz maydonidan, lift bino konturidan chiqmaydi: L 60 × 60 m va U 60 m, 16 qavat', () => {
+    const L: XY[] = [[0, 0], [60, 0], [60, 15], [15, 15], [15, 60], [0, 60]], U: XY[] = [[0, 0], [60, 0], [60, 36], [45, 36], [45, 15], [15, 15], [15, 36], [0, 36]];
+    for (const r of [L, U]) { const c = plan(16, r); for (const s of c.P.sections) { expect(s.lifts.length).toBeGreaterThanOrEqual(2); for (const q of s.lifts) for (const p of q) { const g: XY = mid([q]); expect(inR([p[0] + (g[0] - p[0]) * 0.02, p[1] + (g[1] - p[1]) * 0.02], c.P.extRing ?? r), `lift ${p}`).toBe(true); } } }
+  }, 30000);
 });

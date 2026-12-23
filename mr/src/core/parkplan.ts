@@ -373,7 +373,11 @@ export function planOnce(A: XY[], mod: ParkModule, lanes: 1 | 2, o: PlanOpts, nR
       if (!inside(p, A)) break;
     }
     const pts = axes(), e = pts[nearestIdx(pts, g.foot)], l = e ? dist(g.foot, e) : Infinity;
-    return e && l > 0.5 && l < 30 ? rectAlong(g.foot, [(e[0] - g.foot[0]) / l, (e[1] - g.foot[1]) / l], l, ML.lane) : null;
+    if (e && l > 0.5 && l < 30) return rectAlong(g.foot, [(e[0] - g.foot[0]) / l, (e[1] - g.foot[1]) / l], l, ML.lane);
+    // 23.12: uchlari uzoq boʻlsa — boʻlak oʻqining eng yaqin nuqtasiga (uzun boʻlak oʻrtasi yonidagi rampa tarmoqqa ulanmay qolardi)
+    const near = aisles.map(q => { const { a, b } = axisOf(q), dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((g.foot[0] - a[0]) * dx + (g.foot[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return [a[0] + dx * k, a[1] + dy * k] as XY; });
+    const q = near[nearestIdx(near, g.foot)], d = q ? dist(g.foot, q) : Infinity;
+    return d > 0.5 && d < 30 ? rectAlong(g.foot, [(q[0] - g.foot[0]) / d, (q[1] - g.foot[1]) / d], d, ML.lane) : null;
   };
   // 22.12: oʻtish yoʻli ham lift-zina tuguni ustidan oʻtmaydi — bunday rampa faqat boshqasi topilmaganda olinadi
   const leadHit = (g: RampGeo) => { const q = leadOf(g); return !!q && hardR.some(k => hit(q, k)); };

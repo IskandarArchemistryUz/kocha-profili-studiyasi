@@ -7,7 +7,7 @@
 import { pnUA, withPN } from './plannorm';
 import { area, obb2, type XY } from './geo';
 import polygonClipping from 'polygon-clipping';
-import { type SecPlan } from './apartments';
+import { atFloor, type SecPlan } from './apartments';
 import { rulePlan, planChecks, floorVariant, sharedEdge, facadeSegs, type RulePlan, type PlanCheck, type FloorType, type RoomKind } from './sectionplan';
 import type { Bal } from './facade';
 import { aptInterior, IN_LABEL, type AptInterior, type Furn } from './aptplan';
@@ -74,10 +74,11 @@ export interface PlanOpts {
   /** 20-band: kvartira raqami (eksplikatsiya jadvali bilan bogʻlash uchun) */ num?: boolean;
   /** varaq ichida: shimol strelkasi va pastki izoh chizilmaydi (varaqning oʻzida) */ bare?: boolean;
   /** V5 insolyatsiya: kvartira rangi, chegarasi va ikkinchi qator (maydon oʻrniga) — kvartira indeksi boʻyicha */ tint?: { fill: string[]; stroke: string[]; sub: string[] };
-  /** kvartira ichki rejasi (xonalar, devorlar, eshiklar) — standart: ha; false — eski sxema (sanuzel «S», punktir boʻlinmalar) */ inner?: boolean;
-  /** mebel (31.10) — standart: yoʻq (vaqtincha oʻchirilgan) */ furn?: boolean;
+  /** kvartira ichki rejasi (xonalar, devorlar, eshiklar). 22.12 (egasi): Master rejada qavat faqat kvartiralarga boʻlinadi — sukut: yoʻq; ichki reja va mebel Binokorga qoladi (true) */ inner?: boolean;
+  /** mebel — faqat ichki reja bilan birga (`inner: true`) */ furn?: boolean;
+  /** 22.12: ichi boʻsh kvartirada tur yozuvining balandligi, m (maydon — 0,8 ulushi). Sukut 0,5 (1:100 da 5 mm); ekranda koʻrsatiladigan chizmada 0,85. Kvartiraga sigʻmasa kichrayadi, 2,6 mm dan kichik boʻlmaydi */ lab?: number;
   /** uslub: oq-qora (rangsiz kvartiralar, kulrang hoʻl xonalar) */ mono?: boolean;
-  /** 04.11 (egasi): umumiy seksiya rejasi — kvartiralarsiz va mebelsiz (katta master reja uchun): turar qism bitta zona, yadro, koridor, zinalar */
+  /** 04.11 (egasi): umumiy seksiya rejasi — kvartiralarsiz (katta master reja uchun): turar qism bitta zona, yadro, koridor, zinalar */
   general?: boolean;
   /** 04.11: kvartira rejasi meʼyor buzilishi belgisi (aptplan normViol). 12.11 (egasi): sukut — yoʻq (faqat ichki tekshiruv rejimida) */
   normMarks?: boolean;
@@ -111,11 +112,13 @@ export function cStair(st: XY[], lifts: XY[][], doors: XY[]): { u: XY[]; hall: X
   if (a0 < 0.6 || W - a1 < 0.6 || H - b1 < 0.6) return null;
   return { u: [at(0, 0), at(a0, 0), at(a0, b1), at(a1, b1), at(a1, 0), at(W, 0), at(W, H), at(0, H)], hall: [at(a0, 0), at(a1, 0), at(a1, b0), at(a0, b0)] };
 }
+/** nuqtadan koʻpburchak chegarasigacha eng qisqa masofa, m */
+const edgeDist = (p: XY, r: XY[]) => Math.min(...r.map((a, i) => { const b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]); }));
 /** yorliq nuqtasi: koʻpburchak ichida chegaradan eng uzoq nuqta (L shaklda markaz tashqarida qolmasin) */
 function labelPt(r: XY[]): XY {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of r) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
   const inside = (p: XY) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
-  const dist = (p: XY) => Math.min(...r.map((a, i) => { const b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]); }));
+  const dist = (p: XY) => edgeDist(p, r);
   let best = cen(r), bd = inside(best) ? dist(best) : -1;
   for (let i = 1; i < 14; i++) for (let j = 1; j < 14; j++) { const p: XY = [x0 + (x1 - x0) * i / 14, y0 + (y1 - y0) * j / 14]; if (!inside(p)) continue; const d = dist(p); if (d > bd + 0.3) { bd = d; best = p; } }
   return best;
@@ -128,7 +131,7 @@ export function sectionPlan(pl: SecPlan): RulePlan { if (pl.ns === 'UA' && !pnUA
  *  qolganlari qayta tekshirilmaydi. Kalit — reja, modullar, toʻr, qavatlar va qavat balandligi */
 const checkMemo = new Map<string, PlanCheck[]>();
 export function checkKey(pl: SecPlan, fh = 3): string {
-  const s = JSON.stringify([fh, pl.z0, pl.f1, pl.ring, pl.layout.plan ?? null, pl.layout.mods, pl.grid ?? null]) + (pl.ns ?? '');
+  const s = JSON.stringify([fh, pl.z0, pl.f1, pl.ring, pl.layout.plan ?? null, pl.layout.mods, pl.grid ?? null]) + (pl.ns ?? '') + (pl.pog ? 'p' : '');
   let h1 = 5381, h2 = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = ((h1 << 5) + h1 + c) | 0; h2 = ((h2 << 5) + h2) ^ c; }
   return `${s.length}:${(h1 >>> 0).toString(36)}:${(h2 >>> 0).toString(36)}`;
 }
@@ -142,7 +145,7 @@ export function sectionChecks(pl: SecPlan, fh = 3): PlanCheck[] {
   if (hit) { checkMemo.delete(k); checkMemo.set(k, hit); return hit; }
   const v = sectionChecksRaw(pl, fh); primeChecks(k, v); return v;
 }
-export function sectionChecksRaw(pl: SecPlan, fh = 3): PlanCheck[] { if (pl.ns === 'UA' && !pnUA()) return withPN('UA', () => sectionChecksRaw(pl, fh)); const P = sectionPlan(pl); return [...planChecks(P, (pl.z0 + pl.f1 - 1) * fh, pl.layout.mods), ...liftChecks(P, pl.layout.mods), ...(pl.grid ? gridChecks(pl.grid, P, pl.layout.mods, pl.f1) : [])]; }
+export function sectionChecksRaw(pl: SecPlan, fh = 3): PlanCheck[] { if (pl.ns === 'UA' && !pnUA()) return withPN('UA', () => sectionChecksRaw(pl, fh)); const P = sectionPlan(pl); return [...planChecks(P, (pl.z0 + pl.f1 - 1) * fh, pl.layout.mods).filter(c => !pl.pog || c.id !== 'kirish'), ...liftChecks(P, pl.layout.mods), ...(pl.grid ? gridChecks(pl.grid, P, pl.layout.mods, pl.f1, pl.pog) : [])]; }
 
 /** 07.12: rejadan bitta seksiya (kvartiralar, xonalar, MOP, zina, liftlar, qoldiqlar) */
 function onlySection(P: RulePlan, sec?: number): RulePlan {
@@ -167,23 +170,26 @@ function sectionRing(P: RulePlan): XY[] {
   return all.flat().length ? all.reduce((b, q) => (area(q) > area(b) ? q : b)) : [];
 }
 
-export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
-  if (pl0.ns === 'UA' && !pnUA()) return withPN('UA', () => floorPlanSvg(pl0, o));
+export function floorPlanSvg(plA: SecPlan, o: PlanOpts): PlanResult {
+  const pl0 = atFloor(plA, o.floor);   // 22.12: pogʻonali binoda — shu qavatning oʻz rejasi
+  if (pl0.ns === 'UA' && !pnUA()) return withPN('UA', () => floorPlanSvg(plA, o));
   const tr = o.tr ?? ((x: string) => x), tf = (k: string, v: Record<string, unknown>) => tr(k).replace(/\$\{(\w+)\}/g, (_m, e: string) => String(v[e]));
   // chizma OBB oʻqlariga buriladi: uzun tomon gorizontal (oʻlcham zanjirlari va oʻqlar toʻgʻri)
-  const { U } = obb2(pl0.ring), V: XY = [-U[1], U[0]], T = (p: XY): XY => [p[0] * U[0] + p[1] * U[1], p[0] * V[0] + p[1] * V[1]], TR = (r: XY[]) => r.map(T);
-  const ft = floorTypeOf(pl0, o.floor), PT = o.plan ?? sectionPlan(pl0), P0 = onlySection(floorVariant(PT, ft, pl0.layout.mods), o.sec), grid = o.axes === false ? undefined : pl0.grid, checks = [...planChecks(PT, (pl0.z0 + pl0.f1 - 1) * (o.fh ?? 3), pl0.layout.mods), ...(ft === 'typical' || ft === 'first' ? liftChecks(PT, pl0.layout.mods) : []), ...(grid ? gridChecks(grid, PT, pl0.layout.mods, pl0.f1) : [])];
+  const { U } = obb2(plA.ring), V: XY = [-U[1], U[0]], T = (p: XY): XY => [p[0] * U[0] + p[1] * U[1], p[0] * V[0] + p[1] * V[1]], TR = (r: XY[]) => r.map(T);
+  const ft = floorTypeOf(pl0, o.floor), PT = (pl0 === plA ? o.plan : undefined) ?? sectionPlan(pl0), P0 = onlySection(floorVariant(PT, ft, pl0.layout.mods), o.sec), grid = o.axes === false ? undefined : pl0.grid;
+  // konturi boshqa noturar qavatda ham qoida turar qavat rejasiniki — pogʻonasiz binodagi kabi
+  const plC = pl0.pog ? pl0 : plA, PC = plC === pl0 ? PT : o.plan ?? sectionPlan(plA), checks = [...planChecks(PC, (plC.z0 + plC.f1 - 1) * (o.fh ?? 3), plC.layout.mods).filter(c => !plC.pog || c.id !== 'kirish'), ...(ft === 'typical' || ft === 'first' ? liftChecks(PC, plC.layout.mods) : []), ...(grid ? gridChecks(grid, PC, plC.layout.mods, plC.f1, plC.pog) : [])];
   const G: RulePlan = { ...P0, stairs: P0.stairs.map(TR), lifts: P0.lifts.map(TR), mop: P0.mop.map(TR), rest: P0.rest.map(TR), fireWalls: P0.fireWalls.map(TR), rooms: P0.rooms.map(q => ({ ...q, ring: TR(q.ring), door: T(q.door) })), apts: P0.apts.map(a => ({ ...a, ring: TR(a.ring), door: T(a.door), wet: TR(a.wet), walls: a.walls.map(([p, q]) => [T(p), T(q)] as [XY, XY]) })) };
   const mods = pl0.layout.mods.map(m => ({ ...m, a: T(m.a), b: T(m.b) }));
-  // kvartira ichki rejalari (31.10): asl koordinatalarda hisoblanadi, chizma oʻqlariga buriladi
-  const gen = o.general === true;
-  const inner: (AptInterior | null)[] = P0.apts.map(a => o.inner === false || gen ? null : aptInterior(a, pl0.layout.mods)).map(x => x && { ...x, rooms: x.rooms.map(q => ({ ...q, ring: TR(q.ring) })), walls: x.walls.map(([p, q]) => [T(p), T(q)] as [XY, XY]), doors: x.doors.map(d => ({ ...d, h: T(d.h), a: T(d.a), n: [d.n[0] * U[0] + d.n[1] * U[1], d.n[0] * V[0] + d.n[1] * V[1]] as XY })), entry: T(x.entry), kitchen: x.kitchen && [T(x.kitchen[0]), T(x.kitchen[1])] as [XY, XY], furn: x.furn?.map(f => ({ k: f.k, ring: TR(f.ring) })) });
+  // kvartira ichki rejalari (31.10; 22.12 dan faqat soʻralganda): asl koordinatalarda hisoblanadi, chizma oʻqlariga buriladi
+  const gen = o.general === true, ichki = o.inner === true && !gen;
+  const inner: (AptInterior | null)[] = P0.apts.map(a => (ichki ? aptInterior(a, pl0.layout.mods) : null)).map(x => x && { ...x, rooms: x.rooms.map(q => ({ ...q, ring: TR(q.ring) })), walls: x.walls.map(([p, q]) => [T(p), T(q)] as [XY, XY]), doors: x.doors.map(d => ({ ...d, h: T(d.h), a: T(d.a), n: [d.n[0] * U[0] + d.n[1] * U[1], d.n[0] * V[0] + d.n[1] * V[1]] as XY })), entry: T(x.entry), kitchen: x.kitchen && [T(x.kitchen[0]), T(x.kitchen[1])] as [XY, XY], furn: x.furn?.map(f => ({ k: f.k, ring: TR(f.ring) })) });
   inner.forEach((x, i) => { if (x) G.apts[i].door = x.entry; });
   const outward = new Set(G.apts.filter((_, i) => inner[i]).map(a => a.ring));
   const northDeg = Math.atan2(U[0], U[1]) * 180 / Math.PI;   // shimol yoʻnalishi chizmada
   const secRing = o.sec != null ? sectionRing(P0) : null, rFull = TR(pl0.ring), r = secRing ? TR(secRing) : rFull, k = 1000 / o.scale;   // m → mm
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const p of r) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const terrR = pl0.terr && !secRing && (pl0.pog || o.floor === pl0.f0 + 1) ? TR(pl0.terr) : null;
+  for (const p of terrR ? [...r, ...terrR] : r) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
   const pad = o.dims ? 34 : 8, fs = o.dims ? 1.9 : 1 /* oʻlchamlar rejimida shrift kattaroq (egasi 30.10) */, W = (x1 - x0) * k + 2 * pad + 10, H = (y1 - y0) * k + 2 * pad + 16 + (o.dims ? 14 : 0);
   const X = (x: number) => ((x - x0) * k + pad + 5).toFixed(2), Y = (y: number) => ((y1 - y) * k + pad + 12).toFixed(2);
   const path = (ring: XY[]) => ring.map((p, i) => `${i ? 'L' : 'M'}${X(p[0])} ${Y(p[1])}`).join('') + 'Z';
@@ -193,6 +199,21 @@ export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
   out.push(`<rect x="0" y="0" width="${W.toFixed(1)}" height="${H.toFixed(1)}" fill="#fff"/>`);
   out.push(`<text x="${pad + 5}" y="9" font-size="4.2" font-weight="600" fill="#141414">${esc(o.title)}</text>`);
   if (o.floor === 1 && o.ant) out.push(`<text x="${pad + 5}" y="14" font-size="2.6" fill="#3a3936" data-antresol="1">${tf('antresol mumkin · ≈ ${a} m² (ijarachi uchun, foydali maydon)', { a: Math.round(o.ant) })}</text>`);
+  // 22.12: pastki qavat tomi — terrasa (shu qavatdan chiqiladi)
+  if (terrR) { try {
+    const cl = (q: XY[]) => [[...q, q[0]].map(p => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000] as [number, number])];
+    const T0 = polygonClipping.difference(cl(terrR) as never, cl(rFull) as never).map(pp => pp.map(h => h.slice(0, -1) as XY[])).filter(pp => area(pp[0]) > 1);
+    for (const pp of T0) { const A = area(pp[0]) - pp.slice(1).reduce((t, h) => t + area(h), 0);
+      out.push(`<path data-terrasa="1" d="${pp.map(path).join('')}" fill="#e6efdc" fill-rule="evenodd" stroke="#6f8a57" stroke-width="0.25" stroke-dasharray="1.4 0.8"/>`);
+      // yorliq — tasmaning yozuv toʻliq sigʻadigan eng keng joyida; tor tasmada tik, sigʻmasa yozilmaydi
+      const lb = `${tr('terrasa')} ${n1(Math.round(A))} m²`, hw = lb.length * 0.27 * 2.6 * fs / k;
+      const h = pp.slice(1), ins = (p: XY) => pin(p, pp[0]) && !h.some(q => pin(p, q)); let bp: XY | null = null, bd = 0, tik = false; const xs = pp[0].map(p => p[0]), ys = pp[0].map(p => p[1]), X0 = Math.min(...xs), X1 = Math.max(...xs), Y0 = Math.min(...ys), Y1 = Math.max(...ys);
+      const ed = pp.flatMap(q => q.map((p, i) => [p, q[(i + 1) % q.length]] as [XY, XY])), sd = (p: XY) => Math.min(...ed.map(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]); }));
+      for (const v of [false, true]) for (let i = 1; i < 40; i++) for (let j = 1; j < 40; j++) { const p: XY = [X0 + (X1 - X0) * i / 40, Y0 + (Y1 - Y0) * j / 40]; if (!ins(p)) continue;
+        const q = [-1, -0.5, 0, 0.5, 1].map(t => (v ? [p[0], p[1] + t * hw] : [p[0] + t * hw, p[1]]) as XY); if (!q.every(ins)) continue;
+        const d = Math.min(1.4, ...q.map(sd)) - Math.abs(i - 20) * 0.02 + (p[1] < (Y0 + Y1) / 2 ? 0.05 : 0) - (v ? 0.3 : 0); if (d > bd) { bd = d; bp = p; tik = v; } }
+      if (bp) { const x = +X(bp[0]), y = +Y(bp[1]), z = (2.6 * fs).toFixed(1); out.push(`<text x="${(x + (tik ? 0.9 : 0)).toFixed(2)}" y="${(y + (tik ? 0 : 0.9)).toFixed(2)}" font-size="${z}" text-anchor="middle" fill="#4e6a38"${tik ? ` transform="rotate(-90 ${(x + 0.9).toFixed(2)} ${y.toFixed(2)})"` : ''}>${lb}</text>`); } }
+  } catch { /* chizilmasa ham reja toʻliq */ } }
   // MOP (koridor, lift oldi)
   // 07.12: koʻprikli (teshikli) MOP — ichi toʻldiriladi, ikki marta oʻtadigan koʻprik qirrasi chizilmaydi
   for (const q of G.mop) {
@@ -254,7 +275,7 @@ export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
   if (!gen) G.apts.forEach((a, ai) => {
     const sel = o.sel?.indexOf(ai) ?? -1;
     const tf = o.tint?.fill[ai], ts = o.tint?.stroke[ai];
-    out.push(`<path d="${path(a.ring)}" fill="${tf ?? (o.mono ? '#ffffff' : APT_FILL[Math.min(4, a.rooms)])}" stroke="${sel >= 0 ? '#0a84ff' : ts ?? '#141414'}" stroke-width="${sel >= 0 ? 1.2 : ts ? 0.9 : 0.5}" stroke-linejoin="round" data-apt="${ai}"/>`);
+    out.push(`<path d="${path(a.ring)}" fill="${tf ?? (o.mono ? '#ffffff' : APT_FILL[Math.min(4, a.rooms)])}" stroke="${sel >= 0 ? '#0a84ff' : ts ?? '#141414'}" stroke-width="${sel >= 0 ? 1.2 : ts ? 0.9 : ichki ? 0.5 : Math.max(0.5, 0.18 * k).toFixed(2)}" stroke-linejoin="${ichki ? 'round' : 'miter'}" data-apt="${ai}"/>`);
     const inn = inner[ai];
     if (inn) {
       // xonalar: quruq — kvartira rangi, hoʻl — oq + kafel; devorlar 0,1 m, eshik yoylari; nomlar va maydonlar
@@ -286,17 +307,23 @@ export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
       }
       out.push(`<path d="${path(a.ring)}" fill="none" stroke="${sel >= 0 ? '#0a84ff' : ts ?? '#141414'}" stroke-width="${sel >= 0 ? 1.2 : ts ? 0.9 : (0.18 * k).toFixed(2)}" stroke-linejoin="miter" pointer-events="none"/>`);
       if (big) { const c = labelPt(big.ring); out.push(`<text x="${X(c[0])}" y="${(Number(Y(c[1])) + 6.4).toFixed(2)}" font-size="${rf.toFixed(2)}" text-anchor="middle" fill="#3a3936" pointer-events="none"><tspan>${IN_LABEL[big.kind]}</tspan><tspan> ${n1(Math.round(big.area * 10) / 10)}</tspan></text>`); }
-    } else {
+    } else if (ichki) {   // ichki rejasi chiqmagan kvartira — sxema: punktir boʻlinmalar va sanuzel oʻrni
       for (const [p, q] of a.walls) out.push(seg(p, q, 'stroke="#141414" stroke-width="0.25" stroke-dasharray="0.8 0.6"'));
       if (a.wet.length) { const c = cen(a.wet); out.push(`<path d="${path(a.wet)}" fill="rgba(255,255,255,.6)" stroke="#141414" stroke-width="0.25" stroke-dasharray="0.6 0.5"/><text x="${X(c[0])}" y="${(Number(Y(c[1])) + 0.6).toFixed(2)}" font-size="1.6" text-anchor="middle" fill="#3a3936">S</text>`); }
     }
     const big0 = inn?.rooms.reduce((m, q) => (!q.wet && q.area > m.area ? q : m), inn.rooms[0]);
-    const c = labelPt(big0 ? big0.ring : a.ring), bA = balOf(a.ring);
+    const c = labelPt(big0 ? big0.ring : a.ring), bA = balOf(a.ring),
+      // yozuv yiriklashishi: `lab` balandligicha, lekin raqam doirasi (7,3 mm) yoki maydon qatori (4,2 mm) chegaraga tegmasin
+      lk = ichki ? 1 : Math.max(1, Math.min((o.lab ?? 0.5) * k / 2.6, edgeDist(c, a.ring) * k * 0.95 / (o.num ? 7.3 : 4.2))),
+      // ikki qator birga nuqtaning oʻrtasida tursin: sayoz kvartirada maydon yozuvi eshik yoyiga tushmaydi (raqam doirasi bilan esa oʻrtasi shundoq ham pastda)
+      ty = Number(Y(c[1])) - (ichki || o.num ? 0 : 0.66 * lk);
     // 04.11: meʼyor buzilishi (ShNQ 2.08.01-24, SanQvaN 0102-25 — aptplan normViol) — qizil «!» belgi, title — roʻyxat
     const nv = inner[ai]?.norm; if (nv?.length && o.normMarks === true && !o.tint) out.push(`<g data-norm="${ai}"><title>${nv.map(t => tr(t)).join('\n').replace(/&/g, '&amp;').replace(/</g, '&lt;')}</title><circle cx="${(Number(X(c[0])) + 7).toFixed(2)}" cy="${(Number(Y(c[1])) - 5.2).toFixed(2)}" r="1.9" fill="#d0342c"/><text x="${(Number(X(c[0])) + 7).toFixed(2)}" y="${(Number(Y(c[1])) - 4.4).toFixed(2)}" font-size="2.4" font-weight="700" text-anchor="middle" fill="#ffffff">!</text></g>`);
-    if (o.num) out.push(`<circle cx="${X(c[0])}" cy="${(Number(Y(c[1])) - 5.2).toFixed(2)}" r="2.1" fill="#fff" stroke="#141414" stroke-width="0.35"/><text x="${X(c[0])}" y="${(Number(Y(c[1])) - 4.35).toFixed(2)}" font-size="2.4" font-weight="700" text-anchor="middle" fill="#141414" pointer-events="none">${ai + 1}</text>`);
-    out.push(`<text x="${X(c[0])}" y="${Y(c[1])}" font-size="2.6" font-weight="600" text-anchor="middle" fill="#141414" pointer-events="none">${sel >= 0 ? `${'AB'[sel] ?? ''} · ` : ''}${a.rooms}x${inner[ai]?.kFit ? ` → ${inner[ai]!.kFit}x` : ''}</text><text x="${X(c[0])}" y="${(Number(Y(c[1])) + 3.2).toFixed(2)}" font-size="2.1" text-anchor="middle" fill="#3a3936" pointer-events="none">${o.tint?.sub[ai] ?? `${n1(Math.round(((a.net ?? a.area * 0.85) + bA) * 10) / 10)} m²`}</text>`);
+    if (o.num) out.push(`<circle cx="${X(c[0])}" cy="${(Number(Y(c[1])) - 5.2 * lk).toFixed(2)}" r="${+(2.1 * lk).toFixed(2)}" fill="#fff" stroke="#141414" stroke-width="0.35"/><text x="${X(c[0])}" y="${(Number(Y(c[1])) - 4.35 * lk).toFixed(2)}" font-size="${+(2.4 * lk).toFixed(2)}" font-weight="700" text-anchor="middle" fill="#141414" pointer-events="none">${ai + 1}</text>`);
+    out.push(`<text x="${X(c[0])}" y="${ty.toFixed(2)}" font-size="${+(2.6 * lk).toFixed(2)}" font-weight="600" text-anchor="middle" fill="#141414" pointer-events="none">${sel >= 0 ? `${'AB'[sel] ?? ''} · ` : ''}${a.rooms}x${inner[ai]?.kFit ? ` → ${inner[ai]!.kFit}x` : ''}</text><text x="${X(c[0])}" y="${(ty + 3.2 * lk).toFixed(2)}" font-size="${+(2.1 * lk).toFixed(2)}" text-anchor="middle" fill="#3a3936" pointer-events="none">${o.tint?.sub[ai] ?? `${n1(Math.round(((a.net ?? a.area * 0.85) + bA) * 10) / 10)} m²`}</text>`);
   });
+  // tanlangan kvartira chegarasi toʻliq koʻrinsin: qoʻshni kvartiralarning qalin devori ustidan chiziladi
+  if (!gen && !ichki) for (const ai of o.sel ?? []) if (G.apts[ai]) out.push(`<path d="${path(G.apts[ai].ring)}" fill="none" stroke="#0a84ff" stroke-width="${Math.max(1.2, 0.18 * k).toFixed(2)}" stroke-linejoin="miter" pointer-events="none"/>`);
   // eshiklar — kvartira / xona bilan MOP chegarasida 0,9 m oʻtish (devor uziladi) va yoy
   for (const a of [...(gen ? [] : G.apts), ...G.rooms.filter(q => q.kind !== 'savdo')]) {
     let best = 0, ea: XY = a.door, eb: XY = a.door;
@@ -403,8 +430,9 @@ export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
   // oʻlcham zanjiri haqiqiy qadamlardan, gabarit alohida qator; chok juft oʻqlari «3с | 1с»
   if (o.dims && grid) {
     // 08.12: har seksiya oʻz toʻri — seksiya varagʻida bittasi, qavat rejasida hammasi
-    const rings = o.sec != null ? [sectionRing(P0)] : P0.sections.length > 1 ? P0.sections.map((_, i) => sectionRing(onlySection(P0, i))) : [sectionRing(P0)];
-    drawAxes(out, grid, T, X, Y, k, fs, W, H, tf, rings.filter(q => q.length >= 3), !!o.axCyr);
+    const ringsOf = (P: RulePlan) => o.sec != null ? [sectionRing(onlySection(P, o.sec))] : P.sections.length > 1 ? P.sections.map((_, i) => sectionRing(onlySection(P, i))) : [sectionRing(P)];
+    const rings = o.sec != null ? [sectionRing(P0)] : ringsOf(P0), low = pl0 === plA ? null : ringsOf(o.plan ?? sectionPlan(plA));   // pogʻona qavati — oʻq nomlari asosiy qavatdagidek
+    drawAxes(out, grid, T, X, Y, k, fs, W, H, tf, rings.map((ring, i) => ({ ring, base: low && low.length === rings.length && low[i].length >= 3 ? low[i] : undefined })).filter(q => q.ring.length >= 3), !!o.axCyr);
   }
   // oʻqlar va oʻlchamlar: pastda — modullar, chapda — chuqurlik
   if (o.dims && !grid) {
@@ -440,27 +468,28 @@ export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
  * Yorliq (doira) — oʻqning boʻsh uchida (bino va boshqa seksiya ustiga tushmaydi): tik oʻq — pastda, yotiq — chapda.
  * Oʻlcham zanjiri — bir chiziqda turgan yorliqlar boʻyicha: raqamlilarda qadamlar va gabarit, harflilarda qadamlar.
  */
-function drawAxes(out: string[], g: StructGrid, T: (p: XY) => XY, X: (x: number) => string, Y: (y: number) => string, k: number, fs: number, W: number, H: number, tf: (k: string, v: Record<string, unknown>) => string, secRings: XY[][], cyr: boolean): void {
+function drawAxes(out: string[], g: StructGrid, T: (p: XY) => XY, X: (x: number) => string, Y: (y: number) => string, k: number, fs: number, W: number, H: number, tf: (k: string, v: Record<string, unknown>) => string, secRings: { ring: XY[]; base?: XY[] }[], cyr: boolean): void {
   const pg = (p: XY): [number, number] => { const q = T(p); return [Number(X(q[0])), Number(Y(q[1]))]; };
   const f2 = (v: number) => v.toFixed(2), txt = (x: number, y: number, t: string, size: number, extra = '') => `<text x="${f2(x)}" y="${f2(y)}" font-size="${f2(size)}" text-anchor="middle" fill="#141414"${extra}>${esc(t)}</text>`;
   const circle = (x: number, y: number, t: string) => `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(2 * fs)}" fill="#fff" stroke="#141414" stroke-width="0.25"/>` + txt(x, y + 0.7 * fs, t, (t.length > 2 ? 1.4 : 1.7) * fs, ' font-weight="600"');
   const ext = 6 / fs;   // mm, oʻq chizigʻi konturdan tashqarida
   const dashes = 'stroke="#141414" stroke-width="0.18" stroke-dasharray="5 1.2 0.8 1.2"';
-  const busy = (p: XY) => pin(p, g.ring) || secRings.some(r => pin(p, r));
+  const busy = (p: XY) => pin(p, g.ring) || secRings.some(r => pin(p, r.ring));
   type Lab = { q: [number, number]; base: [number, number]; od: [number, number]; id: string; num: boolean; pos: number; sec: number };
   const labs: Lab[] = [];
   let coreMark = false;
   // yadro oraliqlari (bino koordinatalarida) — «*» belgisi uchun
   const coreSegs: [XY, XY][] = g.blocks.flatMap(b => b.cores.map(c => [ptOf(b, c.from, (b.v0 + b.v1) / 2), ptOf(b, c.to, (b.v0 + b.v1) / 2)] as [XY, XY]));
-  secRings.forEach((ring, si) => {
-    for (const a of sectionAxes(g, ring, cyr)) {
-      const P = (t: number): XY => [a.p[0] + a.d[0] * t, a.p[1] + a.d[1] * t], last = a.segs.length - 1;
-      a.segs.forEach(([t0, t1], j) => { const e0 = pg(P(t0 - (j === 0 ? ext / k : 0))), e1 = pg(P(t1 + (j === last ? ext / k : 0))); out.push(`<path d="M${f2(e0[0])} ${f2(e0[1])}L${f2(e1[0])} ${f2(e1[1])}" ${a.joint ? 'stroke="#141414" stroke-width="0.35"' : dashes}/>`); });
-      const tA = a.segs[0][0] - ext / k, tB = a.segs[last][1] + ext / k, eA = pg(P(tA)), eB = pg(P(tB));
+  secRings.forEach(({ ring, base }, si) => {
+    for (const a of sectionAxes(g, ring, cyr, base)) {
+      const P = (t: number): XY => [a.p[0] + a.d[0] * t, a.p[1] + a.d[1] * t], last = a.segs.length - 1, tA = (a.far?.[0] ?? a.segs[0][0]) - ext / k, tB = (a.far?.[1] ?? a.segs[last][1]) + ext / k;
+      a.segs.forEach(([t0, t1], j) => { const e0 = pg(P(j === 0 ? tA : t0)), e1 = pg(P(j === last ? tB : t1)); out.push(`<path d="M${f2(e0[0])} ${f2(e0[1])}L${f2(e1[0])} ${f2(e1[1])}" ${a.joint ? 'stroke="#141414" stroke-width="0.35"' : dashes}/>`); });
+      const eA = pg(P(tA)), eB = pg(P(tB));
       const vert = Math.abs(eB[1] - eA[1]) >= Math.abs(eB[0] - eA[0]);
       // afzal uch: tik oʻq — pastki (sahifada y katta), yotiq — chap
       const prefA = vert ? eA[1] >= eB[1] : eA[0] <= eB[0];
-      const freeA = !busy(P(tA - 12 * fs / k)), freeB = !busy(P(tB + 12 * fs / k));
+      // pogʻona qavatida yorliqning oʻzi ham terrasaga chiqib turgan zina-lift ustiga tushmasin
+      const free = (t: number, s: number) => !busy(P(t + s * 12 * fs / k)) && !(a.far && busy(P(t + s * 2.6 * fs / k))), freeA = free(tA, -1), freeB = free(tB, 1);
       const useA = prefA ? (freeA || !freeB) : !(freeB || !freeA);
       const p = useA ? eA : eB, o = useA ? eB : eA, dl = Math.hypot(p[0] - o[0], p[1] - o[1]) || 1, od: [number, number] = [(p[0] - o[0]) / dl, (p[1] - o[1]) / dl];
       const q: [number, number] = [p[0] + od[0] * 2.6 * fs, p[1] + od[1] * 2.6 * fs];
@@ -546,7 +575,7 @@ export function allPlansSvg(plans: SecPlan[], floor: number, scale = 200, names:
 /** Qavatlar guruhlari: bir xil rejali ketma-ket qavatlar (1-qavat, noturar, turar 2…N) */
 export function floorGroups(pl: SecPlan): { from: number; to: number; type: FloorType }[] {
   const out: { from: number; to: number; type: FloorType }[] = [];
-  for (let f = 1; f <= pl.f1; f++) { const t = floorTypeOf(pl, f), last = out[out.length - 1]; if (last && last.type === t && t !== 'ground' && t !== 'first') last.to = f; else out.push({ from: f, to: f, type: t }); }
+  for (let f = 1; f <= pl.f1; f++) { const t = floorTypeOf(pl, f), last = out[out.length - 1], cutF = pl.up?.some(u => u.f0 === f - 1); if (last && !cutF && last.type === t && t !== 'ground' && t !== 'first') last.to = f; else out.push({ from: f, to: f, type: t }); }
   return out;
 }
 export const groupName = (g: { from: number; to: number }) => g.from === g.to ? `${g.from}-qavat` : `${g.from}–${g.to}-qavatlar`;
