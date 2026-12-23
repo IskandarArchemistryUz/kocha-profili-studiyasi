@@ -1,0 +1,60 @@
+/* Interfeys tili. Sahifa kodi doim oʻzbekcha matn chiqaradi, ruscha va inglizchasi ekranga chiqish paytida oʻzbekcha matn boʻyicha lugʻatdan olinadi (lugat.js, fasad-lugat.js).
+   Shuning uchun saqlangan loyiha va tarix tilga bogʻliq emas: til almashsa, ular ham yangi tilda koʻrinadi.
+   Lugʻat: { "oʻzbekcha": ["english", "русский"] }. Son oʻrnida #: "Qadami # mm": ["# mm pitch", "Шаг # мм"]; tartibi almashsa #1, #2. Ichidagi boshqa nom oʻrnida {}: u alohida tarjima qilinadi;
+   {k} va {K} — bosh harfini kichik yoki katta qilib. Bosh harf manbadagidek chiqadi, oxiridagi nuqta va ikki nuqta kalitga kirmaydi.
+   Qidirish tartibi: matnning aynan oʻzi, # li shakli, {} li qoliplar, keyin gap, vergul va qavs boʻyicha boʻlaklari. Foydalanuvchi yozgan nomlar [data-notr] ichida turadi. */
+'use strict';
+const TIL = (() => {
+  const ol = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const til = (() => { // Labda 10 til bor, Binokorda uchtasi: qozoqchada ruscha, qolganida inglizcha ochiladi
+    let l = ol('mr-lang') || ol('kps_lang'); if (!l) for (const x of navigator.languages || [navigator.language || 'en']) { const k = String(x).slice(0, 2).toLowerCase(), m = /^(ky|tg|tk|be)$/.test(k) ? 'ru' : k; if (/^(uz|en|ru|es|pt|fr|az|uk|tr|kk)$/.test(m)) { l = m; break; } }
+    return l === 'uz' || l === 'ru' ? l : l === 'kk' ? 'ru' : 'en'; })();
+  const RU = til === 'ru', I = RU ? 1 : 0, M = new Map(), KICHIK = new Map(), Q = [], yoqlar = new Set(), KESH = new Map();
+  const SON = /[−-]?\d+(?:[\u00a0\u202f]\d{3})*(?:[.,]\d+)*/g, BIR = 0xE100, JOY = '[\uE100-\uEFFF]', joyR = new RegExp(JOY, 'g'), HARF = /\p{L}/u, kattaH = s => s.charAt(0).toUpperCase() + s.slice(1), kichikH = s => /^\p{Lu}(\p{Lu}|[\d-])/u.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
+  if (til !== 'uz') for (const L of [globalThis.BINOKOR_LUGAT_FASAD, globalThis.BINOKOR_LUGAT]) for (const k in L || {}) { const v = L[k][I]; M.set(k, v); KICHIK.set(k.toLowerCase(), v); }
+  for (const [k, v] of M) if (k.includes('{}')) Q.push({ v, uzun: k.replace(/\{\}|#/g, '').length, turi: k.match(/\{\}|#/g), re: new RegExp('^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/#/g, `(${JOY})`).replace(/\{\}/g, '(.+?)') + '$', 'iu') }); Q.sort((a, b) => b.uzun - a.uzun);
+
+  /* ---------- sonlar: matnda har son bitta maxsus belgi bilan almashadi, tarjimada oʻrniga qaytadi ---------- */
+  const son = v => !RU && /^[−-]?\d+(?:[\u00a0\u202f]\d{3})*,\d+$/.test(v) ? v.replace(',', '.') : v;
+  function belgila(s) { const V = []; return { m: s.replace(SON, (x, i) => { const alohida = /^[−-]/.test(x) && i > 0 && !/[\s(]/.test(s[i - 1]); V.push(alohida ? x.slice(1) : x); return (alohida ? x[0] : '') + String.fromCharCode(BIR + V.length - 1); }), V }; }
+  const tikla = (m, V, f = x => x) => m.replace(joyR, c => f(V[c.charCodeAt(0) - BIR]));
+
+  /* ---------- bitta matn ---------- */
+  const BIRLIK = RU ? { mm: 'мм', sm: 'см', m: 'м', km: 'км', kg: 'кг', t: 'т', kN: 'кН', kPa: 'кПа', MPa: 'МПа', W: 'Вт', C: 'C', K: 'К', dB: 'дБ' } : { mm: 'mm', sm: 'cm', m: 'm', km: 'km', kg: 'kg', t: 't', kN: 'kN', kPa: 'kPa', MPa: 'MPa', W: 'W', C: 'C', K: 'K', dB: 'dB' };
+  function birlik(m) { let bor = true; const r = m.replace(joyR, c => c).replace(/\p{L}+/gu, x => BIRLIK[x] || (/^\p{Lu}{1,2}$/u.test(x) ? x : (bor = false, x))); return bor ? r : null; } // faqat son, belgi, birlik va oʻq harflari
+  function top(k) { // lugʻatdan: aynan, bosh harfi boshqacha, harflari katta-kichik
+    let v = M.get(k); if (v != null) return v; const c = k[0], katta = c !== c.toLowerCase(); v = M.get((katta ? c.toLowerCase() : c.toUpperCase()) + k.slice(1)); if (v == null) v = KICHIK.get(k.toLowerCase()); return v == null ? null : katta ? kattaH(v) : kichikH(v); }
+  const toldir = (v, S, G) => { let i = 0, j = 0; return v.replace(/#(\d?)|\{(\d?)([kK]?)\}/g, (x, a, b, h) => { if (x[0] === '#') return son(S[a ? a - 1 : i++] || ''); const g = G[b ? b - 1 : j++] || ''; return h === 'k' ? kichikH(g) : h ? kattaH(g) : g; }); };
+  const BOLUV = [/(\n|\. |; )/, /(: | — | · | \/ )/, /(, )/, /( \(|\)(?= )|\)$|^\()/];
+
+  function hal(s) { // → { s: tarjimasi, y: [tarjimasi yoʻq boʻlaklar] }
+    let r = KESH.get(s); if (r) return r; r = hisobla(s); if (KESH.size > 6000) KESH.clear(); KESH.set(s, r); return r; }
+  function hisobla(s) {
+    const o = s.trim(); if (o !== s) { if (!o) return { s, y: [] }; const i = s.indexOf(o), r = hal(o); return { s: s.slice(0, i) + r.s + s.slice(i + o.length), y: r.y }; }
+    const { m, V } = belgila(s); if (!HARF.test(m)) return { s: tikla(m, V, son), y: [] };
+    let v = top(s); if (v != null) return { s: V.length ? toldir(v, V, []) : v, y: [] }; if (V.length) { v = top(m.replace(joyR, '#')); if (v != null) return { s: toldir(v, V, []), y: [] }; }
+    const b = birlik(m); if (b != null) return { s: tikla(b, V, son), y: [] };
+    const ox = s.match(/[.:;!?…]+$/); if (ox && ox.index) { const r = hal(s.slice(0, ox.index)); return { s: r.s + ox[0], y: r.y }; } if (/^«[^«»]+»$/.test(s)) { const r = hal(s.slice(1, -1)); return { s: `«${r.s}»`, y: r.y }; }
+    let eng = null; const kor = r => { if (!eng || r.y.length < eng.y.length) eng = r; return !r.y.length; };
+    for (const q of Q) { const g = m.match(q.re); if (!g) continue; const S = [], G = [], y = []; q.turi.forEach((x, i) => { if (x === '#') S.push(V[g[i + 1].charCodeAt(0) - BIR]); else { const r = hal(tikla(g[i + 1], V)); G.push(r.s); y.push(...r.y); } }); if (kor({ s: toldir(q.v, S, G), y })) return eng; }
+    for (const re of BOLUV) { const B = s.split(re); if (B.length < 3) continue; const y = []; kor({ s: B.map((x, i) => { if (i % 2 || !x) return x; const r = hal(x); y.push(...r.y); return r.s; }).join(''), y }); break; }
+    return eng && eng.y.length && eng.y[0] !== s ? eng : eng && !eng.y.length ? eng : { s: tikla(m, V, son), y: [s] }; }
+  const t = s => { if (til === 'uz' || s == null || s === '') return s; const r = hal(String(s)); r.y.forEach(x => yoqlar.add(x)); return r.s; };
+
+  /* ---------- belgilangan matn (varaq va PDF): teglar joyida qoladi, orasidagi yozuvlar tarjima qilinadi ---------- */
+  const ATR = ['title', 'aria-label', 'placeholder', 'alt'], och = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (x, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[k]), yop = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function html(s) { if (til === 'uz') return s; let jim = 0; const chuqur = [];
+    return s.replace(/<[^>]*>|[^<]+/g, x => { if (x[0] !== '<') return jim ? x : yop(t(och(x))).replace(/&quot;/g, '"'); if (/^<[!?]/.test(x)) return x; if (x[1] === '/') { if (chuqur.pop()) jim--; return x; } const k = /\sdata-notr\b|^<(style|script)\b/.test(x); if (!/\/>$/.test(x)) { chuqur.push(k); if (k) jim++; }
+      return jim ? x : x.replace(/\s(title|aria-label|placeholder|alt)="([^"]*)"/g, (y, a, v) => ` ${a}="${yop(t(och(v)))}"`); }); }
+
+  /* ---------- ekran: yangi chiqqan har yozuv chizilishidan oldin tarjima qilinadi ---------- */
+  function kuzat(D) { const JIM = '[data-notr],script,style', oxirgi = new WeakMap();
+    const matn = n => { const a = n.nodeValue; if (!a || oxirgi.get(n) === a || !/[\p{L}\d]/u.test(a)) return; const p = n.parentElement; if (!p || p.closest(JIM)) return; const b = t(a); oxirgi.set(n, b); if (a !== b) n.nodeValue = b; };
+    const atr = e => { if (e.closest(JIM)) return; for (const k of ATR) { const a = e.getAttribute(k); if (!a) continue; const O = oxirgi.get(e) || {}; if (O[k] === a) continue; const b = t(a); O[k] = b; oxirgi.set(e, O); if (a !== b) e.setAttribute(k, b); } };
+    const hammasi = n => { if (n.nodeType === 3) return matn(n); if (n.nodeType !== 1) return; atr(n); const w = D.createTreeWalker(n, 5); while (w.nextNode()) { const x = w.currentNode; if (x.nodeType === 3) matn(x); else atr(x); } };
+    const kz = new MutationObserver(R => { for (const r of R) { if (r.type === 'childList') r.addedNodes.forEach(hammasi); else if (r.type === 'attributes') atr(r.target); else matn(r.target); } kz.takeRecords(); });
+    hammasi(D.body || D.documentElement); kz.observe(D.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATR }); }
+  if (typeof document !== 'undefined') { document.documentElement.lang = til; if (til !== 'uz') kuzat(document); }
+
+  return { til, t, html, yoqlar };
+})();

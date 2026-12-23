@@ -16,7 +16,7 @@ const TOLIQ = ['binokor-ikon.js', ...YADRO, 'binokor-ifc-gl.js', 'binokor-muharr
   'binokor-i18n.js', 'binokor-lab.js', 'binokor-ai.js', 'binokor-loyiha.js', 'binokor-safe.js'];
 const YANGI = [...YADRO, ...['lugat', 'til', 'loyiha', 'namuna', 'material', 'modul', 'katalog', 'zina', 'mebel', 'jihoz', 'joylash', 'tomlar', 'chekin', 'model',
   'tarkib', 'qobiq', 'fasad-ulagich', 'fasadulash', 'kesim', 'uch', 'chizma', 'olcham', 'kesimchizma', 'kesimoyna', 'ichkari', 'ushla', 'katalogbor', 'panel',
-  'varaq', 'pdf', 'tekis', 'nusxa', 'blok', 'menyu', 'korinish', 'buyruq', 'ovoz', 'blokoyna', 'app', 'satr', 'sozlama'].map(n => `binokor/${n}.js`)];
+  'varaq', 'pdf', 'tekis', 'nusxa', 'blok', 'menyu', 'korinish', 'buyruq', 'ovoz', 'blokoyna', 'app', 'satr', 'sozlama', 'royxat'].map(n => `binokor/${n}.js`)];
 const skriptlar = (html: string): string[] => [...html.matchAll(/<script[^>]*\bsrc="\.\/([^"?]+)/g)].map(m => m[1]);
 
 for (const [sahifa, tartib] of [['binokor.html', YANGI], ['binokor-toliq.html', TOLIQ]] as const) describe(sahifa, () => {

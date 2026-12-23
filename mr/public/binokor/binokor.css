@@ -2,15 +2,18 @@
 @font-face{font-family:Archivo;font-weight:500;font-display:swap;src:url(shrift/archivo-500.woff2) format("woff2")}
 @font-face{font-family:Archivo;font-weight:600;font-display:swap;src:url(shrift/archivo-600.woff2) format("woff2")}
 @font-face{font-family:Archivo;font-weight:700;font-display:swap;src:url(shrift/archivo-700.woff2) format("woff2")}
-@font-face{font-family:"IBM Plex Mono";font-weight:500;font-display:swap;src:url(shrift/plexmono-500.woff2) format("woff2")}
 /* Binokor koʻrinishi: bitta qogʻoz, bitta 1 px chiziq, bitta tanlangan holat (siyoh hoshiya).
-   Xizmat rangi faqat besh joyda: belgining qalin chizigʻi, faol koʻrinish tagidagi chiziq, faol qadam, asosiy tugma va chizmada tanlangan narsaning hoshiyasi.
-   Oʻlchamlar (--boy, --panel, --tasma, …) korinish.js dagi olchov() dan keladi. */
-:root{color-scheme:light;--bg:#f2f1ee;--oq:#fff;--qogoz:#fafaf8;--guruh:#f5f4f1;--tola:#ecebe8;--tola2:#e3e1dc;--siyoh:#141414;--ink:#141414;--siyoh2:#3a3936;--yozuv:#6b6965;--xira:#a19e97;--chiz:rgba(20,20,20,.13);--chiz2:rgba(20,20,20,.42);--urgu:#c2416b;--urgu2:#a8325a;--ogoh:#95620f;--bad:#b23a2e;
-  --r:10px;--rk:12px;--rt:16px;--yum:cubic-bezier(.32,.72,0,1);--boy:52px;--rail:56px;--panel:336px;--holat:36px;--qator:56px;--tasma:172px;--satr:46px;--yon:172px;--insp:324px;--korik:36px}
+   Xizmat rangi faqat toʻrt joyda: belgining qalin chizigʻi, faol koʻrinish tagidagi chiziq, asosiy tugma va chizmada tanlangan narsaning hoshiyasi.
+   Oʻlchamlar (--boy, --insp, --yon, --satr) korinish.js dagi olchov() dan keladi.
+   Tungi mavzuda sarlavha, panel va oynalar qorayadi, bino va chizmalar esa qogʻozda qoladi: qoplama rangi har doim aynan koʻrinsin. */
+:root,html[data-theme=dark] #ish{color-scheme:light;--bg:#f2f1ee;--oq:#fff;--qogoz:#fafaf8;--guruh:#f5f4f1;--tola:#ecebe8;--tola2:#e3e1dc;--siyoh:#141414;--ink:#141414;--siyoh2:#3a3936;--yozuv:#6b6965;--xira:#a19e97;--chiz:rgba(20,20,20,.13);--chiz2:rgba(20,20,20,.42);--urgu:#c2416b;--urgu2:#a8325a;--ogoh:#95620f;--bad:#b23a2e;--ingichka:rgba(20,20,20,.07);--tanlangan:#d6d3cc;--teskari:#fff;--sd-qo:#fafaf8}
+:root{--r:10px;--rk:12px;--rt:16px;--yum:cubic-bezier(.32,.72,0,1);--boy:52px;--satr:46px;--yon:172px;--insp:324px}
+html[data-theme=dark],html[data-theme=dark] #panel{color-scheme:dark;--bg:#121212;--oq:#1d1d1c;--qogoz:#1a1a19;--guruh:#20201f;--tola:#2c2c2a;--tola2:#3a3937;--siyoh:#f2f1ee;--ink:#f2f1ee;--siyoh2:#d6d3cc;--yozuv:#a3a09a;--xira:#77746e;--chiz:rgba(255,255,255,.15);--chiz2:rgba(255,255,255,.46);--urgu:#c2416b;--urgu2:#d4557e;--ogoh:#e0ad4a;--bad:#ef7d70;--ingichka:rgba(255,255,255,.08);--tanlangan:#4a4946;--teskari:#141414;--sd-qo:#1a1a19}
+/* umumiy uslub (sodda.css) kutadigan nomlar */
+html[data-sd=bin]{--sd-h:var(--boy);--muted:var(--yozuv);--fill:var(--tola);--surface:var(--oq)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--siyoh);font:14px/1.4 Archivo,-apple-system,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--siyoh);font:14px/1.4 Archivo,'Golos Text',-apple-system,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
 /* surish chizigʻi: ingichka va oʻqsiz (Windows ning oʻzi qalin chizadi) */
 @supports selector(::-webkit-scrollbar){@media(hover:hover){::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}::-webkit-scrollbar-thumb{border:2px solid transparent;border-radius:4px;background:var(--tola2) padding-box}::-webkit-scrollbar-thumb:hover{background-color:var(--xira)}}}
@@ -24,23 +27,34 @@ svg{display:block}
 h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 .ik svg,.yubor svg,.mik svg,.chev,#bolimlar svg,.oq svg,.qidir svg,.blg>svg:not([stroke]){fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
-/* ---------- koʻrik qatori: variantlar orasida oʻtish, ilovaning oʻziga tegishli emas ---------- */
-
-/* ---------- sarlavha ---------- */
-#bosh{flex:none;height:var(--boy);display:flex;align-items:stretch;justify-content:space-between;gap:12px;padding:0 14px 0 12px;border-bottom:1px solid var(--chiz)}
-.amallar{display:flex;align-items:center;flex:1 1 0}
-.amallar{justify-content:flex-end;gap:2px}
-.kor{display:flex;gap:2px}
+/* ---------- sarlavha: belgi va xizmatlar qatori sodda.css dan, qolgani shu yerda ---------- */
+#bosh{position:relative;z-index:8;flex:none;height:var(--boy);display:flex;align-items:stretch;gap:12px}
+.bchap{display:flex;align-items:stretch;flex:1 1 0}
+.loy{display:flex;align-items:center;gap:7px;flex:0 1 auto;align-self:center;height:34px;margin-left:6px;padding:0 8px;border-radius:var(--r);font-size:13px;font-weight:500;color:var(--siyoh2)}
+.loy svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.loy span{overflow:hidden;max-width:200px;text-overflow:ellipsis;white-space:nowrap}
+.kor{display:flex;flex:none;gap:2px}
 .kor button{position:relative;padding:0 13px;font-size:13px;font-weight:500;color:var(--yozuv);white-space:nowrap}
 .kor button[aria-pressed=true]{color:var(--siyoh);font-weight:600}
 .kor button[aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--urgu)}
+.amallar{display:flex;align-items:center;justify-content:flex-end;flex:1 1 0;gap:2px}
 .ik{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:var(--r);color:var(--siyoh2)}
 .ik svg{width:19px;height:19px}
 .ik.kichik{width:28px;height:28px}.ik.kichik svg{width:16px;height:16px}
 .ik[aria-pressed=true]{background:var(--tola)}
-@media(hover:hover){.kor button:hover{color:var(--siyoh)}}
+@media(hover:hover){.kor button:hover{color:var(--siyoh)}.loy:hover,.amallar .ik:not(:disabled):hover{background:var(--tola);color:var(--siyoh)}}
+@media(max-width:1339px){.loy span{display:none}}
+@media(max-width:1199px){#bosh{gap:4px}.bchap{flex:0 0 auto}.kor{margin:0 auto}.kor button{padding:0 10px}.amallar{flex:0 0 auto;gap:0}.loy{margin-left:0;padding:0 7px}}
 
-/* ================= umumiy qismlar: uchala variantda bir xil ================= */
+/* sozlamalar: til, mavzu va egasiga toʻliq muharrir */
+.um-btn{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:var(--r);color:var(--siyoh)}
+.um-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.um-pop{position:fixed;z-index:27;width:264px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;padding:14px 16px 12px;border-radius:var(--rt);background:var(--oq);box-shadow:0 0 0 1px var(--chiz2);font-size:13.5px}
+.um-pop h2{font-size:13px;font-weight:500;color:var(--yozuv)}.um-pop .sozlar{flex-wrap:nowrap;margin:5px -9px 13px}.um-pop .sozlar button{flex:1}
+.um-pop>a{display:block;margin:0 -8px;padding:9px 8px;border-radius:8px;border-top:0;color:inherit;font-weight:600;text-decoration:none}.um-pop>a small{display:block;font-size:12px;font-weight:400;color:var(--yozuv)}
+@media(hover:hover){.um-pop>a:hover{background:var(--tola)}}
+
+/* ================= umumiy qismlar ================= */
 .izoh{display:none;font-size:13px;line-height:1.42;color:var(--yozuv);text-wrap:pretty}
 html.izohli .izoh{display:block}
 .gap{font-size:13px;line-height:1.42;color:var(--siyoh2);text-wrap:pretty}
@@ -141,7 +155,7 @@ html.izohli .izoh{display:block}
 .xarita,.xarita1,.xaritaK{position:relative;width:100%}
 .xarita{background:var(--siyoh2)}
 .xarita button{position:absolute;background:var(--oq)}
-.xarita button[aria-pressed=true]{background:#d6d3cc}
+.xarita button[aria-pressed=true]{background:var(--tanlangan)}
 .xarita button:focus-visible{outline:0;background:var(--tola2)}
 .xarita svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .xarita path{fill:none;stroke:var(--xira);stroke-width:1px;vector-effect:non-scaling-stroke}
@@ -151,7 +165,7 @@ html.izohli .izoh{display:block}
 .xarita1 button{position:absolute;display:grid;place-items:center;border:1px dashed var(--xira);border-radius:3px;color:var(--siyoh2)}
 .xarita1 button svg{width:min(11px,70%);height:min(11px,70%);fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round}
 .xarita1 .chiqqan{border:1px solid var(--siyoh2);border-radius:0;background:var(--tola2)}.xarita1 .chiqqan svg{opacity:0}
-.xarita1 .on{background:var(--siyoh);color:#fff}
+.xarita1 .on{background:var(--siyoh);color:var(--teskari)}
 @media(hover:hover){.xarita button:not([aria-pressed=true]):hover{background:var(--tola)}.xarita1 button:not(.on):hover{border-style:solid;border-color:var(--siyoh);background:var(--tola)}.xarita1 .chiqqan:hover svg{opacity:1}}
 .xaritaK{touch-action:none;user-select:none;-webkit-user-select:none}
 .xaritaK svg{width:100%;height:100%;overflow:visible}
@@ -234,9 +248,9 @@ body:not(.klav) :is(#reja,#kesim,#uch){outline:0}
 #raqam button:disabled{opacity:1;cursor:default}#raqam button:disabled svg{display:none}
 #raqam p{width:0;min-width:100%;padding:5px 9px 6px;border-top:1px solid var(--chiz);font-size:13px;line-height:1.35;color:var(--bad)}
 
-/* agentga yozish */
+/* buyruq satri: yozib yoki gapirib */
 #satr{--tug:34px;position:absolute;display:flex;align-items:flex-end;gap:8px;min-height:var(--satr);padding:0 5px 0 16px;border-radius:var(--rt);background:var(--oq);box-shadow:inset 0 0 0 1px var(--chiz);z-index:3}
-/* maydon matnga qarab yuqoriga choʻziladi (boyi, agent.js), 8 yoki 11 qatordan oshsa ichida suriladi */
+/* maydon matnga qarab yuqoriga choʻziladi (boyi, satr.js), 8 yoki 11 qatordan oshsa ichida suriladi */
 #satr textarea{display:block;flex:1;min-width:0;height:var(--satr);max-height:calc(var(--satr) + 7*20px);padding:calc((var(--satr) - 20px)/2) 0;border:0;border-radius:0;background:none;resize:none;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;font-size:14px;line-height:20px;outline:0}
 @media(min-height:700px){#satr textarea{max-height:calc(var(--satr) + 10*20px)}}
 #satr textarea::placeholder{color:var(--yozuv);opacity:1}
@@ -257,7 +271,7 @@ body:not(.klav) :is(#reja,#kesim,#uch){outline:0}
 #misollar{position:absolute;left:0;right:0;bottom:calc(100% + 8px);display:grid;padding:5px;background:var(--oq);border-radius:var(--rt);box-shadow:inset 0 0 0 1px var(--chiz);z-index:5}
 #misollar button{text-align:left;padding:9px 11px;border-radius:var(--r);font-size:13.5px;line-height:1.3;color:var(--siyoh2)}
 @media(hover:hover){#misollar button:hover{background:var(--tola)}}
-/* agent taklifi */
+/* taklif oynachasi: hozircha chaqirilmaydi, yordamchi ulanganda ishlaydi (BINOKOR.korsat) */
 #taklif{position:absolute;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:24px;overflow:auto;background:var(--oq);border-radius:var(--rt);box-shadow:inset 0 0 0 1px var(--siyoh);padding:12px 14px 12px 18px;z-index:6}
 #taklif b{font-size:14.5px;line-height:1.35;font-weight:600}
 #taklif ul{grid-column:1}
@@ -282,6 +296,7 @@ body:not(.klav) :is(#reja,#kesim,#uch){outline:0}
 #oyna .kim{font-weight:600}
 #oyna footer{display:flex;flex-wrap:wrap;gap:6px 20px;border-top:1px solid var(--chiz);margin-top:6px;padding-top:12px}
 #oyna .nomi{margin:0 0 12px}#oyna .nomi label{font-size:13px;color:var(--yozuv)}#oyna .nomi input{margin-top:5px}
+.loyq{display:flex;gap:6px 20px;margin:-2px 0 14px;padding-bottom:14px;border-bottom:1px solid var(--chiz)}
 #oyna .ikki svg{margin:2px 0 8px;font-family:Archivo,Arial,sans-serif;max-width:100%;height:auto}
 #oyna ol{counter-reset:q}
 #oyna ol li{display:flex;gap:9px;padding:5px 0;border:0;counter-increment:q;font-size:13px}
@@ -300,7 +315,7 @@ body:not(.klav) :is(#reja,#kesim,#uch){outline:0}
 #oyna .bosqich{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start;min-height:78px;margin-bottom:8px;font-size:13.5px;line-height:1.38}#oyna .bosqich .asosiy{min-height:36px;padding:7px 16px;background:none;box-shadow:inset 0 0 0 1px var(--chiz2);color:var(--siyoh);font-size:13px}
 #oyna a{color:inherit;text-underline-offset:2px;text-decoration-color:var(--chiz2)}#oyna .manba{border-top:1px solid var(--chiz);margin-top:12px;padding-top:9px;line-height:1.5}
 @media(min-width:760px){#oyna.keng{width:min(712px,calc(100vw - 20px));max-height:calc(100vh - 20px)}#oyna.keng .ikki{display:grid;grid-template-columns:336px 1fr;gap:28px}#oyna.fasadi{width:min(880px,calc(100vw - 20px))}#oyna.fasadi .ikki{grid-template-columns:minmax(0,430px) minmax(0,1fr)}}
-#xabar{position:fixed;left:50%;bottom:84px;transform:translate(-50%,8px);max-width:calc(100vw - 32px);background:var(--siyoh);color:#fff;border-radius:var(--r);padding:9px 15px;font-size:13.5px;line-height:1.35;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:30}
+#xabar{position:fixed;left:50%;bottom:84px;transform:translate(-50%,8px);max-width:calc(100vw - 32px);background:var(--siyoh);color:var(--teskari);border-radius:var(--r);padding:9px 15px;font-size:13.5px;line-height:1.35;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:30}
 #xabar.bor{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- varaqlar ---------- */
@@ -325,9 +340,7 @@ body:not(.klav) :is(#reja,#kesim,#uch){outline:0}
 .uchsiz .kor button[data-v="3d"]{display:none}
 #tekis{position:absolute;inset:0;width:100%;height:100%;background:var(--bg);pointer-events:none}
 
-/* ================= A: qadamlar va bitta panel ================= */
-
-/* boʻlim mazmuni A va C da bir xil teriladi */
+/* ================= oʻng panel mazmuni ================= */
 #panel>section{padding:10px 0 4px}
 #panel>section+section{border-top:1px solid var(--chiz);margin-top:10px;padding-top:12px}
 #panel>section>h3,#panel .ust:has(>h3){margin-bottom:8px}
@@ -337,15 +350,9 @@ body:not(.klav) :is(#reja,#kesim,#uch){outline:0}
 #panel>section:has(>.qayerga)>.qayerga{margin-top:-4px}
 #panel>footer{display:flex;flex-wrap:wrap;gap:6px 18px;padding-top:12px}
 html:not(.izohli) #panel>section:has(>.izoh):not(:has(>:not(h3,.izoh))){display:none}
-.tan+.tan,.qadam+.qadam,.tan+.qadam,.qadam+.tan{border-top:1px solid rgba(20,20,20,.07)}
+.tan+.tan,.qadam+.qadam,.tan+.qadam,.qadam+.tan{border-top:1px solid var(--ingichka)}
 
-/* ================= B: butun ekran bino, pastda bitta qator ================= */
-/* tasmaning davomi: chetida soʻnadi, bosilsa yonga suriladi. Barmoq bilan surilganda kerak emas */
-/* sonli sozlamalar: uch qatorli ustunlar */
-/* rasmli tanlov: bitta qator */
-/* katalog: guruhlar, modullar yoki topilganlari bitta qatorda */
-
-/* ================= C: binoning oʻzi menyu ================= */
+/* ================= yozuvlar binoning oʻziga ulanadi: menyu oʻrnida ================= */
 #bolimlar{position:absolute;inset:0;pointer-events:none}
 .yz{position:absolute;left:0;width:var(--yon);padding:0 0 0 14px;transform:translateY(-23px);text-align:left;pointer-events:auto}
 .yz.ong{left:auto;right:0;padding:0 10px 0 0}
@@ -377,18 +384,16 @@ body[data-tab=varaq] #satr{left:calc((100% - var(--insp))/2)}
 [inert]{opacity:.45}
 .chaq{animation:chaq 1.3s ease-out both}@keyframes chaq{0%{stroke-opacity:0}12%,55%{stroke-opacity:.8}100%{stroke-opacity:0}}
 
-/* ================= taqqoslash varagʻi ================= */
-
 /* ================= kichik noutbuk ================= */
-@media(max-height:640px) and (min-width:761px){:root{--korik:32px}#bosh .ik{width:32px;height:32px}
+@media(max-height:640px) and (min-width:761px){#bosh .ik{width:32px;height:32px}.loy{height:32px}
   .yz{transform:translateY(-20px)}.yz span{height:20px;line-height:17px;font-size:12.5px}.yz b{padding-top:3px;font-size:13px}.yz.bir span{height:26px;line-height:26px}
   #panel{padding-top:8px}#panel>header h2{font-size:17px}
   #koz{top:8px}#varaqAsbob{top:8px}}
 
 /* ================= telefon ================= */
-@media(max-width:760px){:root{--korik:34px}
-  #bosh{height:auto;flex-wrap:wrap;gap:0;padding:0 6px}.amallar{height:44px}.amallar{flex:0 0 auto}
-  .kor{order:3;flex:0 0 100%;height:40px;justify-content:space-between;border-top:1px solid var(--chiz)}.kor button{flex:1;padding:0 4px}
+@media(max-width:760px){
+  html.sodda[data-sd=bin] body>#bosh{height:auto;flex-wrap:wrap;gap:0;margin:0;padding:0 6px;background:var(--bg);border-bottom:1px solid var(--chiz)}.bchap{height:44px;flex:1 1 0}.bchap .svc a:not(.on){display:none!important}.amallar{height:44px;flex:0 0 auto}
+  .kor{order:3;flex:0 0 100%;height:40px;margin:0;justify-content:space-between;border-top:1px solid var(--chiz)}.kor button{flex:1;padding:0 4px}.loy{height:40px;padding:0 9px}.um-btn{width:38px!important;height:40px!important}
   .ik{width:40px;height:40px}.amallar .ik{width:38px}
   .yz,.yz.bir{width:auto;padding:0 6px 0 12px;transform:translateY(-50%)}.yz.ong{padding:0 12px 0 6px;text-align:right}.yz span,.yz.bir span{height:44px;line-height:44px;font-size:13px;color:var(--siyoh)}
   #panel{left:0;top:auto;width:auto;height:var(--insp);border-left:0;border-radius:var(--rt) var(--rt) 0 0;box-shadow:0 0 0 1px var(--chiz);padding:8px 16px 16px;animation-name:pastdan}
@@ -417,9 +422,13 @@ body[data-tab=varaq] #satr{left:calc((100% - var(--insp))/2)}
 #kopB{position:absolute;left:50%;bottom:calc(var(--past,0px) + 14px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:16px;min-height:44px;padding:0 16px;border-radius:var(--rk);background:var(--oq);box-shadow:0 0 0 1px var(--chiz2);font-size:14px;white-space:nowrap}#kopB[hidden]{display:none}#kopB .matnli{font-weight:600}
 .nusxalash #reja,.nusxalash #uchB,.nusxalash #uch{cursor:copy!important}
 
-/* ================= Master reja: blok va undan ochilgan seksiya ================= */#koz .rk hr+hr,#koz .rk hr:last-child{display:none}#menyu.barmoq kbd{display:none}
+#koz .rk hr+hr,#koz .rk hr:last-child{display:none}#menyu.barmoq kbd{display:none}
+
+/* ================= namunaviy blok va undan ochilgan seksiya ================= */
 #blokB{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:2px;padding:3px;border-radius:var(--rk);background:var(--oq);box-shadow:inset 0 0 0 1px var(--chiz);z-index:5}
-#blokB .hozir{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 6px 0 11px;border-radius:9px;font-size:13px;font-weight:600;white-space:nowrap}
+#blokB .hozir{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 6px 0 11px;border-radius:9px;font-size:13px;font-weight:600;white-space:nowrap}#blokB span.hozir{padding-right:11px;font-weight:500;color:var(--yozuv)}
+#blokB>:is(.asosiy,.oddiy){min-height:32px;padding:0 12px;border-radius:9px;font-size:13px;font-weight:600;white-space:nowrap}
+@media(hover:hover){#blokB :is(button.hozir,.oddiy,.rk button:not([aria-pressed=true],:disabled)):hover{background:var(--tola)}}
 #blokB .rk{position:absolute;left:0;top:calc(100% + 6px);display:grid;min-width:210px;padding:5px;border-radius:var(--rk);background:var(--oq);box-shadow:inset 0 0 0 1px var(--chiz2)}
 #blokB .rk button{min-height:40px;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:600;line-height:1.3;text-align:left}#blokB .rk small{display:block;font-size:12px;font-weight:400;color:var(--yozuv)}#blokB .rk button[aria-pressed=true]{background:var(--tola2)}
 #blokQ{position:absolute;left:12px;top:10px;min-height:38px;display:flex;align-items:center;font-size:13px;font-weight:600}
@@ -429,5 +438,30 @@ body.blokda #panel>.asosiy{width:100%;min-height:40px;margin:2px 0 8px;backgroun
 .blokh{margin-top:12px;font-size:12.5px;line-height:1.4;color:var(--yozuv);text-wrap:pretty}.blokh.ogohi{margin-top:6px;color:var(--bad)}
 #uzlar{transition:opacity .25s}.uchmoqda #uzlar{opacity:0;transition:none}
 @media(max-height:640px) and (min-width:761px){#blokB{top:8px}}
-@media(max-width:760px){#koz .hozir{min-height:38px}#koz .ik{width:38px;height:38px}#blokB{left:10px;top:10px}#blokB .hozir{min-height:38px}.blokda #panel header .ik{width:40px;height:40px}}
+@media(max-width:760px){#koz .hozir{min-height:38px}#koz .ik{width:38px;height:38px}#blokB{left:10px;top:10px}#blokB .hozir,#blokB>:is(.asosiy,.oddiy){min-height:38px}.blokda #panel header .ik{width:40px;height:40px}}
 
+/* ================= loyihalar sahifasi: tuzilishi sodda.css da (Koʻchasoz, Render va boshqalar bilan bir xil), bu yerda asosi ================= */
+.bkp{position:fixed;inset:0;z-index:15;overflow:auto;color:var(--siyoh)}
+.bkp-bar{display:flex;align-items:center}.bkp-bar .btn{text-decoration:none}
+.bkp-lead{margin:16px 0 0;font-size:15px;color:var(--yozuv)}
+.bkp-grid{display:grid}
+.bkp-card{display:flex;flex-direction:column;color:inherit;text-decoration:none}
+.bkp-card b{overflow:hidden;font-size:14.5px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.bkp-th{position:relative;display:block;background:var(--qogoz)}
+.bkp-th img{display:block;width:100%;height:100%;object-fit:cover}
+.bkp-th em{position:absolute;left:9px;bottom:8px;font-size:12px;font-style:normal;color:var(--yozuv)}
+.bkp-act{position:absolute;display:flex;gap:4px;opacity:0;transition:opacity .15s}.bkp-card:is(:hover,:focus-within) .bkp-act{opacity:1}
+.bkp-act button{display:grid;place-items:center;border-radius:8px;color:var(--siyoh2)}.bkp-act svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.bkp-inp{height:26px;margin:-3px 0 0 -7px!important;padding:0 7px!important;border:0;border-radius:7px;background:var(--oq);box-shadow:inset 0 0 0 1px var(--siyoh);font-size:14.5px;font-weight:600;outline:0}
+@media(hover:hover){.bkp-act button:hover{color:var(--siyoh)}}@media(hover:none){.bkp-act{opacity:1}}
+.bkp-sor{position:fixed;inset:0;z-index:16;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 84%,transparent)}
+.bkp-sor>div{width:min(360px,100%);padding:20px 22px;border-radius:18px;background:var(--oq);box-shadow:0 0 0 1px var(--chiz2)}
+.bkp-sor h2{font-size:17px;font-weight:600}.bkp-sor p{margin:6px 0 18px;font-size:13.5px;color:var(--siyoh2);overflow-wrap:anywhere}
+.bkp-sor footer{display:flex;gap:8px}.bkp-sor footer button:not(.asosiy){min-height:40px;padding:0 14px;border-radius:var(--r);font-size:14px;font-weight:600}
+@media(hover:hover){.bkp-sor footer button:not(.asosiy):hover{background:var(--tola)}}
+
+/* ================= tungi mavzu: panel va oynalardagi chizmalar qogʻozda qoladi ================= */
+html[data-theme=dark] :is(#panel,#oyna,#menyu) :is(.plitka>i:not(.blg,.rg),.plitka>svg,.borlar i,.borlar svg,.ktq button>i:not(.blg),.ktq button>svg,.ustlar svg,.qatRasm,.chizmasi svg,.ikki svg){background-color:#f2f1ee;mix-blend-mode:normal;opacity:1;color:#141414}
+html[data-theme=dark] :is(#panel,#oyna) :is(.borlar i,.borlar svg,.ktq button>i:not(.blg),.ktq button>svg,.ustlar svg){border-radius:6px}
+html[data-theme=dark] :is(.xarita,.xarita1,.xaritaK,.varaq){--oq:#fff;--siyoh:#141414;--siyoh2:#3a3936;--yozuv:#6b6965;--xira:#a19e97;--tola:#ecebe8;--tola2:#e3e1dc;--tanlangan:#d6d3cc;--teskari:#fff;color:#141414}
+html[data-theme=dark] :is(.xarita1,.xaritaK){background:#f2f1ee;box-shadow:0 0 0 6px #f2f1ee;border-radius:2px}
