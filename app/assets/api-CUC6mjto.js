@@ -1,0 +1,1 @@
+export{l as toUpload}from"./api-BWvWkh8Q.js";
