@@ -12110,6 +12110,27 @@
 "Kuchli rang ikkitadan koʻp": ["","More than two strong colours","Больше двух ярких цветов"],
 "Muqova va xulosa": ["","Cover and summary","Обложка и выводы"],
 "Xonadonlar va uylar": ["","Homes and buildings","Квартиры и дома"],
-"Erkin varaqlar": ["","Free sheets","Свободные листы"]
+"Erkin varaqlar": ["","Free sheets","Свободные листы"],
+"Haydovchi": ["","Driver","Водитель"],
+"Chap bino qavati": ["","Left building floors","Этажи левого здания"],
+"Oʻng bino qavati": ["","Right building floors","Этажи правого здания"],
+"Yer osti tarmoqlari": ["","Underground utilities","Подземные сети"],
+"Tik chiziq zonani boʻladi, chalkash chiziq olib tashlaydi": ["","A vertical line splits a zone, a scribble removes it","Вертикальная линия делит зону, зачёркивание удаляет её"],
+"Rangli yoki chizma": ["","Colour or line drawing","Цвет или чертёж"],
+"Master rejaga qoʻllandi": ["","Applied to the master plan","Применено к мастер-плану"],
+"Kesim va reja": ["","Section and plan","Разрез и план"],
+"Koʻz balandligi": ["","Eye level","Уровень глаз"],
+"Butun koʻcha": ["","Whole street","Вся улица"],
+"${n}: qoʻshish": ["","${n}: add","${n}: добавить"],
+"${n} olib tashlandi": ["","${n} removed","${n}: удалено"],
+"${n} ikkiga boʻlindi": ["","${n} split in two","${n}: разделено на две"],
+"Koʻcha ${n} m": ["","Street ${n} m","Улица ${n} м"],
+"Andozalar": ["","Templates","Шаблоны"],
+"${n} ta koʻcha": ["","${n} streets","Улиц: ${n}"],
+"${n}, hozir ${v}": ["","${n}, now ${v}","${n}, сейчас ${v}"],
+"Yuqorisiga zona qoʻshish": ["","Add a zone above","Добавить зону выше"],
+"Pastiga zona qoʻshish": ["","Add a zone below","Добавить зону ниже"],
+"Nima qoʻshamiz?": ["","What shall we add?","Что добавим?"],
+"${n} eni": ["","${n} width","${n}: ширина"]
 }
 }
