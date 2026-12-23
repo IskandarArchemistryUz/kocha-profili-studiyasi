@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from './fx';
 
 interface Bino { S: { v: number }; n: number; nom: string; tab: string }
-declare const BINOKOR: { holat(): unknown; ekran(): { tab: string; bolim: string; sel: unknown }; buyruq(b: unknown): void };
-declare const BP: { nQ(S: unknown): number };
+declare const BINOKOR: { holat(): unknown; ekran(): { tab: string; bolim: string; sel: unknown }; buyruq(b: unknown): void; qabul(t: { S: unknown; matnlar: string[] }): void };
+declare const BP: { nQ(S: unknown): number; apply(S: unknown, op: unknown): unknown };
 declare const VR: { loyihasi(S: unknown): string };
 declare const TIL: { til: string; yoqlar: Set<string> };
 
@@ -103,6 +103,21 @@ for (const [nom, width, height] of [['katta ekran', 1440, 900], ['kichik noutbuk
   const p = (await page.locator('.um-pop').boundingBox())!; expect(p.x).toBeGreaterThanOrEqual(0); expect(p.x + p.width).toBeLessThanOrEqual(width); expect(p.y + p.height).toBeLessThanOrEqual(height);
 });
 
+/* Kesim va montaj oynasining joyi ochilganda bir marta hisoblanadi. «Montaj» ga oʻtganda, bosqich almashganda yoki matn tarjima
+   boʻlganda oyna balandlashadi: shunda ham pastki qatorlari (manbalar izohi) ekran ichida qolsin */
+for (const [width, height, til] of [[1366, 768, 'uz'], [1536, 730, 'uz'], [1280, 720, 'ru']] as const) test(`Kesim va montaj oynasi ekrandan chiqmaydi: ${width}×${height}, ${til}`, async ({ page }) => {
+  test.setTimeout(120_000); await page.setViewportSize({ width, height });
+  await page.addInitScript(l => { localStorage.setItem('mr-lang', l); localStorage.setItem('kps_lang', l); }, til);
+  await yangi(page);
+  await page.click('#bolimlar [data-v=fasad]'); await page.click('#panel [data-amal=ich][data-v=modul]'); await page.locator('#panel .panja button').nth(1).click(); // «Daryo»: montaj izohi devor kesimidan uzun
+  await page.click('#bolimlar [data-v=konstr]'); await page.click('#panel [data-amal=fasadTugun]');
+  const ichida = () => expect.poll(() => page.locator('#oyna').evaluate(o => { const r = o.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight ? '' : `oyna ${Math.round(r.top)}…${Math.round(r.bottom)}, ekran ${innerHeight}`; })).toBe('');
+  await ichida();
+  await page.click('#oyna [data-amal=tugBet][data-v=montaj]'); await ichida();
+  const bosqich = page.locator('#oyna ol [data-amal=tugBosqich]'), soni = await bosqich.count(); expect(soni).toBeGreaterThan(2);
+  for (let i = 0; i < soni; i++) { await bosqich.nth(i).click(); await ichida(); }
+});
+
 test('Sozlamalar: til va mavzu, toʻliq muharrir faqat egasida', async ({ page }) => {
   await yangi(page);
   await page.click('.um-btn'); await expect(page.locator('.um-pop a[href="./binokor-toliq.html"]')).toBeVisible();
@@ -193,6 +208,21 @@ test('Inglizcha sahifada ham topilgan boshqaruv belgilanadi, raqam yozilganda fo
   await page.keyboard.press('ArrowUp'); await expect.poll(() => page.locator('#panel .qadam input').first().inputValue()).not.toBe(oldin);
   expect(await page.evaluate(() => document.activeElement === document.querySelector('#panel .qadam input'))).toBe(true);
   expect(await page.evaluate(() => [...TIL.yoqlar])).toEqual([]);
+});
+
+/* Fasad tizimi yozuvlari yuqoridagi sinovda chiqmaydi: tizim qoʻllangan, bir qismi oldinga chiqqan, bir qavati boshqa balandlikdagi bino */
+for (const til of ['en', 'ru']) test(`Fasad tizimi qoʻllangan binoda hamma yozuv tarjima qilingan: ${til}`, async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.addInitScript(l => { localStorage.setItem('mr-lang', l); localStorage.setItem('kps_lang', l); }, til);
+  await yangi(page);
+  await page.evaluate(() => { let S = BINOKOR.holat(); for (const op of [{ a: 'chiqiq', f: 'K', o: [1, 2], d: 1500 }, { a: 'balandlik', q: [3, 3], h: 3200 }]) S = BP.apply(S, op); BINOKOR.qabul({ S, matnlar: ['sinov'] }); });
+  const bolimlar = async () => { const L = await page.locator('#bolimlar button').evaluateAll(B => B.map(b => [(b as HTMLElement).dataset.v, (b as HTMLElement).dataset.ich || '']));
+    for (const [b, ich] of L) { const t = page.locator(`#bolimlar [data-v="${b}"]${ich ? `[data-ich="${ich}"]` : ''}`).first(); if (!await t.isVisible()) continue; await t.click(); await page.waitForTimeout(120); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); } };
+  for (const tur of ['modul', 'uslub']) {
+    await page.click('.kor [data-v="3d"]'); await page.click('#bolimlar [data-v=fasad]'); await page.click(`#panel [data-amal=ich][data-v=${tur}]`); await page.locator('#panel .panja button').nth(1).click(); await bolimlar();
+    if (tur === 'modul') { await page.click('#bolimlar [data-v=konstr]'); await page.click('#panel [data-amal=fasadTugun]'); for (const t of await page.locator('#oyna [data-amal=tugBet]').all()) await t.click(); await page.keyboard.press('Escape'); }
+  }
+  expect(await page.evaluate(() => [...TIL.yoqlar].sort())).toEqual([]);
 });
 
 /* Sahifadagi hamma yozuv lugʻatdan oʻtadi: tarjimasi topilmagan boʻlak qolsa, TIL.yoqlar da turadi */

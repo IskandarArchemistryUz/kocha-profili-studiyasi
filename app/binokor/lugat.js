@@ -2560,5 +2560,17 @@ window.BINOKOR_LUGAT = {
   "tom poli {}":["roof deck {}","настил крыши {}"],
   "texnik chordoq {}":["service attic {}","технический чердак {}"],
   "yashil tom {}":["green roof {}","зелёная кровля {}"],
-  "quyosh panellari {}":["solar panels {}","солнечные панели {}"]
+  "quyosh panellari {}":["solar panels {}","солнечные панели {}"],
+  // Fasad tizimi qoʻllanganda chiqadigan sahifa yozuvlari
+  "«{}» fasadi":["the “{}” facade","фасад «{}»"],
+  "«{}» uslubi":["the “{}” style","стиль «{}»"],
+  "Yuqori qavat derazalarini {} chizadi":["The upper-floor windows are drawn by {}","Окна верхних этажей рисует {}"],
+  "Yuqori qavat bezagini {} chizadi":["The upper-floor ornament is drawn by {}","Декор верхних этажей рисует {}"],
+  "Butun fasadni {} chizadi":["The whole facade is drawn by {}","Весь фасад рисует {}"],
+  "Manbalar":["Sources","Источники"],
+  "kamida #":["at least #","не менее #"],
+  "# ta chiqiq":["# projections","выступов: #"],
+  "chiqiq":["projection","выступ"],
+  "#-qavat # m":["floor #: # m","#-й этаж: # м"],
+  "# xil":["# sizes","размеров: #"]
 };
