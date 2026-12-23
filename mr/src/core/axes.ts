@@ -157,7 +157,8 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
     if ((Math.abs(du) >= Math.abs(dv) ? du : dv) < 0) U = [-U[0], -U[1]];
     // boʻlma uzun tomoni boʻyicha emas, bosh yoʻnalish boʻyicha boʻlsa ham — raqamli oʻqlar boʻlmaning uzun oʻqi boʻylab
     const o2 = obb2(q), V2: XY = [-U[1], U[0]], ext = (d: XY) => { const ps = q.map(p => p[0] * d[0] + p[1] * d[1]); return Math.max(...ps) - Math.min(...ps); };
-    if (ext(V2) > ext(U) * 1.15 && o2.L > 0) { U = V2; const du2 = U[0] * Um[0] + U[1] * Um[1], dv2 = U[0] * Vm[0] + U[1] * Vm[1]; if ((Math.abs(du2) >= Math.abs(dv2) ? du2 : dv2) < 0) U = [-U[0], -U[1]]; }
+    const across = (D: XY) => (plan?.axisLines ?? []).filter(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return Math.abs((dx * D[0] + dy * D[1]) / L) < 0.1 && [0.3, 0.5, 0.7].some(t => pointIn([a[0] + dx * t, a[1] + dy * t], q)); }).length;
+    if (plan?.armGrid ? across(V2) > across(U) : ext(V2) > ext(U) * 1.15 && o2.L > 0) { U = V2; const du2 = U[0] * Um[0] + U[1] * Um[1], dv2 = U[0] * Vm[0] + U[1] * Vm[1]; if ((Math.abs(du2) >= Math.abs(dv2) ? du2 : dv2) < 0) U = [-U[0], -U[1]]; }
     return U;
   };
   const seen = new Set<number>();
@@ -418,7 +419,7 @@ function gridChecksUZ(g: StructGrid, plan: RulePlan, mods: FacadeMod[], floors: 
     || g.blocks.some(b2 => { if (b2 === b) return false; const d = b2.V[0] * b.U[0] + b2.V[1] * b.U[1]; return Math.abs(d) > 0.99 && b2.y.some(y => y.kind !== 'sub' && Math.abs(y.pos - Math.sign(d) * u) < 0.12); });
   // 23.12 (egasi, K10; 110–145° burchak): chekkada toʻrga tik devor boʻlmasa (yoyda radial devor, burchakda qoʻshni qanot fasadiga tik devor) — shu yerda uchi
   // turgan devorlarning oʻzi biror oʻq chizigʻida (qoʻshni boʻlmaniki ham), fasadda yoki yoʻlak chegarasida yotishi kifoya
-  const axL = g.blocks.flatMap(b => [...b.x.filter(x => x.kind !== 'sub').map(x => axisLine(b, x)), ...b.y.map(y => [ptOf(b, b.u0, y.pos), ptOf(b, b.u1, y.pos)] as [XY, XY])]);
+  const axL = g.blocks.flatMap(b => [...b.x.filter(x => x.kind !== 'sub').map(x => axisLine(b, x)), ...b.y.map(y => [ptOf(b, b.u0, y.pos), ptOf(b, b.u1, y.pos)] as [XY, XY])]).concat(plan.gridCuts ?? []);   // ikki qanot toʻri uchrashgan chiziq (burchak bissektrisasi) ham devor oʻrni
   const onLine = (p: XY, [c, d]: [XY, XY]) => { const dx = d[0] - c[0], dy = d[1] - c[1]; return Math.abs((p[0] - c[0]) * dy - (p[1] - c[1]) * dx) / (Math.hypot(dx, dy) || 1) < 0.12; };
   const onRing = (p: XY, r: XY[]) => r.some((c, i) => { const d = r[(i + 1) % r.length], dx = d[0] - c[0], dy = d[1] - c[1], t = Math.max(0, Math.min(1, ((p[0] - c[0]) * dx + (p[1] - c[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(c[0] + dx * t - p[0], c[1] + dy * t - p[1]) < 0.12; });
   const along = (p: XY, q: XY, r: XY[]) => onRing(p, r) && onRing(q, r) && onRing([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], r);

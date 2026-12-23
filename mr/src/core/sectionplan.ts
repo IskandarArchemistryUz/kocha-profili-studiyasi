@@ -28,6 +28,7 @@ import { faceLen, lenLimit } from './seysmik';
 import { liftAdj, fixLiftAdj } from './liftadj';
 import { finalPlan } from './finalplan';
 import { starOf, starRing, veeNode, type AxisOpts, type NodePlan } from './axisplan';
+import { hubVars } from './hubplan';
 import { band, stripAt, stripNode, stripOf, stripVars, type StripVar } from './stripplan';
 import { planFrame } from './planframe';
 import { isTall, onPN, pnKey, pnUA, withPN } from './plannorm';
@@ -93,6 +94,8 @@ export interface RulePlan {
   gridCuts?: [XY, XY][];
   /** 23.12 (egasi, K10): yoysimon bino — raqamli oʻqlar radial: kvartira devorlari (axisLines) fasadga tik, fasad har gridCuts da sinadi */
   radial?: boolean;
+  /** 23.12 (egasi, K9): uch va undan koʻp qanotli bino — raqamli oʻqlar 6 m li kalta boʻlakda ham qanot oʻqi boʻylab (kvartira devorlari axisLines shunga tik) */
+  armGrid?: boolean;
   /** 09.12 (egasi): bosimli tutunsiz zinalar (N2/N3, derazasiz — 197-band) — tabiiy yoritilish talab qilinmaydi, «muhandislik» belgisi */
   pressStairs?: XY[][];
   /** 09.12 (egasi): minora oilasi (core/towerplan) */
@@ -754,6 +757,7 @@ function mergePlans(ps: RulePlan[], cuts: [XY, XY][], jw: number, rings: XY[][])
     if (p.joints) out.joints = [...(out.joints ?? []), ...p.joints];
     if (p.gridCuts) out.gridCuts = [...(out.gridCuts ?? []), ...p.gridCuts];
     if (p.radial) out.radial = true;
+    if (p.armGrid) out.armGrid = true;
     if (p.unbuilt) out.unbuilt = [...(out.unbuilt ?? []), ...p.unbuilt];
     if (p.balc) out.balc = [...(out.balc ?? []), ...p.balc];
     if (p.axisLines) out.axisLines = [...(out.axisLines ?? []), ...p.axisLines];
@@ -1021,7 +1025,7 @@ function axisOpts(r: XY[], size: 'S' | 'M' | 'L', gs: GridSys, so: SecOpts): Axi
   return { cw: 1.6, sw: STAIR_W, sl: STAIR_LEN, lifts: kgs.map(kg => kg >= 1000 ? { kg, w: 3.0, d: 2.4 } : { kg, w: LIFT, d: LIFT }), lob: tall ? 2.1 : 1.6, n2: tall, capNet: tall ? 500 : 550, areas: AREA[size].slice(1), mix: so.mix ?? [45, 35, 15, 5], jw, LR };
 }
 function starIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, so: SecOpts): RulePlan | null {
-  const st = starOf(r), topZ = so.topZ ?? 0, tall = isTall(topZ); if (!st || st.arms.length !== 2 || tall && topZ > N2_MAX) return null;
+  const st = starOf(r), topZ = so.topZ ?? 0, tall = isTall(topZ); if (!st || tall && topZ > N2_MAX) return null;
   const o = axisOpts(r, size, gs, so), { jw, LR } = o, bl = mods.filter(m => m.blind);
   const blindBy = (js: [XY, XY][]) => (p: XY): boolean => bl.some(m => onSegm(p, m.a, m.b, 1)) || js.some(([a, b]) => onSegm(p, a, b, 1.1));
   const blinded = (ms: FacadeMod[], js: [XY, XY][]) => ms.map(m => js.some(([a, b]) => onSegm([(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2], a, b, jw / 2 + 0.1)) ? { ...m, blind: true } : m);
@@ -1029,7 +1033,22 @@ function starIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, 
   // ---- burchak seksiyasi: har uzunlik uchun eng yaxshi variant ----
   type Node = { plan: RulePlan; ring: XY[]; tip: [XY, XY] | null; cuts: { k: number; ax: [XY, XY]; S: number }[]; sc: number };
   const nodes: Node[] = [];
-  for (const mir of [false, true]) {
+  if (st.arms.length > 2) {
+    const lim = gs.seismic >= 7 ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null, sig = (k: number) => st.arms.map((_, i) => { const a = st.arms[(k + i) % st.arms.length], g = st.gaps[(k + i) % st.arms.length]; return [a.L, a.hl, a.hr, g.al].map(v => v.toFixed(1)).join('/'); }).join('|');
+    const N = st.arms.length, eq = (a: number, b: number) => Math.abs(a - b) < 0.1, at = (k: number) => ({ a: st.arms[(k % N + N) % N], al: st.gaps[(k % N + N) % N].al });
+    const mirr = (k: number) => st.arms.every((_, i) => { const p = at(k + i), q = at(k - i); return eq(p.a.L, q.a.L) && eq(p.a.hl, q.a.hr) && eq(p.a.hr, q.a.hl) && eq(p.al, at(k - i - 1).al); });
+    const arms = st.arms.map((_, k) => k).filter(k => bl.length || st.arms.findIndex((_, i) => sig(i) === sig(k)) === k).map(k => ({ k, both: bl.length > 0 || !mirr(k) }));      // bir xil qanotlardan (qoʻshni devor boʻlmasa) bittasi yetadi
+    for (const vs of hubVars(st, o, q => !lim || faceLen(q) <= lim, arms)) {
+      let best: Node | null = null;
+      for (const v of vs.slice(0, 10)) {
+        const js = v.cuts.filter((c): c is [XY, XY] => !!c); if (LR) v.plan.liftRule = LR; v.plan.secMax = secMaxLen(so);
+        const g = finalPlan(v.plan, v.ring, blindBy(js), size, gs, so), sc = (g.fails.length + g.lift) * 400 - g.plan.apts.reduce((t, a) => t + a.area, 0) * 0.5 + v.score * 20;
+        log?.push(`HUB S=${v.v.S.map(x => x.toFixed(1))} yadro=${v.v.cores.map(c => `${c.gap}/${c.side}/${c.h.toFixed(1)}${c.back ? 'b' : ''}`)} uch=${v.v.end} e=${v.v.e} n=${v.plan.apts.length} bad=${g.fails} lift=${g.lift} v=${v.score.toFixed(2)}`);
+        if (!best || sc < best.sc) best = { plan: v.plan, ring: v.ring, tip: null, sc, cuts: v.cuts.flatMap((c, k) => c ? [{ k, ax: c, S: v.v.S[k] }] : []) };
+      }
+      if (best) nodes.push(best);
+    }
+  } else for (const mir of [false, true]) {
     const s = mir ? starOf(ccwR(r.map(flip))) : st; if (!s) continue; const gi = s.gaps.findIndex(g => g.al < 180), A = s.arms[gi], B = s.arms[1 - gi], K = s.gaps[gi].K, foot = (a: { u: XY }) => (K[0] - s.O[0]) * a.u[0] + (K[1] - s.O[1]) * a.u[1], fA = foot(A), fB = foot(B);
     const p6 = 6 - jw / 2, SB: [number, boolean] = B.L - fB > 6.5 ? [fB + p6, true] : [B.L, false], SAs: [number, boolean][] = [[A.L, false]]; for (let x = fA + p6; A.L - x - jw >= 9; x += MOD) SAs.push([x, true]);
     for (const SA of SAs) {
@@ -1054,7 +1073,7 @@ function starIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, 
   const memo = new Map<string, { plan: RulePlan; ring: XY[]; ext: number } | null>();
   const restOf = (k: number, S: number, ax: [XY, XY]): { plan: RulePlan; ring: XY[]; ext: number } | null => {
     const id = `${k}|${S.toFixed(3)}`; if (memo.has(id)) return memo.get(id)!; const L = st.arms[k].L, rl = L - S - jw; let got: { plan: RulePlan; ring: XY[]; ext: number } | null = null;
-    for (let e = 0; !got && e <= 4 && (e === 0 || e * MOD < rl); e++) {
+    for (let e = 0; !got && e <= 4 && (e === 0 || e * MOD < rl + MOD); e++) {
       const ring = strip(k, S + jw, L + e * MOD); if (area(ring) < SECMIN_A - 1e-6) continue;
       const ms = blinded(facadeModsFor(ring, mods), [ax]), ok = (p: RulePlan | null) => !!p && p.apts.length >= 4, p1 = chainOnce(ring, ms, size, gs, so, undefined, true), p = ok(p1) ? p1 : chainOnce(ring, ms, size, gs, so);
       if (ok(p)) got = { plan: p!, ring, ext: e * MOD };
@@ -1120,7 +1139,8 @@ function stripIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys,
 export const DECOMP = { on: true, /** T dan boshqa shakllar (Z, oʻtkir L) — kesimlar boʻyicha; hozircha oʻchiq: qismlar zanjirga tushmaydi */ generic: false };
 function planOnce(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | 'L', court: XY | null, splitAbove?: number, walls: [XY, XY][] = [], gs?: GridSys, torExt = true, so?: SecOpts): RulePlan {
   // 23.12 (egasi, K2 va K4): oʻtkir burchakda zanjir yechim topmaydi yoki uchida ponasimon kvartira qoldiradi — yoʻlak oʻqi boʻyicha reja
-  if (starOf(r)?.gaps.some(g => g.al < STAR.acute)) { const sp = starOnce(r, mods, size, gs, so); if (sp) return sp; }
+  // va uch qanotli (Y) binoda: zanjir markazni choklar bilan kesadi, qorongʻi uchburchaklar qoladi
+  const star = starOf(r); if (star?.gaps.some(g => g.al < STAR.acute) || star && star.arms.length > 2 && star.gaps.every(g => g.al > 95 && g.al < 175)) { const sp = starOnce(r, mods, size, gs, so); if (sp) return sp; }
   // 23.12 (egasi, K10): yoysimon binoda (ikki va undan koʻp egilish) — konsentrik yoʻlakli tasma
   if ((stripOf(r)?.fr.filter(f => f.v).length ?? 0) > 1) { const sp = stripOnce(r, mods, size, gs, so); if (sp) return sp; }
   const cp = chainOnce(r, mods, size, gs, so);

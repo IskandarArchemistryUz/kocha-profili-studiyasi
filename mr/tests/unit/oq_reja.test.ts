@@ -56,3 +56,29 @@ describe('oʻtkir burchak (K2, K4)', () => {
     expect(Math.min(...lo.P.stairs.map(far))).toBeLessThan(3.1);     // zina eni 2,8 m, chok devoriga tutash
   }, 30000);
 });
+
+/** Y: uch qanot 120° da, markazdan uzunligi a, eni w */
+const why = (a: number, w: number, rot = 0): XY[] => [0, 1, 2].flatMap(k => {
+  const t = (90 + 120 * k + rot) * Math.PI / 180, u: XY = [Math.cos(t), Math.sin(t)], n: XY = [-u[1], u[0]], q = t + Math.PI / 3, c = w / 2 / Math.cos(Math.PI / 6);
+  return [[u[0] * a - n[0] * w / 2, u[1] * a - n[1] * w / 2], [u[0] * a + n[0] * w / 2, u[1] * a + n[1] * w / 2], [Math.cos(q) * c, Math.sin(q) * c]] as XY[];
+});
+/** nuqta qaysi seksiyaning umumiy joylarida */
+const pin = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+
+describe('Y shakl (egasi, «Qayerdan?» 7- va 8-bet)', () => {
+  it('yulduz: uch qanot, uch ichki burchak 120°', () => { const s = starOf(why(36, 15))!; expect(s.arms.length).toBe(3); expect(s.gaps.map(g => Math.round(g.al))).toEqual([120, 120, 120]); });
+  for (const [a, w, fl] of [[36, 15, 5], [36, 15, 9], [36, 15, 16], [27, 15, 5], [27, 15, 12], [21, 12.5, 9], [21, 12.5, 16]] as const) it(`qanoti ${a} m, eni ${w} m, ${fl} qavat: markaz bitta seksiya, uch qanotga yoʻlak, qolgani alohida; hamma tekshiruvdan oʻtadi`, () => {
+    const c = look(fl, why(a, w)); expect(c.bad).toEqual([]);
+    // markazdagi seksiya yoʻlagi uch qanotga ham kiradi: ichki burchakdan 1 m narida ham shu seksiya yoʻlagi
+    const foot = w / 2 * Math.tan(Math.PI / 6), hub = c.P.sections.filter(s => s.mop.some(m => pin([0.05, 0.05], m))); expect(hub.length).toBe(1);
+    for (const k of [0, 1, 2]) { const t = (90 + 120 * k) * Math.PI / 180, q: XY = [Math.cos(t) * (foot + 1), Math.sin(t) * (foot + 1)]; expect(hub[0].mop.some(m => pin([q[0] + 0.01, q[1] + 0.01], m)), `qanot ${k}`).toBe(true); }
+    expect(c.full).toBeGreaterThan(0.97); expect(c.eff).toBeGreaterThan(0.62);
+    // ikki qanotda chok ichki burchakdan 6 m gacha (QMQ 2.01.03-19, 3.1.1)
+    for (const [p, q] of c.P.joints ?? []) { const m = Math.hypot((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); expect(m).toBeGreaterThan(foot + 5.9); }
+    expect((c.P.joints ?? []).filter(([p, q]) => Math.hypot((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) < foot + 6.1).length).toBeGreaterThanOrEqual(2);
+  }, 60000);
+  it('koʻcha boʻylab 17° burilgan binoda reja aynan oʻsha', () => {
+    const k = (c: ReturnType<typeof look>) => ({ bad: c.bad, secs: c.secs, areas: c.P.apts.map(a => Math.round(a.area)).sort((x, y) => x - y) });
+    expect(k(look(5, why(36, 15, 17)))).toEqual(k(look(5, why(36, 15))));
+  }, 60000);
+});
