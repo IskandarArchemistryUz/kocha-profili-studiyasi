@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { blankProject, type Project } from '../../src/core/doc';
 import { frame, area, type XY } from '../../src/core/geo';
-import { planApartments, clearAptCaches } from '../../src/core/apartments';
+import { planApartments, clearAptCaches, tooSmall } from '../../src/core/apartments';
 import { sectionChecks, sectionPlan } from '../../src/core/floorplan';
 import { starOf } from '../../src/core/axisplan';
 import { fitEnds } from '../../src/core/fitends';
@@ -206,5 +206,44 @@ describe('Z: yonma-yon siljigan korpuslar (egasi, «Qayerdan?» E3: ikkinchi kor
   it('koʻcha boʻylab 33° burilgan binoda reja aynan oʻsha', () => {
     const k = (c: ReturnType<typeof look>) => ({ bad: c.bad, secs: c.secs, areas: c.P.apts.map(a => Math.round(a.area)).sort((x, y) => x - y) });
     expect(k(look(5, zed(30, 30, 15, 15, 9, 33)))).toEqual(k(look(5, zed(30, 30, 15, 15, 9))));
+  }, 60000);
+});
+
+/** konturni markaz atrofida buradi, ° */
+const turned = (r: XY[], deg: number): XY[] => { const c = Math.cos(deg * Math.PI / 180), q = Math.sin(deg * Math.PI / 180); return r.map(p => [p[0] * c - p[1] * q, p[0] * q + p[1] * c]); };
+/** santimetrgacha yaxlitlangan (chizilgan yoki import qilingan bino) */
+const cm = (r: XY[]): XY[] => r.map(p => p.map(v => Math.round(v * 100) / 100) as XY);
+/** kvartiraning tor qismi, m²: 2,4 × 2,4 m li kvadrat sigʻmaydigan joylar (kvartira devorlari yoʻnalishida oʻlchanadi) */
+const thin = (r: XY[]): number => {
+  let L = 0, u: XY = [1, 0]; r.forEach((p, i) => { const q = r[(i + 1) % r.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > L) { L = l; u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; } });
+  const R = r.map((p): XY => [p[0] * u[0] + p[1] * u[1], p[1] * u[0] - p[0] * u[1]]), xs = R.map(p => p[0]), ys = R.map(p => p[1]), s = 0.2, k = 12, x0 = Math.min(...xs), y0 = Math.min(...ys), nx = Math.ceil((Math.max(...xs) - x0) / s), ny = Math.ceil((Math.max(...ys) - y0) / s);
+  const on = Array.from({ length: nx }, (_, i) => Array.from({ length: ny }, (_, j) => pin([x0 + (i + 0.5) * s, y0 + (j + 0.5) * s], R))), wide = on.map(c => c.map(() => false));
+  for (let i = 0; i + k <= nx; i++) for (let j = 0; j + k <= ny; j++) { let ok = true; for (let a = 0; ok && a < k; a++) for (let b = 0; ok && b < k; b++) ok = on[i + a][j + b]; if (ok) for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) wide[i + a][j + b] = true; }
+  return on.reduce((t, c, i) => t + c.filter((v, j) => v && !wide[i][j]).length, 0) * s * s;
+};
+const same = (c: ReturnType<typeof look>) => ({ bad: c.bad, secs: c.secs, areas: c.P.apts.map(a => Math.round(a.area)).sort((x, y) => x - y) });
+const box = (w: number, h: number): XY[] => [[0, 0], [w, 0], [w, h], [0, h]];
+
+describe('kichik villa va minora (egasi, «Qayerdan?» J7: zina fasad boʻylab burchakda, liftlar yonida, kvartiralar kichik xoll atrofida)', () => {
+  for (const [w, h, fl, n] of [[14, 14, 5, 3], [14, 14, 9, 3], [16, 16, 5, 4], [16.5, 16.5, 12, 4]] as const) it(`${w} × ${h} m, ${fl} qavat: kamida ${n} kvartira, yadroni oʻrab olgan tor tasma yoʻq, hamma tekshiruvdan oʻtadi`, () => {
+    const c = look(fl, box(w, h)); expect(c.bad).toEqual([]); expect(c.secs).toBe(1); expect(c.n).toBeGreaterThanOrEqual(n); expect(c.full).toBeGreaterThan(0.97); expect(c.eff).toBeGreaterThan(0.68);
+    for (const a of c.P.apts) expect(thin(a.ring), `kvartira ${a.area.toFixed(0)} m²`).toBeLessThan(3);
+    // zina fasad boʻylab yotadi: uzun tomoni tashqi devorda
+    const R = c.P.stairs[0], on = R.map((p, i) => [p, R[(i + 1) % R.length]] as const).filter(([p, q]) => [0, 1].some(k => Math.abs(p[k] - q[k]) < 0.02 && (Math.abs(p[k] - Math.min(...c.box.map(v => v[k]))) < 0.02 || Math.abs(p[k] - Math.max(...c.box.map(v => v[k]))) < 0.02)));
+    expect(Math.max(...on.map(([p, q]) => Math.hypot(p[0] - q[0], p[1] - q[1])))).toBeGreaterThan(5);
+  }, 60000);
+  it('koʻcha boʻylab 33° burilgan va santimetrgacha yaxlitlangan binoda reja aynan oʻsha', () => {
+    expect(same(look(12, turned(box(16.5, 16.5), 33)))).toEqual(same(look(12, box(16.5, 16.5)))); expect(same(look(5, cm(turned(box(14, 14), 33))))).toEqual(same(look(5, box(14, 14))));
+  }, 60000);
+});
+
+describe('qavatida uchta kvartira chiqmaydigan liftli minora (egasi, 23.12: «bitta seksiyada ikkita kvartira oʻzini oqlamaydi, bitta shaftada kamida ikkita lift»)', () => {
+  const docOf = (fl: number, ...rings: XY[][]): Project => { const doc: Project = blankProject('b'); doc.origin = ORIGIN; doc.settings.aptMix = [45, 35, 15, 5] as never; const fr = frame(doc.origin); doc.buildings = rings.map((r, i) => ({ id: `B${i}`, footprint: r.map(p => fr.toGeo(p as never)), floors: fl, nonRes: 1, use: 'turar' })) as never; clearAptCaches(); return doc; };
+  for (const [w, h, fl] of [[12, 12, 5], [12, 12, 12], [12, 12.5, 5], [12, 12.5, 12]] as const) it(`${w} × ${h} m, ${fl} qavat: kvartira joylanmaydi, bino ogohlantirish roʻyxatida`, () => {
+    const doc = docOf(fl, box(w, h)); expect(planApartments(doc)).toEqual([]); expect(tooSmall(doc).map(b => b.id)).toEqual(['B0']);
+  }, 60000);
+  it('liftsiz past villada (3 qavat) ikki kvartira qoladi', () => { const doc = docOf(3, box(12, 12.5)); expect(planApartments(doc)[0].layout.apts.length).toBe(2); expect(tooSmall(doc)).toEqual([]); }, 60000);
+  it('kattaroq minorada va qator ichidagi seksiyada qoida ishlamaydi', () => {
+    const doc = docOf(9, box(14, 14), box(12, 12).map(([x, y]): XY => [x + 60, y]), box(30, 12).map(([x, y]): XY => [x + 72, y])); expect(planApartments(doc).map(p => p.bid)).toEqual(['B0', 'B1', 'B2']); expect(tooSmall(doc)).toEqual([]);
   }, 60000);
 });

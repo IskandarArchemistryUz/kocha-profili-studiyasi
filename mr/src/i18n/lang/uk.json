@@ -635,6 +635,7 @@
 "Tahrir": "Редагувати",
 "${floor}-qavat rejasi tipik qavatdan kelib chiqadi (${FLOOR_NAME[ft]}). Tahrir uchun ${tf}-qavatni oching.": "План ${floor}-го поверху успадковано від типового поверху (${FLOOR_NAME[ft]}). Щоб редагувати, відкрийте ${tf}-й поверх.",
 "${floor}-qavat rejasi shu qavat konturiga moslangan. Devorlar hozircha faqat pastki qavatlarda tahrirlanadi.": "План ${floor}-го поверху припасовано до контуру цього поверху. Поки що стіни можна змінювати лише на нижніх поверхах.",
+"Xonadon joylanmagan binolar: ${n} ta (${s}). Liftli seksiyaning qavatida kamida 3 ta xonadon boʻlishi kerak, bu binolarga sigʻmaydi. Qavatni kattalashtiring, masalan, 14 × 14 m.": "Будинки без квартир: ${n} (${s}). У секції з ліфтами має бути щонайменше 3 квартири на поверсі, тут вони не вміщуються. Збільште поверх, наприклад, до 14 × 14 м.",
 "${b}-bino, ${f}-qavat: qavat juda tor, xonadon sigʻmadi.": "Будинок ${b}, поверх ${f}: поверх завузький, квартири не вміщуються.",
 "${b}-bino, ${f}-qavat: zina va lift bu qavat konturiga sigʻmadi, xonadon joylashmadi. Torayishni kamaytiring yoki boshqa tomondan toraytiring.": "Будинок ${b}, поверх ${f}: сходи й ліфт не вміщуються в контур цього поверху, квартири не розміщено. Зменште звуження або звужуйте з іншого боку.",
 "${b}-bino, ${f}-qavat: bir seksiyaning zina va lifti bu qavat konturiga sigʻmadi, oʻsha qismga xonadon joylashmadi.": "Будинок ${b}, поверх ${f}: сходи й ліфт однієї секції не вміщуються в контур цього поверху, у цій частині квартири не розміщено.",

@@ -635,6 +635,7 @@
 "Tahrir": "Editar",
 "${floor}-qavat rejasi tipik qavatdan kelib chiqadi (${FLOOR_NAME[ft]}). Tahrir uchun ${tf}-qavatni oching.": "A planta do pavimento ${floor} é derivada do pavimento tipo (${FLOOR_NAME[ft]}). Para editar, abra o pavimento ${tf}.",
 "${floor}-qavat rejasi shu qavat konturiga moslangan. Devorlar hozircha faqat pastki qavatlarda tahrirlanadi.": "A planta do piso ${floor} está adaptada ao contorno desse piso. Por enquanto, as paredes só podem ser editadas nos pisos inferiores.",
+"Xonadon joylanmagan binolar: ${n} ta (${s}). Liftli seksiyaning qavatida kamida 3 ta xonadon boʻlishi kerak, bu binolarga sigʻmaydi. Qavatni kattalashtiring, masalan, 14 × 14 m.": "Edifícios sem apartamentos: ${n} (${s}). Uma seção com elevadores precisa de pelo menos 3 apartamentos por piso e aqui não cabem. Aumente o piso, por exemplo, para 14 × 14 m.",
 "${b}-bino, ${f}-qavat: qavat juda tor, xonadon sigʻmadi.": "Edifício ${b}, piso ${f}: o piso é estreito demais, não cabem apartamentos.",
 "${b}-bino, ${f}-qavat: zina va lift bu qavat konturiga sigʻmadi, xonadon joylashmadi. Torayishni kamaytiring yoki boshqa tomondan toraytiring.": "Edifício ${b}, piso ${f}: a escada e o elevador não cabem no contorno deste piso, nenhum apartamento foi colocado. Reduza o recuo ou recue por outro lado.",
 "${b}-bino, ${f}-qavat: bir seksiyaning zina va lifti bu qavat konturiga sigʻmadi, oʻsha qismga xonadon joylashmadi.": "Edifício ${b}, piso ${f}: a escada e o elevador de um dos blocos não cabem no contorno deste piso, nessa parte não foram colocados apartamentos.",

@@ -635,6 +635,7 @@
 "Tahrir": "Өңдеу",
 "${floor}-qavat rejasi tipik qavatdan kelib chiqadi (${FLOOR_NAME[ft]}). Tahrir uchun ${tf}-qavatni oching.": "${floor}-қабаттың жоспары үлгілік қабаттан (${FLOOR_NAME[ft]}) алынады. Өңдеу үшін ${tf}-қабатты ашыңыз.",
 "${floor}-qavat rejasi shu qavat konturiga moslangan. Devorlar hozircha faqat pastki qavatlarda tahrirlanadi.": "${floor}-қабат жоспары осы қабаттың контурына бейімделген. Әзірге қабырғалар тек төменгі қабаттарда өңделеді.",
+"Xonadon joylanmagan binolar: ${n} ta (${s}). Liftli seksiyaning qavatida kamida 3 ta xonadon boʻlishi kerak, bu binolarga sigʻmaydi. Qavatni kattalashtiring, masalan, 14 × 14 m.": "Пәтер орналаспаған ғимараттар: ${n} (${s}). Лифтісі бар секцияның қабатында кемінде 3 пәтер болуы керек, бұл ғимараттарға сыймайды. Қабатты үлкейтіңіз, мысалы, 14 × 14 м.",
 "${b}-bino, ${f}-qavat: qavat juda tor, xonadon sigʻmadi.": "${b}-ғимарат, ${f}-қабат: қабат тым тар, пәтер сыймады.",
 "${b}-bino, ${f}-qavat: zina va lift bu qavat konturiga sigʻmadi, xonadon joylashmadi. Torayishni kamaytiring yoki boshqa tomondan toraytiring.": "${b}-ғимарат, ${f}-қабат: баспалдақ пен лифт бұл қабат контурына сыймады, пәтер орналаспады. Тарылуды азайтыңыз немесе басқа жағынан тарылтыңыз.",
 "${b}-bino, ${f}-qavat: bir seksiyaning zina va lifti bu qavat konturiga sigʻmadi, oʻsha qismga xonadon joylashmadi.": "${b}-ғимарат, ${f}-қабат: бір секцияның баспалдағы мен лифті бұл қабат контурына сыймады, сол бөлікке пәтер орналаспады.",
