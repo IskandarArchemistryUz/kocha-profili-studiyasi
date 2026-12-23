@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
-import { crsLabel, utmFromText, utmZoneOf, parseBoundary, areaFrame, areaTester, clipOsmToArea, ringAreaM2 } from '../../src/core/boundary';
+import { crsLabel, parseBoundary, areaFrame, areaTester, clipOsmToArea, ringAreaM2 } from '../../src/core/boundary';
+import { crsFromText, utmZoneOf } from '../../src/core/crs';
 import { utmToLngLat } from '../../src/core/userlayers';
 
 // Qorashina atrofi (~66.55, 38.33): 1 km × 0.8 km toʻgʻri toʻrtburchak
@@ -67,7 +68,7 @@ describe('chegara fayli', () => {
     // janubiy yarimshar: Melburn ~ 320000, 5812000 (55S)
     const mel = parseBoundary('m.geojson', JSON.stringify({ type: 'Polygon', coordinates: [sq(320000, 5812000)] }), [144.96, -37.81]);
     expect(mel.crs).toBe('utm55s'); expect(crsLabel(mel.crs)).toBe('UTM 55S'); expect(mel.rings[0][0][1]).toBeCloseTo(-37.8, 0);
-    expect(utmFromText('PROJCS["WGS 84 / UTM zone 33N"')).toEqual({ zone: 33, south: false });
+    expect(crsFromText('PROJCS["WGS 84 / UTM zone 33N"')).toBe('utm33');
     expect(utmZoneOf(69.28)).toBe(42); expect(utmZoneOf(-73.99)).toBe(18);
   });
 });

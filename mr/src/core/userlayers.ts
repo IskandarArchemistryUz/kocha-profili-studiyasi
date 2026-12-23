@@ -1,27 +1,32 @@
 /**
  * Foydalanuvchi qatlamlari («Mening qatlamlarim»): fayldan import qilingan binolar, chegaralar (aholi punkti, mahallalar),
  * yerdan foydalanish uchastkalari va chiziqlar (yoʻllar). Bu modul — sof funksiyalar: fayl tahlili, koordinata tizimini
- * aniqlash (WGS84 yoki UTM 41/42N), qatlam turini aniqlash, toifalar (rang bilan) va mahalla koʻrsatkichlari.
+ * aniqlash (crs.ts), qatlam turini aniqlash, toifalar (rang bilan) va mahalla koʻrsatkichlari.
  *
  * Hujjatda faqat qatlam tavsifi (UserLayerMeta) saqlanadi; obyektlarning oʻzi — IndexedDB da (storage/userlayers.ts),
  * chunki 12 000 binoli qatlam hujjatni (va undo tarixini) ogʻirlashtiradi.
  */
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 import type { LngLat } from './doc';
-import { frame, polyArea, type XY } from './geo';
+import { frame, polyArea, type Frame, type XY } from './geo';
+import { CRS_FAR_KM, crsFromText, guessCrs, kmToBox, toLngLat, type CRS } from './crs';
+export { utmToLngLat, type CRS } from './crs';
 
-export type ULKind = 'bino' | 'chegara' | 'yer' | 'chiziq';
+export type ULKind = 'bino' | 'chegara' | 'yer' | 'chiziq' | 'nuqta';
 export const UL_KINDS: { id: ULKind; name: string; note: string }[] = [
   { id: 'bino', name: 'Binolar', note: 'hajm sifatida, balandligi bilan' },
   { id: 'chegara', name: 'Chegaralar', note: 'aholi punkti, mahallalar — kontur va nom' },
   { id: 'yer', name: 'Yerdan foydalanish', note: 'uchastkalar toifa rangida' },
   { id: 'chiziq', name: 'Chiziqlar', note: 'yoʻllar, kanallar, tarmoqlar' },
+  { id: 'nuqta', name: 'Nuqtalar', note: 'pana, bekat, maktab kabi joylar — atrofida radius' },
 ];
 export const isULKind = (v: unknown): v is ULKind => UL_KINDS.some(k => k.id === v);
+/** 22.12: nuqtalar qamrovi radiusi, m (0 — qamrovsiz) va qamrov hisoblanadigan masofa: loyihadan uzogʻi keraksiz, sahnani ogʻirlashtiradi */
+export const UL_RADII = [0, 300, 500] as const, UL_NEAR = 5000;
 
 export type Props = Record<string, string | number | null>;
-/** Bitta obyekt: koʻpburchak(lar) — polys[i] = [tashqi, ...teshiklar]; yoki chiziq(lar) */
-export interface ULFeature { polys?: LngLat[][][]; lines?: LngLat[][]; p: Props }
+/** Bitta obyekt: koʻpburchak(lar) — polys[i] = [tashqi, ...teshiklar]; chiziq(lar) yoki nuqta(lar) */
+export interface ULFeature { polys?: LngLat[][][]; lines?: LngLat[][]; pts?: LngLat[]; p: Props }
 
 export interface ULCat { v: string; label: string; color: number; on: boolean; n: number }
 export interface UserLayerMeta {
@@ -49,6 +54,10 @@ export interface UserLayerMeta {
   colorBy: 'toifa' | 'bir';
   color: number;
   labels: boolean;
+  /** nuqtalar qamrovi, m (UL_RADII; faqat «Nuqtalar») */
+  radius?: number;
+  /** bu nuqtalar — panalar (укриття): Ukraina loyihasida uylardan ularga masofa tekshiriladi (core/panamasofa.ts) */
+  pana?: boolean;
   /** alohida obyektlar rangi: obyekt indeksi (saqlangan roʻyxatdagi oʻrni) → rang; toifa/qatlam rangidan ustun */
   overrides?: Record<string, number>;
 }
@@ -68,40 +77,19 @@ export function withOverrides(cur: Record<string, number> | undefined, ids: numb
 
 /* ---------- koordinata tizimi ---------- */
 
-/** UTM (WGS84, shimoliy yarim shar) → [uzunlik, kenglik] — Snyder formulasi; mm aniqlikda */
-export function utmToLngLat(E: number, N: number, zone: number): LngLat {
-  const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2), x = E - 500000, M = N / k0;
-  const mu = M / (a * (1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
-  const p = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 ** 2 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
-  const C1 = ep2 * Math.cos(p) ** 2, T1 = Math.tan(p) ** 2, N1 = a / Math.sqrt(1 - e2 * Math.sin(p) ** 2), R1 = a * (1 - e2) / (1 - e2 * Math.sin(p) ** 2) ** 1.5, D = x / (N1 * k0);
-  const lat = p - (N1 * Math.tan(p) / R1) * (D ** 2 / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 ** 2 - 9 * ep2) * D ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 ** 2 - 252 * ep2 - 3 * C1 ** 2) * D ** 6 / 720);
-  const lon = (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 ** 2 + 8 * ep2 + 24 * T1 ** 2) * D ** 5 / 120) / Math.cos(p);
-  return [lon * 180 / Math.PI + (zone * 6 - 183), lat * 180 / Math.PI];
-}
-
-export type CRS = 'wgs84' | 'utm41' | 'utm42';
-export const CRS_LIST: { id: CRS; name: string }[] = [
-  { id: 'wgs84', name: 'WGS84 (uzunlik/kenglik)' },
-  { id: 'utm41', name: 'UTM 41N (EPSG:32641) — 60–66° sharq' },
-  { id: 'utm42', name: 'UTM 42N (EPSG:32642) — 66–72° sharq' },
-];
-
 /** Fayldagi koordinatalar boʻyicha taxmin: graduslarmi yoki metrmi; GeoJSON «crs» yozuvi boʻlsa — u */
 export function detectCRS(gj: any, sample: number[][]): CRS | 'metr' {
-  const name = String(gj?.crs?.properties?.name ?? '');
-  if (/32641/.test(name)) return 'utm41';
-  if (/32642/.test(name)) return 'utm42';
-  if (!sample.length) return 'wgs84';
-  if (sample.every(p => Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90)) return 'wgs84';
-  // UTM: sharq 100–900 km, shimol 4–5 ming km (Oʻzbekiston); zona taxmin qilinmaydi — foydalanuvchi tanlaydi
-  return 'metr';
+  const c = crsFromText(String(gj?.crs?.properties?.name ?? '')); if (c && c !== 'wgs84') return c;
+  // metrlar: UTM yoki mahalliy tizim — loyiha joyidan taxmin qilinadi (crs.ts, guessCrs)
+  return sample.every(p => Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90) ? 'wgs84' : 'metr';
 }
 
 /* ---------- fayl tahlili ---------- */
 
-export interface ParsedFile { features: ULFeature[]; fields: string[]; crs: CRS | 'metr'; skipped: number }
+export interface ParsedFile { features: ULFeature[]; /** aralash fayl (koʻpburchak yoki chiziq ham bor): faqat nuqtali obyektlar alohida — fayl oʻz turida ochiladi, «Nuqtalar» tanlansa shular olinadi */ pts: ULFeature[]; fields: string[]; crs: CRS | 'metr'; skipped: number; /** fayldagi koordinatalar qutisi */ box: [number, number, number, number] }
 
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+const okPt = (p: unknown): p is number[] => Array.isArray(p) && p.length >= 2 && num(p[0]) && num(p[1]);
 const okRing = (r: unknown): r is number[][] => Array.isArray(r) && r.length >= 3 && r.every(p => Array.isArray(p) && p.length >= 2 && num(p[0]) && num(p[1]));
 const okLine = (r: unknown): r is number[][] => Array.isArray(r) && r.length >= 2 && r.every(p => Array.isArray(p) && p.length >= 2 && num(p[0]) && num(p[1]));
 /** yopiq halqadagi takror oxirgi nuqtani olib tashlash (loyihada halqalar ochiq) */
@@ -115,7 +103,7 @@ export function parseGeoJSON(text: string): ParsedFile {
   if (!list.length) throw new Error('GeoJSON da obyekt topilmadi (FeatureCollection kutilgan)');
   const features: ULFeature[] = [], fields = new Set<string>(), sample: number[][] = [];
   let skipped = 0;
-  type Raw = { polys?: number[][][][]; lines?: number[][][] };
+  type Raw = { polys?: number[][][][]; lines?: number[][][]; pts?: number[][] };
   const geomOf = (g: any, out: Raw) => {
     if (!g) return;
     switch (g.type) {
@@ -123,6 +111,8 @@ export function parseGeoJSON(text: string): ParsedFile {
       case 'MultiPolygon': for (const pg of g.coordinates ?? []) if (Array.isArray(pg) && okRing(pg[0])) (out.polys ??= []).push(pg.filter(okRing).map(open)); break;
       case 'LineString': if (okLine(g.coordinates)) (out.lines ??= []).push(g.coordinates); break;
       case 'MultiLineString': for (const l of g.coordinates ?? []) if (okLine(l)) (out.lines ??= []).push(l); break;
+      case 'Point': if (okPt(g.coordinates)) (out.pts ??= []).push(g.coordinates); break;
+      case 'MultiPoint': for (const q of g.coordinates ?? []) if (okPt(q)) (out.pts ??= []).push(q); break;
       case 'GeometryCollection': for (const x of g.geometries ?? []) geomOf(x, out); break;
     }
   };
@@ -131,30 +121,29 @@ export function parseGeoJSON(text: string): ParsedFile {
     for (const [k, v] of Object.entries(f?.properties ?? {})) { fields.add(k); p[k] = typeof v === 'number' || typeof v === 'string' ? v : v == null ? null : JSON.stringify(v); }
     const raw: Raw = {};
     geomOf(f?.geometry, raw);
-    if (!raw.polys?.length && !raw.lines?.length) { skipped++; continue; }
+    if (!raw.polys?.length && !raw.lines?.length && !raw.pts?.length) { skipped++; continue; }
     const out: ULFeature = { p };
     if (raw.polys?.length) out.polys = raw.polys.map(pg => pg.map(r => r.map(q => [q[0], q[1]] as LngLat)));
     if (raw.lines?.length) out.lines = raw.lines.map(l => l.map(q => [q[0], q[1]] as LngLat));
-    if (sample.length < 50) sample.push(out.polys?.[0][0][0] ?? out.lines![0][0]);
+    if (raw.pts?.length) out.pts = raw.pts.map(q => [q[0], q[1]] as LngLat);
+    if (sample.length < 50) sample.push(out.polys?.[0][0][0] ?? out.lines?.[0][0] ?? out.pts![0]);
     features.push(out);
   }
-  return { features, fields: [...fields], crs: detectCRS(gj, sample), skipped };
+  const main = features.filter(f => f.polys || f.lines), fs = main.length ? main : features;
+  return { features: fs, pts: main.length ? features.filter(f => !f.polys && !f.lines) : [], fields: [...fields], crs: detectCRS(gj, sample), skipped, box: bboxOf(fs) };
 }
 
 /** Koordinatalarni WGS84 ga keltirish (joyida emas — yangi roʻyxat) */
 export function toWGS84(fs: ULFeature[], crs: CRS): ULFeature[] {
   if (crs === 'wgs84') return fs;
-  const z = crs === 'utm41' ? 41 : 42, T = (q: LngLat): LngLat => { const r = utmToLngLat(q[0], q[1], z); return [Math.round(r[0] * 1e7) / 1e7, Math.round(r[1] * 1e7) / 1e7]; };
-  return fs.map(f => ({ p: f.p, ...(f.polys ? { polys: f.polys.map(pg => pg.map(r => r.map(T))) } : {}), ...(f.lines ? { lines: f.lines.map(l => l.map(T)) } : {}) }));
+  const L = toLngLat(crs), T = (q: LngLat): LngLat => { const r = L(q); return [Math.round(r[0] * 1e7) / 1e7, Math.round(r[1] * 1e7) / 1e7]; };
+  return fs.map(f => ({ p: f.p, ...(f.polys ? { polys: f.polys.map(pg => pg.map(r => r.map(T))) } : {}), ...(f.lines ? { lines: f.lines.map(l => l.map(T)) } : {}), ...(f.pts ? { pts: f.pts.map(T) } : {}) }));
 }
-
-/** Oʻzbekiston va qoʻshni hududlar oraligʻidami (notoʻgʻri zona yoki tizim tanlanganini aniqlash uchun) */
-export function plausible(bb: [number, number, number, number]): boolean { return bb[0] > 50 && bb[2] < 90 && bb[1] > 30 && bb[3] < 50; }
 
 export function bboxOf(fs: ULFeature[]): [number, number, number, number] {
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
   const add = (q: LngLat) => { if (q[0] < w) w = q[0]; if (q[0] > e) e = q[0]; if (q[1] < s) s = q[1]; if (q[1] > n) n = q[1]; };
-  for (const f of fs) { f.polys?.forEach(pg => pg[0].forEach(add)); f.lines?.forEach(l => l.forEach(add)); }
+  for (const f of fs) { f.polys?.forEach(pg => pg[0].forEach(add)); f.lines?.forEach(l => l.forEach(add)); f.pts?.forEach(add); }
   return [w, s, e, n];
 }
 
@@ -170,9 +159,10 @@ export function guessFields(fields: string[]): { cat: string | null; name: strin
   };
 }
 
-/** Qatlam turini taxmin qilish: chiziq → chiziq; balandlik/qavat maydoni yoki koʻp mayda koʻpburchak → bino; nomli yirik → chegara; toifali → yer */
+/** Qatlam turini taxmin qilish: faqat nuqta → nuqta; chiziq → chiziq; balandlik/qavat maydoni yoki koʻp mayda koʻpburchak → bino; nomli yirik → chegara; toifali → yer */
 export function guessKind(fs: ULFeature[], fields: string[]): ULKind {
   const polys = fs.filter(f => f.polys?.length).length, lines = fs.filter(f => f.lines?.length).length;
+  if (!polys && !lines && fs.some(f => f.pts?.length)) return 'nuqta';
   if (lines > polys) return 'chiziq';
   const g = guessFields(fields);
   if (g.height || g.floors) return 'bino';
@@ -202,14 +192,17 @@ const KNOWN: [RegExp, string, number][] = [
 ];
 const CYCLE = [0x7fb3d5, 0xf0b27a, 0x82c9a4, 0xd7a1c9, 0xe8d36f, 0xa3a8d9, 0xc9a77c, 0x8fd1d1, 0xe59a8c, 0xb6cf7a];
 
-export function categoriesOf(fs: ULFeature[], field: string | null): ULCat[] {
+/** nuqtalar mayda: och fon ustida ajralib turadigan toʻq ranglar (tanlov koʻk, shuning uchun koʻk oxirida) */
+const CYCLE_PT = [0xf47230, 0x00b894, 0xf2a600, 0xee7fac, 0x008a17, 0x6a4ce2, 0xec4647, 0x257de0];
+
+export function categoriesOf(fs: ULFeature[], field: string | null, kind?: ULKind): ULCat[] {
   if (!field) return [];
   const n = new Map<string, number>();
   for (const f of fs) { const v = String(f.p[field] ?? ''); n.set(v, (n.get(v) ?? 0) + 1); }
-  let k = 0;
+  let k = 0; const pt = kind === 'nuqta', cyc = pt ? CYCLE_PT : CYCLE;
   return [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([v, c]) => {
     const m = KNOWN.find(x => x[0].test(v.trim()));
-    return { v, label: m ? m[1] : (v || 'Aniqlanmagan'), color: m ? m[2] : CYCLE[k++ % CYCLE.length], on: true, n: c };
+    return { v, label: m ? m[1] : (v || 'Aniqlanmagan'), color: m && !pt ? m[2] : cyc[k++ % cyc.length], on: true, n: c };
   });
 }
 
@@ -234,6 +227,15 @@ export function catOf(f: ULFeature, m: Pick<UserLayerMeta, 'catField' | 'cats'>)
   return m.cats.find(c => c.v === v) ?? null;
 }
 
+/** Loyiha atrofidagi (UL_NEAR) nuqtalar, mahalliy metr: yoqilgan toifalar — qamrov va panagacha masofa shu bitta roʻyxatdan */
+export function nearPts(m: Pick<UserLayerMeta, 'catField' | 'cats'>, data: ULFeature[], fr: Frame): XY[] {
+  const off = new Set(m.cats.filter(c => !c.on).map(c => c.v));
+  return data.filter(f => !(m.catField && off.has(String(f.p[m.catField] ?? '')))).flatMap(f => (f.pts ?? []).map(fr.toLocal)).filter(q => Math.hypot(q[0], q[1]) <= UL_NEAR);
+}
+/** Panalar roʻyxatimi: fayl nomi yoki dastlabki obyektlar matni boʻyicha (foydalanuvchi oynada oʻzgartira oladi) */
+const PANA_RE = /укритт|захисн\p{L}* споруд|протирадіац|бомбосховищ|shelter|ukr[iy]t+[iy]a|(^|[^\p{L}])(pana(lar)?([^\p{L}]|$)|сховищ)/iu;
+export const looksShelter = (file: string, fs: ULFeature[]): boolean => PANA_RE.test(file) || fs.slice(0, 50).some(f => Object.values(f.p).some(v => typeof v === 'string' && PANA_RE.test(v)));
+
 /* ---------- import natijasi ---------- */
 
 export interface ImportPlan { meta: Omit<UserLayerMeta, 'id' | 'added'>; features: ULFeature[]; slivers: number; warn: string[] }
@@ -253,26 +255,30 @@ export function haOf(f: ULFeature): number {
   return f.polys.reduce((s, pg) => s + polyArea(pg.map(r => r.map(fr.toLocal))), 0) / 1e4;
 }
 
-/** Tayyorlash: tizim, tur, maydonlar, toifalar; dropSlivers — chegaralardagi boʻlaklarni olib tashlash */
-export function planImport(file: string, parsed: ParsedFile, crs: CRS, kind?: ULKind, dropSlivers = true): ImportPlan {
+/** Tayyorlash: tizim, tur, maydonlar, toifalar; dropSlivers — chegaralardagi boʻlaklarni olib tashlash; at — loyiha joyi (empty: loyiha hali boʻsh, u fayl joyiga koʻchadi) */
+export function planImport(file: string, parsed: ParsedFile, crs: CRS, kind?: ULKind, dropSlivers = true, at?: { origin: LngLat; empty: boolean }): ImportPlan {
   const warn: string[] = [];
-  let fs = toWGS84(parsed.features, crs);
-  const bb = bboxOf(fs);
-  if (!plausible(bb)) warn.push('Koordinatalar Oʻzbekiston hududiga tushmayapti — koordinata tizimini tekshiring');
-  const k = kind ?? guessKind(fs, parsed.fields), g = guessFields(parsed.fields);
+  const main = toWGS84(parsed.features, crs), k = kind ?? guessKind(main, parsed.fields), g = guessFields(parsed.fields);
+  // aralash fayl: nuqta qatlamida — nuqtalar, boshqalarida — nuqtasizlar
+  let fs = k === 'nuqta' ? [...main, ...toWGS84(parsed.pts, crs)].filter(f => f.pts?.length) : main.filter(f => f.polys?.length || f.lines?.length);
+  const skipped = parsed.skipped + parsed.features.length + parsed.pts.length - fs.length;
+  const bb = bboxOf(fs.length ? fs : main), km = at ? kmToBox(at.origin, bb) : 0;
+  if (!(bb[0] >= -180 && bb[2] <= 180 && bb[1] >= -90 && bb[3] <= 90)) warn.push('Koordinatalar xaritaga tushmayapti — koordinata tizimini tekshiring');
+  else if (km > CRS_FAR_KM && !at!.empty) warn.push(`Fayl loyihadan ${Math.round(km)} km uzoqqa tushdi — koordinata tizimini tekshiring`);
+  else if (at && parsed.crs === 'metr' && (km > CRS_FAR_KM || !guessCrs(parsed.box, at.origin).sure)) warn.push('Faylda koordinata tizimi yozilmagan: roʻyxatdan toʻgʻri tizimni tanlang yoki avval loyiha joyini belgilang');
   let slivers = 0;
   if (k === 'chegara') {
     const keep = fs.filter(f => !isSliver(f, g.name)); slivers = fs.length - keep.length;
     if (dropSlivers) fs = keep;
   }
-  if (parsed.skipped) warn.push(`${parsed.skipped} ta obyektda geometriya yoʻq yoki yaroqsiz — tashlab ketildi`);
+  if (skipped) warn.push(`${skipped} ta obyektda geometriya yoʻq yoki yaroqsiz — tashlab ketildi`);
   const catField = k === 'chegara' ? null : g.cat;
   const meta: ImportPlan['meta'] = {
     name: file.replace(/\.(geo)?json$/i, ''), kind: k, file, count: fs.length, bbox: bboxOf(fs), visible: true,
-    opacity: k === 'yer' ? 0.55 : k === 'chegara' ? 0.08 : 1,
-    catField, cats: categoriesOf(fs, catField), nameField: g.name, heightField: g.height, floorsField: g.floors,
-    colorBy: catField ? 'toifa' : 'bir', color: k === 'chegara' ? 0xd9534f : k === 'chiziq' ? 0x6f6a60 : k === 'yer' ? 0xc9dca0 : 0xf4f2ee,
-    labels: k === 'chegara',
+    opacity: k === 'yer' ? 0.55 : k === 'chegara' ? 0.08 : k === 'nuqta' ? 0.15 : 1,
+    catField, cats: categoriesOf(fs, catField, k), nameField: g.name, heightField: g.height, floorsField: g.floors,
+    colorBy: catField ? 'toifa' : 'bir', color: k === 'chegara' ? 0xd9534f : k === 'chiziq' ? 0x6f6a60 : k === 'nuqta' ? 0x1f6f78 : k === 'yer' ? 0xc9dca0 : 0xf4f2ee,
+    labels: k === 'chegara', ...(k === 'nuqta' ? { radius: 500, ...(looksShelter(file, fs) ? { pana: true } : {}) } : {}),
   };
   return { meta, features: fs, slivers, warn };
 }

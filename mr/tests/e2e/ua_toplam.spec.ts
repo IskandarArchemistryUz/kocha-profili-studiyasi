@@ -61,3 +61,17 @@ test('UA loyihasi: olovbardoshlik darajasi tanlansa, yongʻin masofasi shu daraj
   await page.click('#fireLowSeg [data-fc="1"]');   // III: 8 m — 10 m yetadi
   await expect(rule.locator('.chip')).toHaveAttribute('data-s', 'pass'); await expect(rule).toContainText('≥ 8 m');
 });
+
+/** 22.12.2026 (egasi tasdiqlagan qabul testi): toʻplam davlat chegarasi boʻyicha tanlanadi, vaqt mintaqasi boʻyicha emas */
+test('joy boʻyicha toʻplam: Simferopol va Chop — DBN, Shumanay — ShNQ, daryo narigi tomoni (Zaxon) — xalqaro andoza', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.route(/^(?!http:\/\/127\.0\.0\.1)(?=.*(?:overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws|cartocdn|tile))/, r => r.fulfill({ status: 404, body: '' }));
+  await page.goto('./'); await page.click('#newP'); await page.click('#newP-mr'); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await page.fill('#rw', '160'); await page.fill('#rh', '140'); await page.click('#rectSite');
+  if (!(await page.locator('#normBox').isVisible())) await page.click('#secNorms');
+  for (const [origin, set] of [[[34.1, 44.95], 'UA'], [[22.2056, 48.432], 'UA'], [[58.92, 42.63], 'UZ'], [[22.1761, 48.4091], 'intl']] as const) {
+    await page.evaluate(o => (window as any).__mr.store.dispatch({ type: 'moveProject', origin: o, carry: true }), origin);
+    await expect(page.locator('#normBadge')).toHaveAttribute('data-set', set);
+    if (process.env.GX_SHOTS) { await page.locator('#normBox').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.GX_SHOTS}/chegara_${origin[0]}.png` }); }
+  }
+});

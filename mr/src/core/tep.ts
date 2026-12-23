@@ -7,8 +7,9 @@ import { bLevels } from './levels';
 import type { Project } from './doc';
 import { frame, area } from './geo';
 import { projNorm } from './projnorm';
-import { uaEvNeed, uaShelterArea, uaShelterPersons } from './uacd';
+import { uaEvNeed, uaShelterNeed } from './uacd';
 import { NOT_DBN, UA_SOC_SRC, uaGreenPP } from './uanum';
+import { uaGreenNote } from './uazona';
 import { useDef } from './uses';
 import type { CompResult } from './compensation';
 import { PV2 } from './quyosh';
@@ -49,7 +50,7 @@ export function tepRows(d: Derived, doc: Project, demo?: Demolition | null, extr
   add('Ijtimoiy', 'Maktab oʻrinlari (binosi bor parsellar)', 'oʻrin', d.schoolCap, ua ? `${NOT_DBN} (${UA_SOC_SRC})` : `talab ≥ ${Math.ceil(d.population * 0.165)} (5-ilova)${spN}`);
   add('Ijtimoiy', 'MTM oʻrinlari (binosi bor parsellar)', 'oʻrin', d.mtmCap, ua ? `${NOT_DBN} (${UA_SOC_SRC})` : `talab ≥ ${Math.ceil(d.population * 0.07)} (5-ilova)`);
   add('Yashil', 'Yashil zonalar', 'm²', d.greenArea);
-  add('Yashil', 'Yashil zona, kishi boshiga', 'm²/kishi', ua ? uaGreenPP(d) : d.greenPerPerson, '36-jadval: ≥ 3–4');
+  add('Yashil', 'Yashil zona, kishi boshiga', 'm²/kishi', ua ? uaGreenPP(d) : d.greenPerPerson, ua ? uaGreenNote(doc) : '36-jadval: ≥ 3–4');
   if (d.yardGreen > 0) { add('Yashil', 'Hovlilar maysasi', 'm²', d.yardGreen); add('Yashil', 'Hovli maydonchalari', 'm²', d.playGot, `talab ${Math.round(d.playNeed)} (4-jadval)`); add('Yashil', 'Hovli daraxtlari', 'ta', d.yardTrees); }
   add('Yashil', 'Yashillik darajasi (86-band)', '%', d.greenShareTotal * 100, ua ? '≥ 25' : '≥ 30');
   if (d.greenRoof > 0) add('Yashil', 'Yashil tomlar', 'm²', d.greenRoof);
@@ -58,8 +59,8 @@ export function tepRows(d: Derived, doc: Project, demo?: Demolition | null, extr
   add('Transport', 'Avtoturargoh taʼminoti', 'joy', d.parkingProv);
   if (ua) {   // 22.12 (DBN 1-toʻplam): elektromobil joylari va pana talabi (core/uacd)
     if (d.parkingProv > 0) add('Transport', 'Elektromobil quvvatlash joylari', 'joy', s.uaEv ?? null, `talab ≥ ${uaEvNeed(d.parkingProv)} (ДБН Б.2.2-12, п. 10.8.34)`);
-    const sp = Math.round(uaShelterPersons(d, doc)), sa = uaShelterArea(sp);
-    if (sa > 0) add('Fuqaro muhofazasi', 'Pana: asosiy xona talabi', 'm²', sa, `${sp} × 0,6 m² (ДБН В.2.2-5:2023, п. 6.18, дод. Б)`);
+    const sh = uaShelterNeed(d, doc);   // har bir uy boʻyicha: 50 kishidan koʻp yashaydiganlari
+    if (sh.m2 > 0) add('Fuqaro muhofazasi', 'Pana: asosiy xona talabi', 'm²', sh.m2, `${sh.n} × 0,6 m² (ДБН В.2.2-5:2023, п. 6.18, дод. Б)`);
   }
   for (const x of extra?.svc ?? []) add('Xizmatlar', `${x.name} — ${x.r} m radiusda aholi`, '%', x.share * 100, ua ? (/bekat/i.test(x.name) ? 'ДБН Б.2.2-12:2019, п. 10.4.9' : /metro/i.test(x.name) ? 'ДБН Б.2.2-12:2019, п. 10.4.6' : /poliklinika|mahalla/i.test(x.name) ? 'andoza' : 'ДБН Б.2.2-12:2019, дод. Е.5') : /bekat/i.test(x.name) ? '382-band' : /metro/i.test(x.name) ? 'taxmin (800 m)' : '539-band, 38-jadval');
   if (demo) {

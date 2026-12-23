@@ -22,7 +22,10 @@ import { bLevels } from '../core/levels';
 import { checkBlock, heightLimit, jointOpt, lenLimit, SYS_UA, UA_SEIS_SRC } from '../core/seysmik';
 import { closestSeg, needSeg, type Result, type Rule, type Source } from './rules';
 import { deadEnds } from '../core/streetends';
-import { uaEvNeed, uaShelterArea, uaShelterPersons, UA_SHELTER_MIN } from '../core/uacd';
+import { seisBall, uaSeis, uaSeisText, UA_SEIS_OUT } from '../core/uaseysmik';
+import { uaEvNeed, uaShelterNeed } from '../core/uacd';
+import { UA_GREEN_PP, uaGreenPP } from '../core/uanum';
+import { uaGreenNeed, UA_ZONES } from '../core/uazona';
 import { UA_ZONE_RATE } from '../core/parking';
 
 const DBN = 'ДБН Б.2.2-12:2019';
@@ -107,6 +110,21 @@ export const UA_RULES: Rule[] = [
       const v = d.greenShareTotal * 100;
       return { status: v >= 24.95 ? 'pass' : 'fail', value: v, digits: 1, unit: '%', limit: '≥ 25', delta: v < 25 ? (v / 25 - 1) * 100 : undefined,
         note: 'Mikrorayon (turar joy hududi) — kamida 25 % (8.2-jadval).' };
+    },
+  },
+  {
+    // 22.12 (egasi, DBN 2-toʻplam): talab fizik-geografik zonaga bogʻliq (п. 8.1.3, додаток А)
+    id: 'ua-green-81', title: 'Koʻkalamzor, kishi boshiga (DBN)', source: src('табл. 8.1; п. 6.1.5; дод. А'),
+    evaluate(d, doc) {
+      const { zone, need, near } = uaGreenNeed(doc.origin), o = { unit: 'm²/kishi', limit: `≥ ${need}` };
+      if (d.population <= 0) return { status: 'na', ...o, note: 'Aholi yoʻq.' };
+      // 6 m² dan kam — har qanday joyda mos emas (6.1.5); zona talabidan kam — aholi punkti kattaligi va zona chizigʻiga bogʻliq
+      const v = uaGreenPP(d), low = v < UA_GREEN_PP - 0.05, ok = v >= need - 0.05;
+      const note = !zone ? ['Uchastka Ukraina zonalari xaritasidan tashqarida: umumiy talab 6 m² (6.1.5).'] : [
+        `${zone}-zona (${UA_ZONES[zone].name}): turar joy tumani va mikrorayonda kishiga kamida ${UA_ZONES[zone].green} m² koʻkalamzor (8.1-jadval).`,
+        ...(near ? [`10 km ichida ${near}-zona chizigʻi bor (talab ${UA_ZONES[near].green} m²): kattasi olindi, zonani DBN ning A ilovasi xaritasidan aniqlang.`] : []),
+        ...(!ok && !low ? ['8.1-jadval aholisi 10 ming va undan koʻp aholi punktlariga tegishli, kichigida 6 m² yetadi (6.1.5).'] : [])];
+      return { status: ok ? 'pass' : low ? 'fail' : 'review', value: v, digits: 1, ...o, delta: ok ? undefined : (v / need - 1) * 100, note: note.join(' ') };
     },
   },
   {
@@ -232,11 +250,24 @@ export const UA_RULES: Rule[] = [
     },
   },
   {
+    id: 'ua-seis-a', title: 'Seysmik intensivlik (DBN)', source: { doc: UA_SEIS_SRC, clause: 'п. 6.1.1, 6.1.4, 7.2.6; дод. А', edition: '2025', verified: true },
+    evaluate(_d, doc) {
+      const q = uaSeis(doc.origin), { place: p, ball: a } = q, own = doc.settings.seismicSet === true, ball = own ? doc.settings.seismic : a, low = own && !!p && ball < p.a, v = { unit: 'ball', ...(ball >= 6 ? { value: ball } : {}) };
+      if (q.out) return own ? { status: 'pass', ...v, note: UA_SEIS_OUT } : { status: 'review', unit: 'ball', note: uaSeisText(q) };
+      if (!p) return own ? { status: 'pass', ...v, note: 'Ball qoʻlda kiritilgan: bu joy А.1-jadvalda yoʻq, ballni ЗСР-2004-А xaritasi boʻyicha tasdiqlang (А.2).' }
+        : { status: 'review', ...v, note: uaSeisText(q) };
+      return { status: low ? 'review' : 'pass', ...v, limit: seisBall(p.a), note: [uaSeisText(q),
+        ...(low ? [`Qoʻlda ${seisBall(ball)} ball qoʻyilgan: xaritadagi ballni umumiy geologik qidiruv bilan kamaytirishga yoʻl qoʻyilmaydi (6.1.4).`] : []),
+        ...(p.izoh === 2 ? ['Ball III toifa grunt uchun berilgan (**-izoh).'] : p.izoh === 3 ? ['Shahar gruntini hisobga olib 7 ball qabul qilinadi (***-izoh).'] : []),
+        p.a ? 'Hisobda A xarita: u balandligi 73,5 m gacha uylarga tegishli, undan balandiga — B xarita (7.2.6).' : 'Seysmik cheklov yoʻq.'].join(' ') };
+    },
+  },
+  {
     id: 'ua-seis-g1', title: 'Seysmik qavatlar soni (DBN)', source: { doc: UA_SEIS_SRC, clause: 'табл. Г.1, прим. 3', edition: '2025', verified: true },
     evaluate(_d, doc) {
       const sys = doc.settings.construct ?? 'monolit', ball = doc.settings.seismic, lim = heightLimit(sys, ball, 'UA'), def = SYS_UA[sys], bs = live(doc).filter(b => b.gen?.kind !== 'stilobat');
       if (!bs.length) return { status: 'na', unit: 'qavat', note: 'Binolar yoʻq.' };
-      if (!lim) return { status: 'pass', value: 0, unit: `/ ${bs.length} bino`, limit: 'нс', note: `${def.name}, ${ball} ball: qavatlar soni cheklanmagan («нс» — seysmik boʻlmagan hududdek, 1-izoh).` };
+      if (!lim) return { status: 'pass', value: 0, unit: `/ ${bs.length} bino`, limit: 'нс', note: ball < 6 ? `${def.name}, 6 balldan kam: qavatlar soni cheklanmagan.` : `${def.name}, ${ball} ball: qavatlar soni cheklanmagan («нс» — seysmik boʻlmagan hududdek, 1-izoh).` };
       const bad = bs.filter(b => lim.f == null || b.floors + (b.z0 ?? 0) > lim.f || bLevels(doc.settings, b).top > lim.h! + 0.05);
       return { status: bad.length ? 'fail' : 'pass', value: bad.length, unit: `/ ${bs.length} bino`, limit: lim.f == null ? '—' : `≤ ${lim.f} qavat, ${nm(lim.h!)} m`, ...(bad.length ? { where: { bids: bad.map(b => b.id) } } : {}),
         note: `${def.name} (${def.row}), ${ball} ball. Balandlik ≤ 3,3·n + 2,0 m (3-izoh).` };
@@ -247,7 +278,7 @@ export const UA_RULES: Rule[] = [
     evaluate(_d, doc) {
       const sys = doc.settings.construct ?? 'monolit', ball = doc.settings.seismic, lim = lenLimit(sys, ball, 'UA'), bs = live(doc), fr = frame(doc.origin);
       if (!bs.length) return { status: 'na', unit: 'm', note: 'Binolar yoʻq.' };
-      if (lim == null) return { status: 'na', unit: 'm', note: `${ball} ball: Г.1.3 uzunlikni 7 balldan boshlab cheklaydi.` };
+      if (lim == null) return { status: 'na', unit: 'm', note: `${seisBall(ball)} ball: Г.1.3 uzunlikni 7 balldan boshlab cheklaydi.` };
       const bad = bs.filter(b => !checkBlock(b.footprint.map(fr.toLocal), sys, ball, !!b.joint, jointOpt(b, doc.buildings, fr.toLocal, sys), 'UA').lenOk);
       return { status: bad.length ? 'fail' : 'pass', value: bad.length, unit: `/ ${bs.length} bino`, limit: `≤ ${lim} m`, ...(bad.length ? { where: { bids: bad.map(b => b.id) }, fix: { id: 'seismic-joint' as const, label: 'Antiseysmik chok qoʻyish', hint: 'Uzun bino chok bilan boʻlmalarga ajratiladi (Г.1.3, Г.1.5).' } } : {}),
         note: 'Har bino bitta boʻlma deb olindi; «Antiseysmik chok» yoqilgan bino boʻlmalarga ajratib tekshiriladi.' };
@@ -259,7 +290,7 @@ export const UA_RULES: Rule[] = [
       const ball = doc.settings.seismic, bs = live(doc).filter(b => b.nonRes < b.floors && (b.use === 'turar' || b.use === 'yakka'));
       if (!bs.length) return { status: 'na', unit: 'ball', note: 'Turar joy binolari yoʻq.' };
       const bad = ball >= 9;
-      return { status: bad ? 'fail' : 'pass', value: ball, unit: 'ball', limit: '< 9', ...(bad ? { where: { bids: bs.map(b => b.id) } } : {}), note: '9 va undan yuqori ballda turar joy qurilishiga yoʻl qoʻyilmaydi; 7–8 ballda 4 qavatdan baland uy — ДБН В.1.1-12 boʻyicha.' };
+      return { status: bad ? 'fail' : 'pass', ...(ball >= 6 ? { value: ball } : {}), unit: 'ball', limit: '< 9', ...(bad ? { where: { bids: bs.map(b => b.id) } } : {}), note: '9 va undan yuqori ballda turar joy qurilishiga yoʻl qoʻyilmaydi; 7–8 ballda 4 qavatdan baland uy — ДБН В.1.1-12 boʻyicha.' };
     },
   },
   {
@@ -274,12 +305,13 @@ export const UA_RULES: Rule[] = [
   {
     id: 'ua-shelter-618', title: 'Pana (укриття): sigʻimi va maydoni (DBN)', source: { doc: 'ДБН В.2.2-5:2023; Закон України № 3038-VI', clause: 'п. 6.18, 7.3.1, дод. Б; ст. 31 ч. 10', edition: '2023; Закон — 10.02.2026 tahriri', verified: true },
     evaluate(d, doc) {
-      const n = Math.round(uaShelterPersons(d, doc));
-      if (n <= 0) return { status: 'na', unit: 'm²', note: 'Koʻp kvartirali uylar yoʻq — yakka va bloklangan uylarga pana talabi qoʻyilmaydi (ст. 31 ч. 10).' };
-      if (n <= UA_SHELTER_MIN) return { status: 'na', unit: 'm²', note: `Koʻp kvartirali uylarda doimiy yashovchilar ${n} kishi (50 dan koʻp emas) — pana majburiy emas (ст. 31 ч. 10).` };
-      const need = uaShelterArea(n);
-      return { status: 'review', value: need, unit: 'm²', limit: `≥ ${need}`,
-        note: `Pana doimiy yashovchilarning 100 % ini sigʻdiradi: talab ${need} m² (${n} × 0,6 m², asosiy xona, yoʻlaklarsiz). Joyi (yertoʻla, stilobat yoki avtoturargoh-pana) keyingi bosqichda; navbatlarga boʻlinsa, pana birinchi navbatda (п. 5.6).` };
+      // 22.12 (egasi, DBN 2-toʻplam): «понад 50 фізичних осіб» — har bir uy boʻyicha, uchastkadagi jami aholi boʻyicha emas
+      const { houses, big, n, m2 } = uaShelterNeed(d, doc), top = Math.max(0, ...houses.map(h => h.n));
+      if (top <= 0) return { status: 'na', unit: 'm²', note: 'Koʻp kvartirali uylar yoʻq — yakka va bloklangan uylarga pana talabi qoʻyilmaydi (ст. 31 ч. 10).' };
+      if (!big.length) return { status: 'na', unit: 'm²', note: houses.length > 1 ? `Koʻp kvartirali uylar: ${houses.length} ta, eng kattasida doimiy yashovchilar ${top} kishi (50 dan koʻp emas) — pana majburiy emas, chegara har bir uy boʻyicha (ст. 31 ч. 10).`
+        : `Koʻp kvartirali uylarda doimiy yashovchilar ${top} kishi (50 dan koʻp emas) — pana majburiy emas (ст. 31 ч. 10).` };
+      return { status: 'review', value: m2, unit: 'm²', limit: `≥ ${m2}`, where: { bids: big.flatMap(h => h.bids) },
+        note: `Pana doimiy yashovchilarning 100 % ini sigʻdiradi: talab ${m2} m² (${n} × 0,6 m², asosiy xona, yoʻlaklarsiz).${houses.length > 1 ? ` 50 kishidan koʻp yashaydigan uylar: ${big.length} ta, qolgan koʻp kvartirali uylar: ${houses.length - big.length} ta (ularda talab yoʻq).` : ''} Joyi (yertoʻla, stilobat yoki avtoturargoh-pana) keyingi bosqichda; navbatlarga boʻlinsa, pana birinchi navbatda (п. 5.6).` };
     },
   },
   {

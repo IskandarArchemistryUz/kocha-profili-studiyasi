@@ -90,7 +90,6 @@ export const UA_TEXT: Record<string, string> = {
 
   /* --- yashil hudud va maydonchalar --- */
   'Yashillik darajasi (86-band)': `Yashillik darajasi (${B}, табл. 8.2)`,
-  '36-jadval: ≥ 3–4': `${B}, п. 6.1.5: ≥ 6`, '36-jadval: ≥ 3': `${B}, п. 6.1.5: ≥ 6`,
   'talab ${Math.round(d.playNeed)} (4-jadval)': `talab \${Math.round(d.playNeed)} (${B}, табл. 6.4)`,
   'Kerak ${a} m² (aholi soniga 3,1 m²/kishi; 89-band, 4-jadval).': `Kerak \${a} m² (aholi soniga 2,9 m²/kishi; ${B}, табл. 6.4).`,
   'Joy oʻlchami: kamida 5,5 × 2,5 m (1-ilova, 4-izoh) — barcha avtoturargohlar, shu jumladan ochiq turdagilar (SHNQ qamrovi, 14-band).': `Joy 2,5 × 5,5 m (${P}: ≥ 2,5 × 5,3 m)`,
