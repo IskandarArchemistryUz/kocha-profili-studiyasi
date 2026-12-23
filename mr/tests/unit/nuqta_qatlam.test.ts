@@ -30,13 +30,23 @@ describe('nuqtali qatlam', () => {
     expect(pl.meta.bbox).toEqual([29.5, 49.37, 32.07, 50.71]);
     expect(pl.warn).toEqual([]);
   });
-  it('MultiPoint — bitta obyektda bir nechta nuqta; buzuq nuqta tashlanadi; aralash faylda koʻpchilik tur tanlanadi', () => {
-    const sq = (x: number) => [[x, 50.5], [x + .001, 50.5], [x + .001, 50.501], [x, 50.501], [x, 50.5]];
+  const sq = (x: number) => [[x, 50.5], [x + .001, 50.5], [x + .001, 50.501], [x, 50.501], [x, 50.5]];
+  const tash = (n: number) => `${n} ta obyektda geometriya yoʻq yoki yaroqsiz — tashlab ketildi`;
+  it('MultiPoint — bitta obyektda bir nechta nuqta; buzuq nuqta tashlanadi', () => {
     const mp = parseGeoJSON(fc([{ type: 'Feature', properties: {}, geometry: { type: 'MultiPoint', coordinates: [[30.1, 50.5], [30.2, 50.6]] } }, pt([30.3, 50.4]), pt([30.3]), pt(['a' as never, 1])]));
     expect(mp.features.map(f => f.pts?.length)).toEqual([2, 1]); expect(mp.skipped).toBe(2);
     expect(bboxOf(mp.features)).toEqual([30.1, 50.4, 30.3, 50.6]);
-    const poly = (x: number) => ({ type: 'Feature', properties: { floors: 2 }, geometry: { type: 'Polygon', coordinates: [sq(x)] } });
-    expect(planImport('aralash.json', parseGeoJSON(fc([poly(30.1), poly(30.2), pt([30.3, 50.4])])), 'wgs84').meta.kind).toBe('bino');
+  });
+  it('aralash fayl avvalgidek ochiladi: nuqtasi koʻp boʻlsa ham turi koʻpburchak yoki chiziqdan (Render landshaft fayli: 3 sinf va daraxtlar)', () => {
+    const f = (type: string, coordinates: unknown, properties: Record<string, unknown>) => ({ type: 'Feature', properties, geometry: { type, coordinates } });
+    const daraxt = Array.from({ length: 40 }, (_, i) => pt([30.1 + i / 1e4, 50.5], { toifa: 'Daraxt' }));
+    const ls = parseGeoJSON(fc([...['Maysa', 'Yoʻlka', 'Suv'].map((toifa, i) => f('MultiPolygon', [[sq(30.1 + i / 100)], [sq(30.103 + i / 100)]], { toifa })), ...daraxt])), pl = planImport('landshaft.geojson', ls, 'wgs84');
+    expect(pl.meta).toMatchObject({ kind: 'yer', count: 3 }); expect(pl.meta.cats.map(c => c.v).sort()).toEqual(['Maysa', 'Suv', 'Yoʻlka']); expect(pl.warn).toEqual([tash(40)]);
+    const n = planImport('landshaft.geojson', ls, 'wgs84', 'nuqta'); expect(n.meta).toMatchObject({ kind: 'nuqta', count: 40 }); expect(n.warn).toEqual([tash(3)]);
+    const kind = (...x: unknown[]) => planImport('a.geojson', parseGeoJSON(fc([...x, ...daraxt])), 'wgs84').meta.kind;
+    expect([kind(f('LineString', [[30.1, 50.5], [30.2, 50.5]], {})), kind(f('Polygon', [sq(30.1)], { floors: 2 })), kind()]).toEqual(['chiziq', 'bino', 'nuqta']);
+    const birga = parseGeoJSON(fc([{ type: 'Feature', properties: {}, geometry: { type: 'GeometryCollection', geometries: [{ type: 'Polygon', coordinates: [sq(30.1)] }, { type: 'Point', coordinates: [30.1, 50.5] }] } }, pt([30.2, 50.5])]));
+    expect(['yer', 'nuqta'].map(k => planImport('b.geojson', birga, 'wgs84', k as never).meta.count)).toEqual([1, 2]);
   });
   it('metrdagi nuqtalar ham oʻz joyiga tushadi (МСК-32, kod yozilmagan fayl ham)', () => {
     const src = fc([pt([282387, 5598831]), pt([282447, 5598871])], { crs: { type: 'name', properties: { name: 'urn:ogc:def:crs:EPSG::9821' } } });
@@ -47,7 +57,6 @@ describe('nuqtali qatlam', () => {
   it('aralash fayl: har tur faqat oʻz obyektlarini oladi, qolgani soni bilan aytiladi (avvalgidek), mahalla jadvali ishlaydi', () => {
     const kv = (x: number) => ({ type: 'Feature', properties: { nomi: `M${x}` }, geometry: { type: 'Polygon', coordinates: [[[x, 50], [x + 0.01, 50], [x + 0.01, 50.01], [x, 50.01], [x, 50]]] } });
     const p = parseGeoJSON(fc([pt([30.2, 50], { nomi: 'a' }), kv(30), kv(30.1), pt([30.3, 50], { nomi: 'b' }), kv(30.2)]));
-    const tash = (n: number) => `${n} ta obyektda geometriya yoʻq yoki yaroqsiz — tashlab ketildi`;
     const a = planImport('aralash.geojson', p, 'wgs84'); expect(a.meta.kind).not.toBe('nuqta');
     for (const pl of [a, planImport('aralash.geojson', p, 'wgs84', 'chegara')]) {
       expect(pl.meta.count).toBe(3); expect(pl.features.every(f => f.polys?.length)).toBe(true); expect(pl.warn).toEqual([tash(2)]);

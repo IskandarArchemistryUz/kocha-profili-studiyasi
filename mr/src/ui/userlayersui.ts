@@ -89,7 +89,7 @@ export class UserLayersUI {
       const parsed = parseGeoJSON(await f.text());
       const g = guessFields(parsed.fields), crs: CRS = parsed.crs === 'metr' ? guessCrs(parsed.box, this.host.store.doc.origin).crs : parsed.crs;
       const pl = planImport(f.name, parsed, crs);
-      this.pending = { file: f.name, parsed, crs, kind: pl.meta.kind, cat: pl.meta.catField, name: g.name, height: g.height, floors: g.floors, drop: true, radius: pl.meta.radius ?? 500, pana: looksShelter(f.name, parsed.features) };
+      this.pending = { file: f.name, parsed, crs, kind: pl.meta.kind, cat: pl.meta.catField, name: g.name, height: g.height, floors: g.floors, drop: true, radius: pl.meta.radius ?? 500, pana: looksShelter(f.name, [...parsed.pts, ...parsed.features]) };
     } catch (e) { toast((e as Error).message); this.pending = null; }
     this.busy = ''; this.host.refresh();
   }
@@ -278,7 +278,7 @@ export class UserLayersUI {
       ? tf('Juda katta: ${n} obyekt, ${a} km². Brauzerda sekin ishlashi mumkin; bunday hududlar server bosqichida Max obunada plitkalar bilan beriladi.', { n: fmt(pl.features.length), a: fmt(km2, 0) })
       : tf('Katta hudud: ${n} obyekt, ${a} km² — bepul rejadan katta (${f} obyekt, ${k} km²). Hozircha ochiq; obuna ulanganda ${t} rejada boʻladi.', { n: fmt(pl.features.length), a: fmt(km2, 0), f: fmt(UL_LIMITS.free.features), k: UL_LIMITS.free.km2, t: tier === 'pro' ? 'Pro' : 'Max' });
     return h('div', { class: 'card col ulform', id: 'ulForm', style: 'gap:8px;padding:12px' },
-      h('b', {}, P.file), h('span', { class: 't-small' }, tf('${n} ta obyekt · ${f} ta maydon', { n: fmt(P.parsed.features.length), f: fields.length })),
+      h('b', {}, P.file), h('span', { class: 't-small' }, tf('${n} ta obyekt · ${f} ta maydon', { n: fmt(P.parsed.features.length + P.parsed.pts.length), f: fields.length })),
       h('span', { class: 't-small', style: 'font-weight:600' }, tr('Qatlam turi')),
       seg(UL_KINDS.map(k => ({ id: k.id, label: tr(k.name) })), P.kind, v => set({ kind: v }), { id: 'ulKind', class: 'seg seg-flex sm', 'aria-label': tr('Qatlam turi') }),
       h('span', { class: 't-small' }, tr(UL_KINDS.find(k => k.id === P.kind)!.note)),

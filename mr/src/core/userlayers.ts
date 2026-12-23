@@ -86,7 +86,7 @@ export function detectCRS(gj: any, sample: number[][]): CRS | 'metr' {
 
 /* ---------- fayl tahlili ---------- */
 
-export interface ParsedFile { features: ULFeature[]; fields: string[]; crs: CRS | 'metr'; skipped: number; /** fayldagi koordinatalar qutisi */ box: [number, number, number, number] }
+export interface ParsedFile { features: ULFeature[]; /** aralash fayl (koʻpburchak yoki chiziq ham bor): faqat nuqtali obyektlar alohida — fayl oʻz turida ochiladi, «Nuqtalar» tanlansa shular olinadi */ pts: ULFeature[]; fields: string[]; crs: CRS | 'metr'; skipped: number; /** fayldagi koordinatalar qutisi */ box: [number, number, number, number] }
 
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 const okPt = (p: unknown): p is number[] => Array.isArray(p) && p.length >= 2 && num(p[0]) && num(p[1]);
@@ -129,7 +129,8 @@ export function parseGeoJSON(text: string): ParsedFile {
     if (sample.length < 50) sample.push(out.polys?.[0][0][0] ?? out.lines?.[0][0] ?? out.pts![0]);
     features.push(out);
   }
-  return { features, fields: [...fields], crs: detectCRS(gj, sample), skipped, box: bboxOf(features) };
+  const main = features.filter(f => f.polys || f.lines), fs = main.length ? main : features;
+  return { features: fs, pts: main.length ? features.filter(f => !f.polys && !f.lines) : [], fields: [...fields], crs: detectCRS(gj, sample), skipped, box: bboxOf(fs) };
 }
 
 /** Koordinatalarni WGS84 ga keltirish (joyida emas — yangi roʻyxat) */
@@ -158,10 +159,10 @@ export function guessFields(fields: string[]): { cat: string | null; name: strin
   };
 }
 
-/** Qatlam turini taxmin qilish: koʻpi nuqta → nuqta; chiziq → chiziq; balandlik/qavat maydoni yoki koʻp mayda koʻpburchak → bino; nomli yirik → chegara; toifali → yer */
+/** Qatlam turini taxmin qilish: faqat nuqta → nuqta; chiziq → chiziq; balandlik/qavat maydoni yoki koʻp mayda koʻpburchak → bino; nomli yirik → chegara; toifali → yer */
 export function guessKind(fs: ULFeature[], fields: string[]): ULKind {
   const polys = fs.filter(f => f.polys?.length).length, lines = fs.filter(f => f.lines?.length).length;
-  if (fs.filter(f => f.pts?.length).length > polys + lines) return 'nuqta';
+  if (!polys && !lines && fs.some(f => f.pts?.length)) return 'nuqta';
   if (lines > polys) return 'chiziq';
   const g = guessFields(fields);
   if (g.height || g.floors) return 'bino';
@@ -257,14 +258,14 @@ export function haOf(f: ULFeature): number {
 /** Tayyorlash: tizim, tur, maydonlar, toifalar; dropSlivers — chegaralardagi boʻlaklarni olib tashlash; at — loyiha joyi (empty: loyiha hali boʻsh, u fayl joyiga koʻchadi) */
 export function planImport(file: string, parsed: ParsedFile, crs: CRS, kind?: ULKind, dropSlivers = true, at?: { origin: LngLat; empty: boolean }): ImportPlan {
   const warn: string[] = [];
-  let fs = toWGS84(parsed.features, crs);
-  const bb = bboxOf(fs), km = at ? kmToBox(at.origin, bb) : 0;
+  const main = toWGS84(parsed.features, crs), k = kind ?? guessKind(main, parsed.fields), g = guessFields(parsed.fields);
+  // aralash fayl: nuqta qatlamida — nuqtalar, boshqalarida — nuqtasizlar
+  let fs = k === 'nuqta' ? [...main, ...toWGS84(parsed.pts, crs)].filter(f => f.pts?.length) : main.filter(f => f.polys?.length || f.lines?.length);
+  const skipped = parsed.skipped + parsed.features.length + parsed.pts.length - fs.length;
+  const bb = bboxOf(fs.length ? fs : main), km = at ? kmToBox(at.origin, bb) : 0;
   if (!(bb[0] >= -180 && bb[2] <= 180 && bb[1] >= -90 && bb[3] <= 90)) warn.push('Koordinatalar xaritaga tushmayapti — koordinata tizimini tekshiring');
   else if (km > CRS_FAR_KM && !at!.empty) warn.push(`Fayl loyihadan ${Math.round(km)} km uzoqqa tushdi — koordinata tizimini tekshiring`);
   else if (at && parsed.crs === 'metr' && (km > CRS_FAR_KM || !guessCrs(parsed.box, at.origin).sure)) warn.push('Faylda koordinata tizimi yozilmagan: roʻyxatdan toʻgʻri tizimni tanlang yoki avval loyiha joyini belgilang');
-  const k = kind ?? guessKind(fs, parsed.fields), g = guessFields(parsed.fields), all = fs.length;
-  fs = fs.filter(f => (k === 'nuqta' ? f.pts?.length : f.polys?.length || f.lines?.length));   // aralash fayl: nuqta qatlamida — nuqtalar, boshqalarida — nuqtasizlar
-  const skipped = parsed.skipped + all - fs.length;
   let slivers = 0;
   if (k === 'chegara') {
     const keep = fs.filter(f => !isSliver(f, g.name)); slivers = fs.length - keep.length;
