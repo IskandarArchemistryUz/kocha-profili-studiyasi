@@ -66,6 +66,7 @@ import { h, IC, icl, svgIcon, fmt, toast, download } from './dom';
 import { kutYoz } from './kolba';
 import { longList, llState, type LLItem } from './longlist';
 import { clampLong } from './clamp';
+import { PanelSkrol, detKalit } from './skrol';
 import { STEPS, BUILT_PHASE, type StepDef } from './steps';
 import { getRejim, stepIn, rejimEl } from './rejim';
 import { openSvc, isDesktop } from './desktop';
@@ -1601,8 +1602,8 @@ export class Editor {
     const close = () => { this.sel = null; this.scene.select(null); this.dragMode = 'auto'; this.renderAll(); };
     const ids = doc.buildings.map(x => x.id), at = ids.indexOf(b.id);
     const go = (d: number) => { const id = ids[(at + d + ids.length) % ids.length]; this.sel = id; this.scene.select(id); this.renderAll(); };
-    const keep = el.dataset.mode === 'bino' && el.dataset.bid === b.id ? el.querySelector('.body')?.scrollTop ?? 0 : 0;
-    el.dataset.mode = 'bino'; el.dataset.bid = b.id;
+    this.skrol.oldin(this.panelKalit(), `bino|${b.id}|${this.inspTab}`);
+    el.dataset.mode = 'bino'; el.dataset.bid = b.id; el.dataset.itab = this.inspTab;
     const fas = STEPS.find(x => x.id === 'fasad')!;
     const ib = (label: string, icon: string, fn: () => void, id?: string) => h('button', { class: 'btn icon-btn btn-sm btn-ghost', 'aria-label': label, title: label, ...(id ? { id } : {}), onclick: fn }, svgIcon(icon));
     el.replaceChildren(
@@ -1618,7 +1619,7 @@ export class Editor {
       h('footer', {},
         h('span', { class: 't-small grow' }, tr('Fasad va tom — alohida qadam')),
         h('button', { class: 'btn btn-primary btn-sm', id: 'iToFasad', onclick: () => { this.lookTarget = 'sel'; this.go(fas); } }, `${fas.n} · ${tr(fas.title)}`)));
-    if (keep) el.querySelector('.body')!.scrollTop = keep;
+    this.skrol.keyin();
     this.syncBTools();
   }
 
@@ -7270,9 +7271,10 @@ export class Editor {
   private openDet = new Set<string>();
   private rectWH: [number, number] = [120, 100];
   private keepDetails(root: HTMLElement): void {
-    root.querySelectorAll<HTMLDetailsElement>('details[id]').forEach(d => {
-      if (this.openDet.has(d.id)) d.open = true;
-      d.addEventListener('toggle', () => { if (d.open) this.openDet.add(d.id); else this.openDet.delete(d.id); });
+    // 23.12: id siz boʻlimlar ham — oʻzgarishdan keyin yopilib qolib, panelni yuqoriga siljitardi
+    detKalit(root).forEach((id, d) => {
+      const k = d.id ? id : `${this.step.id}|${id}`; if (this.openDet.has(k)) d.open = true;
+      d.addEventListener('toggle', () => { if (d.open) this.openDet.add(k); else this.openDet.delete(k); });
     });
   }
   /** 07.12 (qobiq 1b, I3): panel va qadamlar ustunini yigʻish / ochish (Tab, sarlavhadagi tugma, qadam chipi) */
@@ -7287,6 +7289,10 @@ export class Editor {
     c.title = `${tr('Panelni ochish')} (Tab)`;   // lugʻatdagi mavjud kalitlar (ochiq #902 lugʻatga tegadi — yangi kalit qoʻshilmadi)
     c.replaceChildren(h('b', {}, `${this.step.n} · ${tr(this.step.title)}`), h('span', { class: 'mono' }, `Tab — ${tr('Panelni ochish')}`));
   }
+  /** Panel qayta chizilganda aylantirish joyi (ui/skrol.ts) */
+  private skrol0: PanelSkrol | null = null;
+  private get skrol(): PanelSkrol { if (this.skrol0?.panel !== this.el.panel) this.skrol0 = new PanelSkrol(this.el.panel); return this.skrol0!; }
+  private panelKalit(): string { const d = this.el.panel.dataset; return d.mode === 'bino' ? `bino|${d.bid}|${d.itab}` : `${d.mode}|${d.step}`; }
   private renderPanel(): void { withPN(this.normSet(), () => this.renderPanel0()); }
   private renderPanel0(): void {
     { const k = this.el.panel.querySelector<HTMLElement>('#gridAng.on'); if (k) { k.onlostpointercapture = () => this.renderPanel(); return; } }   // kompas sudralyapti: panel qoʻyib yuborilgach qayta chiziladi, aks holda sudrash uzilib qoladi (xarita yuklanayotganda sezilardi)
@@ -7302,7 +7308,7 @@ export class Editor {
     if (this.inspOn()) { this.renderInspector(); return; }
     const s = this.step, i = STEPS.indexOf(s), p = this.el.panel;
     // shu qadam qayta chizilsa (bino tanlash, qavat) — panel aylantirish joyi saqlanadi
-    const keep = p.dataset.mode === 'step' && p.dataset.step === s.id ? p.querySelector('.body')?.scrollTop ?? 0 : 0;
+    this.skrol.oldin(this.panelKalit(), `step|${s.id}`);
     // 03.11 (audit): hisob tugab panel qayta chizilganda yozilayotgan maydon fokusini yoʻqotmasin — aks holda kiritilayotgan raqam
     // (masalan uchastka eni) hech qayerga tushmaydi va sukut qiymati qoladi (generator «har xil natija» berishining sababi shu edi)
     const ae = document.activeElement as HTMLInputElement | null, focus = p.dataset.step === s.id && ae && p.contains(ae) && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')
@@ -7327,7 +7333,7 @@ export class Editor {
         // 03.12 (audit): oxirgi qadamda oʻchiq qora «Keyingi» oʻrniga — «Tayyor», loyihalar roʻyxatiga qaytadi (loyiha avtomatik saqlanadi)
         next ? h('button', { class: 'btn primary', onclick: () => this.go(next) }, tr('Keyingi'), svgIcon(IC.next))
           : h('button', { class: 'btn primary', id: 'stepDone', title: tr('Loyihalar'), onclick: () => this.onExit() }, ...icl(IC.check, tr('Tayyor')))));
-    if (keep) body.scrollTop = keep;
+    this.skrol.keyin();
     if (focus) {
       const el = p.querySelector<HTMLInputElement>(`#${CSS.escape(focus.id)}`);
       if (el && !el.disabled) {
