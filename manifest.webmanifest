@@ -1,0 +1,18 @@
+{
+  "id": "/app/",
+  "name": "Archemistry Lab",
+  "short_name": "Archemistry",
+  "description": "Master reja, koʻcha, hovli, bino, chizma va render bitta loyihada.",
+  "lang": "uz",
+  "start_url": "/app/#/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f2f1ee",
+  "theme_color": "#f2f1ee",
+  "categories": ["productivity", "business"],
+  "icons": [
+    { "src": "/assets/ilova/belgi-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/ilova/belgi-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/ilova/niqobli-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
