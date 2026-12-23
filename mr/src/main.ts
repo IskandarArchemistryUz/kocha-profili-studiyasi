@@ -31,7 +31,7 @@ import { getSvcThumb } from './storage/svcthumb';
 import { otishTo } from './ui/otish';
 import { pardaLoyiha } from './ui/parda';
 import { desktopCardLinks } from './ui/ishlar';
-import { isDesktop, openSvc, type DeskSvc } from './ui/desktop';
+import { ilovada, isDesktop, openSvc, type DeskSvc } from './ui/desktop';
 import { desktopLauncher } from './ui/launcher';   // 19.12/22.12: desktop boshlash ekrani («C · Ishdan boshlash» maketi)
 // 14.11: boʻlimga oʻtish — loyiha kartasi bosilgan joydan ekranga ochiladi (ui/parda.ts)
 document.addEventListener('click', ev => {
@@ -297,7 +297,7 @@ async function home(): Promise<void> {
     ...chz.map(p => ({ k: 'chz' as const, id: p.id, name: p.name, updated: p.updated, href: `#/p/${p.id}/chizmadon`, del: () => deleteProject(p.id) })),
   ].filter(o => (svcF === 'all' || svcF === o.k) && (!q || o.name.toLowerCase().includes(q))).sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
   const counts = new Map<SvcF, number>([['mr', list.length], ['ks', listSvc('ks').length], ['joy', listSvc('joy').length], ['bg', listSvc('bg').length], ['ren', listSvc('ren').length], ['dk', listSvc('dk').length], ['chz', chz.length]]);
-  if (isDesktop() || svcF !== 'all' && !counts.get(svcF)) svcF = 'all';   // desktop boshlash ekranida servis filtri yoʻq
+  if (ilovada() || svcF !== 'all' && !counts.get(svcF)) svcF = 'all';   // desktop boshlash ekranida servis filtri yoʻq
   const mrOn = svcF === 'all' || svcF === 'mr';
   const svcSeg = h('div', { class: 'seg sm', role: 'group', id: 'svcF', 'aria-label': tr('Servis'), style: 'margin-top:16px' },
     ...([['all', tr('Hammasi')] as [SvcF, string], ...SVC.filter(m => counts.get(m.k)).map(m => [m.k, `${tr(m.name)} · ${counts.get(m.k)}`] as [SvcF, string])]).map(([k, t]) =>
@@ -306,7 +306,7 @@ async function home(): Promise<void> {
   root.replaceChildren(h('main', { class: `home home2${first ? ' enter' : ''}` },
     h('header', { class: 'home-top home-bar glassbar' },
       // 19.12: desktopda tanishtiruv sahifasiga yoʻl yoʻq — ilova shu oynadan boshlanadi
-      isDesktop() ? h('span', { class: 'btn btn-ghost btn-sm', style: 'pointer-events:none' }, 'Archemistry Lab') : h('a', { class: 'btn btn-ghost btn-sm', href: '../index.html', style: 'text-decoration:none' }, logoSvg(20), 'Archemistry Lab'),
+      ilovada() ? h('span', { class: 'btn btn-ghost btn-sm', style: 'pointer-events:none' }, 'Archemistry Lab') : h('a', { class: 'btn btn-ghost btn-sm', href: '../index.html', style: 'text-decoration:none' }, logoSvg(20), 'Archemistry Lab'),
       h('span', { class: 'svcbadge home-svc' }, h('i'), tr('Loyihalarim')),
       h('span', { class: 'sp' }),
       homeAcct()),
@@ -376,7 +376,7 @@ async function home(): Promise<void> {
   const cards = document.getElementById('cards'), sc = document.getElementById('svcCards');
   if (sc && cards) { cards.append(...sc.children); [...cards.children].sort((a, b) => String((b as HTMLElement).dataset.t).localeCompare(String((a as HTMLElement).dataset.t))).forEach(c => cards.append(c)); sc.remove(); }
   else if (sc) sc.id = 'cards';
-  if (isDesktop()) desktopLauncher(root);
+  if (ilovada()) desktopLauncher(root);
 }
 
 window.addEventListener('hashchange', route);

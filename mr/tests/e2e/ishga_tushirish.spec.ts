@@ -47,6 +47,24 @@ test.describe('Desktop boshlash ekrani — «C · Ishdan boshlash» maketi', () 
     await expect(page.locator('a[href="../index.html"]')).toHaveCount(0);
   });
 
+  // 23.12 (egasi: «boshidagi sahifada unaqa scroll shart emas. Kirding, ishlading»)
+  for (const [w, h] of [[1024, 498], [1280, 680], [1536, 820], [1920, 1000]] as const) test(`Bitta ekran: ${w} × ${h} da sahifa surilmaydi, vazifalar ham, oxirgi loyihalar ham koʻrinadi`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h }); await asDesktop(page); await page.goto('./');
+    await page.evaluate(() => { const t = new Date().toISOString(); localStorage.setItem('svcp:ks', JSON.stringify([1, 2, 3, 4, 5, 6].map(i => ({ id: `s_t${i}`, name: `Koʻcha kesimi, juda uzun nomli loyiha ${i}`, created: t, updated: t })))); });
+    await page.reload(); await expect(page.locator('#cards > .card:visible')).toHaveCount(4);
+    const o = await page.evaluate(() => { const m = document.querySelector('.dl-main')!, d = document.querySelector('.dl-side')!, H = innerHeight; return { sahifa: document.documentElement.scrollHeight - H, ish: m.scrollHeight - m.clientHeight, yon: d.scrollHeight - d.clientHeight, past: [...document.querySelectorAll('.ish, #cards > .card:not([hidden])')].every(e => e.getBoundingClientRect().bottom <= H) }; });
+    expect(o).toEqual({ sahifa: 0, ish: 0, yon: 0, past: true });
+    await page.click('#dlAll'); await expect(page.locator('#cards > .card:visible')).toHaveCount(6);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 'hammasi ochilganda ham faqat roʻyxat suriladi').toBe(0);
+  });
+
+  test('Saytdan oʻrnatilgan ilova ham shu ekrandan boshlanadi, xizmat shu oynada ochiladi', async ({ page }) => {
+    await page.addInitScript(() => { const m = window.matchMedia.bind(window); window.matchMedia = q => /display-mode: standalone/.test(q) ? ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList) : m(q); });
+    await page.goto('./'); await expect(page.locator('#launcher h1')).toHaveText('Bugun nima qilasiz?');
+    await expect(page.locator('a[href="../index.html"]')).toHaveCount(0); await expect(page.locator('.dl-side')).not.toContainText('↗');
+    await page.click('#newP-ks'); await page.waitForURL(/kochasoz\.html\?p=/);
+  });
+
   test('Oxirgi loyihalar: 4 tasi, «Hammasi» bilan qolganlari, qidiruv', async ({ page }) => {
     await asDesktop(page);
     await page.goto('./');
