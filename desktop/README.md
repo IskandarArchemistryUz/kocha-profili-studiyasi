@@ -27,15 +27,7 @@ WebView2 yuklab olish hodisasi saqlash oynasini chiqaradi. WebView bergan `downl
 
 ## Belgilar
 
-`src-tauri/icons/` ichiga dizayn tayyor bo‘lgach quyidagilar qoʻyilishi kerak:
-
-- `32x32.png`
-- `128x128.png`
-- `128x128@2x.png`
-- `icon.ico`
-- `icon.icns`
-
-Ular Tauri’ning standart bundle yoʻllari. Hozircha ikonlar qasddan repoga kiritilmagan.
+Manba — `ikon/belgi.svg` (64 px va kattasi) va `ikon/belgi-kichik.svg` (48 px va kichigi). `python3 ikon/yigish.py --chiqish <papka>` hamma oʻlchamni, `.ico`, `.icns` va oʻrnatuvchi rasmlarini yigʻadi; natijasi `src-tauri/icons/` da saqlanadi.
 
 ## Yangilanish va imzolash
 

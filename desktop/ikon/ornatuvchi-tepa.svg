@@ -15,8 +15,6 @@
     <circle cx="84" cy="24" r="5"/>
     <line x1="84" y1="29" x2="84" y2="42"/>
   </g>
-  <!-- Yagona sariq aksent nuqta -->
-  <circle cx="98" cy="15" r="2.5" fill="#f0b323"/>
 
   <!-- Oʻngda Archemistry Lab belgisi -->
   <g transform="translate(108, 13) scale(0.30)">

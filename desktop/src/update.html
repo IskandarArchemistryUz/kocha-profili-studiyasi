@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Archemistry Lab — Yangilanish</title>
   <style>
-    :root { color-scheme: light dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#f2f1ee; color:#141414; }
+    :root { color-scheme: light dark; font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-serif; background:#f2f1ee; color:#141414; }
     @media (prefers-color-scheme: dark) { :root { background:#141414; color:#f2f1ee; } }
     body { margin:0; padding:24px; } h1 { font-size:20px; margin:0 0 8px; } p { color:#67645f; line-height:1.45; }
-    .actions { display:flex; gap:10px; justify-content:flex-end; margin-top:22px; } button { border:0; border-radius:8px; padding:9px 13px; font:inherit; cursor:pointer; }
-    #install { color:#141414; background:#f0b323; font-weight:650; } #later { background:transparent; color:inherit; } #status { min-height:1.3em; font-size:13px; }
+    .actions { display:flex; gap:10px; justify-content:flex-end; margin-top:22px; } button { border:0; border-radius:12px; padding:9px 13px; font:inherit; cursor:pointer; }
+    #install { color:#f2f1ee; background:#141414; font-weight:600; } #later { background:transparent; color:inherit; } #status { min-height:1.3em; font-size:13px; }
+    @media (prefers-color-scheme: dark) { p { color:#a8a49c; } #install { color:#141414; background:#f2f1ee; } }
+    button:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
   </style>
 </head>
 <body>

@@ -35,7 +35,9 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "installerIcon": "icons/icon.ico"
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "icons/ornatuvchi-tepa.bmp",
+        "sidebarImage": "icons/ornatuvchi-yon.bmp"
       },
       "wix": {
         "language": [

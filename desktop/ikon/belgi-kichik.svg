@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <title>Archemistry Lab — ilova belgisi, 48 px va undan kichik (chiziqlari qalinroq: mr/src/ui/belgi-shakl.ts, 16 px)</title>
+  <rect x="1" y="1" width="46" height="46" rx="10.5" fill="#f2f1ee"/>
+  <rect x="1.5" y="1.5" width="45" height="45" rx="10" fill="none" stroke="#141414" stroke-opacity=".14" stroke-width="1"/>
+  <g transform="translate(6.9 7.4) scale(.33)"><path fill="#141414" d="M22.1 0L43.1 0L103.89 100L82.89 100Z"/><path fill="#141414" d="M60.5 0L69.1 0L8.31 100L-0.29 100ZM22.1 0L69.1 0L69.1 5.2L22.1 5.2ZM-0.29 94.8L103.89 94.8L103.89 100L-0.29 100Z"/></g>
+</svg>

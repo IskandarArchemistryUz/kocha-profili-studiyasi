@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Archemistry Lab desktop ilova belgilari va NSIS oʻrnatuvchi rasmlarini yigʻish.
 
-Tanlangan SVG belgi (belgi-a.svg / belgi-b.svg / belgi-c.svg) asosida:
+belgi.svg (64 px va kattasi) va belgi-kichik.svg (48 px va kichigi, chiziqlari qalinroq) asosida:
 - PNG toʻplami: 16, 24, 32, 48, 64, 128, 256, 512, 1024 px
 - Windows multi-oʻlchamli .ico (16–256 px)
-- macOS .iconset papkasi (macOS da `iconutil -c icns` bilan .icns qilish uchun)
+- macOS .iconset papkasi va .icns
 - Tauri 2 asosiy ikon fayllari (32x32.png, 128x128.png, 128x128@2x.png, icon.png, icon.ico)
 - NSIS oʻrnatuvchi 24-bit BMP rasmlari: sidebar.bmp (164x314) va header.bmp (150x57)
 
 Misol:
-    python yigish.py --belgi belgi-a.svg --chiqish ./build-ikon
+    python yigish.py --chiqish ./build-ikon
 """
 
 from __future__ import annotations
@@ -155,8 +155,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--belgi",
         type=Path,
-        default=here / "belgi-a.svg",
-        help="Tanlangan asosiy SVG belgi (standart: belgi-a.svg).",
+        default=here / "belgi.svg",
+        help="Asosiy SVG belgi.",
+    )
+    parser.add_argument(
+        "--kichik",
+        type=Path,
+        default=here / "belgi-kichik.svg",
+        help="48 px va undan kichik oʻlchamlar uchun SVG.",
     )
     parser.add_argument(
         "--yon",
@@ -201,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     png_map: dict[int, Path] = {}
     for size in PNG_OLCHAMLAR:
         target = png_dir / f"icon-{size}.png"
-        render_svg_to_png(args.belgi, target, size, size, backend)
+        render_svg_to_png(args.kichik if size <= 48 else args.belgi, target, size, size, backend)
         png_map[size] = target
 
     # 2. Windows .ico
@@ -219,6 +225,10 @@ def main(argv: list[str] | None = None) -> int:
     for name, size in MAC_ICONSET:
         shutil.copy2(png_map[size], iconset_dir / name)
 
+    Image = _import_pillow()
+    with Image.open(png_map[1024]) as img:
+        img.convert("RGBA").save(tauri_dir / "icon.icns", format="ICNS")
+
     # 5. NSIS oʻrnatuvchi 24-bit BMP rasmlari
     if args.yon.is_file():
         svg_to_bmp24(args.yon, nsis_dir / "sidebar.bmp", 164, 314, backend)
@@ -229,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  PNG:     {png_dir} ({len(PNG_OLCHAMLAR)} ta oʻlcham)")
     print(f"  ICO:     {ico_path}")
     print(f"  Tauri:   {tauri_dir}")
-    print(f"  macOS:   {iconset_dir} (macOS da: iconutil -c icns {iconset_dir})")
+    print(f"  macOS:   {iconset_dir}")
     print(f"  NSIS:    {nsis_dir}")
     return 0
 
