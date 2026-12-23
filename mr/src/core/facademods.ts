@@ -1,5 +1,5 @@
 /** Fasad modullari: qirra ~3,3 m li boʻlaklarga (bir modul — bitta deraza) yoki konstruktiv oʻqlar oraligʻiga boʻlinadi (22.12: apartments.ts dan ajratildi — reja generatori ham shu yerdan oladi) */
-import type { XY } from './geo';
+import { signedArea, type XY } from './geo';
 import { fillSpan, ptOf, stepSet, type StructGrid } from './axes';
 
 export interface Module { a: XY; b: XY; /** deraza nuqtasi (fasaddan 0,3 m tashqarida) */ p: XY; /** tashqi normal azimuti, ° */ az: number; blind: boolean; /** 05.11: chegaralari konstruktiv oʻqda */ grid?: true }
@@ -10,10 +10,10 @@ const az = (n: XY) => ((Math.atan2(n[0], n[1]) * 180 / Math.PI) + 360) % 360;
  * oʻqlar qirrani kesgan joylar modul chegarasi; oraliq ≥ 4,5 m (karkas, yadro oraligʻi) — teng 2–3 boʻlakka; oʻqsiz qirra (torets) — eski yoʻl.
  */
 export function facadeMods(ring: XY[], blindAt: (p: XY) => boolean, modW: number, lines?: [XY, XY][], S?: ReturnType<typeof stepSet>): Module[] {
-  const mods: Module[] = [];
+  const mods: Module[] = [], sg = signedArea(ring) < 0 ? -1 : 1;   // import qilingan kontur soat mili boʻyicha ham boʻladi — normal baribir tashqariga
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i], b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 0.5) continue;
-    const ux = dx / l, uy = dy / l, n: XY = [dy / l, -dx / l];
+    const ux = dx / l, uy = dy / l, n: XY = [sg * dy / l, -sg * dx / l];
     let ts: number[] = [];
     if (lines) for (const [p, q] of lines) {
       const lx = q[0] - p[0], ly = q[1] - p[1], ll = Math.hypot(lx, ly) || 1; if (Math.abs((lx * ux + ly * uy) / ll) > 0.1) continue;

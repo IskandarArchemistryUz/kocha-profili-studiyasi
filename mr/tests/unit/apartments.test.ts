@@ -29,6 +29,17 @@ describe('Kvartiralar', () => {
     expect(L.mods.filter(m => Math.abs(m.az - 90) > 1).every(m => !m.blind)).toBe(true);
     expect(L.apts.every(a => a.mods.every(i => !L.mods[i].blind))).toBe(true);
   });
+  it('konturi soat mili boʻyicha chizilgan bino (import): derazalar tashqariga qaraydi, reja bir xil', () => {
+    const L33: XY[] = [[0, 0], [33, 0], [33, 15], [15, 15], [15, 33], [0, 33]], d = blankProject('t'), fr = frame(d.origin);
+    const reja = (r: XY[], teskari: boolean) => { const q = (x: XY[]) => (teskari ? [...x].reverse() : x).map(p => fr.toGeo(p));
+      return planApartments({ ...d, buildings: [{ id: 'a', footprint: q(r), floors: 9, nonRes: 1, use: 'turar' }, { id: 'n', footprint: q(rect(-20, 0, 0, 15)), floors: 9, nonRes: 1, use: 'turar' }] as Project['buildings'] })[0]; };
+    for (const r of [rect(0, 0, 45, 16), L33]) {
+      const a = reja(r, false), b = reja(r, true), A = a.layout.mods, B = b.layout.mods;
+      expect(A.some(m => m.blind && Math.abs(m.az - 270) < 1)).toBe(true);   // qoʻshni tegib turgan devor
+      expect(b.layout.apts.length).toBe(a.layout.apts.length); expect(b.halfDepth).toBeCloseTo(a.halfDepth, 3); expect(B.length).toBe(A.length);
+      for (const m of A) expect(B.some(q => q.blind === m.blind && Math.abs((q.az - m.az + 540) % 360 - 180) < 0.1 && Math.hypot(q.p[0] - m.p[0], q.p[1] - m.p[1]) < 0.15)).toBe(true);   // toʻr oʻqlari 5 sm ga yaxlitlanadi
+    }
+  });
   it('miks: 100 % ikki xonali → hammasi 2 xonali (oxirgisidan tashqari)', () => {
     const L = layoutSection(rect(0, 0, 60, 12), () => false, [0, 100, 0, 0]);
     // 06.12 (ShNQ 2.08.01-24, 34-band, 1-jadval): 2 xonali ≥ 48 m² normalanadigan maydon (≈ 56,5 m² oʻqlar orasida) — 12 m chuqur qanotda
