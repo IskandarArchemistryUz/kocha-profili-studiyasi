@@ -7301,7 +7301,13 @@ export class Editor {
     c.replaceChildren(h('b', {}, `${this.step.n} · ${tr(this.step.title)}`), h('span', { class: 'mono' }, `Tab — ${tr('Panelni ochish')}`));
   }
   private renderPanel(): void { withPN(this.normSet(), () => this.renderPanel0()); }
+  /** kompas klaviatura bilan boshqarilayotganda panel qayta chizilsa (masalan, koʻrsatkichlar hisoblanib boʻlgach, ~120 ms keyin), eski kompas olib tashlanadi va fokus sahifaga tushadi — keyingi tugma ishlamay qolardi */
   private renderPanel0(): void {
+    const kompas = document.activeElement?.id === 'gridAng' && this.el.panel.contains(document.activeElement);
+    this.renderPanel1();
+    if (kompas && (!document.activeElement || document.activeElement === document.body)) document.getElementById('gridAng')?.focus({ preventScroll: true });
+  }
+  private renderPanel1(): void {
     { const k = this.el.panel.querySelector<HTMLElement>('#gridAng.on'); if (k) { k.onlostpointercapture = () => this.renderPanel(); return; } }   // kompas sudralyapti: panel qoʻyib yuborilgach qayta chiziladi, aks holda sudrash uzilib qoladi (xarita yuklanayotganda sezilardi)
     this.buyruq?.tanlov();   // sahnadagi tanlov — buyruq qamrovi
     this.panelDirty = false; this.lentaPan = !!this.lentaKocha();
@@ -8067,7 +8073,7 @@ export class Editor {
     return h('div', { class: 'group', id: 'seisRow' },
       h('div', { class: 'li', style: 'flex-wrap:wrap;gap:8px' },
         h('span', { class: 'k' }, tr('Seysmik boʻlmalar'), h('span', { class: 'sub' }, ua ? tr('ДБН В.1.1-12:2025: ball — А ilova va ЗСР xaritalari. Qavatlar — Г.1-jadval, boʻlma uzunligi — Г.1.3.') : tr('Maydon seysmikligi — SMT xaritasi yoki grunt toifasi boʻyicha (1.6-band, 1.1-jadval). Boʻlma uzunligi — 3.1-jadval.'))),
-        ua ? h('span', { class: 't-small', id: 'seisUa', style: 'flex-basis:100%' }, tr(uaSeisText(uaSeis(this.store.doc.origin)))) : '',
+        ua ? h('span', { class: 't-small', id: 'seisUa', style: 'flex-basis:100%', 'data-izohsiz': !uaSeis(this.store.doc.origin).place }, tr(uaSeisText(uaSeis(this.store.doc.origin)))) : '',
         ...(abroad ? [h('span', { class: 't-small', id: 'seisAbroad', style: 'flex-basis:100%' }, ua ? tr('6 va undan past ball — boʻlma uzunligi cheklanmaydi; 9 va undan yuqori ballda turar joy qurilishiga yoʻl qoʻyilmaydi (ДБН Б.2.2-12:2019, 6.1.24).') : tr('Xorijiy loyiha: ballni oʻz mamlakatingiz meʼyori boʻyicha tanlang. ≤ 6 — seysmik cheklovlar qoʻllanmaydi; 7 va undan yuqori — QMQ 2.01.03-19 chegaralari andoza sifatida.'))] : []),
         h('div', { class: 'seg sm', role: 'group', id: 'seisBall', 'aria-label': tr('Seysmiklik, ball') }, ...(abroad ? [6, 7, 8, 9, 10] : [7, 8, 9, 10]).map(b => h('button', { 'aria-pressed': b === 6 ? S0.seismic < 7 : S0.seismic === b, 'data-ball': b, onclick: () => set({ seismic: b, seismicSet: true, seismicPga: undefined }) }, b > 9 ? '>9' : b < 7 ? '≤ 6' : `${b}`)))),   // 04.11: 3.1-jadval «>9» ustuni; 14.11: xorijda «≤ 6»
       abroad ? this.seisPgaRow() : '',

@@ -30,6 +30,22 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) {
   });
 }
 
+/** 23.12: klaviatura bilan burash — tugmalar orasida foydalanuvchi tezligida (≥ 300 ms) kutiladi. Koʻrsatkichlar hisoblanib boʻlgach (~120 ms) panel qayta chiziladi;
+    fokus kompasda qolmasa ikkinchi bosish sahifaga tushardi va burchak oʻzgarmasdi (CI da «1024, tungi» sinovi shu sababli beqaror edi) */
+test('kompas: klaviatura bilan ketma-ket burilganda panel qayta chizilsa ham fokus kompasda qoladi', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.route(/overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws/, r => r.fulfill({ status: 404, body: '' }));
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await page.fill('#rw', '400'); await page.fill('#rh', '300'); await page.click('#rectSite');
+  await page.click('[data-step=kocha]'); await tor(page); await expect(page.locator('#insolCompass')).toBeVisible();
+  await page.focus('#gridAng');
+  for (const [tugma, kutilgan] of [['ArrowRight', '5°'], ['ArrowRight', '10°'], ['Shift+ArrowLeft', '9°'], ['Home', '0°']] as const) {
+    await page.waitForTimeout(350); await page.keyboard.press(tugma);
+    await expect(page.locator('#gridAngV'), tugma).toHaveText(kutilgan);
+  }
+  await expect(page.locator('#gridAng')).toBeFocused();
+});
+
 /** 04.11 (egasi: interfeysni soddalashtirish, A): Koʻchalar → Toʻr — «Toʻrni qoʻllash» kompasdan keyin darhol; profillar va perimetr «Qoʻshimcha» ichida. 22.12: burilish — kompasning oʻzida */
 for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`koʻcha toʻri paneli A · ${w}px${dark ? ' · tungi' : ''}`, async ({ page }) => {
   test.setTimeout(120_000);

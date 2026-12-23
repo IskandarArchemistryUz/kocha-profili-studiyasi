@@ -13,7 +13,7 @@ function qatorlar(q: Hromada | null): (HTMLElement | string)[] {
   return [
     h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, h('b', {}, hromNom(q)), q.vil ? h('span', { class: 'sub' }, q.vil) : '')),
       li('hromN26', 'Shifokor deklaratsiyalari', `НСЗУ, ${HROM_SANA.n26}`, q.n26), li('hromN22', 'Oxirgi rasmiy son', `Держстат, ${HROM_SANA.n22}`, q.n22)),
-    q.yosh ? h('span', { class: 't-small' }, tf('1000 kishidan: 0–5 yosh ${a}, 6–17 yosh ${b}, 60 va undan katta ${c}.', { a: q.yosh[0], b: q.yosh[1], c: q.yosh[2] })) : '',
+    q.yosh ? h('span', { class: 't-small', 'data-izohsiz': '' }, tf('1000 kishidan: 0–5 yosh ${a}, 6–17 yosh ${b}, 60 va undan katta ${c}.', { a: q.yosh[0], b: q.yosh[1], c: q.yosh[2] })) : '',
     h('span', { class: 't-small' }, tr('Deklaratsiya oilaviy shifokor ishlaydigan joyda sanaladi, bu rasmiy aholi soni emas.')),
     h('span', { class: 't-small', id: 'hromModel' }, model)];
 }
