@@ -561,7 +561,7 @@ export class Editor {
     const ib = inboxButton({ docId: () => this.store.doc.id, focus: cid => this.telefon?.mavzu(cid) });
     this.telefon = telefon({
       stage: this.el.stage, scene: this.scene, inbox: ib.el, yordamchi: this.yordamchiTel(), doc: () => this.store.doc, last: () => this.last, rules: () => (this.last ? this.allRules(true) : []), step: () => STEPS.indexOf(this.step) + 1,
-      hisob: d => this.compute.run(d), sahna: d => this.safeSceneUpdate(d), ulashish: () => this.openShare(), chiqish: () => this.onExit(), saqlash: () => this.el.saveT.textContent ?? '',
+      hisob: d => this.compute.run(d), sahna: d => this.safeSceneUpdate(d), ulashish: () => this.openShare(), chiqish: () => this.onExit(), saqlash: () => this.el.saveT.textContent ?? '', albom: () => this.openCh(),
       mijozga: () => this.mijozgaOch(), qatlamlar: () => { if (qatlamBor(this.store.doc)) void this.openQatlamlar(); },
       hisobOyna: () => openSettings('hisob', this.setOpts()),
       toliq: () => { toliqTanla(true); this.telmi = false; this.telefon?.dispose(); this.telefon = null; ib.dispose(); this.root.classList.remove('tel-ekran'); this.scene.frameDoc(this.store.doc); this.renderAll(); void this.telefonOch(); },
@@ -7821,6 +7821,7 @@ export class Editor {
         const own = doc.svc === 'chz', p = own ? null : doc.id;   // Chizmadonning oʻz loyihasi — boshqa xizmatlar loyihasiz ochiladi
         return xizmatlarNav('chz', { p, go: (id, from) => { if (id === 'mr' && !own) { close(); return; } flush(); void this.saver.flush().finally(() => otishTo(id, svcLinks(p)[id], from)); } });
       },
+      jamoa: { id: doc.id, ulash: () => this.openShare() },
       project: doc.name, place: this.normSet() === 'UA' ? '' : demoRow(this.distLive())?.name.replace(/\s+/g, ' ').trim() ?? '', origin: [doc.origin[0], doc.origin[1]], data: doc.chizmadon, incoming,
       save: d => this.run(() => this.store.dispatch({ type: 'setChizmadon', data: d as unknown as Record<string, unknown> }, 'chizmadon')),
       norms: () => normLine(this.store.doc, tr),
@@ -7843,7 +7844,7 @@ export class Editor {
       ctxReady: cb => { this.chCtxCb = cb; },
       lazyReady: cb => { this.chAxoCb = cb; },
       flush: async () => { const a = await this.akso.flush(), k = await ksIdle(); if (k) ksPages(); return a || k; },
-      onClose: () => { offKs(); clearTimeout(ksT); this.chCtxCb = null; this.chAxoCb = null; this.akso.close(); if (/\/chizmadon$/.test(location.hash)) history.replaceState(null, '', `#/p/${this.store.doc.id}`); },
+      onClose: () => { offKs(); clearTimeout(ksT); this.chCtxCb = null; this.chAxoCb = null; this.akso.close(); this.telefon?.jamoa(); if (/\/chizmadon$/.test(location.hash)) history.replaceState(null, '', `#/p/${this.store.doc.id}`); },
     });
   }
 

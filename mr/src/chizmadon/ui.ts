@@ -35,6 +35,8 @@ import { rebase, reanchor, bindTo } from './bind';
 import './sodda.css';
 import { LEVELS, TARKIB_V, darajaTikla, inLevel, levelOf, type Level } from './darajalar';
 import { byTheme, type ThemeId } from './mavzu';
+import { qurilma, toliqTanla, toliqmi } from '../ui/telefon/qurilma';
+import type { ChzEkran, ChzHost, Nuqta } from './qurilma/umumiy';
 
 /**
  * 16.12 (egasi tanladi, A varianti): sodda koʻrinish — chapda faqat sahifalar, oʻngda bitta panel (tanlov boʻlmasa «Albom»),
@@ -47,6 +49,8 @@ export interface ChHost {
   own?: boolean; projects?: () => void;
   /** 22.12: xizmatlar qatori — hamma xizmat sarlavhasidagidek (ui/xizmatlar.ts); oʻtishdan oldin hujjat saqlanadi, «Master reja» oynani yopadi */
   nav?: (o: { close: () => void; flush: () => void }) => HTMLElement;
+  /** 23.12: telefon va planshet ekranida izohlar loyiha jamoasiga ketadi */
+  jamoa?: { id: string; ulash: () => Promise<void> };
   /** loyiha nomi va joyi (sarlavha, namunalar) */
   project: string; place: string;
   /** loyiha nuqtasi [uzunlik, kenglik] — «Loyiha hududi» sukuti */
@@ -163,6 +167,8 @@ export function openChizmadon(host: ChHost): void {
   let tarkib: HTMLElement | null = null, tkF: 'all' | 'on' | 'off' = 'all', tkQ = '';
   let magnet = true, gridOn = false, gray = false;
   let float: 'left' | 'right' | null = null;
+  /** 23.12 (egasi: «Barcha servizlarga … kerak app»): telefon va planshetda alohida ekran (qurilma/); shu oynaning panellari chizilmaydi */
+  let qur = qurilma(), ekran: ChzEkran | null = null;
   let saved = true, saveT: ReturnType<typeof setTimeout> | undefined;
   const opt = { flow: FLOWS[0].id, zone: ZONES[0].id, icon: 'avtobus', look: 'doira' as ChEl['look'], rowKind: 'tree' as NonNullable<ChEl['row']>['kind'], tree: TREES[0].id, mob: '' as string, textKind: 'matn' as NonNullable<ChEl['style']['kind']>, activeLayer: '' };
   const hist: string[] = [], fut: string[] = []; let lastMerge = '', lastT = 0;
@@ -406,6 +412,7 @@ export function openChizmadon(host: ChHost): void {
   /** 17.12: panellar qayta joylanganda (body.replaceChildren) aylantirish joyi yoʻqolmasin */
   function renderAll(): void { keepScroll(wrap, renderAll0); }
   function renderAll0(): void {
+    if (qur !== 'kompyuter') { syncSave(); ekran?.yangila(); return; }
     syncSave(); syncHead();
     if (d.auto.view === 'all') { vwrap.replaceChildren(banner, allView); renderAllView(); }
     else vwrap.replaceChildren(banner, view, zoomBox, pnav, tools, hint);
@@ -461,6 +468,7 @@ export function openChizmadon(host: ChHost): void {
   /* ---------- panellar: ochiq / yigʻiq / suzuvchi ---------- */
   const lOpen = () => (d.ui.left || d.ui.lockL) && !phone(), rOpen = () => (d.ui.right || d.ui.lockR) && !phone();
   function syncPanels(): void {
+    if (qur !== 'kompyuter') return;
     // panel ochilib-yopilganda varaq ekranda joyida qolsin (koʻrinish chap cheti siljisa — pan bilan qoplaymiz):
     // avval material tanlanganda oʻng panel ochilib, chap panel yigʻilardi va varaq sakrardi — ikki marta bosish adashardi
     const x0 = view.isConnected && d.auto.view === 'one' && zoom ? view.getBoundingClientRect().left : null;
@@ -675,6 +683,7 @@ export function openChizmadon(host: ChHost): void {
   }
   function renderLeft(): void { keepScroll(left, renderLeft0); }
   function renderLeft0(): void {
+    if (qur !== 'kompyuter') return;
     if (left.hidden) return;
     if (sodda) { renderLeftS(); return; }
     const sc = h('div', { class: 'ch-scroll ch-acc', id: 'chLeft' });
@@ -923,6 +932,7 @@ export function openChizmadon(host: ChHost): void {
   /* ---------- oʻng panel: Element · Varaq ---------- */
   function renderRight(): void { keepScroll(right, renderRight0); }
   function renderRight0(): void {
+    if (qur !== 'kompyuter') return;
     if (right.hidden) return;
     if (sodda) { renderRightS(); return; }
     const tabs = h('div', { class: 'seg', role: 'tablist', id: 'chRTabs' },
@@ -1220,14 +1230,17 @@ export function openChizmadon(host: ChHost): void {
     img.onerror = () => { RC.set(key, -1); URL.revokeObjectURL(url); if (d.ui.rightTab === 'tekshiruv') renderRight(); };
     img.src = url; return null;
   }
+  function bandlar(i: number, svg: string, share: number | null): Check9[] {
+    const auto = isAuto(i), pk = auto ? LAST!.PG.pages[i] : null, mapRoles = new Set(['locator', 'plan']);
+    const hasMap = (pk ? [...pk.assign.values()].some(m => mapRoles.has(m.role)) : false) || allPages()[i].els.some(e => e.t === 'map');
+    const hasLegend = (LAST?.PG.pages ?? []).some(q => [...q.assign.values(), ...(q.att?.values() ?? [])].some(m => m.role === 'legend')) || allPages().some(q => q.els.some(e => e.t === 'legend'));
+    return sheetChecks({ svg, empty: pk ? pk.empty.size : 0, left: auto ? (LAST?.PG.left ?? []).map(m => m.name) : [], hasMap, hasLegend, share }, tr);
+  }
   function checkTab(): HTMLElement[] {
     if (!allPages().length) return [];
-    const o = pageOut(d.cur, 'k'), p = P(), auto = isAuto(), pk = auto ? LAST!.PG.pages[d.cur] : null;
+    const o = pageOut(d.cur, 'k'), p = P();
     const key = `${d.cur}:${o.svg.length}:${o.svg.slice(-160)}`;
-    const mapRoles = new Set(['locator', 'plan']);
-    const hasMap = (pk ? [...pk.assign.values()].some(m => mapRoles.has(m.role)) : false) || p.els.some(e => e.t === 'map');
-    const hasLegend = (LAST?.PG.pages ?? []).some(q => [...q.assign.values(), ...(q.att?.values() ?? [])].some(m => m.role === 'legend')) || allPages().some(q => q.els.some(e => e.t === 'legend'));
-    const cs = sheetChecks({ svg: o.svg, empty: pk ? pk.empty.size : 0, left: auto ? (LAST?.PG.left ?? []).map(m => m.name) : [], hasMap, hasLegend, share: rasterShare(key, o.svg, o.widthMm, o.heightMm) }, tr);
+    const cs = bandlar(d.cur, o.svg, rasterShare(key, o.svg, o.widthMm, o.heightMm));
     const ok = cs.filter(c => c.st === 'o').length;
     const old = pageChecks(p, tr);
     const mark = (s: string) => s === 'o' ? h('span', { class: 'ch-okm', 'aria-label': tr('bajarildi') }, svgIcon('<path d="M5 12l5 5 9-10"/>')) : s === 'f' ? h('span', { class: 'ch-fm', 'aria-label': tr('xato') }, svgIcon(I.x)) : s === 'p' ? h('span', { class: 'ch-pm', 'aria-label': tr('hisoblanmoqda…') }, sirkul(16, true)) : h('span', { class: 'ch-wm', 'aria-label': tr('ogohlantirish') }, svgIcon(I.warn));
@@ -1274,6 +1287,7 @@ export function openChizmadon(host: ChHost): void {
    *  elementni almashtirib yubormaydi (bosish yoʻqolmaydi) */
   let shown = '';
   function renderCanvas(): void {
+    if (qur !== 'kompyuter') { ekran?.yangila(); return; }
     if (d.auto.view !== 'one') return;
     cancelAnimationFrame(renderQ);
     renderQ = requestAnimationFrame(() => {
@@ -1929,7 +1943,7 @@ export function openChizmadon(host: ChHost): void {
     if (e.key === 'Tab') { e.preventDefault(); togglePanels(); return; }
     if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
     if (mod && k === 'y') { e.preventDefault(); redo(); return; }
-    if (d.auto.view !== 'one') return;
+    if (d.auto.view !== 'one' || qur !== 'kompyuter') return;
     if (mod && k === 'd') { e.preventDefault(); duplicate(); return; }
     if (mod && k === 'c') { clip = selected().map(clone); return; }
     if (mod && k === 'x') { clip = selected().map(clone); remove(); return; }
@@ -1952,10 +1966,59 @@ export function openChizmadon(host: ChHost): void {
   document.addEventListener('pointerdown', onDoc, true);
   for (const t of BOS) document.addEventListener(t, onBos, true);
   let RW = innerWidth;
-  const onResize = () => { const w = innerWidth; if (w < 900 && RW >= 900) { float = null; syncPanels(); renderLeft(); renderRight(); } else if (w < 1180 && d.ui.left && d.ui.right && !d.ui.lockR) { d.ui.right = false; syncPanels(); } RW = w; applyView(); renderTools(); };
+  const onResize = () => { if (qur !== 'kompyuter') return; const w = innerWidth; if (w < 900 && RW >= 900) { float = null; syncPanels(); renderLeft(); renderRight(); } else if (w < 1180 && d.ui.left && d.ui.right && !d.ui.lockR) { d.ui.right = false; syncPanels(); } RW = w; applyView(); renderTools(); };
   addEventListener('resize', onResize);
 
-  function close(): void { flush(); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKeyUp, true); removeEventListener('resize', onResize); document.removeEventListener('pointerdown', onDoc, true); for (const t of BOS) document.removeEventListener(t, onBos, true); clearTimeout(orqaT); wrap.remove(); host.onClose?.(); }
+  /* ---------- telefon va planshet ekrani (qurilma/) ---------- */
+  const kalitOf = (i: number): string => { const q = isAuto(i) ? [...(LAST?.PG.pages[i]?.assign.values() ?? [])] : null; return q ? (q.find(m => m.id.startsWith('p:page:')) ?? q.find(m => m.role !== 'title') ?? q[0])?.id ?? `auto${i}` : allPages()[i]?.id ?? ''; };
+  /** varaqlar qayta tuzilganda ham koʻz oldidagi varaq oʻzgarmaydi */
+  function varaqSaqla(fn: () => void): void { const k = kalitOf(d.cur); fn(); const i = allPages().findIndex((_, j) => kalitOf(j) === k); if (i >= 0 && i !== d.cur) { d.cur = i; ekran?.yangila(); } }
+  const IMZ = new Map<number, { b: string; e: ChEl[]; n: number; s: string }>(), xesh = (s: string): number => { let x = 5381; for (let i = 0; i < s.length; i += 7) x = ((x << 5) + x + s.charCodeAt(i)) | 0; return x; };
+  const imzoOl = (): ChEl[] => d.hand.filter(e => e.group === 'imzo');
+  function chzHost(): ChzHost {
+    const varaq = (i: number) => { const p = allPages()[i], [w, H] = p ? pageSize(p) : [420, 297]; return { kalit: kalitOf(i), nom: tr(p?.name ?? ''), w, h: H, id: isAuto(i) ? kalitOf(i) : '', erkin: !isAuto(i) }; };
+    return {
+      root: wrap, nom: () => d.title, joy: () => (R ? tr(placeName(R)) : host.place), soni: () => allPages().length, varaq, svg: (i, idp) => pageOut(i, idp).svg,
+      imzo: i => { const p = allPages()[i], b = isAuto(i) ? BG[i] : ''; if (!p) return ''; const q = IMZ.get(i), n = p.els.length; if (q && q.b === b && q.e === p.els && q.n === n) return q.s; const e = JSON.stringify(p.els), s = `${b.length}:${xesh(b)}:${e.length}:${xesh(e)}`; IMZ.set(i, { b, e: p.els, n, s }); return s; },
+      kataklar: i => { const ap = LAST?.pages[i]; if (!isAuto(i) || !ap) return [{ id: '', nom: '', tur: 'page', r: [0, 0, 1, 1] }]; const { W, H } = ap.fr; return ap.cells.flatMap(c => { const m = MATS.find(x => x.id === c.el); return m && m.role !== 'title' ? [{ id: m.id, nom: tr(m.name), tur: String(m.role), r: [c.r.x / W, c.r.y / H, (c.r.x + c.r.w) / W, (c.r.y + c.r.h) / H] as [number, number, number, number] }] : []; }); },
+      joriy: () => d.cur, bor: i => { if (i !== d.cur && i >= 0 && i < allPages().length) { writeBack(); d.cur = i; dirty(); } },
+      korilgan: k => !!d.kor?.v.includes(k), korildi: (k, b) => { const q = d.kor ??= { v: [], q: [] }; q.v = q.v.filter(x => x !== k); if (b) q.v.push(k); dirty(); },
+      belgilar: () => d.kor?.q ?? [], belgi: (b, c) => { const q = d.kor ??= { v: [], q: [] }; if (c != null) q.q = q.q.filter(x => x.c !== c); if (b) q.q.push(b); dirty(); },
+      tekshir: (i, u) => bandlar(i, pageOut(i, 'k').svg, u),
+      darajalar: () => LEVELS.map(l => ({ id: l.id, nom: tr(l.name) })), daraja: () => levelOf(albMats(), m => hasData(m as Material))?.id ?? '',
+      darajaQoy: id => { const l = LEVELS.find(x => x.id === id); if (l) varaqSaqla(() => setLevel(l)); },
+      imzolangan: () => { const L0 = imzoOl().filter(e => e.t === 'pen' && e.pts?.length); if (!L0.length) return null; const B = unionBox(L0), k = 300 / Math.max(1, B[2] - B[0], (B[3] - B[1]) * 300 / 110); return L0.map(e => e.pts!.map(p => [10 + (p[0] - B[0]) * k, 10 + (p[1] - B[1]) * k] as Nuqta)); },
+      imzola: s => {
+        const p = VP[0]; if (!p) return; commit(); const [W, H] = pageSize(p), en = W * 0.13, k = en / 320, x0 = W * 0.985 - en, y0 = H * 0.968 - en * 0.47, a = () => ({ el: null, pi: 0, r0: { ...pageRect(0) }, lock: true }), layer = p.layers[p.layers.length - 1].id;
+        p.els = p.els.filter(e => e.group !== 'imzo');
+        if (s) { p.els = [...p.els, ...s.filter(l => l.length > 1).map((l): ChEl => ({ id: cid(), t: 'pen', layer, group: 'imzo', name: tr('Imzo'), pts: simplify(l.map(q => [x0 + q[0] * k, y0 + q[1] * k] as [number, number]), 0.08), style: { stroke: '#1d3f8f', width: 0.5 }, a: a() }))];
+          const t: ChEl = { id: cid(), t: 'text', layer, group: 'imzo', x: x0, y: y0 + 132 * k, text: tf('Tasdiqladim, ${d}', { d: today() }), style: { size: W / 420 * 6.5, fill: '#55524d', align: 'start' }, a: a() }; fixSize(t); p.els.push(t); }
+        dirty(); ekran?.yangila();
+      },
+      pdf: () => exportPdf(),
+      rasm: async i => { await ready(); writeBack(); const r = pageOut(i, 'p'), c = await rasterize(r.svg, r.widthMm, r.heightMm, 150), b = await new Promise<Blob | null>(q => c.toBlob(q, 'image/png')); return b && { blob: b, nom: `${safe(d.title)}_${String(i + 1).padStart(2, '0')}.png` }; },
+      ochir: i => dropPage(i), olibTashla: (i, id) => { d.cur = i; hideMat(id); },
+      ochirilgan: () => { const l = LEVELS.find(x => x.id === (levelOf(albMats(), m => hasData(m as Material))?.id ?? 'batafsil'))!; return albMats().filter(m => !m.visible && inLevel(l, m) && hasData(m)).map(m => ({ id: m.id, nom: tr(m.name) })); },
+      qaytar: id => varaqSaqla(() => autoMut(() => { matSet(id).visible = true; })),
+      olcham: id => MATS.find(m => m.id === id)?.scale ?? null, olchamQoy: (id, v) => autoMut(() => { matSet(id).scale = v; }, `olcham:${id}`),
+      kadr: id => (croppable(MATS.find(m => m.id === id)) ? viewOf(id) : null), kadrQoy: (id, v) => autoMut(() => setView(id, v), `kadr:${id}`),
+      formatlar: () => fam().formats.map(k => ({ id: k, nom: tr(fmtShort(k)) })), format: () => fmtOf(), formatQoy: k => varaqSaqla(() => autoMut(() => { d.auto.fmt[fam().id] = k; })),
+      taxrir: () => hist.length > 0, orqaga: undo, jamoa: () => host.jamoa ? { id: host.jamoa.id, ulash: host.jamoa.ulash } : null,
+      toliq: () => { toliqTanla(true); ekran?.dispose(); ekran = null; qur = 'kompyuter'; wrap.classList.remove('chq'); zoom = 0; renderAll(); qaytish(); }, chiqish: () => { if (host.own) { flush(); host.projects?.(); } else close(); },
+    };
+  }
+  async function ekranOch(): Promise<void> {
+    if (qur === 'kompyuter') { qaytish(); return; }
+    wrap.classList.add('chq'); const tel = qur === 'telefon', m = tel ? await import('./qurilma/telefon') : await import('./qurilma/planshet');
+    if (!document.body.contains(wrap) || !wrap.classList.contains('chq')) return; ekran = 'chzTelefon' in m ? m.chzTelefon(chzHost()) : m.chzPlanshet(chzHost());
+  }
+  /** «Toʻliq koʻrinish» tanlangan qurilmada — qaytish tugmasi */
+  function qaytish(): void {
+    if (!toliqmi() || !matchMedia('(pointer:coarse)').matches || wrap.querySelector('#chQayt')) return;
+    wrap.append(h('button', { class: 'tel-qayt', id: 'chQayt', onclick: (e: Event) => { (e.currentTarget as HTMLElement).remove(); toliqTanla(false); flush(); qur = qurilma(); void ekranOch(); } }, tr(Math.min(innerWidth, innerHeight) < 600 ? 'Telefon koʻrinishi' : 'Planshet koʻrinishi')));
+  }
+
+  function close(): void { ekran?.dispose(); ekran = null; flush(); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKeyUp, true); removeEventListener('resize', onResize); document.removeEventListener('pointerdown', onDoc, true); for (const t of BOS) document.removeEventListener(t, onBos, true); clearTimeout(orqaT); wrap.remove(); host.onClose?.(); }
 
   /* ---------- kirish ---------- */
   if (host.incoming) {
@@ -1967,8 +2030,11 @@ export function openChizmadon(host: ChHost): void {
     }
     saved = false;
   }
+  // qurilmada kirish oynasi yoʻq: yangi albom TIA darajasida ochiladi, darajani «Yuborish» boʻlimida almashtirsa boʻladi
+  if (qur !== 'kompyuter' && !d.auto.started) { d.auto.started = true; relayout(false); const l = LEVELS.find(x => x.id === 'tia')!; if (fam().seq) albMats().forEach(m => { matSet(m.id).visible = inLevel(l, m) && (hasData(m) || !!m.kut?.()); }); d.cur = 0; saved = false; }
   relayout(false);
   renderAll();
+  void ekranOch();
   setHint();
   void legacyPending().then(L => { if (!document.body.contains(wrap) || (!L.doc && !L.mats.length)) return; LEG = L; renderLeft(); });
   if (!saved) dirty();

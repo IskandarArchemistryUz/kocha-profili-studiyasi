@@ -16,12 +16,14 @@ export function barmoq(el: HTMLElement, o: Barmoq): void {
   const P = new Map<number, Nq>(); let x0 = 0, y0 = 0, s = false, kop = false, uz = 0, otT = 0, ot: Nq = { x: 0, y: 0 }, V: [number, number, number][] = [], C: { d: number; x: number; y: number } | null = null, qal = -1, gT = 0;
   const nq = (e: { clientX: number; clientY: number }): Nq => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   const ikkita = (): { d: number; x: number; y: number } => { const [a, b] = [...P.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  /** uzoq bosish: sahifa band boʻlib taymer kechiksa, navbatda turgan surish hodisalari avval kelsin (aks holda surish «uzoq bosish» boʻlib qoladi) */
+  const uzunKut = (p: Nq, ms: number): void => { const t0 = performance.now(); uz = window.setTimeout(() => { if (performance.now() - t0 > ms + 50) { uzunKut(p, 120); return; } if (!s && P.size === 1) { P.clear(); tebran(12); o.uzun!(p); } }, ms); };
   el.addEventListener('pointerdown', e => {
     if (e.button > 0) return; const p = nq(e); try { el.setPointerCapture(e.pointerId); } catch { /* */ }
     if (o.qalam && e.pointerType === 'pen') { if (qal < 0) { qal = e.pointerId; o.qalam.bos(p); } return; }
     if (qal >= 0 || P.size > 1) return;
     P.set(e.pointerId, p); clearTimeout(uz);
-    if (P.size === 1) { x0 = p.x; y0 = p.y; s = kop = false; V = [[e.timeStamp, p.x, p.y]]; o.bos?.(p); if (o.uzun) uz = window.setTimeout(() => { if (!s && P.size === 1) { P.clear(); tebran(12); o.uzun!(p); } }, 480); }
+    if (P.size === 1) { x0 = p.x; y0 = p.y; s = kop = false; V = [[e.timeStamp, p.x, p.y]]; o.bos?.(p); if (o.uzun) uzunKut(p, 480); }
     else { s = kop = true; C = ikkita(); }
   });
   el.addEventListener('pointermove', e => {

@@ -103,6 +103,8 @@ export interface ChPage { id: string; name: string; paper: ChPaper; landscape: b
 /** «Loyihadan» — boshqa oynalardan yuborilgan xarita, varaq va rasmlar (bir marta bosish — varaqqa qoʻyiladi) */
 export interface ChInbox { id: string; name: string; kind: 'sheet' | 'scene' | 'plan'; svg?: string; vb?: [number, number, number, number]; src?: string; w: number; h: number; scale?: number; north?: number; /** 18.11: boshqa xizmatdan kelgan tayyor varaq (oʻz ramkasi bilan) */ page?: boolean; at: string; /** kirishda: qoʻshimcha varaqlar (albom) */ more?: Omit<ChInbox, 'id' | 'at' | 'more'>[] }
 export interface ChUi { left: boolean; right: boolean; leftTab: 'varaq' | 'qatlam' | 'kutubxona'; rightTab: 'element' | 'tekshiruv'; libTab: 'belgi' | 'daraxt' | 'yol' | 'rang'; lockL: boolean; lockR: boolean }
+/** qalam belgisi: varaq kaliti, izoh raqami, rangi va chiziqlari (varaq ulushida) */
+export interface Belgi { k: string; c: number; r: string; s: [number, number][][] }
 export interface ChDoc {
   /** 2 — bitta oyna: avtomatik maket varaqlari (auto) + qoʻlda chizilganlar (hand) + erkin varaqlar (pages) */
   v: 1 | 2; title: string;
@@ -117,6 +119,8 @@ export interface ChDoc {
   album: { stamp: boolean; numbering: boolean; toc: boolean; author: string };
   inbox: ChInbox[];
   ui: ChUi;
+  /** 23.12: telefon va planshetda koʻrib chiqish (qurilma/): koʻrilgan varaqlar kaliti va qalam belgilari (c — izoh raqami) */
+  kor?: { v: string[]; q: Belgi[] };
 }
 
 let seq = 0;
@@ -227,6 +231,10 @@ export function normDoc(o: unknown, title = ''): ChDoc {
   d.palette = str(x.palette, 'asosiy', 40);
   if (x.album && typeof x.album === 'object') d.album = { stamp: x.album.stamp !== false, numbering: x.album.numbering !== false, toc: !!x.album.toc, author: str(x.album.author, '', 120) };
   if (Array.isArray(x.inbox)) d.inbox = x.inbox.filter((i: any) => i && typeof i.id === 'string').slice(-30).map((i: any) => ({ id: safeId(i.id) ? i.id : cid('i'), name: str(i.name, '', 120), kind: i.kind === 'scene' || i.kind === 'plan' ? i.kind : 'sheet', ...(typeof i.svg === 'string' ? { svg: safeSvg(i.svg) } : {}), ...(Array.isArray(i.vb) ? { vb: i.vb.map(Number) } : {}), ...(safeSrc(i.src) ? { src: safeSrc(i.src) } : {}), w: num(i.w, 200, 1, 5000), h: num(i.h, 150, 1, 5000), ...(typeof i.scale === 'number' ? { scale: i.scale } : {}), ...(Number.isFinite(i.north) ? { north: Number(i.north) } : {}), ...(i.page === true ? { page: true } : {}), at: str(i.at, new Date().toISOString(), 40) }));
+  if (x.kor && typeof x.kor === 'object') d.kor = {
+    v: (Array.isArray(x.kor.v) ? x.kor.v : []).filter((k: unknown) => typeof k === 'string').slice(0, 500).map((k: string) => k.slice(0, 120)),
+    q: (Array.isArray(x.kor.q) ? x.kor.q : []).filter((q: any) => q && typeof q.k === 'string' && Number.isInteger(q.c) && /^#[0-9a-f]{6}$/i.test(q.r) && Array.isArray(q.s)).slice(0, 300)
+      .map((q: any) => ({ k: q.k.slice(0, 120), c: q.c, r: q.r, s: q.s.slice(0, 60).map((l: unknown) => (Array.isArray(l) ? l.map(pt).filter(Boolean).slice(0, 600) as [number, number][] : [])) })) };
   if (x.ui && typeof x.ui === 'object') d.ui = { ...d.ui, ...x.ui };
   return d;
 }

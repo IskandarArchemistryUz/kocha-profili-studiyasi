@@ -1,0 +1,1 @@
+var e=`p:page:a:muq`,t=`p:page:a:xul`,n=`p:page:a:hud`,r=[`p:page:a:joy`,`p:page:a:huq`],i=[`p:page:a:hovli`,`p:page:a:kocha`,`p:page:a:quyosh`,`p:page:a:ijt`,`p:page:a:pul`,`p:page:a:sezgir`,`p:page:a:kv`,`p:page:a:tik`,`p:page:a:mey`];function a(e){let t=r.indexOf(e);if(t>=0)return .2+t*.1;let n=i.indexOf(e);return n>=0?8.1+n*.05:null}export{a as i,e as n,t as r,n as t};

@@ -23,6 +23,8 @@ import { teamKey, listComments, addComment, patchComment, listAssign, listVersio
 import { current as currentUser, check as checkAuth, onAuth } from '../../account/session';
 import { loginDialog } from '../../account/login';
 import { farq, eskiHolat, type Ozgarish } from './farq';
+import { qisqa, odamB, vaqt } from './odam';
+import { joyNom } from '../../chizmadon/qurilma/joy';
 import { IK, ib, varaq, chizgich, surib, imo, yur } from './qism';
 import { yordamchi, type Yordamchi, type YordamchiHost } from './yordamchi';
 
@@ -31,21 +33,15 @@ export interface TelefonHost {
   doc(): Project; last(): Computed | null; rules(): Result[]; step(): number;
   hisob(d: Project): Promise<Computed>;
   sahna(d: Project): void;
-  ulashish(): Promise<void>; mijozga(): void; qatlamlar(): void; toliq(): void; chiqish(): void; hisobOyna(): void;
+  ulashish(): Promise<void>; albom(): void; mijozga(): void; qatlamlar(): void; toliq(): void; chiqish(): void; hisobOyna(): void;
   inbox: HTMLElement; saqlash(): string; yordamchi: YordamchiHost;
 }
-export interface Telefon { yangila(): void; kuzat(): void; mavzu(cid: number): void; dispose(): void }
+export interface Telefon { yangila(): void; kuzat(): void; mavzu(cid: number): void; /** jamoa maʼlumotini yangilash (Chizmadondan qaytilganda) */ jamoa(): void; dispose(): void }
 type Bolim = 'reja' | 'savol' | 'meyor' | 'raqam';
 type Izoh = (Comment | GuestComment) & { assignee?: string | null; team?: boolean };
 interface Jamoa { sk: string | null; token: string | null; role: TeamRole | 'guest'; me: string; items: Izoh[]; odam: Person[]; ver: Version[]; tas: Approval[]; v: number }
 
 const UST = 52, PAST = 64, MAQUL = 'Maʼqullandi';
-const qisqa = (w: string): string => (w.includes('@') ? w.split('@')[0] : w);
-const harf = (w: string): string => { const n = qisqa(w).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' '); return ((n[0]?.[0] ?? '') + (n[1]?.[0] ?? n[0]?.[1] ?? '')).toUpperCase(); };
-const odamB = (w: string, k = ''): HTMLElement => h('span', { class: `tel-od${k}`, 'aria-hidden': 'true' }, harf(w));
-/** kun.oy — brauzerda til lugʻati boʻlmasa ham bir xil oʻqiladi */
-const kunOy = (iso: string): string => { const d = new Date(iso), i = (n: number): string => String(n).padStart(2, '0'); return `${i(d.getDate())}.${i(d.getMonth() + 1)}`; };
-const vaqt = (iso: string): string => { const s = (Date.now() - new Date(iso).getTime()) / 1e3; return s < 60 ? tr('hozir') : s < 3600 ? tf('${n} daq oldin', { n: Math.floor(s / 60) }) : s < 86400 ? tf('${n} soat oldin', { n: Math.floor(s / 3600) }) : kunOy(iso); };
 const ishora = (d: number, k = 0): string => (Math.abs(d) < 0.5 / 10 ** k ? '' : `${d > 0 ? '+' : '−'}${fmt(Math.abs(d), k)}`);
 const markaz = (r: XY[]): XY => { let A = 0, x = 0, y = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length], c = p[0] * q[1] - q[0] * p[1]; A += c; x += (p[0] + q[0]) * c; y += (p[1] + q[1]) * c; }); return Math.abs(A) < 1e-6 ? r[0] : [x / 3 / A, y / 3 / A]; };
 
@@ -105,7 +101,7 @@ export function telefon(H: TelefonHost): Telefon {
   function yop(): void { tanla('reja'); }
   let U: { doc: Project; u: Unit[] } | null = null;
   const dahalar = (): Unit[] => { const d = H.doc(); if (U?.doc !== d) { let u: Unit[] = []; try { u = unitList(d); } catch { /* rejada hali daha yoʻq */ } U = { doc: d, u }; } return U!.u; };
-  const joyNomi = (a: { x?: number; y?: number; unit?: string } | null): string => a?.unit || (a && Number.isFinite(a.x) && Number.isFinite(a.y) ? unitAt(dahalar(), [a.x!, a.y!])?.code : '') || tr('Reja');
+  const joyNomi = (a: { x?: number; y?: number; unit?: string } | null): string => (a?.unit && joyNom(a.unit)) || (a && Number.isFinite(a.x) && Number.isFinite(a.y) ? unitAt(dahalar(), [a.x!, a.y!])?.code : '') || tr('Reja');
   const uch = (d: Project, b: Building): XY[] => b.footprint.map(frame(d.origin).toLocal);
   const binoNomi = (b: Building): string => { const u = unitAt(dahalar(), markaz(uch(H.doc(), b))); return u ? `${u.code}, ${tr(useDef(b.use).name)}` : tr(useDef(b.use).name); };
 
@@ -133,6 +129,7 @@ export function telefon(H: TelefonHost): Telefon {
       qator(svgIcon(IK.odamlar), tr('Ulashish'), '', null, () => void H.ulashish().then(() => jamoaYukla()), { id: 'telUlash' }),
       H.doc().buildings.some(b => b.floors > 0) ? qator(svgIcon(IK.korsat), tr('Mijozga koʻrsatish'), '', null, H.mijozga, { 'data-t': 'mijozga' }) : null,
       H.doc().buildings.length ? qator(svgIcon(IK.qatlam), tr('Qatlamlarga ajratish'), '', null, H.qatlamlar, { 'data-t': 'qatlamlar' }) : null,
+      qator(svgIcon('<path d="M6 3.5h8.5L19 8v12.5H6zM14 3.5V8.5h5"/>'), tr('Albom'), '', null, H.albom, { id: 'telAlbom' }),
       qator(svgIcon(isDark() ? IK.quyosh : IK.oy), tr(isDark() ? 'Yorugʻ rejim' : 'Tungi rejim'), '', null, () => { toggleTheme(); menyu(); }),
       qator(svgIcon(IK.odam), m ? tr('Hisob') : tr('Hisobga kirish'), m?.email ?? '', null, () => { if (m) H.hisobOyna(); else void loginDialog(); }),
       qator(svgIcon(IK.ekran), tr('Toʻliq koʻrinish'), tr('Kompyuterdagi ekran, hamma asboblar bilan'), null, H.toliq, { id: 'telToliq' })], [0.56, 0.94]);
@@ -295,7 +292,7 @@ export function telefon(H: TelefonHost): Telefon {
   const vv = window.visualViewport, kl = (): void => { if (vv) { el.style.height = `${vv.height}px`; el.style.transform = `translateY(${vv.offsetTop}px)`; } }; vv?.addEventListener('resize', kl); vv?.addEventListener('scroll', kl);
   const aylan = new ResizeObserver(() => { if (barmoq.size) return; if (joriy) kad(joriy.r, joriy.n, 0, joriy.z); else uy(v.bal() > 120 ? v.bal() : 92, 0); }); aylan.observe(H.stage);
   koz(false); reja(); uy(92, 0); yangila(); void jamoaYukla();
-  return { yangila, kuzat, mavzu: cid => { void jamoaYukla(true).then(() => savol(cid)); }, dispose: () => {
+  return { yangila, kuzat, jamoa: () => void jamoaYukla(), mavzu: cid => { void jamoaYukla(true).then(() => savol(cid)); }, dispose: () => {
     tirik = false; tepaN++; clearInterval(tk); auth(); aylan.disconnect(); clearTimeout(bos?.uz); clearTimeout(teg); c.removeEventListener('pointerdown', pd); window.removeEventListener('pointermove', pm); window.removeEventListener('pointerup', pu); window.removeEventListener('pointercancel', pu); vv?.removeEventListener('resize', kl); vv?.removeEventListener('scroll', kl);
     v.dispose(); S.barmoq = false; S.viewInset = { left: 0, right: 0 }; toza(); el.remove(); } };
 }

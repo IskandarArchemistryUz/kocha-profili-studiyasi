@@ -10,6 +10,7 @@
  * soʻnggi izoh va biriktirishlar); izohda @eslatish; buyurtmachi izohlari belgisi; bildirishnomadan izohga oʻtish (focus);
  * «review» havolasi bilan ochilganda — buyurtmachi koʻrinishi: ismini yozib izoh qoldiradi va «Maʼqulladim» bosadi.
  */
+import { joyNom } from '../chizmadon/qurilma/joy';
 import { tr, tf } from '../i18n';
 import { kutYoz } from './kolba';
 import type { Project } from '../core/doc';
@@ -268,7 +269,7 @@ export function teamPanel(h: TeamHost): TeamPanel {
     for (const c of list) {
       const on = c.cid === active, mine = c.author === me;
       const head = el('div', { class: 'tm-meta' }, el('span', { class: 'tm-n' }, String(num(c))), el('b', {}, short(c.author)), el('span', {}, when(c.created)),
-        c.anchor?.unit ? el('span', { class: 'tm-chip' }, c.anchor.unit) : null, c.ext && !guest ? el('span', { class: 'tm-chip ext' }, tr('Buyurtmachi')) : null, c.resolved ? el('span', { class: 'tm-chip' }, tr('hal qilindi')) : null);
+        c.anchor?.unit ? el('span', { class: 'tm-chip' }, joyNom(c.anchor.unit)) : null, c.ext && !guest ? el('span', { class: 'tm-chip ext' }, tr('Buyurtmachi')) : null, c.resolved ? el('span', { class: 'tm-chip' }, tr('hal qilindi')) : null);
       head.title = c.author;
       const th = el('div', { class: `tm-th${on ? ' on' : ''}${c.resolved ? ' done' : ''}`, 'data-th': String(c.cid) }, head, el('p', { class: 'tm-txt' }, c.body));
       if (c.assignee) th.append(el('div', { class: 'tm-meta' }, `${tr('Masʼul')}: `, el('b', {}, c.assignee.startsWith('+') ? fmtPhone(c.assignee) : c.assignee)));
