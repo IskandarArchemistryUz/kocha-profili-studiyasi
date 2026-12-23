@@ -24,6 +24,7 @@ import { current as currentUser, check as checkAuth, onAuth } from '../../accoun
 import { loginDialog } from '../../account/login';
 import { farq, eskiHolat, type Ozgarish } from './farq';
 import { IK, ib, varaq, chizgich, surib, imo, yur } from './qism';
+import { yordamchi, type Yordamchi, type YordamchiHost } from './yordamchi';
 
 export interface TelefonHost {
   stage: HTMLElement; scene: Scene3D;
@@ -31,7 +32,7 @@ export interface TelefonHost {
   hisob(d: Project): Promise<Computed>;
   sahna(d: Project): void;
   ulashish(): Promise<void>; mijozga(): void; qatlamlar(): void; toliq(): void; chiqish(): void; hisobOyna(): void;
-  inbox: HTMLElement; saqlash(): string;
+  inbox: HTMLElement; saqlash(): string; yordamchi: YordamchiHost;
 }
 export interface Telefon { yangila(): void; kuzat(): void; mavzu(cid: number): void; dispose(): void }
 type Bolim = 'reja' | 'savol' | 'meyor' | 'raqam';
@@ -49,6 +50,7 @@ const ishora = (d: number, k = 0): string => (Math.abs(d) < 0.5 / 10 ** k ? '' :
 const markaz = (r: XY[]): XY => { let A = 0, x = 0, y = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length], c = p[0] * q[1] - q[0] * p[1]; A += c; x += (p[0] + q[0]) * c; y += (p[1] + q[1]) * c; }); return Math.abs(A) < 1e-6 ? r[0] : [x / 3 / A, y / 3 / A]; };
 
 export function telefon(H: TelefonHost): Telefon {
+  let Y: Yordamchi | null = null;
   const S = H.scene, el = h('div', { class: 'tel' }), nishonQ = h('div', { class: 'tel-nishonlar' }), c = S.renderer.domElement;
   let bolim: Bolim = 'reja', ichki = '', hajm = false, tirik = true, J: Jamoa | null = null, jsabab: '' | 'kirish' | 'local' | 'view' | 'oflayn' | 'kut' = 'kut', korik = false, uyHalf = 0, tepaN = 0, variant = false, natija: Computed | null = null;
   const son = (b: Bolim): HTMLElement => el.querySelector(`.tel-past [data-b=${b}] .tel-son`)!;
@@ -58,13 +60,14 @@ export function telefon(H: TelefonHost): Telefon {
   const ust = h('header', { class: 'tel-ust' }, ib(IK.chap, tr('Loyihalar'), () => H.chiqish()), h('button', { type: 'button', class: 'tel-nom', id: 'telVer', onclick: () => versiyalar() }, nom, kichik), H.inbox, ib(IK.nuqta, tr('Yana'), () => menyu(), { id: 'telMenyu' }));
   const hajB = ib(IK.hajm, tr('Hajm'), () => { hajm = !hajm; burish(); }, { id: 'telHajm', 'aria-pressed': 'false' }); hajB.classList.add('suz');
   const past = h('nav', { class: 'tel-past', 'aria-label': tr('Boʻlimlar') }, ...([['reja', 'Reja'], ['savol', 'Savollar'], ['meyor', 'Meʼyorlar'], ['raqam', 'Raqamlar']] as [Bolim, string][]).map(([k, t]) => h('button', { type: 'button', 'data-b': k, 'aria-current': k === 'reja' ? 'page' : 'false', onclick: () => tanla(k) }, h('span', { class: 'ik' }, svgIcon(IK[k]), h('span', { class: 'tel-son', hidden: true })), h('span', {}, tr(t)))));
-  el.append(nishonQ, ust, h('div', { class: 'tel-suzlar' }, hajB), past); H.stage.append(el);
+  const yorB = ib(IK.yordam, tr('Yordamchi'), () => yordam(), { id: 'telYordam', hidden: 'true' }); yorB.classList.add('suz');
+  el.append(nishonQ, ust, h('div', { class: 'tel-suzlar' }, hajB, yorB), past); H.stage.append(el);
 
   /* ---------- kamera: ochiq qism markazi doim chizma ustida ---------- */
   const ostki = (b: number): number => PAST + Math.min(b, el.clientHeight * 0.5);
   const inset = (b: number): void => { S.viewInset = { left: 0, right: 0, top: UST + (nishonQ.childElementCount ? 32 : 0), bottom: ostki(b) }; };
   const v = varaq(el, PAST, (b, qolda) => {
-    el.classList.toggle('baland', b > el.clientHeight * 0.62); if (!qolda) return;
+    el.classList.toggle('baland', b > el.clientHeight * 0.62); Y?.balandlik(b); if (!qolda) return;
     const e = S.viewInset.bottom ?? 0, y = ostki(b); if (Math.abs(e - y) < 0.5) return; inset(b); S.surEkranda((y - e) / 2);
   });
   const halqa = (): XY[] => { const d = H.doc(), f = frame(d.origin); return (d.site?.rings[0] ?? []).map(p => f.toLocal(p)); };
@@ -83,9 +86,9 @@ export function telefon(H: TelefonHost): Telefon {
     if (Math.hypot(px - m.p[0], py - m.p[1]) < 0.5 && half >= m.half - 0.01) return; S.surYer(px - m.p[0], py - m.p[1], half, sokin() ? 0 : 300);
   }
   const barmoq = new Set<number>(); let bos: { x: number; y: number; t: number; uz: number } | null = null, teg = 0;
-  const pd = (e: PointerEvent): void => { barmoq.add(e.pointerId); clearTimeout(bos?.uz); clearTimeout(teg); if (barmoq.size > 1) { bos = null; return; } const x = e.clientX, y = e.clientY; bos = { x, y, t: e.timeStamp, uz: window.setTimeout(() => { if (!bos) return; bos = null; const p = S.pick(x, y); if (p && !korik) { navigator.vibrate?.(12); yangi(p); } }, 480) }; };
+  const pd = (e: PointerEvent): void => { barmoq.add(e.pointerId); clearTimeout(bos?.uz); clearTimeout(teg); if (barmoq.size > 1) { bos = null; return; } const x = e.clientX, y = e.clientY; bos = { x, y, t: e.timeStamp, uz: window.setTimeout(() => { if (!bos) return; bos = null; const p = S.pick(x, y); if (p && !korik) { navigator.vibrate?.(12); if (ichki === 'yordam') H.yordamchi.tanla(S.pickBuilding(x, y) ?? null); else yangi(p); } }, 480) }; };
   const pm = (e: PointerEvent): void => { if (bos && Math.hypot(e.clientX - bos.x, e.clientY - bos.y) > 8) { clearTimeout(bos.uz); bos = null; } };
-  const pu = (e: PointerEvent): void => { if (!barmoq.delete(e.pointerId)) return; if (bos) { clearTimeout(bos.uz); const q = bos; bos = null; if (e.type === 'pointerup' && !korik) { const id = S.pickBuilding(q.x, q.y); if (id) bino(id); else if (ichki === 'bino') yop(); } } if (!barmoq.size) teg = window.setTimeout(qaytar, 60); };
+  const pu = (e: PointerEvent): void => { if (!barmoq.delete(e.pointerId)) return; if (bos) { clearTimeout(bos.uz); const q = bos; bos = null; if (e.type === 'pointerup' && !korik) { const id = S.pickBuilding(q.x, q.y); if (ichki === 'yordam') H.yordamchi.tanla(id ?? null); else if (id) bino(id); else if (ichki === 'bino') yop(); } } if (!barmoq.size) teg = window.setTimeout(qaytar, 60); };
   c.addEventListener('pointerdown', pd); window.addEventListener('pointermove', pm); window.addEventListener('pointerup', pu); window.addEventListener('pointercancel', pu);
   S.barmoq = true;
 
@@ -95,7 +98,7 @@ export function telefon(H: TelefonHost): Telefon {
   const tg = (matn: string, fn: () => void, x: Record<string, string> = {}, asos = false): HTMLButtonElement => h('button', { type: 'button', class: `tel-tg${asos ? ' q' : ''}`, onclick: fn, ...x }, matn);
   const qator = (chap: Node | null, b: string, s: string, ong: Node | null, fn: () => void, x: Record<string, string> = {}): HTMLElement => h('button', { type: 'button', class: 'tel-qt', onclick: fn, ...x }, chap, h('span', { class: 'm' }, h('b', {}, b), s ? h('small', {}, s) : null), ong);
   /** Sahnani loyihaning oʻz holatiga qaytarish */
-  function toza(): void { tepaN++; S.select(null); S.setIssues(H.doc(), null); S.setHoverBuildings(H.doc(), null); S.setFocusAreas(null); if (variant) { variant = false; H.sahna(H.doc()); } vaqtincha = null; joriy = null; belgila(0); nishonlar(); }
+  function toza(): void { Y?.yop(); tepaN++; S.select(null); S.setIssues(H.doc(), null); S.setHoverBuildings(H.doc(), null); S.setFocusAreas(null); if (variant) { variant = false; H.sahna(H.doc()); } vaqtincha = null; joriy = null; belgila(0); nishonlar(); }
   let vaqtincha: XY | null = null;
   const bolimQoy = (b: Bolim): void => { bolim = b; past.querySelectorAll('button').forEach(q => q.setAttribute('aria-current', q.dataset.b === b ? 'page' : 'false')); };
   function tanla(b: Bolim): void { if (korik) korikYop(); toza(); ichki = ''; bolimQoy(b); ({ reja, savol: savollar, meyor: meyorlar, raqam: raqamlar })[b](); }
@@ -232,6 +235,14 @@ export function telefon(H: TelefonHost): Telefon {
     yoz(null); v.qoy([sarl(nomi, null, yopB()), chizgich({ min: 1, max: Math.max(25, b.floors + 6), v: b.floors, nom: tr('Qavatlar'), birlik: tr('qavat'), id: 'qavat', ozgar }), jd, h('div', { class: 'tel-amal' }, tg(tr('Savol berish'), () => yangi(m)), taklif)], [0.56, 0.94]);
   }
 
+  /* ---------- Yordamchi: muharrirning oʻz paneli varaqda ---------- */
+  Y = yordamchi(H.yordamchi, {
+    v, tugma: yorB, sarl: () => sarl(tr('Yordamchi'), null, yopB()), tg: (matn, fn, x) => tg(matn, fn, x, true),
+    kamera: (n, keng) => { const r = halqa(); if (!keng || !r.length) { joriy = null; uy(n, 420); return; } const [x0, y0, x1, y1] = quti(r), m = Math.max(x1 - x0, y1 - y0) * 0.07; joriy = { r: [[x0 - m, y0 - m], [x1 + m, y0 - m], [x1 + m, y1 + m], [x0 - m, y1 + m]], n }; kad(joriy.r, n, 420); },
+    joyi: w => { const p = nuqtaJoyi(w); if (p.length) { joriy = { r: kengroq(p), n: 92 }; kad(joriy.r, 92, 560); } },
+  });
+  function yordam(): void { if (korik) korikYop(); toza(); ichki = 'yordam'; bolimQoy('reja'); koz(true); Y?.och(); }
+
   /* ---------- Meʼyorlar ---------- */
   const HOLAT: Record<Result['status'], string> = { fail: 'mos emas', review: 'koʻrib chiqish', pass: 'mos', na: 'baholanmadi' };
   const qiymat = (r: Result): string => (r.value != null ? `${fmt(r.value, r.digits ?? 0)}${r.unit ? `${r.unit.startsWith('/') ? '' : ' '}${tr(r.unit)}` : ''}` : tr(HOLAT[r.status]));
@@ -241,7 +252,8 @@ export function telefon(H: TelefonHost): Telefon {
     const och = tg(tf('Qolgan ${n} ta meʼyor', { n: n('pass') + n('na') }), () => { qol.append(...g('pass'), ...g('na')); qol.hidden = false; och.remove(); }); och.classList.add('keng');
     const M = [sarl(n('fail') ? tf('${n} ta meʼyor bajarilmagan', { n: n('fail') }) : tr('Meʼyorlar bajarilgan'), null), h('div', { class: 'tel-ulush', 'aria-hidden': 'true' }, ...(['pass', 'review', 'fail', 'na'] as const).filter(n).map(s => h('i', { class: s, style: `flex:${n(s)}` }))), h('div', { class: 'tel-ulm' }, ...(['pass', 'review', 'na'] as const).map(s => h('span', {}, `${n(s)} ${tr(HOLAT[s])}`))), ...g('fail'), ...g('review'), n('pass') + n('na') ? och : null, qol]; if (joyida) v.almash(M); else v.qoy(M, [0.56, 0.94]);
   }
-  function joyi(r: Result): XY[] { const w = r.where; if (!w) return []; const d = H.doc(), s = new Set(w.bids ?? []); return [...d.buildings.filter(b => s.has(b.id)).flatMap(b => uch(d, b)), ...(w.pts ?? []), ...(w.rings ?? []).flat(), ...(w.segs ?? []).flat()]; }
+  const joyi = (r: Result): XY[] => (r.where ? nuqtaJoyi(r.where) : []);
+  function nuqtaJoyi(w: NonNullable<Result['where']>): XY[] { const d = H.doc(), s = new Set(w.bids ?? []); return [...d.buildings.filter(b => s.has(b.id)).flatMap(b => uch(d, b)), ...(w.pts ?? []), ...(w.rings ?? []).flat(), ...(w.segs ?? []).flat()]; }
   function meyor(r: Result): void {
     toza(); ichki = 'meyor'; const p = r.status === 'pass' ? [] : joyi(r); if (p.length) { S.setIssues(H.doc(), r.where!, false); joriy = { r: kengroq(p), n: 0.56 }; kad(joriy.r, 0.56, 620); } else uy(0.56);
     const m: XY = p.length ? markazQ(p) : markaz(halqa());

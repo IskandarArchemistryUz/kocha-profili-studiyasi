@@ -1,0 +1,28 @@
+/* «Yordamchi» telefon varagʻida: panelning oʻzi, tugmalar barmoqqa mos (≥ 44 px). Balandlik varaq bilan birga oʻzgaradi — yozish maydoni va «Qoʻllash» doim koʻrinadi */
+.tel-yr{height:calc(var(--vq,0px) - 72px);min-height:110px;margin:0 -18px}
+.tel-yr .agentp.bq{position:static;width:auto;max-width:none;height:100%;box-shadow:none;border-radius:0;background:none;font:500 15px/21px var(--sans)}
+.tel-yr .ag-head,.tel-yr #bqEskiz{display:none}
+.tel-yr .bq .ag-log{padding:4px 18px 12px;gap:14px;font-size:15px;line-height:21px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text}
+.tel-yr .bq .ag-foot{padding:8px 14px 10px;gap:8px}
+/* bir qatorda maydon va mikrofon, ostida bepul soni va «Yuborish»: rus va ukrain tilida ham sigʻadi */
+.tel-yr .bq .ag-box:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;padding:4px 4px 4px 14px;gap:0 8px}
+.tel-yr .bq .ag-row{display:contents}.tel-yr .bq .ag-in{grid-column:1/3}.tel-yr .bq .ag-free{order:2;grid-column:1;font-size:13px;line-height:17px}.tel-yr .bq .ovz{grid-column:3}.tel-yr .bq #bqYubor{order:3;grid-column:2/4;white-space:nowrap}.tel-yr .bq #bqYubor svg{display:none}
+.tel-yr .bq .ag-in{font-size:16px;line-height:22px;min-height:44px;height:44px;padding:11px 0;box-sizing:border-box}
+.tel-yr .bq .ag-in:placeholder-shown{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tel-yr .bq .ag-in:not(:placeholder-shown){height:66px}
+.tel-yr .bq .btn{height:auto;min-height:44px;padding:0 16px;border-radius:14px;font-size:15px}
+.tel-yr .bq .ovz,.tel-yr .bq .ib{width:44px;height:44px}
+.tel-yr .bq-tay{min-height:48px;padding:10px 14px;font-size:15px;line-height:20px;border-radius:14px}
+.tel-yr .bq-am{font-size:17px;line-height:22px}
+.tel-yr :is(.bq-iz,.bq-q,.bq-t,.bq-d,.bq-gh,.bq-var button,.ag-note,.bq-tan,.t-small){font-size:14px;line-height:19px}
+.tel-yr .bq-t th{font-size:13px}
+.tel-yr .bq-q{min-height:44px;padding:10px 12px}
+.tel-yr .bq-d summary{min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}.tel-yr .bq-d summary::-webkit-details-marker{display:none}
+.tel-yr .bq-d summary::before{content:'';width:7px;height:7px;margin:0 2px;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:rotate(-45deg);transition:transform .18s}.tel-yr .bq-d[open] summary::before{transform:rotate(45deg)}
+.tel-yr .bq-tug{gap:8px;flex-wrap:nowrap}.tel-yr .bq .bq-tug .btn-primary{flex:1 1 0;min-width:0;padding:6px 12px;line-height:18px;white-space:normal;text-align:center;display:block}.tel-yr .bq .bq-tug .btn{padding-inline:12px}.tel-yr .bq-uz{font-weight:500}
+/* past ekranda taklif oʻqilayotganda yozish maydoni joy olmaydi */
+@media (max-height:700px){.tel-yr[data-taklif] .ag-foot{display:none}}
+.tel-yr-p{flex:1;min-width:0}
+.tel-yr-p .bq-pill{position:static;transform:none;display:inline-block;padding:0;background:none;box-shadow:none;border:0}
+.tel-yr-p .bq-pill .seg{display:flex;flex-wrap:nowrap;height:44px;padding:0;border-radius:14px}.tel .tel-yr-p .bq-pill .seg button{height:44px;padding:0 12px;border-radius:14px;font-size:15px;font-weight:600;white-space:nowrap;color:var(--muted)}.tel .tel-yr-p .bq-pill .seg button[aria-pressed=true]{background:var(--fill);color:var(--ink)}
+.tel #telTaklifKor{padding:0 14px;font-size:15px}
