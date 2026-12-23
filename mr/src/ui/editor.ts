@@ -7324,6 +7324,8 @@ export class Editor {
     // (masalan uchastka eni) hech qayerga tushmaydi va sukut qiymati qoladi (generator «har xil natija» berishining sababi shu edi)
     const ae = document.activeElement as HTMLInputElement | null, focus = p.dataset.step === s.id && ae && p.contains(ae) && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')
       ? { id: ae.id, v: ae.value, a: (() => { try { return ae.selectionStart; } catch { return null; } })(), b: (() => { try { return ae.selectionEnd; } catch { return null; } })() } : null;
+    // 23.12: kompas (slider) ham fokusini saqlasin — aks holda hisob tugagach bosilgan strelka yoʻqoladi
+    const slider = p.dataset.step === s.id && ae && p.contains(ae) && ae.getAttribute('role') === 'slider' ? ae.id : '';
     p.dataset.mode = 'step'; p.dataset.step = s.id;
     if (this.scene.selFloor != null) this.scene.setSelFloor(null);
     if (!this.sel) this.dragMode = 'auto';
@@ -7345,6 +7347,7 @@ export class Editor {
         next ? h('button', { class: 'btn primary', onclick: () => this.go(next) }, tr('Keyingi'), svgIcon(IC.next))
           : h('button', { class: 'btn primary', id: 'stepDone', title: tr('Loyihalar'), onclick: () => this.onExit() }, ...icl(IC.check, tr('Tayyor')))));
     if (keep) body.scrollTop = keep;
+    if (slider) p.querySelector<HTMLElement>(`#${CSS.escape(slider)}`)?.focus({ preventScroll: true });
     if (focus) {
       const el = p.querySelector<HTMLInputElement>(`#${CSS.escape(focus.id)}`);
       if (el && !el.disabled) {

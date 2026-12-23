@@ -17,6 +17,8 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) {
     await expect(page.locator('#insolCompass .tk-n')).toContainText('4 / 4');
     await expect(page.locator('#gridBest')).toHaveCount(0);
     await expect(page.locator('#gridAngV')).toHaveText('45°');                // 22.12: burilish — kompasning oʻzida (alohida surgich yoʻq)
+    // 23.12: hisob tugab panel oʻzi qayta chizilsa ham klaviatura fokusi kompasda qoladi
+    await page.focus('#gridAng'); await page.evaluate(() => (window as any).__mr.renderPanel()); await expect(page.locator('#gridAng')).toBeFocused();
     // klaviatura: strelka — 5°, Shift bilan — 1°, Home — avtomatik burchak; soʻng yana mos burchak
     await page.focus('#gridAng'); await page.keyboard.press('ArrowRight'); await expect(page.locator('#gridAngV')).toHaveText('50°');
     await page.keyboard.press('Shift+ArrowLeft'); await expect(page.locator('#gridAngV')).toHaveText('49°');
