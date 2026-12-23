@@ -4655,6 +4655,7 @@
 "qoʻshimcha andoza · 0 — oʻchiq": "valor orientativo adicional · 0 — desactivado",
 "Chekinish (79-band, 2-jadval): H = ${h} m": "Retiro (apdo. 79, tabla 2): H = ${h} m",
 "koʻcha tomoni ${d} m (H × 0,25)": "lado calle ${d} m (H × 0,25)",
+"mavjud qoʻshni bino tomoni ${d} m (binolar orasi, 2-jadval)": "lado del edificio vecino existente ${d} m (separación entre edificios, tabla 2)",
 "qoʻshni tomoni ${d} m (H × kʏ / 2)": "lado vecino ${d} m (H × kʏ / 2)",
 "andoza H/W ≤ ${k} — ${d} m": "orientativo H/W ≤ ${k} — ${d} m",
 "Binodan yoʻl tarafdagi hudud chegarasigacha (qizil chiziq)": "Del edificio al límite del lado de la calle (línea roja)",
