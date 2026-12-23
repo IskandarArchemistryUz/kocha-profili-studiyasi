@@ -24,6 +24,7 @@ test('batafsil (v4): jonli model, ekotizim, til, tungi rejim, eski boʻlimlar', 
   await page.route(/fonts\.g|nominatim/, r => r.abort());
   await page.goto(`http://127.0.0.1:${PORT}/haqida.html`);
   await expect(page.locator('h1')).toContainText('Master reja');
+  await expect(page.locator('a[href*="dizaynkod"]')).toHaveCount(0);   // 23.12 (egasi): Dizayn-kod saytda yashirin
   // jonli model: 7 qavat — 267 xonadon, 946 kishi, maktab 157 (5-ilova), avtoturargoh 267 (xonadonga 1)
   const num = async (id: string) => Number((await page.locator(id).textContent())!.replace(/\D/g, ''));
   expect(await num('#vPop')).toBe(946); expect(await num('#vSch')).toBe(157); expect(await num('#vPk')).toBe(267);
