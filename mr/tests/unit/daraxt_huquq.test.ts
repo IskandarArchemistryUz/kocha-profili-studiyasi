@@ -90,4 +90,22 @@ describe('«Daraxtlar xaritasi» varagʻi — huquqiy balans', () => {
     expect(r.svg).toContain('id="Mavjud_moratoriy"'); expect(r.svg).toContain('id="Mavjud_kochiriladi"');
     expect(r.svg).toContain('Ruxsatnoma toʻlovi');
   });
+
+  // 23.12 (egasi: «agarda yer osti parking qiladigan boʻlsak dvorda, reyestrdagi daraxtlarga nima bo'ladi?» —
+  // «qimmatbaho tur kesilmaydi, avtoturargoh chegarasi oʻzgaradi, ≤ 15 sm koʻchiriladi yoki toʻlov bilan»):
+  // yer osti avtoturargoh (Garage.kind='yer_osti') ham toʻqnashuv manbasi boʻlishi kerak — ilgari hech narsa boʻlmasdi.
+  it('hovlidagi yer osti avtoturargoh: qimmatbaho daraxt saqlanadi (loyiha oʻzgaradi), kichigi koʻchiriladi, bino bilan bogʻliq emas', () => {
+    let d = blankProject(); const fr = frame(d.origin), g = (x: number, y: number) => fr.toGeo([x, y]);
+    d = { ...d, site: { rings: [[g(-50, -50), g(50, -50), g(50, 50), g(-50, 50)]] } };
+    d = apply(d, { type: 'setTreeInv', trees: [
+      { at: g(10, 10), sp: 'Sharq chinori', d: 60, c: 12, src: 'reyestr' },       // hovli ichida, Qizil kitob
+      { at: g(20, 10), sp: 'Eldor qaragʻay', d: 10, src: 'reyestr' },             // hovli ichida, qimmatbaho, kichik
+      { at: g(5, 40) }] });                                                       // garaj tashqarisida — toʻqnashuvsiz
+    // apply() generatsiya qilinmagan avtoturargohni oʻchiradi (gen.grp tirik emas) — sinovda toʻgʻridan-toʻgʻri qoʻyiladi
+    d = { ...d, garages: [{ id: 'g1', grp: 'g1', kind: 'yer_osti', ring: [g(0, 0), g(30, 0), g(30, 20), g(0, 20)], levels: 1, spaces: 40 }] };
+    const t = treeSum(d, null, [], d.site!.rings[0].map(p => fr.toLocal(p) as [number, number]), []);
+    expect([t.cut.length, t.hold.length, t.move.length, t.keep.length]).toEqual([2, 1, 1, 1]);
+    expect(t.law.find(r => r.decision === 'loyiha_ozgaradi')?.why).toContain('Qizil kitob');
+    expect(t.law.find(r => r.decision === 'kochiriladi')?.feeBhm).toBe(1.0);
+  });
 });
