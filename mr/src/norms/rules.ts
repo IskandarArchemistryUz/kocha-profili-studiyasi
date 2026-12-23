@@ -4,6 +4,7 @@
  * Qiymatlar loyihaning tekshirilgan hujjatlaridan (claude/archemistry-bloklar-va-normalar.md,
  * claude/mirobod-kz-normativ-audit.md); asl matn bilan solishtirilmaganlari `verified: false`.
  */
+import { blankEnds, endStates } from '../core/ends';
 import type { Derived } from '../core/derive';
 import { bLevels } from '../core/levels';
 import type { Project } from '../core/doc';
@@ -413,7 +414,7 @@ export const RULES: Rule[] = [
           const u = useDef(b.use), d = dist(b.footprint.map(fr.toLocal)); if (d > 60) continue;
           if (u.res > 0) {
             // 06.11 (c63): derazali tomon — WIN30 (NORMA); derazasiz torets (gen.blind) — ShNQ 30-jadval (NORMA), faqat 3-ilova 2-qatori — koʻrib chiqish (TALQIN)
-            const fp = b.footprint.map(fr.toLocal), bl = new Set((b.gen?.blind ?? []).filter(i => i >= 0 && i < fp.length));
+            const fp = b.footprint.map(fr.toLocal), bl = new Set([...(b.gen?.blind ?? []).filter(i => i >= 0 && i < fp.length && !endStates(doc).get(b.id)?.some(e => e.k === i)), ...blankEnds(doc, b.id)]);
             const ed = (i: number) => dist([fp[i], fp[(i + 1) % fp.length]]), idx = fp.map((_, i) => i);
             const dW = bl.size ? Math.min(...idx.filter(i => !bl.has(i)).map(ed)) : d, dB = bl.size ? Math.min(...[...bl].map(ed)) : Infinity;
             const nW = WIN30[col], nB = T30.blind[col]!, nQ = Q3.blind[col]!;

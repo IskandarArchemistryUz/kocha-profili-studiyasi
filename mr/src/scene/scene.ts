@@ -45,6 +45,7 @@ import { roofGroups } from '../core/roofsk';
 import { offsetEdges } from '../core/tiers';
 import { isSlant, slantWedge, slantCenter, slantRidge, slantSharedOf } from '../core/slant';
 import { winDef, balAt, strSeed, type Bal, type BalPat } from '../core/facade';
+import { blankEnds, blankOn } from '../core/ends';
 import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, type FacadeGeo, type Layer } from './facade3d';
 import { MOD_W } from '../core/apartments';
 import { seams, seamEdges, edgeCover, type Prism3 } from '../core/seams';
@@ -85,6 +86,15 @@ function matHex(L: StyleDef | null, id: string): number | null {
   const m = L?.mat?.[id as keyof NonNullable<StyleDef['mat']>]; return m ? mixHex(hexN(m[0]), hexN(m[1]), 0.5) : null;
 }
 type WinSpec = { id: string; w: number; sill: number; head: number; arch?: boolean };
+/** 22.12: yon devorlar guruhini boʻlish — ks qirralari 2-materialda (oynasiz torets). Har yon toʻrtburchak — 6 nuqta */
+function splitSides(g: THREE.BufferGeometry, ring: XY[], ks: Set<number>): void {
+  const G = g.groups.slice(), P = g.attributes.position; if (g.index) return; g.clearGroups();
+  const on = (x: number, y: number): boolean => { for (const k of ks) { const a = ring[k], b = ring[(k + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; const s = ((x - a[0]) * dx + (y - a[1]) * dy) / L; if (Math.abs((x - a[0]) * dy - (y - a[1]) * dx) / L < 0.02 && s > 0.02 && s < L - 0.02) return true; } return false; };
+  for (const q of G) {
+    if (q.materialIndex !== 1) { g.addGroup(q.start, q.count, q.materialIndex); continue; }
+    for (let i = q.start; i < q.start + q.count; i += 6) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, sx = 0, sy = 0; for (let j = i; j < i + 6; j++) { const x = P.getX(j), y = -P.getZ(j); sx += x; sy += y; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } void sx; void sy; g.addGroup(i, 6, on((x0 + x1) / 2, (y0 + y1) / 2) ? 2 : 1); }
+  }
+}
 /** Bitta modul (eni modW, balandligi fh) uchun takrorlanadigan deraza teksturasi */
 function facadeTex(kind: 'res' | 'shop' | 'glass', spec: WinSpec, fh: number, modW: number, aniso: number, win: StyleDef['win'] = null): THREE.CanvasTexture {
   const key = `${kind}|${spec.id}|${fh}|${modW}|${win ? win.c + win.op : ''}`; const hit = texCache.get(key); if (hit) return hit;
@@ -772,7 +782,7 @@ export class Scene3D {
    */
   private bKey1(b: Project['buildings'][number], B: BCtx, G: unknown[], p3: { s: string | null }): unknown[] {
     const sel = b.id === this.selected, det = this.detIds.has(b.id), si = B.smOf.get(b.id), gr = B.GR.get(b.id), rb = B.RB.get(b.id);
-    return [...G, b, sel, sel ? this.selFloor : null, det, det ? (p3.s ??= JSON.stringify(B.P3)) : null, si != null ? JSON.stringify(B.SM[si]) : null, gr ? JSON.stringify(gr) : null, rb ? rbSig(rb) : null, isHouseB(b) ? this.hfVer : null];
+    return [...G, b, sel, sel ? this.selFloor : null, det, det ? (p3.s ??= JSON.stringify(B.P3)) : null, si != null ? JSON.stringify(B.SM[si]) : null, gr ? JSON.stringify(gr) : null, rb ? rbSig(rb) : null, isHouseB(b) ? this.hfVer : null, withPN(projNorm(B.doc), () => blankEnds(B.doc, b.id)).join()];   // 22.12: qoʻshni surilsa yoki atrof yuklansa ham fasad yangilanadi
   }
   private bKeys(doc: Project, B: BCtx): { keys: unknown[][]; hit: Map<string, { k: unknown[]; objs: THREE.Object3D[] }> } {
     const hf = doc.buildings.filter(isHouseB).map(b => b.footprint);   // past uylar detallari qoʻshni uylar iziga bogʻliq
@@ -900,7 +910,9 @@ export class Scene3D {
   }
   /** Geometrik fasadli binolar soni (tekshiruv va testlar uchun) */
   get detailCount(): number { return this.detIds.size; }
-  private facadeGeo(b: Project['buildings'][number], tiers: TierPart[], nr: number, Z: (f: number) => number, fh: number, shared: (ti: number, k: number) => boolean, spec: WinSpec, parking: boolean, baseC: number, topC: number, P3: Prism3[]): void {
+  /** 22.12: shu binoning oynasiz torets qirralari (core/ends.ts — joriy hujjatdan jonli) */
+  private blankOf(b: Project['buildings'][number]): Set<number> { const d = this.bctx?.doc ?? this.lastDoc; return new Set(d ? withPN(projNorm(d), () => blankEnds(d, b.id)) : []); }
+  private facadeGeo(b: Project['buildings'][number], tiers: TierPart[], nr: number, Z: (f: number) => number, fh: number, shared: (ti: number, k: number) => boolean, spec: WinSpec, parking: boolean, baseC: number, topC: number, P3: Prism3[], blank: (ti: number, k: number) => boolean = () => false): void {
     const resP: PartIn[] = [], shopP: PartIn[] = [], loP: PartIn[] = [];
     // 08.12: pastki qavatlar (asos) — oʻz materiali bilan alohida toʻplam (vitrina va turar qavatlar ham)
     const nb = baseFloors(b), bm = nb ? b.base!.mat : null;
@@ -908,11 +920,11 @@ export class Scene3D {
     tiers.forEach((t, ti) => {
       const skip = (k: number) => shared(ti, k), cover = (k: number) => covAll[ti][k];
       const shopOf = (f0: number, f1: number): PartIn => ({ ring: t.ring, z0: Z(f0), floors: f1 - f0, fh: (Z(f1) - Z(f0)) / Math.max(1, f1 - f0), kind: 'shop', spec, bal: null, skip, cover, floor0: f0, bands: false });
-      const resOf = (f0: number, f1: number, m: string | null | undefined): PartIn => ({ ring: t.ring, z0: Z(f0), floors: f1 - f0, fh, kind: 'res', spec, bal: b.bal ?? null, skip, cover, floor0: f0, bands: m !== 'shisha' && m !== 'metall', pat: b.winPat, bpat: b.balPat, seed: strSeed(b.id), topF: b.floors });
+      const resOf = (f0: number, f1: number, m: string | null | undefined): PartIn => ({ ring: t.ring, z0: Z(f0), floors: f1 - f0, fh, kind: 'res', spec, bal: b.bal ?? null, skip, cover, floor0: f0, bands: m !== 'shisha' && m !== 'metall', pat: b.winPat, bpat: b.balPat, seed: strSeed(b.id), topF: b.floors, blank: (k: number) => blank(ti, k), look: b.endLook });
       if (t.f0 < nr && !parking) { const e = Math.min(t.f1, nr), m = Math.min(e, Math.max(t.f0, nb)); if (m > t.f0) loP.push(shopOf(t.f0, m)); if (e > m) shopP.push(shopOf(m, e)); }
       if (t.f1 > nr) { const f0 = Math.max(t.f0, nr), m = Math.min(t.f1, Math.max(f0, nb)); if (m > f0) loP.push(resOf(f0, m, bm)); if (t.f1 > m) resP.push(resOf(m, t.f1, b.mat)); }
     });
-    const key = JSON.stringify([resP.map(p => [p.ring, p.z0, p.floors, p.ring.map((_, k) => [p.skip(k), p.cover?.(k)])]), shopP.map(p => [p.ring, p.z0, p.floors]), loP.map(p => [p.kind, p.ring, p.z0, p.floors, p.ring.map((_, k) => [p.skip(k), p.cover?.(k)])]), fh, spec, b.bal, b.mat, bm, b.winPat, b.balPat, b.winPat === 'tasodifiy' || b.balPat === 'tasodifiy' ? b.id : '']);
+    const key = JSON.stringify([resP.map(p => [p.ring, p.z0, p.floors, p.ring.map((_, k) => [p.skip(k), p.cover?.(k), p.blank?.(k)])]), shopP.map(p => [p.ring, p.z0, p.floors]), loP.map(p => [p.kind, p.ring, p.z0, p.floors, p.ring.map((_, k) => [p.skip(k), p.cover?.(k), p.blank?.(k)])]), fh, spec, b.bal, b.mat, bm, b.endLook, b.winPat, b.balPat, b.winPat === 'tasodifiy' || b.balPat === 'tasodifiy' ? b.id : '']);
     let G = this.facCache.get(key);
     if (G) this.facCache.delete(key);   // LRU: oxiriga oʻtkaziladi
     else {
@@ -1354,6 +1366,7 @@ export class Scene3D {
     // geometrik fasad: deraza oʻyiqlari, romlar, balkonlar — faqat kamera atrofidagi binolarda (LOD), qolganlari teksturada
     const fn = st === 'funksiya' || (pc != null && !(this.paint === 'maket' && this.shotWin)) || !!L?.simple;   // 08.12: Aksent ham — derazasiz, faqat qavat chiziqlari   // «Funksiya ranglari» — sodda hajm, faqat rang: oyna, balkon, quyosh himoyasi va geometrik fasad yoʻq
     const det = !fn && this.facadeEligible(b) && this.detIds.has(b.id);
+    const bkS = this.blankOf(b);   // 22.12: shu binoning oynasiz toretslari (iz qirralari raqami)
     const part = (ring: XY[], z0: number, z1: number, color: number, kind: 'res' | 'shop' | 'glass' | null, _top = false, outline = false, forced = false) => {
       if (z1 - z0 < 1e-3) return;
       const g = new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(toV2)), { depth: z1 - z0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, base + z0, 0);
@@ -1366,7 +1379,11 @@ export class Scene3D {
       if (det && (kind === 'res' || kind === 'shop')) { wall.colorWrite = false; wall.depthWrite = false; wall.userData.shadowOnly = true; }
       const cap = new THREE.MeshLambertMaterial({ color: sel ? C.bldSel : pc != null ? color : dim || plain ? 0xf6f5f2 : st === 'funksiya' ? color : C.roof });
       // 07.12 (H2): tekis tom qoplamasi — zonalar alohida (quyosh, yashil, terrasa — tomzona.ts), qopqoq — tom rangi
-      const m = new THREE.Mesh(g, [cap, wall]);
+      // 22.12: oynasiz torets — deraza teksturasisiz; pogʻona halqasi qirralari joylashuvi boʻyicha (core/ends.ts blankOn)
+      const bk = kind === 'res' && bkS.size && (wall.map || wall.userData.winMap) ? new Set(ring.map((_, k) => k).filter(blankOn(r, bkS, ring))) : null;
+      const blankW = bk?.size ? wall.clone() : null;
+      if (blankW) { blankW.map = null; blankW.userData = {}; splitSides(g, ring, bk!); }
+      const m = new THREE.Mesh(g, blankW ? [cap, wall, blankW] : [cap, wall]);
       m.castShadow = m.receiveShadow = true; m.userData.bid = b.id; this.world.add(m);
       if (sel) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0x2a6fb0, depthTest: false, transparent: true, opacity: 0.9 })); e.renderOrder = 30; this.world.add(e); }
       else if (outline) this.world.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), edgeMat()));
@@ -1418,8 +1435,9 @@ export class Scene3D {
     const tiersF = ntop ? tiers.filter(t => t.f0 < tf).map(t => ({ ...t, f1: Math.min(t.f1, tf) })) : tiers;   // penthaus qavatlarida — balkon/geometrik fasad yoʻq (katta oynalar)
     if (b.shade && !dim && !fn) this.shading(b.shade, tiersF, nr, Zb, fh, shared, st === 'minimal' || plain ? 0xe9e7e2 : 0xd9d4ca);
     // balkonlar (turar qavatlarda, 2-qavatdan)
-    if (det) this.facadeGeo(b, tiersF, nr, Zb, fh, shared, spec!, parking, baseC, topC, P3.filter((_, i) => i !== bi));
-    else if (b.bal && !dim && !office && !parking && !fn) this.balconies(b.bal, tiersF, Math.max(nr, 1), Zb, fh, shared, plain, b.balPat, strSeed(b.id));
+    const bkT = bkS.size ? tiersF.map(t => blankOn(r, bkS, t.ring)) : null, blankT = (ti: number, k: number) => !!bkT?.[ti](k);
+    if (det) this.facadeGeo(b, tiersF, nr, Zb, fh, shared, spec!, parking, baseC, topC, P3.filter((_, i) => i !== bi), blankT);
+    else if (b.bal && !dim && !office && !parking && !fn) this.balconies(b.bal, tiersF, Math.max(nr, 1), Zb, fh, (ti, k) => shared(ti, k) || blankT(ti, k), plain, b.balPat, strSeed(b.id));
     const topZ = Zb(last?.f1 ?? fTop);
     // 10.12 (core/slant.ts): qiya kesilgan hajm — qiya rejimda pogʻonalar ustida pona (qiya tom + yon devorlar), pogʻona rejimida terrasalar
     const terrC0 = dim ? 0xf1efea : plain ? 0xeef0ea : pc != null ? pc : ru.terr > ru.green ? 0xd9cdb8 : ru.gt === 'intensiv' ? 0x7fae63 : 0x9cc27f;
@@ -3104,10 +3122,10 @@ export class Scene3D {
     this.invalidate();
   }
 
-  /** 11-band: kvartiralar alohida hajm — devorlari kvartira rangida, ustida xonalar rangda; yadro (koridor, zina, lift) kulrang.
+  /** 11-band: kvartiralar alohida hajm — devorlari va usti kvartira rangida; yadro (koridor, zina, lift) kulrang.
    *  Har bino — alohida toʻr (userData.bid — bosib tanlanadi); qavatlar orasida 0,24 m tirqish, kvartiralar orasida devor qalinligi. */
   private aptG = new THREE.Group();
-  setAptVols(list: { bid: string; ring: XY[]; y0: number; y1: number; color: number; rooms?: { ring: XY[]; color: number }[] }[] | null): void {
+  setAptVols(list: { bid: string; ring: XY[]; y0: number; y1: number; color: number }[] | null): void {
     disposeGroup(this.aptG); if (!this.aptG.parent) this.scene.add(this.aptG);
     if (list?.length) {
       const by = new Map<string, typeof list>(); for (const v of list) { const a = by.get(v.bid); if (a) a.push(v); else by.set(v.bid, [v]); }
@@ -3127,8 +3145,7 @@ export class Scene3D {
             put(a[0], v.y0, a[1]); put(b[0], v.y0, b[1]); put(b[0], v.y1, b[1]); put(a[0], v.y0, a[1]); put(b[0], v.y1, b[1]); put(a[0], v.y1, a[1]);
             lp.push(a[0], v.y1 + 0.01, -a[1], b[0], v.y1 + 0.01, -b[1]);
           }
-          if (v.rooms?.length) { cap(r, v.y1 - 0.02, 0x6b6660); for (const rm of v.rooms) cap(rm.ring, v.y1, rm.color); }
-          else cap(r, v.y1, v.color);
+          cap(r, v.y1, v.color);
         }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
         const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));

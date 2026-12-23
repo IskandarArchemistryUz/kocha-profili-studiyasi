@@ -1,0 +1,1 @@
+export{y as landscape}from"./landscape-qrOC4_dB.js";

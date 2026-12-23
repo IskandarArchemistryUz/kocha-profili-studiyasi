@@ -3,7 +3,7 @@
  *  sarlavha xabar beradi, 2 × 2 kvadrant (har bandda — fakt va raqam, ostida manba va pul oqibati), pastda «Hal qilinadigan masalalar».
  */
 import type { SheetInner } from './sheet';
-import { SWOT_NAME, type Swot, type SwotItem, type SwotQ } from './swot';
+import { albomSwot, SWOT_NAME, type Swot, type SwotItem, type SwotQ } from './swot';
 import { inset } from './costsheet';
 
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
@@ -22,8 +22,7 @@ export function swotSheet(inp: SwotSheetIn, tr: (s: string) => string): SheetInn
   const msg = (t: string): SheetInner => ({ label: 'M —', name, body: (vx, vy, vw, vh) => `<text id="Swot_izoh" x="${n2(vx + vw / 2)}" y="${n2(vy + vh / 2)}" font-size="5" text-anchor="middle" fill="${MUT}">${esc(tr(t))}</text>` });
   if (!inp) return msg('Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.');
   if ('err' in inp) return msg(inp.err);
-  // 11.12 (albom 10): «Hisob toʻliq emas» — hisob holati, loyiha zaifligi emas: albomda yoʻq (ilova paneli va Excel da bor)
-  const S = { ...inp, q: { ...inp.q, W: inp.q.W.filter(x => x.k !== 'incomplete') }, issues: inp.issues.filter(x => x.k !== 'incomplete') };
+  const S = albomSwot(inp);
   const T = (x: number, y: number, s: string, fs: number, q: { a?: 'start' | 'end'; b?: boolean; c?: string } = {}) => `<text x="${n2(x)}" y="${n2(y)}" font-size="${n2(fs)}"${q.a === 'end' ? ' text-anchor="end"' : ''}${q.b ? ' font-weight="700"' : ''} fill="${q.c ?? INK}">${esc(s)}</text>`;
   const hr = (x1: number, x2: number, y: number, c = RULE, w = 0.2) => `<line x1="${n2(x1)}" y1="${n2(y)}" x2="${n2(x2)}" y2="${n2(y)}" stroke="${c}" stroke-width="${w}"/>`;
   const body = (vx: number, vy: number, vw: number, vh: number): string => {
