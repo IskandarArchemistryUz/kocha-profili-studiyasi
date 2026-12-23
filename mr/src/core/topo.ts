@@ -7,7 +7,7 @@
  */
 import Delaunator from 'delaunator';
 import type { LngLat } from './doc';
-import { utmToLngLat } from './userlayers';
+import { CRS_FAR_KM, crsLabel, guessCrs, inUkraine, toLngLat, utmToLngLat } from './crs';
 import type { TerrainGrid } from '../context/tiles';
 
 /* ---------- 1. Fayl tahlili ---------- */
@@ -313,7 +313,7 @@ export function parseTopo(name: string, text: string): TopoRaw {
 
 /* ---------- 2. Koordinata tizimi va joylashuv ---------- */
 
-export type TopoCrs = 'wgs84' | `utm${number}` | 'mahalliy';
+export type TopoCrs = 'wgs84' | `utm${number}` | `epsg${number}` | 'mahalliy';
 export interface TopoPlan {
   /** WGS84 dagi nuqtalar: [lng, lat, z] ketma-ket (gorizontallar zichlashtirilgan) */
   xyz: number[];
@@ -337,6 +337,7 @@ const median = (a: number[]) => { const s = a.slice().sort((x, y) => x - y); ret
 
 /**
  * Xom maʼlumot → WGS84. Tizim avtomatik: graduslar yoki UTM (Oʻzbekiston zonalari va loyiha zonasi) — natija loyiha joyidan ≤ 30 km boʻlsa.
+ * Ukrainada — УСК-2000, МСК va UTM dan loyihaga eng yaqin tushgani, ≤ 5 km (МСК-32 ni UTM deb oʻqish 22,7 km xato beradi, 30 km chegara uni oʻtkazib yuborardi).
  * Topilmasa — «mahalliy» (shahar / qurilish tizimi): s'yomka markazi `anchor` ga qoʻyiladi, oʻqlar shimolga (taxminiy joylashuv).
  * swap — foydalanuvchi ustunlarni almashtirdi (CSV: X shimol / sharq).
  */
@@ -360,10 +361,12 @@ export function planTopo(raw: TopoRaw, anchor: LngLat, swap?: boolean): TopoPlan
   const near = (p: LngLat) => Number.isFinite(p[0]) && Number.isFinite(p[1]) && Math.hypot((p[0] - anchor[0]) * latK(anchor[1]), (p[1] - anchor[1]) * KY) <= 30_000;
   const z0 = Math.min(60, Math.max(1, Math.floor((anchor[0] + 180) / 6) + 1));
   const zones = [...new Set([z0, 42, 41, z0 - 1, z0 + 1, 43, 40])].filter(z => z >= 1 && z <= 60);
+  const ua = inUkraine(anchor);
   type T = { crs: TopoCrs; swapped: boolean; T: (a: number, b: number) => LngLat };
   const tries = (sw: boolean): T | null => {
     const E = sw ? cb : ca, N = sw ? ca : cb;
     if (Math.abs(E) <= 180 && Math.abs(N) <= 90 && near([E, N])) return { crs: 'wgs84', swapped: sw, T: (a, b) => (sw ? [b, a] : [a, b]) };
+    if (ua) { const g = guessCrs([E, N, E, N], anchor), L = toLngLat(g.crs); return g.km <= CRS_FAR_KM ? { crs: g.crs as TopoCrs, swapped: sw, T: (a, b) => L(sw ? [b, a] : [a, b]) } : null; }
     if (anchor[1] >= 0) for (const z of zones) if (near(utmToLngLat(E, N, z))) return { crs: `utm${z}`, swapped: sw, T: (a, b) => (sw ? utmToLngLat(b, a, z) : utmToLngLat(a, b, z)) };
     return null;
   };
@@ -431,7 +434,7 @@ export function cleanTopo(t: unknown): TopoMeta | null {
   if (!o || typeof o !== 'object' || typeof o.id !== 'string' || !/^topo_[\w-]{1,40}$/.test(o.id)) return null;
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
   const bb = Array.isArray(o.bbox) && o.bbox.length === 4 && o.bbox.every(v => typeof v === 'number' && Number.isFinite(v)) ? o.bbox as TopoMeta['bbox'] : [0, 0, 0, 0] as TopoMeta['bbox'];
-  const crs = typeof o.crs === 'string' && /^(wgs84|mahalliy|utm\d{1,2})$/.test(o.crs) ? o.crs as TopoCrs : 'mahalliy';
+  const crs = typeof o.crs === 'string' && /^(wgs84|mahalliy|utm\d{1,2}|epsg\d{4})$/.test(o.crs) ? o.crs as TopoCrs : 'mahalliy';
   const loc = o.loc && Number.isFinite(o.loc.e) && Number.isFinite(o.loc.n) ? { e: +o.loc.e, n: +o.loc.n } : null, fit = cleanFit(o.fit);
   return { id: o.id, name: String(o.name ?? '').slice(0, 120), crs, swapped: o.swapped === true, nPts: n(o.nPts), nLines: n(o.nLines), zmin: n(o.zmin), zmax: n(o.zmax), bbox: bb, added: String(o.added ?? '').slice(0, 30), ...(loc ? { loc } : {}), ...(n(o.nPlan) > 0 ? { nPlan: Math.round(n(o.nPlan)) } : {}), ...(fit ? { fit } : {}) };
 }
@@ -513,7 +516,7 @@ export function fitFromCity(t: Pick<TopoMeta, 'crs' | 'loc' | 'bbox'>, mem: City
   return { dx: (target[0] - c[0]) * kc, dy: (target[1] - c[1]) * KY, rot: best.rot, how: 'shahar', src: best };
 }
 
-export const topoCrsLabel = (c: TopoCrs): string => (c === 'wgs84' ? 'WGS84' : c === 'mahalliy' ? 'mahalliy' : `UTM ${c.slice(3)}N`);
+export const topoCrsLabel = (c: TopoCrs): string => (c === 'mahalliy' ? 'mahalliy' : crsLabel(c));
 
 /* ---------- 4. TIN → relyef toʻri ---------- */
 
