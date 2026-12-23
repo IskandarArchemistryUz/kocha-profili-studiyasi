@@ -111,7 +111,8 @@
 
 .klen.tez :is(.kl-z,.kl-c,.kl-qz,.kl-q,.kl-pl,.kl-pal,.kl-svg>g>g){transition:none}
 .klen.kutib :is(.kl-k,.kl-nq,.kl-sim){visibility:hidden}.klen.kutib .kl-k{pointer-events:none}
-.klen.ketdi .kl-k{opacity:0}.klen.ketdi .kl-nq{opacity:0}
+.klen.ketdi .kl-k{opacity:0;pointer-events:none}   /* soʻnayotgan karta sahnadagi bosishni tutib qolmaydi */
+.klen.ketdi .kl-nq{opacity:0}
 
 /* ochilish: karta koʻcha oʻqidan ikki tomonga ochiladi, zonalar yoyiladi, ustidagilar yerdan oʻsadi */
 .klen.kir .kl-k{animation:kl-och .42s var(--ease) both}

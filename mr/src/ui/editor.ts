@@ -8013,7 +8013,7 @@ export class Editor {
     this.schedulePlanChecks();
     setExportArea(c.d.siteHa ?? 0); setExportProject(this.store.doc.id);   // narx × k = √(ga/3), loyiha shifti
     const d = c.d, dens = abroadRules(c.results.filter(r => r.id === 'density-84'), this.normSet(), this.store.doc.settings.normOn)[0];
-    const k = (label: string, v: string, s?: string, id?: string, x = false, x2 = false) => h('div', { class: `kpi${x ? ' x' : ''}${x2 ? ' x2' : ''}`, 'data-s': s, id }, h('b', {}, v), h('span', {}, tr(label)));
+    const k = (label: string, v: string, s?: string, id?: string, x = false, x2 = false) => h('div', { class: `kpi${x ? ' x' : ''}${x2 ? ' x2' : ''}${v === '—' ? ' bosh' : ''}`, 'data-s': s, id }, h('b', {}, v), h('span', {}, tr(label)));
     const open = !this.el.drawer.hidden;
     this.el.kpi.classList.toggle('all', this.kpiAll);
     this.scene.setHoverBuildings(this.store.doc, null);   // qator almashganda eski katak «chiqdi» hodisasini bermaydi: koʻk qobiq osilib qolardi

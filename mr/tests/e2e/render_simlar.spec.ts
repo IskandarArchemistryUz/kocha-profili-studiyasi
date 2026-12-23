@@ -62,6 +62,16 @@ for (const [w, h] of [[1440, 900], [1024, 498]] as const) test(`22.12 Sahna ${w}
   expect(errs).toEqual([]);
 });
 
+/** 23.12: tugma nomi hech bir tilda kesilmaydi — sigʻmasa ikki qatorga tushadi */
+for (const [w, h] of [[1440, 900], [1024, 498]] as const) test(`23.12 Sahna ${w} × ${h}: asboblar nomi oʻn tilda toʻliq oʻqiladi`, async ({ page }) => {
+  test.setTimeout(120_000); await page.setViewportSize({ width: w, height: h }); await och(page, 'sahna'); const kesik: string[] = [];
+  for (const til of ['uz', 'ru', 'en', 'es', 'pt', 'fr', 'az', 'uk', 'tr', 'kk']) {
+    await page.evaluate(t => { localStorage.setItem('mr-lang', t); localStorage.setItem('kps_lang', t); }, til); await page.reload(); await page.waitForSelector('#rsTools .rs-tl', { state: 'attached' }); await page.evaluate(() => document.fonts.ready);
+    kesik.push(...(await page.locator('#rsTools .rs-tl').evaluateAll(L => L.flatMap(e => { const b = e.querySelector('b')!, r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), q = b.getBoundingClientRect(), e0 = e.getBoundingClientRect(); return t.right > q.right + 1 || t.bottom > q.bottom + 1 || q.height > e0.height + 1 ? [`${b.textContent} (${Math.round(t.width)} × ${Math.round(t.height)} / ${Math.round(q.width)} × ${Math.round(q.height)})`] : []; }))).map(x => `${til}: ${x}`));
+  }
+  expect(kesik).toEqual([]);
+});
+
 test('22.12 Taxta: yangi amal boshqa rasmni yopmaydi, bosilgan rasm joyida qoladi, bekor qilinsa hammasi qaytadi', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 }); const errs = await och(page, 'taxta');
   await expect(page.locator('.rs-node')).toHaveCount(6); const oldin = await tindi(page, '.rs-node .im'), bosh = await quti(page, '[data-node=r1] .im');

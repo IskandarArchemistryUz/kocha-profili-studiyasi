@@ -62,6 +62,9 @@ for (const til of ['uz', 'pt'] /* portugalcha — eng uzun soʻzlar */) test(`en
     }, q));
   }
   expect(chiqqan).toEqual([]);
+  // obodonlashtirish summasi oʻz sarlavhasidan chiqib turmaydi (sigʻmasa — ikkinchi qatorda)
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('#obodSum')).toBeVisible();
+  expect(await page.evaluate(() => { const b = document.querySelector('#obodSum')!, h = b.parentElement!; return Math.round(b.getBoundingClientRect().right - h.getBoundingClientRect().right); })).toBeLessThanOrEqual(1);
   // pastki sonlar qatorida meʼyor holati («N mos emas») oʻng chetda kesilmaydi
   for (const w of [1024, 961, 901, 820]) {
     await page.setViewportSize({ width: w, height: 900 });

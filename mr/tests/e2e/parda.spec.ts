@@ -69,6 +69,21 @@ test('23.12 parda: loyiha ochilayotganda orqaga qaytilsa, loyihalar oynasi qolad
   expect(await page.evaluate(() => !!(window as unknown as { __mr?: unknown }).__mr), 'kechikkan loyiha qurilmaydi').toBe(false);
 });
 
+test('23.12 parda: sahifa endi chizilgan lahzada loyiha bosilsa ham parda loyiha tayyor boʻlguncha turadi', async ({ page }) => {
+  await page.goto('./#/'); await page.click('#newP'); await page.click('#newP-mr'); await page.waitForURL(/#\/p\//); await expect(page.locator('.top .pname')).toBeVisible({ timeout: 30_000 });
+  await page.goto('./#/'); await expect(page.locator('#cards [data-pid]')).toHaveCount(1);
+  // roʻyxat chiqqan zahoti (sahifaning oʻz pardasi hali yopilmagan) loyihaga oʻtiladi; keyingi voqealar tartibi yoziladi
+  await page.addInitScript(() => {
+    const w = window as unknown as { __voqea: string[] }; w.__voqea = []; const yoz = (s: string): void => { if (!w.__voqea.includes(s)) w.__voqea.push(s); };
+    let otdi = false; new MutationObserver(() => {
+      const k = document.querySelector<HTMLElement>('#cards [data-pid]'); if (k && !otdi) { otdi = true; location.hash = `#/p/${k.dataset.pid}`; return; }
+      if (!otdi) return; if (document.querySelector('.top .pname')) yoz('loyiha'); if (!document.querySelector('.kb-parda:not(.ket)')) yoz('parda ketdi');
+    }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
+  await page.reload(); await expect(page.locator('.top .pname')).toBeVisible({ timeout: 30_000 }); await expect(page.locator('.kb-parda')).toHaveCount(0, { timeout: 15_000 });
+  expect(await page.evaluate(() => (window as unknown as { __voqea: string[] }).__voqea)).toEqual(['loyiha', 'parda ketdi']);
+});
+
 test('23.12 parda: birinchi tomchi tushmasdan yopilsa, kolba boʻsh yopiladi — suyuqlik miltillab oʻtmaydi', async ({ page }) => {
   await page.addInitScript(() => {
     new MutationObserver((_, o) => {

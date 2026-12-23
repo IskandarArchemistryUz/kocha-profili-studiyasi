@@ -468,9 +468,11 @@ html.sodda #regSeg{display:flex}html.sodda #regSeg button{flex:1 1 auto;padding:
 /* tik planshet (800–900): soddalashgan yuqori panel bitta qatorga sigʻadi — chizmaga 36 px qoʻshiladi */
 @media (min-width:800px) and (max-width:900px){html.sodda .app{--hdr-h:52px;--chrome-y:52px}html.sodda .app .top{flex-wrap:nowrap;min-height:52px;height:52px}html.sodda .app .top .pname{flex:1 1 0;min-width:44px;width:0}}
 @media (max-width:900px){html.sodda .app .ctxbadge{top:calc(var(--chrome-y) + 64px)}html.sodda .app:has(#scaleChip) .lblbar{bottom:104px}}
-/* pastki sonlar qatori: joy torayganda son yashirinadi (hammasi «›» tugmasida), meʼyor holati oʻng chetda kesilmaydi */
-@media (max-width:1120px){html.sodda .kpibar:not(.all) #kUsable{display:none}}
-@media (max-width:960px){html.sodda .kpibar:not(.all) #kGfa{display:none}}
+/* pastki sonlar qatori: meʼyor holati oʻng chetda kesilmaydi. Avval oraliqlar va «Meʼyorlar» soʻzi qisqaradi (holat soʻzi oʻzi aytadi),
+   keyin boʻsh son («—»), keyin yaroqli maydon va GFA yashirinadi — hammasi «›» tugmasida qoladi */
+@media (max-width:1120px){html.sodda .app .kpibar:not(.all){gap:10px;padding-left:12px}html.sodda .kpibar:not(.all) #kMore:has(.kst:not([data-s=pass])){font-size:0;gap:0}}
+@media (max-width:1000px){html.sodda .kpibar:not(.all) .kpi.bosh,html.sodda .kpibar:not(.all):not(:has(#kGfa.bosh)) #kUsable{display:none}}
+@media (max-width:900px){html.sodda .kpibar:not(.all) #kGfa{display:none}}
 /* masshtab yonidagi tugmalar (izolyatsiyadan chiqish, qisqargan yozuvlar) — uning ustida: tor ekranda pastdagi asboblar qatori tagida qolmaydi */
 html.sodda .app .lblbar .btn{background-color:var(--paper)}html.sodda .app .lblbar:has(.btn){flex-direction:column;align-items:flex-end}html.sodda .app .lblbar:has(.btn) #scaleChip{order:9;margin-top:12px}
 

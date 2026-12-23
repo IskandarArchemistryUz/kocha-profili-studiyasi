@@ -102,7 +102,7 @@ button.oq-r[aria-pressed=true]{text-decoration-color:var(--ink)}@media (hover:ho
 .oq.kir .oq-c{animation:oq-tok .22s .2s var(--ease) backwards}
 .oq.kir .oq-u{animation:oq-och .28s .3s var(--ease) backwards}
 .oq.kir .oq-k{animation:oq-fon .28s .3s var(--ease) backwards}
-.oq.ket :is(.oq-k,.oq-s,.oq-nq){opacity:0;transition:opacity .15s}
+.oq.ket :is(.oq-k,.oq-s,.oq-nq){opacity:0;pointer-events:none;transition:opacity .15s}
 @keyframes oq-nq{from{scale:0}}
 @keyframes oq-sim{from{stroke-dasharray:1 1;stroke-dashoffset:1}to{stroke-dasharray:1 1;stroke-dashoffset:0}}
 @keyframes oq-tok{from{scale:0 1}}

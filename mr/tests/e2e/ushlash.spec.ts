@@ -46,7 +46,8 @@ test('koʻcha bosib turilsa — oynasi, birinchi tugmasi Koʻchasoz; qisqa bosis
   expect(await kamera(page)).not.toBe(k0);
   // qisqa bosish — karta
   s = await scr(page, 30, 0); await page.mouse.click(s.x, s.y); await expect(page.locator('#klKarta')).toBeVisible(); await expect(page.locator('.oq')).toHaveCount(0);
-  await page.click('#klX');
+  // yopilayotgan (soʻnayotgan) karta sahnani toʻsmaydi: shu zahoti qilingan bosish sahnaga tegadi
+  s = await scr(page, 30, 45); expect(await page.evaluate(async ([x, y]) => { const k = document.querySelector('#klKarta')!.getBoundingClientRect(), ustida = x > k.left && x < k.right && y > k.top && y < k.bottom; document.getElementById('klX')!.click(); await new Promise(r => setTimeout(r, 0)); return [ustida, document.elementFromPoint(x, y)?.tagName]; }, [s.x, s.y])).toEqual([true, 'CANVAS']);
   // koʻchadan tashqarida — oʻsha joydagi daha, Koʻchasoz tugmasi yoʻq
   await ushla(page, 30, 45); await expect(page.locator('.oq-h b')).toHaveText(/^D-\d+$/); await expect(page.locator('#oqXizmat')).toHaveCount(0); await page.keyboard.press('Escape'); await expect(page.locator('.oq')).toHaveCount(0);
   // boshqa qadamda ham shu harakat

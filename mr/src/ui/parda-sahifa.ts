@@ -28,9 +28,9 @@ if (!W.KOLBA) {
     pardaKel(sd === 'mr' && /chizmadon/.test(location.hash) ? 'chz' : sd);
     const bosh = performance.now();
     const kuzat = (): void => {
-      const p = parda(); if (!p) return;
-      if (sarlavhaLogo() || D.querySelector('.pw,#launcher,.tr-top,#ownerPage') || yashirin()) { requestAnimationFrame(() => requestAnimationFrame(pardaYop)); return; }
-      if (performance.now() - bosh > 9000 && !p.dataset.band) { pardaYop(); return; }   // sahifa ochilmadi: xato yozuvi parda ostida qolmasin
+      const p = parda(); if (!p || p.dataset.band) return;   // band — loyiha ochilyapti: parda endi oʻshaniki, u oʻzi yopadi
+      if (sarlavhaLogo() || D.querySelector('.pw,#launcher,.tr-top,#ownerPage') || yashirin()) { requestAnimationFrame(() => requestAnimationFrame(() => { if (!p.dataset.band) pardaYop(); })); return; }
+      if (performance.now() - bosh > 9000) { pardaYop(); return; }   // sahifa ochilmadi: xato yozuvi parda ostida qolmasin
       requestAnimationFrame(kuzat);
     };
     requestAnimationFrame(kuzat);

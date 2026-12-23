@@ -27,7 +27,7 @@
 .rs-tl{position:relative;display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0;border:0;background:none;color:var(--ink);font:500 13px/1 var(--sans);text-align:left;white-space:nowrap;cursor:pointer}
 .rs-tl i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1px var(--sim);transition:background-color .18s,color .18s,box-shadow .18s}
 .rs-tl svg{width:15px;height:15px}
-.rs-tl b{flex:1;min-width:0;padding:4px 0;font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.rs-tl b{flex:1;min-width:0;padding:1px 0;font-weight:500;line-height:1.15;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}   /* uzun nom (boshqa tillar) kesilmaydi — ikki qatorda */
 .rs-tl em{flex:none;color:var(--muted);font:400 11.5px/1 var(--sans);font-style:normal}
 .rs-tl:hover:not(:disabled) i,.rs-tl:focus-visible i{background:var(--ink);color:var(--bg);box-shadow:inset 0 0 0 1px var(--ink)}
 .rs-tl:disabled{color:var(--muted);cursor:default}.rs-tl:disabled i{opacity:.6}
@@ -63,7 +63,7 @@
 .rs-szoom button{min-width:28px;height:26px;font-variant-numeric:tabular-nums}
 .rs-szoom #rsZFit{min-width:54px}
 
-.rs-yon{grid-column:3;align-self:center;width:216px;max-height:100%;margin-left:64px;display:flex;flex-direction:column;gap:12px;min-width:0;overflow:hidden auto;scrollbar-width:none;box-sizing:border-box}
+.rs-yon{grid-column:3;align-self:center;width:224px;max-height:100%;margin-left:64px;display:flex;flex-direction:column;gap:12px;min-width:0;overflow:hidden auto;scrollbar-width:none;box-sizing:border-box}
 .rs-tag{display:flex;flex-direction:column;gap:3px;min-width:0}
 .rs-tag b{font-size:14px;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rs-tag code{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -315,7 +315,7 @@ button.rs-chip:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 @media (max-width:1180px){
   .rs-stage{padding:14px 14px 6px 10px}
   .rs-rail{margin-right:22px}.rs-rail>*{width:56px;height:36px}
-  .rs-yon{width:214px;margin-left:36px}
+  .rs-yon{width:220px;margin-left:34px}
   .rs-tl{font-size:12.5px;gap:9px}
   .rs-start{column-gap:84px}
 }
