@@ -1846,7 +1846,7 @@ function unionArea(qs: XY[][]): number {
   try { return polygonClipping.union(rq(qs[0]), ...qs.slice(1).map(rq)).reduce((t, g) => t + g.reduce((u, h, k) => u + (k ? -1 : 1) * absA(h as XY[]), 0), 0); } catch { return Infinity; }
 }
 /** 12.12: tutash MOP boʻlaklarini bitta halqaga birlashtirish (teshiksiz boʻlsa); millimetrga yaxlitlab — umumiy qirralar aniq ustma-ust */
-function mopUnion(qs: XY[][]): XY[][] {
+export function mopUnion(qs: XY[][]): XY[][] {
   if (qs.length < 2) return qs;
   const T = 2.5e-3, ids: XY[] = [];
   // 23.12: oʻqlarga parallel boʻlmagan binoda yaxlitlash qoʻshni boʻlaklarning umumiy chizigʻini 1 mm gacha surardi — birlashma chiqmay, yoʻlak 4–5 boʻlak

@@ -1,0 +1,58 @@
+// 23.12 (egasi, «Qayerdan?» albomining qogʻoz nusxasidagi qalam chiziqlari): yoʻlak bino oʻqi boʻylab yuradi. Oʻtkir burchakda uchi balkon, burchak seksiyasining
+// ikkinchi qanoti ichki burchakdan 6 m, liftlar ichki burchakda, zina chok yonida; qolgan boʻlak alohida seksiya
+import { describe, it, expect } from 'vitest';
+import { blankProject, type Project } from '../../src/core/doc';
+import { frame, area, type XY } from '../../src/core/geo';
+import { planApartments, clearAptCaches } from '../../src/core/apartments';
+import { sectionChecks, sectionPlan } from '../../src/core/floorplan';
+import { starOf } from '../../src/core/axisplan';
+
+const ORIGIN: [number, number] = [69.44106, 41.291];
+/** oʻtkir (yoki oʻtmas) burchak: ichki burchagi deg °, tashqi fasadlari a va b m, eni w */
+const vee = (a: number, b: number, w: number, deg: number, rot = 0): XY[] => {
+  const t = deg * Math.PI / 180, U: XY = [Math.cos(t), Math.sin(t)], s = w / Math.tan(t / 2), c = Math.cos(rot * Math.PI / 180), q = Math.sin(rot * Math.PI / 180);
+  const R: XY[] = [[0, 0], [a, 0], [a, w], [s, w], [b * U[0] + w * U[1], b * U[1] - w * U[0]], [b * U[0], b * U[1]]];
+  return R.map(p => [p[0] * c - p[1] * q, p[0] * q + p[1] * c]);
+};
+function look(floors: number, ring: XY[]) {
+  const doc: Project = blankProject('b'); doc.origin = ORIGIN; doc.settings.aptMix = [45, 35, 15, 5] as never; const fr = frame(doc.origin);
+  doc.buildings = [{ id: 'B', footprint: ring.map(p => fr.toGeo(p as never)), floors, nonRes: 1, use: 'turar' }] as never;
+  clearAptCaches();
+  const p = planApartments(doc)[0], P = sectionPlan(p)!, balc = P.balc ?? [];
+  const parts = [...P.apts.map(a => a.ring), ...P.sections.flatMap(s => [...s.mop, ...s.stairs, ...s.lifts]), ...P.rooms.map(r => r.ring), ...balc];
+  return { P, balc, n: P.apts.length, secs: P.sections.length, bad: sectionChecks(p, doc.settings.floorHeight ?? 3).filter(c => c.ok === false).map(c => c.id), full: parts.reduce((t, r) => t + area(r), 0) / (area(p.ring) + balc.reduce((t, r) => t + area(r), 0)), eff: P.apts.reduce((t, a) => t + area(a.ring), 0) / area(p.ring) };
+}
+/** halqaning eng kichik ichki burchagi, ° */
+const minAng = (r: XY[]): number => Math.min(...r.map((p, i) => { const a = r[(i + r.length - 1) % r.length], b = r[(i + 1) % r.length], x = Math.atan2(a[1] - p[1], a[0] - p[0]) - Math.atan2(b[1] - p[1], b[0] - p[0]), d = ((x * 180 / Math.PI) % 360 + 360) % 360; return d; }));
+
+describe('oʻq boʻylab reja: shaklni oʻqish', () => {
+  it('V: ikki qanot, markaz oʻqlar kesishgan joyda, burchak boʻshliqlari 50° va 310°', () => {
+    for (const rot of [0, 33]) {
+      const s = starOf(vee(54, 42, 15, 50, rot))!;
+      expect(s.arms.length).toBe(2); expect(s.gaps.map(g => Math.round(g.al)).sort((a, b) => a - b)).toEqual([50, 310]);
+      expect(s.arms.map(a => Math.round((a.L + 7.5 / Math.tan(25 * Math.PI / 180)) * 10) / 10).sort((a, b) => a - b)).toEqual([42, 54]);
+    }
+  });
+  it('toʻgʻri toʻrtburchak va notoʻgʻri koʻpburchak — yulduz emas', () => {
+    expect(starOf([[0, 0], [40, 0], [40, 15], [0, 15]])).toBeNull(); expect(starOf([[0, 0], [30, 0], [36, 18], [15, 30], [-6, 18]])).toBeNull();
+  });
+});
+
+describe('oʻtkir burchak (K2, K4)', () => {
+  for (const [deg, a, b, fl] of [[50, 54, 42, 5], [50, 54, 42, 9], [55, 54, 42, 9], [45, 54, 42, 9], [50, 54, 42, 12], [65, 45, 33, 12]] as const) it(`${deg}°, ${a}/${b} m, ${fl} qavat: uchi balkon, burchak seksiyasi va qolgani, hamma tekshiruvdan oʻtadi`, () => {
+    const c = look(fl, vee(a, b, 15, deg));
+    expect(c.bad).toEqual([]); expect(c.secs).toBe(2);
+    expect(c.balc.length).toBe(1); expect(area(c.balc[0])).toBeGreaterThan(15); expect(area(c.balc[0])).toBeLessThan(40);
+    expect(Math.min(...c.P.apts.map(x => minAng(x.ring)))).toBeGreaterThan(80);
+    expect(c.full).toBeGreaterThan(0.97); expect(c.eff).toBeGreaterThan(0.64);
+  }, 30000);
+  it('koʻcha boʻylab 33° burilgan binoda reja aynan oʻsha', () => {
+    const k = (c: ReturnType<typeof look>) => ({ bad: c.bad, secs: c.secs, areas: c.P.apts.map(a => Math.round(a.area)).sort((x, y) => x - y) });
+    expect(k(look(9, vee(54, 42, 15, 50, 33)))).toEqual(k(look(9, vee(54, 42, 15, 50))));
+  }, 30000);
+  it('28 m dan baland binoda zina derazasiz (N2), ichki burchakdagi xolda; past binoda ichki fasadda, chok yonida', () => {
+    const hi = look(12, vee(54, 42, 15, 50)), lo = look(9, vee(54, 42, 15, 50)); expect(hi.P.pressStairs?.length).toBe(1); expect(lo.P.pressStairs ?? []).toEqual([]);
+    expect(lo.P.joints!.length).toBe(1); const [a, b] = lo.P.joints![0], L = Math.hypot(b[0] - a[0], b[1] - a[1]), far = (q: XY[]) => Math.max(...q.map(p => Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / L));
+    expect(Math.min(...lo.P.stairs.map(far))).toBeLessThan(3.1);     // zina eni 2,8 m, chok devoriga tutash
+  }, 30000);
+});
