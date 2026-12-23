@@ -38,13 +38,14 @@ export interface HubPlan { plan: RulePlan; ring: XY[]; v: HubVar; cuts: ([XY, XY
 /** Qator uchidagi kvartiraga qoʻshimcha yuza (m²) va fasad (m) */
 export interface Extra { a: number; w: number }
 export const NONE: Extra = { a: 0, w: 0 };
-/** Qatorni modul chiziqlari boʻylab eng arzon kvartiralarga boʻlish: first — ichki burchakdagi, last — qanot uchidagi kvartiraning qoʻshimchasi; boʻlinmasa — null */
-export function row(xs: number[], depth: number, o: AxisOpts, first: Extra, last: Extra): { cuts: number[]; cost: number } | null {
+/** Qatorni modul chiziqlari boʻylab eng arzon kvartiralarga boʻlish: first — ichki burchakdagi, last — qanot uchidagi kvartiraning qoʻshimchasi; ok — i-chiziqdan j-chiziqqacha kvartira mumkinmi (yoʻl masofasi); boʻlinmasa — null */
+export function row(xs: number[], depth: number, o: AxisOpts, first: Extra, last: Extra, ok?: (i: number, j: number) => boolean): { cuts: number[]; cost: number } | null {
   const n = xs.length - 1; if (n < 1) return first.a > 0.05 ? null : { cuts: xs.slice(0, 1), cost: 0 };
   const best = [0], from = [0];
   for (let j = 1; j <= n; j++) {
     best[j] = Infinity; from[j] = 0;
     for (let i = 0; i < j; i++) {
+      if (ok && !ok(i, j)) continue;
       const w = xs[j] - xs[i], f = i ? NONE : first, l = j < n ? NONE : last, k = flatCost(w * depth + f.a + l.a, Math.min(w, 2.7 * Math.floor(w / STEP[0] + 0.01)) + f.w + l.w, o);   // xonalar soni fasadga sigʻadigan modullardan: 8,07 m — ikki modul (1 xona + oshxona)
       if (k != null && best[i] + k < best[j]) { best[j] = best[i] + k; from[j] = i; }
     }

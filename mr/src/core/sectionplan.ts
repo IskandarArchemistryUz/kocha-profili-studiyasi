@@ -30,6 +30,7 @@ import { finalPlan } from './finalplan';
 import { starOf, starRing, veeNode, type AxisOpts, type NodePlan } from './axisplan';
 import { hubVars, type HubPlan } from './hubplan';
 import { crossVars, isPlus } from './crossplan';
+import { teeOf, teeVars } from './teeplan';
 import { band, stripAt, stripNode, stripOf, stripVars, type StripVar } from './stripplan';
 import { planFrame } from './planframe';
 import { isTall, onPN, pnKey, pnUA, withPN } from './plannorm';
@@ -1032,24 +1033,35 @@ function starIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, 
   const blinded = (ms: FacadeMod[], js: [XY, XY][]) => ms.map(m => js.some(([a, b]) => onSegm([(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2], a, b, jw / 2 + 0.1)) ? { ...m, blind: true } : m);
   const flip = (p: XY): XY => [-p[0], p[1]], log = (globalThis as any).__star as string[] | undefined;
   // ---- burchak seksiyasi: har uzunlik uchun eng yaxshi variant ----
-  type Node = { plan: RulePlan; ring: XY[]; tip: [XY, XY] | null; cuts: { k: number; ax: [XY, XY]; S: number }[]; sc: number; /** choksiz plyus: 6 m dan uzun chiqiq (3.1.1) tanlovda sanalmaydi — egasi: «plyus shakl mustahkam»; panelda koʻrsatiladi */ whole?: boolean };
+  type Node = { plan: RulePlan; ring: XY[]; tip: [XY, XY] | null; cuts: { k: number; /** null — chok yoʻq: ortiqcha uzunlik qurilmaydi */ ax: [XY, XY] | null; S: number }[]; sc: number; /** choksiz plyus: 6 m dan uzun chiqiq (3.1.1) tanlovda sanalmaydi — egasi: «plyus shakl mustahkam»; panelda koʻrsatiladi */ whole?: boolean; /** bir xil shakl variantlari: toʻliq binoda birinchi benuqsoni yetadi */ set?: number };
   const nodes: Node[] = [], count = (fails: string[], whole?: boolean) => whole ? fails.filter(q => q !== 'ax-T4d').length : fails.length;
   if (st.arms.length > 2) {
     const lim = gs.seismic >= 7 ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null, sig = (k: number) => st.arms.map((_, i) => { const a = st.arms[(k + i) % st.arms.length], g = st.gaps[(k + i) % st.arms.length]; return [a.L, a.hl, a.hr, g.al].map(v => v.toFixed(1)).join('/'); }).join('|');
     const N = st.arms.length, eq = (a: number, b: number) => Math.abs(a - b) < 0.1, at = (k: number) => ({ a: st.arms[(k % N + N) % N], al: st.gaps[(k % N + N) % N].al }), fits = (q: XY[]) => !lim || faceLen(q) <= lim;
     const mirr = (k: number) => st.arms.every((_, i) => { const p = at(k + i), q = at(k - i); return eq(p.a.L, q.a.L) && eq(p.a.hl, q.a.hr) && eq(p.a.hr, q.a.hl) && eq(p.al, at(k - i - 1).al); });
     const arms = st.arms.map((_, k) => k).filter(k => bl.length || st.arms.findIndex((_, i) => sig(i) === sig(k)) === k).map(k => ({ k, both: bl.length > 0 || !mirr(k) }));      // bir xil qanotlardan (qoʻshni devor boʻlmasa) bittasi yetadi
-    const pick = (vs: HubPlan[], whole = false): { node: Node; bad: number } | null => {
-      let best: Node | null = null, bad = 0;
+    const pick = (vs: HubPlan[], whole = false, clean?: Node[]): { node: Node; bad: number } | null => {
+      let best: Node | null = null, bad = 0;   // clean — baho boʻyicha tartiblangan variantlardan birinchi uchta benuqsoni (toʻliq binoda qayta tekshiriladi)
       for (const v of vs) {
         const js = v.cuts.filter((c): c is [XY, XY] => !!c); if (LR) v.plan.liftRule = LR; v.plan.secMax = secMaxLen(so);
         const g = finalPlan(v.plan, v.ring, blindBy(js), size, gs, so), n = count(g.fails, whole) + g.lift, sc = n * 400 - g.plan.apts.reduce((t, a) => t + a.area, 0) * 0.5 + v.score * 20;
         log?.push(`HUB S=${v.v.S.map(x => x.toFixed(1))} yadro=${v.v.cores.map(c => `${c.gap}/${c.side}/${c.h.toFixed(1)}${c.back ? 'b' : ''}`)} uch=${v.v.end} e=${v.v.e} n=${v.plan.apts.length} bad=${g.fails} lift=${g.lift} v=${v.score.toFixed(2)} sc=${sc.toFixed(0)}`);
-        if (!best || sc < best.sc) { best = { plan: v.plan, ring: v.ring, tip: null, sc, whole, cuts: v.cuts.flatMap((c, k) => c ? [{ k, ax: c, S: v.v.S[k] }] : []) }; bad = n; }
+        const node: Node = { plan: v.plan, ring: v.ring, tip: null, sc, whole, cuts: v.cuts.flatMap((c, k) => v.v.S[k] < st.arms[k].L - 0.01 ? [{ k, ax: c, S: v.v.S[k] }] : []) };
+        if (!best || sc < best.sc) { best = node; bad = n; }
+        if (clean && !n) { clean.push(node); if (clean.length > 2) break; }
       }
       return best && { node: best, bad };
     };
-    if (isPlus(st)) {
+    const T = teeOf(st);
+    if (T) {
+      // T: tana butunligicha bitta boʻlmaga sigʻsa, ustunning 6 m gacha boʻlagi unga qoʻshiladi (3.1.1); qoldiq seksiyaga yetishi uchun boʻlak 5,4 m gacha
+      // qisqaradi; qoldiq seksiya boʻlmasa, ustun 6 m da tugaydi. Aks holda — avvalgi yoʻl: chok ustun tubida, tana zanjir usulida
+      const a = st.arms[T.S], foot = a.L - T.t, hs: [number, boolean][] = T.t <= 6.5 ? [[T.t, true]] : [[6, true], ...[6 - jw / 2, ...[0, 1, 2, 3, 4].map(e => T.t - jw - SECMIN_A / (a.hl + a.hr) + e * MOD - 0.005).filter(x => x >= 5.4 && x < 6 - jw / 2 - 0.02)].map((x): [number, boolean] => [x, false])];
+      hs.forEach(([h, open], set) => {
+        if (!fits(starRing(st, st.arms.map((q, k) => k === T.S ? foot + h : q.L)))) return;
+        const ok: Node[] = [], b = pick(teeVars(st, T, o, h, open).slice(0, 24), false, ok); if (b) nodes.push(...(ok.length ? ok : [b.node]).map(n => ({ ...n, set })));
+      });
+    } else if (isPlus(st)) {
       // plyus: chokkacha boʻlak 6 m gacha; qoldiq seksiyaga (275 m²) yetishi uchun 5,4 m gacha qisqarishi mumkin — bino uchi kamroq uzaytiriladi
       const ends = st.arms.map((a, k) => { const f = Math.max(...[st.gaps[k].K, st.gaps[(k + N - 1) % N].K].map(K => (K[0] - st.O[0]) * a.u[0] + (K[1] - st.O[1]) * a.u[1])), hi = f + 6 - jw / 2; if (a.L - f <= 6.5) return []; return [hi, ...[0, 1, 2, 3, 4].map(e => a.L - jw - SECMIN_A / (a.hl + a.hr) + e * MOD - 0.005).filter(x => x >= f + 5.4 && x < hi - 0.02)]; });
       for (const q of crossVars(st, o, fits, arms, ends)) { const b = pick(q.vars.slice(0, 16), q.whole); if (b) { nodes.push(b.node); if (q.whole && !b.bad) break; } }
@@ -1086,19 +1098,22 @@ function starIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys, 
     }
     memo.set(id, got); return got;
   };
-  let best: [number, RulePlan] | null = null;
-  const outer = st.gaps.findIndex(g => g.al > 180);
+  let best: [number, RulePlan] | null = null, bestBad = 0;
+  const outer = st.gaps.findIndex(g => g.al > 180), tee = !!teeOf(st);
+  const done = new Set<number>();
   for (const n of nodes) {
+    if (n.set != null && done.has(n.set)) continue;
     const ps: RulePlan[] = [n.plan], rings: XY[][] = [n.ring], axs: [XY, XY][] = [], off: XY[][] = [], ends = st.arms.map(a => a.L); let ext = 0, drop = 0;
-    for (const c of n.cuts) { const q = restOf(c.k, c.S, c.ax); if (q) { ps.push(q.plan); rings.push(q.ring); axs.push(c.ax); ext += q.ext; ends[c.k] += q.ext; } else { off.push(strip(c.k, c.S, st.arms[c.k].L)); drop += st.arms[c.k].L - c.S; ends[c.k] = c.S; } }
+    for (const c of n.cuts) { const q = c.ax && restOf(c.k, c.S, c.ax); if (q && c.ax) { ps.push(q.plan); rings.push(q.ring); axs.push(c.ax); ext += q.ext; ends[c.k] += q.ext; } else { off.push(strip(c.k, c.S, st.arms[c.k].L)); drop += st.arms[c.k].L - c.S; ends[c.k] = c.S; } }
     const m = ps.length > 1 ? mergePlans(ps, axs, jw, rings) : structuredClone(n.plan);
     if (ext > 0) m.chainExt = Math.round(((m.chainExt ?? 0) + ext) * 10) / 10; if (drop > 0) { m.chainDrop = Math.round(((m.chainDrop ?? 0) + drop) * 10) / 10; m.unbuilt = [...(m.unbuilt ?? []), ...off]; }
     if (ext > 0 || drop > 0 || n.tip) m.extRing = ccwR(starRing(st, ends, n.tip ? new Map([[outer, n.tip]]) : undefined));
     const fm = m.extRing ? facadeModsFor(m.extRing, mods, m.joints ?? []) : mods; finishPlan(m, fm, size); fixLiftAdj(m, fm);
-    const f = finalPlan(m, m.extRing ?? r, blindBy([]), size, gs, so), sc = gradePlan(m, r, fm, so, f.lift) + 400 * count(f.fails, n.whole); if (!best || sc < best[0]) best = [sc, m];
+    const f = finalPlan(m, m.extRing ?? r, blindBy([]), size, gs, so), sc = gradePlan(m, r, fm, so, f.lift) + 400 * count(f.fails, n.whole); if (!best || sc < best[0]) { best = [sc, m]; bestBad = count(f.fails, n.whole) + f.lift; }
+    if (n.set != null && !f.fails.length && !f.lift) done.add(n.set);
     log?.push(`JAMI S=${n.cuts.map(c => c.k + ':' + c.S.toFixed(1))} ext=${ext} drop=${drop.toFixed(1)} secs=${m.sections.length} n=${m.apts.length} fails=${f.fails} lift=${f.lift} sc=${sc.toFixed(0)}`);
   }
-  return best ? (best as [number, RulePlan])[1] : null;
+  return best && !(tee && bestBad) ? (best as [number, RulePlan])[1] : null;
 }
 /**
  * 23.12 (egasi, «Qayerdan?» albomining qogʻoz nusxasi, K10): yoysimon bino — fasadlarga konsentrik yoʻlak, yadro ichki fasad oʻrtasida, radial devorlar, uchlari
@@ -1145,8 +1160,8 @@ function stripIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys,
 export const DECOMP = { on: true, /** T dan boshqa shakllar (Z, oʻtkir L) — kesimlar boʻyicha; hozircha oʻchiq: qismlar zanjirga tushmaydi */ generic: false };
 function planOnce(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | 'L', court: XY | null, splitAbove?: number, walls: [XY, XY][] = [], gs?: GridSys, torExt = true, so?: SecOpts): RulePlan {
   // 23.12 (egasi, K2 va K4): oʻtkir burchakda zanjir yechim topmaydi yoki uchida ponasimon kvartira qoldiradi — yoʻlak oʻqi boʻyicha reja
-  // va uch (Y) yoki toʻrt (plyus) qanotli binoda: zanjir markazni choklar bilan kesadi, qorongʻi uchburchaklar qoladi
-  const star = starOf(r); if (star?.gaps.some(g => g.al < STAR.acute) || star && star.arms.length > 2 && (star.gaps.every(g => g.al > 95 && g.al < 175) || isPlus(star))) { const sp = starOnce(r, mods, size, gs, so); if (sp) return sp; }
+  // va uch (Y, T) yoki toʻrt (plyus) qanotli binoda: zanjir markazni choklar bilan kesadi, qorongʻi uchburchaklar qoladi
+  const star = starOf(r); if (star?.gaps.some(g => g.al < STAR.acute) || star && star.arms.length > 2 && (star.gaps.every(g => g.al > 95 && g.al < 175) || isPlus(star) || teeOf(star))) { const sp = starOnce(r, mods, size, gs, so); if (sp) return sp; }
   // 23.12 (egasi, K10): yoysimon binoda (ikki va undan koʻp egilish) — konsentrik yoʻlakli tasma
   if ((stripOf(r)?.fr.filter(f => f.v).length ?? 0) > 1) { const sp = stripOnce(r, mods, size, gs, so); if (sp) return sp; }
   const cp = chainOnce(r, mods, size, gs, so);

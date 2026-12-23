@@ -111,3 +111,30 @@ describe('plyus (egasi, «Qayerdan?» E5: «PLYUS SHAKL MUSTAHKAM, CHOK OʻRTADA
     expect(k(look(5, plus(39, 13, 33)))).toEqual(k(look(5, plus(39, 13))));
   }, 60000);
 });
+
+/** T: tana L × w, ustun eni w, tanadan s m yuqoriga, x — ustunning chap cheti */
+const tee = (L: number, s: number, w: number, x: number, rot = 0): XY[] => {
+  const c = Math.cos(rot * Math.PI / 180), q = Math.sin(rot * Math.PI / 180), R: XY[] = [[0, 0], [L, 0], [L, w], [x + w, w], [x + w, w + s], [x, w + s], [x, w], [0, w]];
+  return R.map(p => [p[0] * c - p[1] * q, p[0] * q + p[1] * c]);
+};
+describe('T shakl (egasi, «Qayerdan?» E2: ustunning «6» m li boʻlagi tana bilan bitta seksiya, yoʻlak tana boʻylab, yadro ustun boshida)', () => {
+  for (const [L, s, x, rest] of [[39, 24, 13.25, true], [45, 21, 16.25, true], [45, 9, 16.25, false]] as const) it(`${L} + ${s} m, eni 12,5 m, 12 qavat: ${rest ? 'tana va chiqiq bitta seksiya, ustunning qolgani alohida' : 'bitta seksiya, ustunning 6 m dan ortigʻi qurilmaydi'}`, () => {
+    const c = look(12, tee(L, s, 12.5, x)), mid = x + 6.25; expect(c.bad).toEqual([]); expect(c.secs).toBe(rest ? 2 : 1);
+    // tana seksiyasi: yadro ustun boshidagi qorongʻi joyda, yoʻlak ikki tomonga
+    const bar = c.P.sections.filter(q => q.mop.some(m => pin([mid + 0.03, 6.25], m))); expect(bar.length).toBe(1);
+    for (const q of [...bar[0].stairs, ...bar[0].lifts]) for (const p of q) { expect(p[0]).toBeGreaterThan(x - 0.05); expect(p[0]).toBeLessThan(x + 12.55); expect(p[1]).toBeGreaterThan(6.9); }
+    for (const d of [-7.2, 7.2]) expect(bar[0].mop.some(m => pin([mid + d, 6.25], m)), `yoʻlak ${d}`).toBe(true);   // ichki burchaklardan nariga; qancha — 12 m li yoʻl chegarasiga bogʻliq (175-band)
+    // chok tutashuvdan 5,4–6 m narida (QMQ 2.01.03-19, 3.1.1)
+    if (rest) { expect(c.P.joints!.length).toBe(1); const [p, q] = c.P.joints![0], y = (p[1] + q[1]) / 2 - 12.5; expect(y).toBeGreaterThan(5.3); expect(y).toBeLessThan(6.05); } else expect(c.P.joints ?? []).toEqual([]);
+    expect(Math.min(...c.P.apts.map(a => minAng(a.ring)))).toBeGreaterThan(89); expect(c.full).toBeGreaterThan(0.93); expect(c.eff).toBeGreaterThan(0.72);
+  }, 60000);
+  for (const [L, s, x] of [[39, 24, 12], [45, 21, 15], [45, 9, 15]] as const) it(`${L} + ${s} m, ustuni chetroqda, 5 qavat: zina derazali — yoʻlakning narigi yonida, orqa fasadda (ShNQ 2.08.01-24, 168-band)`, () => {
+    const c = look(5, tee(L, s, 12.5, x)); expect(c.bad).toEqual([]); expect(c.eff).toBeGreaterThan(0.77); expect(c.P.pressStairs ?? []).toEqual([]);
+    const bar = c.P.sections.filter(q => q.mop.some(m => pin([x + 6.28, 6.5], m))); expect(bar.length).toBe(1); expect(Math.min(...bar[0].stairs[0].map(p => p[1]))).toBeLessThan(0.05);
+    for (const q of bar[0].lifts) for (const p of q) { expect(p[0]).toBeGreaterThan(x - 0.05); expect(p[0]).toBeLessThan(x + 12.55); expect(p[1]).toBeGreaterThan(6.9); }
+  }, 60000);
+  it('koʻcha boʻylab 33° burilgan binoda reja aynan oʻsha', () => {
+    const k = (c: ReturnType<typeof look>) => ({ bad: c.bad, secs: c.secs, areas: c.P.apts.map(a => Math.round(a.area)).sort((x, y) => x - y) });
+    expect(k(look(12, tee(39, 24, 12.5, 13.25, 33)))).toEqual(k(look(12, tee(39, 24, 12.5, 13.25))));
+  }, 60000);
+});
