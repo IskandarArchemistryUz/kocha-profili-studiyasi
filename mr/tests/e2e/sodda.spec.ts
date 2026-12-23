@@ -255,7 +255,7 @@ test('Xizmat nuqtalari: ustiga borilganda nomi tagida chiqadi, qator surilmaydi'
 test('Desktop boshlash ekrani — egasi tanlagan maket: unga chizma, «Izohlar» va qisqa nomlar qoʻyilmaydi', async ({ page }) => {
   await page.addInitScript(() => { (window as any).__ARCHEMISTRY_DESKTOP__ = { version: '0.1.0' }; });
   await yangi(page); await page.goto('./'); await expect(page.locator('#launcher h1')).toHaveText('Bugun nima qilasiz?'); await page.waitForTimeout(600);
-  await expect(page.locator('#openFile')).toHaveText('Fayldan ochish'); await expect(page.locator('#launcher .dl-head p')).toBeVisible();
+  await expect(page.locator('#openFile')).toHaveText('Fayldan ochish'); await expect(page.locator('#launcher .dl-bar #projQ')).toBeVisible();
   expect(await page.locator('.sd-jonli, #launcher .sd-q, #launcher .sd-iz').count()).toBe(0);
 });
 
