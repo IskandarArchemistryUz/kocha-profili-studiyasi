@@ -49,7 +49,7 @@ export function svcTabs(tabs: SvcTab[]): HTMLElement {
 /**
  * Tablar sigʻadimi: panel oʻrtasidagi boʻsh joy (spacer) `min` dan kam qolsa, avval sarlavha zichlanadi (`.zich`, public/sodda.css:
  * loyiha nomi va oraliqlar qisqaradi) — nuqtalar qatori hamma xizmatda koʻrinib tursin; baribir sigʻmasa, yashiriladi (nom yonidagi
- * menyu qoladi). `min` — CI shriftlari kengroq boʻlgani uchun zaxira bilan.
+ * menyu qoladi). `min` — CI shriftlari kengroq boʻlgani uchun zaxira bilan; zich holatda ham kamida 16 px boʻsh joy qoladi.
  */
 export function fitSvcTabs(top: HTMLElement, min = 48): boolean {
   const tabs = top.querySelector<HTMLElement>('#svcTabs'), sp = top.querySelector<HTMLElement>('.spacer');
@@ -57,7 +57,7 @@ export function fitSvcTabs(top: HTMLElement, min = 48): boolean {
   const sigdi = (m: number): boolean => sp.getBoundingClientRect().width >= m && top.scrollWidth <= top.clientWidth + 1;
   tabs.hidden = false; top.classList.remove('zich');
   let ok = sigdi(min);
-  if (!ok) { top.classList.add('zich'); ok = sigdi(12); }
+  if (!ok) { top.classList.add('zich'); ok = sigdi(16); }
   if (!ok) top.classList.remove('zich');
   tabs.hidden = !ok;
   return ok;
