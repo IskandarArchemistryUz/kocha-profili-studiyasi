@@ -1,1 +1,0 @@
-import{t as e}from"./login-QM8geoKJ.js";import{u as t}from"./wm-BwBzznW3.js";import{a as n,r}from"./config-DxEa_fxW.js";import{n as i,o as a}from"./session-yJ5Er8C6.js";var o=e=>n()&&!t()&&!a()&&(e==null||!r.includes(e));async function s(o,s){return!n()||t()||o!=null&&r.includes(o)||a()||await i()?!0:e(s)}export{o as n,s as t};

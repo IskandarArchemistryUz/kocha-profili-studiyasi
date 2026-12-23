@@ -635,6 +635,7 @@
 "Tahrir": "Düzenle",
 "${floor}-qavat rejasi tipik qavatdan kelib chiqadi (${FLOOR_NAME[ft]}). Tahrir uchun ${tf}-qavatni oching.": "${floor}. kat planı normal kattan (${FLOOR_NAME[ft]}) türetilir. Düzenlemek için ${tf}. katı açın.",
 "${floor}-qavat rejasi shu qavat konturiga moslangan. Devorlar hozircha faqat pastki qavatlarda tahrirlanadi.": "${floor}. kat planı bu katın dış hattına uyarlandı. Şimdilik duvarlar yalnızca alt katlarda düzenlenebilir.",
+"Xonadon joylanmagan binolar: ${n} ta (${s}). Liftli seksiyaning qavatida kamida 3 ta xonadon boʻlishi kerak, bu binolarga sigʻmaydi. Qavatni kattalashtiring, masalan, 14 × 14 m.": "Daire yerleştirilmeyen binalar: ${n} (${s}). Asansörlü bölümün katında en az 3 daire olmalıdır, bu binalara sığmıyor. Katı büyütün, örneğin 14 × 14 m.",
 "${b}-bino, ${f}-qavat: qavat juda tor, xonadon sigʻmadi.": "Bina ${b}, kat ${f}: kat çok dar, daire sığmadı.",
 "${b}-bino, ${f}-qavat: ${n} m² kvartiraga yaroqli, ${m} m² tom ostidagi past joy": "Bina ${b}, kat ${f}: ${n} m² daireler için kullanılabilir, ${m} m² çatı altında alçak alan",
 "Tom ichidagi qavatlar: shifti 1,6 m dan past joy kvartira maydoniga kirmaydi (ShNQ 2.08.01-24, 1-ilova).": "Çatı içindeki katlar: tavanı 1,6 m’den alçak alan daire alanına dahil edilmez (ShNQ 2.08.01-24, ek 1).",
