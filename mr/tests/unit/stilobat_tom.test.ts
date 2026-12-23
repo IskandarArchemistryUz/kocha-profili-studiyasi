@@ -24,6 +24,11 @@ describe('stilobat tomi (31.10)', () => {
     expect(roof!.ramp).toBeTruthy();
     expect(roof!.ramp!.len).toBe(Math.ceil(p.settings.floorHeight / RAMP_SLOPE));
   });
+  // 22.12: natija shakl boʻyicha xotirada turadi, «Binolarni joylashtir» qayta bosilganda esa binolar yangi raqam oladi
+  it('binolar qayta joylashtirilsa (shakli oʻsha, raqami yangi) — tom landshafti yangi stilobatda qoladi', () => {
+    landscape(project()); const p = project(); p.buildings.forEach(b => { b.id += '-yangi'; });
+    expect(landscape(p).filter(y => y.z).map(y => y.roofOf)).toEqual(['pod-yangi']);
+  });
   it('past binolar (H < 28 m) — tomda yoʻlak va rampa yoʻq', () => {
     const roof = landscape(project(5)).find(y => y.roofOf === 'pod');
     expect(roof?.fire).toBeFalsy(); expect(roof?.ramp).toBeFalsy();
