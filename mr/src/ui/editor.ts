@@ -7300,7 +7300,12 @@ export class Editor {
     c.title = `${tr('Panelni ochish')} (Tab)`;   // lugʻatdagi mavjud kalitlar (ochiq #902 lugʻatga tegadi — yangi kalit qoʻshilmadi)
     c.replaceChildren(h('b', {}, `${this.step.n} · ${tr(this.step.title)}`), h('span', { class: 'mono' }, `Tab — ${tr('Panelni ochish')}`));
   }
-  private renderPanel(): void { withPN(this.normSet(), () => this.renderPanel0()); }
+  private renderPanel(): void {
+    // kompas klaviatura bilan boshqarilayotganda panel qayta chizilsa (masalan, koʻrsatkichlar hisoblanib boʻlgach, ~120 ms keyin), eski kompas olib tashlanadi va fokus sahifaga tushadi — keyingi tugma ishlamay qolardi
+    const kompas = document.activeElement?.id === 'gridAng' && this.el.panel.contains(document.activeElement);
+    withPN(this.normSet(), () => this.renderPanel0());
+    if (kompas && (!document.activeElement || document.activeElement === document.body)) document.getElementById('gridAng')?.focus({ preventScroll: true });
+  }
   private renderPanel0(): void {
     { const k = this.el.panel.querySelector<HTMLElement>('#gridAng.on'); if (k) { k.onlostpointercapture = () => this.renderPanel(); return; } }   // kompas sudralyapti: panel qoʻyib yuborilgach qayta chiziladi, aks holda sudrash uzilib qoladi (xarita yuklanayotganda sezilardi)
     this.buyruq?.tanlov();   // sahnadagi tanlov — buyruq qamrovi
