@@ -4194,6 +4194,7 @@ export class Editor {
       const gs = doc.garages.filter(g => g.kind === 'yer_usti' && !g.truck && (g.stalls?.length ?? 0) > 0);
       // 22.12: joylar va rampa yer osti sathi uchun qayta hisoblanadi (yer usti rejasida rampa yoʻq edi); reja chiqmasa — yer ustida qoladi
       const plans = gs.map(g => ({ g, P: sizeGarage(doc, { ...g, kind: 'yer_osti' }, { A: g.ring.map(fr.toLocal), levels: 1, fit: this.genNorms() !== 'intl' })?.patch })).filter(x => x.P);
+      if (gs.length && !plans.length) { toast(tr('Garaj rejasi chiqmadi: rampa va joylar bu konturga sigʻmaydi, avvalgi reja oʻzgarmadi')); return; }
       this.run(() => this.store.batch(() => { for (const { g, P } of plans) this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { kind: 'yer_osti', ...P } }); }));
       toast(tf('${n} ta avtoturargoh yer ostiga oʻtkazildi', { n: plans.length }));
     } else if (id === 'dead-end') {
@@ -4324,7 +4325,7 @@ export class Editor {
   private notesGrp = '';
   private genBatch<T>(f: () => T): T {
     this.genDepth++;
-    try { return this.store.batch(() => { const r = f(); if (this.genDepth === 1) this.sizeGarages(); return r; }); } finally { this.genDepth--; }
+    try { return this.store.batch(() => { const r = f(); if (this.genDepth === 1) this.sizeGarages(); return r; }); } finally { if (--this.genDepth === 0) this.garTodo.clear(); }
   }
   private sizeGarages(): void {
     const doc = this.store.doc, todo = [...this.garTodo]; this.garTodo.clear();

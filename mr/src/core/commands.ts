@@ -146,7 +146,8 @@ export function label(c: Command): string {
     case 'removeView': return tr('Koʻrinish oʻchirildi');
     case 'setParcels': return tr('Parsellar');
     case 'updateParcel': return tr('Parsel funksiyasi');
-    case 'updateGarage': case 'removeGarage': return tr('Avtoturargoh kirish-chiqishi');
+    case 'updateGarage': return tr('Avtoturargoh kirish-chiqishi');
+    case 'removeGarage': return tr('Avtoturargoh olib tashlandi');
     case 'replaceGroup': return c.sections.length ? tr('Seksiyalar generatsiyasi') : tr('Seksiyalar tozalandi');
   }
 }

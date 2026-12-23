@@ -301,7 +301,7 @@ function layoutsOf(A: XY[], mod: ParkModule, o: PlanOpts, angs: (number | undefi
           stalls.push(...s1); aisles.push(...a1); cols.push(...k1); cutN += Lz.cut ?? 0;
         }
         const CB = new Bins(cols, 4), S = zones.length ? stalls.filter(q => !CB.hits(q, -0.2).some(k => hitT(q, cols[k], 0.02) || colNear(q, cols[k]))) : stalls, zb = zones.filter(z => z.b).length, notes: string[] = [];
-        if (g && cgB) notes.push(`Ustunlar: bino ostida karkas qadami ${String(g.step).replace('.', ',')} m (${sm} ball, QMQ 2.01.03-19, 3.1-jadval), hovli ostida ${String(YARD_STEP).replace('.', ',')} m; oʻqlar bino torets fasadidan (ShNQ 2.01.06-25, 34-band — TALQIN)` + (g.skew - zb > 0 ? `; ${g.skew - zb} ta bino toʻrga burchak ostida va zona sigʻmadi — uning ustunlari alohida tekshirilsin` : ''));
+        if (g && cgB) notes.push(`Ustunlar: bino ostida karkas qadami ${String(g.step).replace('.', ',')} m (${sm} ball, QMQ 2.01.03-19, 3.1-jadval), hovli ostida ${String(YARD_STEP).replace('.', ',')} m; oʻqlar bino uchidagi fasaddan (ShNQ 2.01.06-25, 34-band — TALQIN)` + (g.skew - zb > 0 ? `; ${g.skew - zb} ta bino toʻrga burchak ostida va zona sigʻmadi — uning ustunlari alohida tekshirilsin` : ''));
         if (zb) notes.push(`Burchak ostidagi ${zb} ta bino ostida — alohida zona, joylar va ustunlar bino oʻqlari boʻyicha (ShNQ 2.01.06-25, 34-band — TALQIN)`);
         if (!S.length) continue; const k0 = cen(S[0]); if (out.some(x => x.stalls.length === S.length && dist(cen(x.stalls[0]), k0) < 0.01 && Math.abs(x.angle - L.angle) < 1e-6)) continue;
         out.push({ stalls: S, aisles, cols, angle: L.angle, n: S.length - CUT_SOFT * cutN, hard: S.length - CUT_PEN * cutN, notes });
