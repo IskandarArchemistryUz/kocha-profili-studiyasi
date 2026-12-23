@@ -185,6 +185,10 @@ export const FURN: Furn[] = [
   { id: 'qayta_material', cat: 'sanat', n: 'Qayta ishlatilgan sanoat elementi (rels, plita, toʻsin)', w: 4, d: 1, h: 0.5, mat: 'mavjud material', shape: 'rect', note: 'hududdagi buzilgan materialdan — gabion, oʻrindiq, iz' },
 ];
 export const furnById = (id: string) => FURN.find(f => f.id === id);
+/** Roʻyxatdagi yoritkichlar: tarmoqlar modulida (nets.ts) oddiy ustun yoki past yoritkich boʻlib hisobga kiradi */
+export const YORUG: Record<string, 'ustun' | 'past'> = { ustun_4: 'ustun', ustun_3: 'ustun', bollard_ch: 'past', yorug_past: 'past', bollard_led: 'past' };
+/** Jihoz tarmoqlar modulida isteʼmolchi yoki yoritkich boʻladimi: smetada oʻsha yerdan bir marta sanaladi, roʻyxatdan emas */
+export const tarmoqda = (id: string): boolean => id === 'wc_modul' || id.startsWith('ichimlik') || !!YORUG[id];
 
 /** Qoplama konstruksiyalari — yuqoridan pastga qatlamlar [nom, qalinlik mm] (T) */
 export interface Pirog { id: string; n: string; layers: [string, number][]; load: 'piyoda' | 'velo' | 'avto'; note?: string }

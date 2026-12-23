@@ -8,6 +8,7 @@ import { context, analyze, type Ctx, type Analysis } from './analyze';
 import { design, VARS, type DesignOut } from './design';
 import { targets } from './od';
 import { buildAlbom, planArt, type AlbomSrc } from './albom';
+import { dxfModel, type DxfModel } from './dxfmodel';
 import { toGeo } from './geojson';
 import { plant, type Planting } from './planting';
 import { TPAL, symOf } from './symbols';
@@ -16,7 +17,10 @@ import { frame } from '../core/geo';
 import { sectionLines, setUserLines, profile, shores, drawSection, SHORE, type ShoreT } from './kesim';
 import { fauna, habRings, HAB } from './fauna';
 import { nets, NET } from './nets';
-import { smeta, PRICE0, type Price, type Smeta } from './cost';
+import { mergePrices, smeta, type Smeta, type UserPrices } from './cost';
+import { manbaYoz } from './narx';
+import { belgisiz, tarj, tilBilan, type AlbomTil } from './albomtil';
+import { mpArea } from './masofa';
 import { area, fillMPoly } from './grid';
 import { suggest, suggestHovli, type Prog, type H4K } from './dastur';
 import { qc } from './nazorat';
@@ -31,24 +35,26 @@ export type WIn =
   | { t: 'analyze'; site: BgSite; data: BgData; opt: AnOpt }
   | { t: 'design'; prog?: Prog }
   | { t: 'planArt'; chosen: 'A' | 'B' | 'C' }
-  | { t: 'albom'; chosen: 'A' | 'B' | 'C'; lines?: { name: string; a: XY; b: XY }[]; author?: string; akso?: AksoReq[]; brief?: AlbomSrc['brief']; tu?: BgTu[]; prices?: Record<string, { p: number | null; src: string }> }
+  | { t: 'albom'; chosen: 'A' | 'B' | 'C'; lines?: { name: string; a: XY; b: XY }[]; author?: string; akso?: AksoReq[]; brief?: AlbomSrc['brief']; tu?: BgTu[]; prices?: UserPrices; /** varaq tili */ til?: AlbomTil }
+  | { t: 'dxf'; chosen: 'A' | 'B' | 'C'; tu?: BgTu[]; /** qatlam nomlari va yozuvlar tili */ til?: AlbomTil; /** Master reja loyihasining koordinata boshi: ikki DXF ustma-ust tushadi */ asos?: [number, number] }
   | { t: 'plant'; chosen: 'A' | 'B' | 'C' }
   | { t: 'assort'; u: UserAssort | null }
   | { t: 'akso'; chosen: 'A' | 'B' | 'C'; req: AksoReq }
   | { t: 'kesimlar'; chosen: 'A' | 'B' | 'C'; lines?: { name: string; a: XY; b: XY }[] }
   | { t: 'edits'; chosen: 'A' | 'B' | 'C'; edits: Edit[] }
-  | { t: 'modul'; chosen: 'A' | 'B' | 'C'; lines?: { name: string; a: XY; b: XY }[]; tu: BgTu[]; prices: Record<string, { p: number | null; src: string }> };
+  | { t: 'modul'; chosen: 'A' | 'B' | 'C'; lines?: { name: string; a: XY; b: XY }[]; tu: BgTu[]; prices: UserPrices; /** smeta bandlari nomi shu tilda qaytadi */ til?: AlbomTil };
 export interface ModOut {
   kesim: { name: string; len: number; z0: number; z1: number; wl: number | null; trees: number }[]; shore: { t: string; n: string; len: number; c: string }[]; perim: number;
   fauna: { areas: { n: string; m2: number; c: string }[]; H: number; J: number; quiet: number; quiet100: number; maxQuiet: number; old: number; qush: number; kshap: number; fruit: number[]; flower: number[]; soft: number; guilds: { n: string; m2: number; act: string }[] };
   nets: { routes: { kind: string; n: string; c: string; len: number; tu: boolean; tree: number; bld: number }[]; light: { tier: string; lux: number; s: number; n: number }[]; lampConf: number; kw: { light: number; pump: number; kafe: number; total: number }; storm: { V: number; cap: number; ratio: number }; water: { day: number; irr: [number, number] }; cons: { n: string; why: string }[] };
-  smeta: Smeta;
+  smeta: Smeta; /** smeta bandi → [nomi, birligi, manbasi] interfeys tilida */ nom: Record<string, [string, string, string]>; /** hudud maydoni, m² (aniq poligondan) */ m2: number;
 }
 export type WOut =
   | { t: 'analyzed'; A: Analysis; geo: { trees: unknown; classes: unknown; slope: unknown }; fixed?: { name: string; t: string }[]; sug?: { prog: Prog; sportNeed: number; why: string } }
   | { t: 'designed'; V: Record<string, Variant>; geo: Record<string, unknown>; why: string[] }
   | { t: 'planArt'; svg: string; w: number; h: number }
   | { t: 'albom'; sheets: { id: string; title: string; svg: string; w: number; h: number }[] }
+  | { t: 'dxf'; M: DxfModel }
   | { t: 'planted'; P: Omit<Planting, 'decisions' | 'trees' | 'shrubs'> & { nTrees: number; nShrubs: number }; geo: unknown }
   | { t: 'modul'; M: ModOut; geo: { kesim: unknown; fauna: unknown; tarmoq: unknown } }
   | { t: 'edited'; V: Variant; geo: unknown; vert: VSum }
@@ -58,8 +64,6 @@ export type WOut =
   | { t: 'progress'; msg: string }
   | { t: 'error'; msg: string };
 
-/** Narx kitobi: boshlangʻich + foydalanuvchi tahriri */
-export function mergePrices(u: Record<string, { p: number | null; src: string }>): Price[] { return PRICE0.map(p => (u[p.k] ? { ...p, p: u[p.k].p, src: u[p.k].src || p.src, at: u[p.k].p != null && u[p.k].src ? new Date().toISOString().slice(0, 10) : p.at } : p)); }
 /** 16.12 Master reja hovlisi: aholi (kvartal) va Master reja qoʻygan 4-jadval maydonchalari, m² — hovli dasturi va tekshiruvi uchun */
 let hovliPods: XY[] = [], hovliPop = 0, hovliHave: Record<H4K, number> = { bolalar: 0, kattalar: 0, sport: 0, xojalik: 0 }, hovliProg: Prog | undefined;
 const isHovli = () => /^MR hovli:/.test((site as { src?: string } | null)?.src ?? '');   // 16.12: Master reja hovlisi — 86-band meʼyori
@@ -120,16 +124,15 @@ export function handle(m: WIn, out: (m: WOut) => void = post): void {
     } else if (m.t === 'modul') {
       setUserLines(m.lines);
       const DO = ed(m.chosen); if (!site || !data || !C || !A || !cls || !DO) throw new Error('Avval variantlar');
-      data.tu = m.tu; const book = mergePrices(m.prices), F = frame(site.origin), G = C.G;
+      data.tu = m.tu; const book = mergePrices(m.prices), F = frame(site.origin);
       out({ t: 'progress', msg: 'Kesimlar…' });
       const VG = vert(m.chosen), CE = CG(VG), P = plantE(m.chosen, DO), lines = sectionLines(C, DO), prof = lines.map(l => profile(CE, DO, P, site!, l)).filter(p => p.pts.length > 2);
       const SH = C.lakes.length ? shores(C, DO) : null;
       out({ t: 'progress', msg: 'Fauna…' });
       const FA = fauna(C, DO, P);
       out({ t: 'progress', msg: 'Tarmoqlar…' });
-      const NT = nets(C, A, DO, P, data, site.kind);
-      const progA: Record<string, number> = {}; for (const [k, mk] of Object.entries(DO.masks)) progA[k] = area(G, mk);
-      const SM = smeta({ V: DO.V, PL: P, N: NT, uya: FA.boxes.length, prog: progA, earth: VG ? VG.cut + VG.fill : 0 }, book);
+      const NT = nets(C, A, DO, P, data, site.kind, isHovli());
+      const SM = smeta({ C, DO, PL: P, N: NT, hovli: isHovli(), uya: FA.boxes.length, earth: VG ? VG.cut + VG.fill : 0 }, book);
       const pt = (p: [number, number], pr: Record<string, unknown>) => ({ type: 'Feature', properties: pr, geometry: { type: 'Point', coordinates: F.toGeo(p) } });
       const ln = (g: [number, number][], pr: Record<string, unknown>) => ({ type: 'Feature', properties: pr, geometry: { type: 'LineString', coordinates: g.map(q => F.toGeo(q)) } });
       const fc = (f: unknown[]) => ({ type: 'FeatureCollection', features: f });
@@ -138,7 +141,8 @@ export function handle(m: WIn, out: (m: WOut) => void = post): void {
         shore: SH ? (Object.keys(SHORE) as ShoreT[]).filter(t => SH.tot[t] > 1).map(t => ({ t, n: SHORE[t].n, len: Math.round(SH.tot[t]), c: SHORE[t].c })) : [], perim: SH ? Math.round(SH.perim) : 0,
         fauna: { areas: (Object.keys(HAB) as (keyof typeof HAB)[]).filter(h => FA.areas[h] > 0).map(h => ({ n: HAB[h].n, m2: Math.round(FA.areas[h]), c: HAB[h].c })), H: FA.H, J: FA.J, quiet: Math.round(FA.quietM2), quiet100: Math.round(FA.quiet100M2), maxQuiet: Math.round(FA.maxQuiet), old: FA.old, qush: FA.boxes.filter(b => b.kind === 'qush').length, kshap: FA.boxes.filter(b => b.kind === 'kshap').length, fruit: FA.fruit, flower: FA.flower, soft: FA.perim ? FA.softShore / FA.perim * 100 : 0, guilds: FA.guilds.map(x => ({ n: x.g.n, m2: Math.round(x.m2), act: x.g.act })) },
         nets: { routes: NT.routes.map(r => ({ kind: r.kind, n: NET[r.kind].n, c: NET[r.kind].c, len: r.len, tu: r.srcTu, tree: r.treeHits.length, bld: r.bldHits })), light: NT.light, lampConf: NT.lamps.filter(l => l.conflict).length, kw: NT.kw, storm: NT.storm, water: NT.water, cons: NT.cons.filter(c => !c.id.startsWith('irr')).map(c => ({ n: c.n, why: c.why })) },
-        smeta: SM,
+        smeta: SM, m2: mpArea([[site.boundary]]),
+        nom: tilBilan(m.til ?? 'uz', () => Object.fromEntries(SM.lines.map(l => [l.k, [l.n, l.u, manbaYoz(l)].map(x => belgisiz(tarj(x))) as [string, string, string]]))),
       };
       const geoK = fc([...prof.map(p => ln([p.a, p.b], { c: '#151413', w: 2, n: p.name })), ...(SH?.segs ?? []).map(s => ln(s.pts, { c: SHORE[s.t].c, w: 5 }))]);
       const geoF = fc([...habRings(C!, FA).flatMap(hr => hr.rings.map(r => ({ type: 'Feature', properties: { c: HAB[hr.h].c }, geometry: { type: 'Polygon', coordinates: [[...r, r[0]].map(q => F.toGeo(q))] } }))), ...FA.boxes.map(b => pt(b.p, { c: b.kind === 'qush' ? '#ffffff' : '#3b2f4a', r: 4 }))]);
@@ -148,11 +152,15 @@ export function handle(m: WIn, out: (m: WOut) => void = post): void {
       if (!site || !data || !C || !A || !cls) throw new Error('Avval tahlil');
       const r = planArt({ site, data, C, A, cls, D: edAll(), edits: eds(m.chosen), chosen: m.chosen } as AlbomSrc);
       if (!r) throw new Error('Variant yoʻq'); out({ t: 'planArt', ...r });
+    } else if (m.t === 'dxf') {
+      if (!site || !data || !C || !A || !cls || !D[m.chosen]) throw new Error('Avval variantlar');
+      if (m.tu) data.tu = m.tu;
+      out({ t: 'dxf', M: dxfModel({ site, data, C, A, cls, D: edAll(), edits: eds(m.chosen), chosen: m.chosen, til: m.til, date: new Date().toLocaleDateString('ru-RU') }, isHovli(), m.asos) });
     } else if (m.t === 'albom') { setUserLines(m.lines);
       if (!site || !data || !C || !A || !cls) throw new Error('Avval tahlil');
       if (m.tu) data.tu = m.tu;
       out({ t: 'progress', msg: 'Varaqlar…' });
-      out({ t: 'albom', sheets: buildAlbom({ site, data, C, A, cls, D: edAll(), edits: eds(m.chosen), CG: (() => { const g = vert(m.chosen); return g ? { C: CG(g), ...vsum(g) } : undefined; })(), brief: m.brief, akso: m.akso, chosen: m.chosen, author: m.author, prices: m.prices ? mergePrices(m.prices) : undefined, date: new Date().toLocaleDateString('ru-RU') }) });
+      out({ t: 'albom', sheets: buildAlbom({ site, data, C, A, cls, D: edAll(), edits: eds(m.chosen), CG: (() => { const g = vert(m.chosen); return g ? { C: CG(g), ...vsum(g) } : undefined; })(), brief: m.brief, akso: m.akso, chosen: m.chosen, author: m.author, prices: m.prices ? mergePrices(m.prices) : undefined, til: m.til, date: new Date().toLocaleDateString('ru-RU') }) });
     }
   } catch (e) { out({ t: 'error', msg: String((e as Error).message ?? e) }); }
 }

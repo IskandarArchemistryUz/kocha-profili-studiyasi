@@ -319,7 +319,8 @@ function landscapeRaw(doc: Project): Yard[] {
       const z = bLevels(doc.settings, pod.b).top;
       const k = `s|${bsig}|${sig(pod.r)}|${z}|${doc.settings.m2PerPerson}|${doc.settings.netToGross}|${tw.map(x => `${x.b.floors},${x.b.z0},${x.b.use},${sig(x.r)}`).join('#')}|${own.filter(x => x !== pod).map(x => sig(x.r)).join('#')}`;
       const y = cached(k, () => podiumRoof(pod, tw, own.filter(x => x !== pod), blk, bi, z, doc));
-      if (y) { roofs.push({ ...y, block: bi }); if (y.ramp && !y.ramp.inside) ramps.push([close(y.ramp.ring)]); }
+      // 22.12: natija shakl boʻyicha xotirada — binolar qayta joylashtirilganda raqami yangi, shuning uchun roofOf har safar shu stilobatdan
+      if (y) { roofs.push({ ...y, block: bi, roofOf: pod.b.id }); if (y.ramp && !y.ramp.inside) ramps.push([close(y.ramp.ring)]); }
     }
     const key = `r|${bsig}|${arches.map(x => sig(x.r)).join('#')}|${doc.settings.m2PerPerson}|${doc.settings.netToGross}|${own.map(x => `${x.b.floors},${x.b.nonRes},${x.b.use},${sig(x.r)}`).join('#')}|${parkIn.map(sig).join('#')}${roadIn.length ? `|${roadIn.map(sig).join('#')}` : ''}`;
     const y0 = cached(key + `|${ramps.map(r => sig(open(r[0]))).join('#')}`, () => { const y = yardOf(blk, bi, own, [...parkIn.map(poly), ...ramps], doc, arches, undefined, undefined, quota, roadIn.map(poly)); if (y) y.entries = entriesOf(blk.rings[0], own, arches); return y; });

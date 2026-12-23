@@ -51,7 +51,8 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { norm?: ParkNorm; h
     add('Bogʻ maydoni', `${A.areaHa.toFixed(2)} ga`, A.minOk ? 'ok' : 'ogoh', A.minHa == null ? 'T' : 'N', A.minHa == null ? N.none : `${N.minSrc}: ≥ ${A.minHa} ga`);
     // 22.12 (egasi: «bogʻ yoʻllari»): yoʻllar va koʻpriklar bitta tarmoq — qoʻlda oʻchirilgan yoki chizilgan yoʻl uni uzib qoʻysa, shu yerda koʻrinadi
     const nB = boglam([...(V.paths ?? []), ...(V.bridges ?? [])]); if (nB) add('Yoʻllar tarmogʻi', nB === 1 ? 'bitta tarmoq' : `${nB} boʻlakka uzilgan`, nB === 1 ? 'ok' : 'xato', 'T', 'har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi'); }
-  if (ua) add('Bir vaqtdagi tashrifchilar zichligi', N.q == null ? '—' : `≤ ${N.q} kishi/ga`, 'ok', N.q == null ? 'T' : 'N', N.q == null ? N.none : N.qSrc);
+  if (opt.hovli) { /* bogʻ tashrifi (501-band) hovliga tegishli emas: hovli aholisi yuqorida, 4-jadval boʻyicha */ }
+  else if (ua) add('Bir vaqtdagi tashrifchilar zichligi', N.q == null ? '—' : `≤ ${N.q} kishi/ga`, 'ok', N.q == null ? 'T' : 'N', N.q == null ? N.none : N.qSrc);
   else if (A.visitors.N1 > 0) add('Bir vaqtdagi tashrifchilar zichligi', `${Math.round(A.visitors.perHa)} kishi/ga`, A.visitors.perHa <= (A.visitors.q ?? 0) ? 'ok' : 'ogoh', 'N', `${N.qSrc}: ≤ ${A.visitors.q} kishi/ga`);
   else add('Xizmat radiusidagi aholi', 'maʼlumot yoʻq', 'ogoh', 'T', 'aholi soni olinmadi — tashrifchilar, hojatxona va sport ehtiyoji hisoblanmadi; 3-qadamda qayta yuklang');
   add('Yirik daraxtlar (≥ 40 sm) bilan ziddiyat', `${V.m.conflictBig} ta`, V.m.conflictBig === 0 ? 'ok' : 'xato', 'N', `${N.tree}: mavjud daraxtlar saqlanadi`);

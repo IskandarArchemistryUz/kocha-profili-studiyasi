@@ -18,6 +18,7 @@ import type { Ctx, Analysis } from './analyze';
 import { Grid, fillMPoly, strokeLine, distance, contour, chaikin, simplify, len, area, andNot, interp } from './grid';
 import { crosses, nearLine, nearPoly, nearestOn, nearestPt } from './masofa';
 import { paveOf } from './pave';
+import { balans, balansdan } from './balans';
 import polygonClipping from 'polygon-clipping';
 import { placeBlocks, progVec, fitoutAll, suggest, varProg, ELEM, type Prog } from './dastur';
 import { aylan, bogTarmogi } from './tarmoq';
@@ -29,6 +30,12 @@ export const VARS: VarDef[] = [
   { id: 'B', name: 'B · Faol', desc: 'Yoʻl tarmogʻi oqim boʻyicha qayta quriladi, turar joy tomonidan yangi darvozalar; dastur toʻliq: sport, bolalar, tadbir. Shahar bogʻi xarakteri.', exist: 0.45, tree: 4, rpaK: 1, beta: 0.55, keepExist: false, meadow: 0.25, promenade: true, bridges: 2, wMain: 5, wSec: 3, wTrail: 2 },
   { id: 'C', name: 'C · Tabiiy', desc: 'Qattiq qoplama minimal: tor yoʻllar va soʻqmoqlar, maysaning yarmi — oʻtloq, yomgʻir bogʻlari; sport maydonlari oʻrniga sokin va tabiiy elementlar. Suv va bioxilma-xillikka ustuvorlik.', exist: 0.55, tree: 8, rpaK: 1.2, beta: 0.7, keepExist: false, meadow: 0.5, promenade: true, bridges: 2, wMain: 4, wSec: 2.4, wTrail: 1.6 },
 ];
+/** Hovlidagi variant tavsifi: bogʻ matnlari (darvoza, tadbir, shahar bogʻi) hovliga toʻgʻri kelmaydi */
+const HOVLI_DESC: Record<VarDef['id'], string> = {
+  A: 'Eng sodda yechim: maydonchalar Master rejadagi joyida, ular orasida faqat zarur yoʻlaklar, qolgan yer maysa.',
+  B: 'Yoʻlaklar odamlar oqimi boʻyicha: har eshikdan maydonchagacha qisqa. Maysaning bir qismi oʻtloq.',
+  C: 'Yoʻlaklar tor, qoplama eng kam. Maysaning yarmi oʻtloq, shuning uchun suv kam ketadi.',
+};
 export const gradeK = (g: number) => (g <= 5 ? 1 : g <= 8 ? 1.6 : g <= 12 ? 3 : 8);
 
 /** Tashqi tortish nuqtalari (OSM + aholi) va ichki manzillar */
@@ -296,7 +303,7 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
   const prd = ods.filter(o => o.path.length).map(o => o.prd);
   const mgnOver = paths.filter(p => p.tier !== 'zina' && (p.grade ?? 0) > 5).reduce((s, p) => s + len(p.g), 0);
   const V: Variant = {
-    id: vd.id, name: vd.name, desc: vd.desc + (paths.some(p => p.tier === 'sohil') ? (vd.id === 'B' ? ` Suv boʻyida: sohil promenadasi${bridges.length ? ', koʻpriklar' : ''}${prog.amfiteatr ? ', amfiteatr' : ''}.` : ' Suv boʻyida: tabiiy sohil yoʻli va botqoq qirgʻoq.') : ''), paths, bridges, items,
+    id: vd.id, name: vd.name, desc: (opt.hovli ? HOVLI_DESC[vd.id] : vd.desc) + (!opt.hovli && paths.some(p => p.tier === 'sohil') ? (vd.id === 'B' ? ` Suv boʻyida: sohil promenadasi${bridges.length ? ', koʻpriklar' : ''}${prog.amfiteatr ? ', amfiteatr' : ''}.` : ' Suv boʻyida: tabiiy sohil yoʻli va botqoq qirgʻoq.') : ''), paths, bridges, items,
     gates: gates.map((p, i) => ({ p, f: gateF[i], main: gateF[i] >= 0.5 * gf })),
     prog: progVec(G, prog, placed.blocks, asl), blocks: placed.blocks, ...fitoutAll(placed.blocks), miss: placed.miss, fixed: C.fixed, ...(opt.hovli ? {} : { tarmoq: true }),
     m: { gates: gates.length, pathLen: Math.round(paths.reduce((s, p) => s + len(p.g), 0)), asosiy: Math.round(lenT('asosiy')), ikkinchi: Math.round(lenT('ikkinchi')), soqmoq: Math.round(lenT('soqmoq')), sohil: Math.round(lenT('sohil')), rampa: Math.round(lenT('rampa')), zina: Math.round(lenT('zina')),
@@ -309,9 +316,10 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
   if (opt.hovli && C.fireV?.length) { try { const cl = (r: XY[]): [number, number][] => [...r, r[0]].map(q => [q[0], q[1]]);
     const fv = polygonClipping.intersection(C.fireV.map(pg => pg.map(cl)) as never, [[cl(C.boundary)]] as never);
     if (fv.length) V.prog.yongin = fv.map(pg => pg.map(r => r.slice(0, -1).map(q => [q[0], q[1]] as XY))); } catch { /* toʻr konturi qoladi */ } }
-  if (opt.hovli) V.pave = paveOf(V.paths, V.prog);
+  const R: DesignOut = { V, masks: { hard, ...prog }, ods, asl };
+  if (opt.hovli) { V.pave = paveOf(V.paths, V.prog); balansdan(V, balans(C, R, true)); }   // 22.12: yuzalar toʻrdan emas, vektordan
   void A;
-  return { V, masks: { hard, ...prog }, ods, asl };
+  return R;
 }
 
 /* ---------------- yordamchilar ---------------- */
