@@ -186,7 +186,9 @@ function zichlik(e: any, id: string, J: Jurnal): void {
 }
 const holatIchida = (b: any, ring: XY[], doc: Project) => ichida(centroid(b.footprint.map(frame(doc.origin).toLocal)) as XY, ring);
 function joyla(e: any, i: number, over: Partial<GenParams>, J: Jurnal, nom: string): void {
-  kuzat.f(`${nom}: binolar joylanmoqda`); e.selBlock = null; const n = e.generateBlock(i, true, over); const b = e.plan().blocks[i], fx = e.repairNorms(new Set([b.parcelId ?? b.labelId]));
+  kuzat.f(`${nom}: binolar joylanmoqda`); e.selBlock = null;
+  // avtoturargoh qavatlar yakuniy boʻlgach oʻlchanadi — «Joylashtirish» tugmasidagi bilan bir xil (editor.genBatch)
+  const [n, fx] = e.genBatch(() => { const n = e.generateBlock(i, true, over), b = e.plan().blocks[i]; return [n, e.repairNorms(new Set([b.parcelId ?? b.labelId]))]; }) as [number, string[]];
   const muhim = (e.genNotes as string[]).filter(s => /sigʻma|yetmadi|yaroqli|pasaytir|→/.test(s)).slice(0, 2);
   for (const s of [...muhim, ...fx]) J.izoh.push(`${nom}: ${s}`); if (!n && !muhim.length) J.izoh.push(`${nom}: bino joylashmadi.`);
 }

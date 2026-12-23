@@ -4,7 +4,7 @@
  * Import: `virtual:buyruq-joylash` (vite.config.ts dagi plugin).
  */
 import ts from 'typescript'; import fs from 'node:fs'; import path from 'node:path';
-const ROOTS = ['generateBlock', 'generateBlockRaw', 'repairNorms', 'applyFix', 'planRules', 'ctxRule', 'genNorms', 'normSet', 'unitName', 'blockLabel', 'savedGen', 'plan', 'edgeInfo', 'outOfStreet', 'shrinkFloors', 'socTarget', 'aroundPrisms'];
+const ROOTS = ['generateBlock', 'generateBlockRaw', 'genBatch', 'placeEntries', 'repairNorms', 'applyFix', 'planRules', 'ctxRule', 'genNorms', 'normSet', 'unitName', 'blockLabel', 'savedGen', 'plan', 'edgeInfo', 'outOfStreet', 'shrinkFloors', 'socTarget', 'aroundPrisms'];
 /** asos.ts da oʻrni bor: ombor, sahna, chizish */
 const STUB = new Set(['store', 'scene', 'ctxMgr', 'run', 'renderPanel', 'renderKpi', 'syncHandles', 'last', 'compute', 'recompute', 'distLive', 'primePlanChecks', 'schedulePlanChecks', 'sunW']);
 export function ajrat(src) {

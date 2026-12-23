@@ -4,6 +4,8 @@ import { blankProject, type Building, type Garage, type Project } from '../../sr
 import { frame, area, type XY } from '../../src/core/geo';
 import { RULES } from '../../src/norms/rules';
 import { derive } from '../../src/core/derive';
+import { autoEntries } from '../../src/core/parkenv';
+import { reach, hit, ringD, type PlanLike } from './parkyol_check';
 
 const sq = (x: number, y: number, w: number, h: number): XY[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 const O: [number, number] = [69.28, 41.31];
@@ -43,6 +45,23 @@ describe('koʻp qavatli avtoturargoh (05.11)', () => {
     const gross = A / m.perFloor[1]; expect(gross).toBeGreaterThan(22); expect(gross).toBeLessThan(40);
     // chekinish 3 m — parsel ichida
     expect(m.ring.every(p => p[0] >= 2.9 && p[0] <= 97.1 && p[1] >= 2.9 && p[1] <= 57.1)).toBe(true);
+  });
+  // 22.12: rampa hamma qavatda bir joyda. Pastdan chiqqan mashina tepa uchidan yoʻlakka chiqib, keyingi qavat rampasining boshiga qaytadi
+  for (const [w, h, lv] of [[100, 60, 3], [57, 26, 2], [130, 45, 5], [80, 120, 4]] as const) it(`${w} × ${h} m, ${lv} qavat: rampaning ikki uchi ham yoʻlakka ochiq, har joyga 3 m li yoʻl bor`, () => {
+    const m = mlParking(sq(0, 0, w, h), lv)!, mid = (a: XY, b: XY): XY => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [A, B] = m.ramps;
+    const foot = mid(A[0], B[3]), head = mid(A[1], B[2]), l = Math.hypot(head[0] - foot[0], head[1] - foot[1]), u: XY = [(head[0] - foot[0]) / l, (head[1] - foot[1]) / l];
+    // darvoza — tashqi devorda, rampaning pastki uchi oldidagi koʻndalang yoʻlakda
+    const gate: XY = [foot[0] - u[0] * ML.aisle, foot[1] - u[1] * ML.aisle]; expect(ringD(gate, m.ring)).toBeLessThan(0.1);
+    const P: PlanLike = { stalls: m.stalls, aisles: m.aisles, ramps: m.ramps, cores: m.cores, cols: [], mouth: { at: gate, dir: Math.atan2(-u[1], -u[0]) }, rampList: [{ kind: 'ichki', lanes: 2, quads: m.ramps, head, foot, headDir: u, footDir: [-u[0], -u[1]] }] };
+    const R = reach(m.ring, P, true);
+    expect(R.ends).toEqual([{ ramp: 0, end: 'head', ok: true }, { ramp: 0, end: 'foot', ok: true }]);
+    expect(R.stalls.filter(x => !x).length).toBe(0);
+    for (const c of m.cores) for (const q of [...m.aisles, ...m.ramps]) expect(hit(c, q)).toBe(false);
+  });
+  it('kirish belgisi — tashqi devorda, rampaning pastki uchi tomonida', () => {
+    const m = mlParking(sq(0, 0, 100, 60), 3)!, G = (qs: XY[][]) => qs.map(q => q.map(fr.toGeo)), d: Project = { ...blankProject('t'), origin: O, site: { rings: [sq(0, 0, 100, 60).map(fr.toGeo)] } as Project['site'], zones: [{ id: 'z1', at: fr.toGeo([50, 30]), use: 'avtoturargoh' }] };
+    const [e] = autoEntries(d, { id: 'g', grp: 'z1', kind: 'kop_qavatli', ring: m.ring.map(fr.toGeo), levels: 3, spaces: m.spaces, stalls: G(m.stalls), aisles: G(m.aisles), ramps: G(m.ramps), cores: G(m.cores) }), foot: XY = [(m.ramps[0][0][0] + m.ramps[1][3][0]) / 2, (m.ramps[0][0][1] + m.ramps[1][3][1]) / 2];
+    expect(ringD(e.at, m.ring)).toBeLessThan(0.1); expect(Math.hypot(e.at[0] - foot[0], e.at[1] - foot[1])).toBeCloseTo(ML.aisle, 1);
   });
   it('kichik parsel — sigʻmaydi', () => {
     expect(mlParking(sq(0, 0, 40, 30), 3)).toBeNull();

@@ -11,6 +11,7 @@ import { computePlan } from './plan';
 import { landscape } from './landscape';
 import { useDef } from './uses';
 import { projNorm } from './projnorm';
+import { ML } from './mlpark';
 import { autoEntry, autoShafts, entryChecks, worstCheck, NEED_UA, type EntryEnv, type EntryLocal, type EntryCheck } from './parkentry';
 
 const PUB = new Set(['maktab', 'mtm', 'poliklinika', 'ijtimoiy', 'mamuriy', 'savdo', 'ofis', 'mehmonxona', 'sport', 'aralash']);
@@ -61,11 +62,10 @@ export function entriesLocal(doc: Project, g: Garage): EntryLocal[] { const fr =
 export function autoEntries(doc: Project, g: Garage): EntryLocal[] {
   const fr = frame(doc.origin), env = entryEnv(doc, g), r = g.ring.map(fr.toLocal), ug = isUg(g), out: EntryLocal[] = [];
   if (g.kind === 'kop_qavatli' && g.ramps?.length) {
-    // pandus yoʻlagi — toʻrtburchak; kvartal chegarasiga yaqin uchi — kirish
-    const q = g.ramps[0].map(fr.toLocal), e0: XY = [(q[0][0] + q[3][0]) / 2, (q[0][1] + q[3][1]) / 2], e1: XY = [(q[1][0] + q[2][0]) / 2, (q[1][1] + q[2][1]) / 2];
-    const dB = (p: XY) => { let m = Infinity; for (let i = 0; i < env.block.length; i++) { const a = env.block[i], b = env.block[(i + 1) % env.block.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)); m = Math.min(m, Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t)); } return m; };
-    const out0 = dB(e0) <= dB(e1) ? e0 : e1, inn = out0 === e0 ? e1 : e0;
-    out.push({ at: out0, kind: 'rampa', dir: Math.atan2(out0[1] - inn[1], out0[0] - inn[0]) });
+    // 22.12: darvoza — tashqi devorda, pandusning pastki uchi (q[0]–q[3]) oldidagi koʻndalang yoʻlakda; yuqori uchi 2-qavatga chiqadi, u yerdan kirilmaydi
+    const Q = g.ramps.map(q => q.map(fr.toLocal)), mid = (i: number, k: number): XY => [Q.reduce((t, q) => t + q[i][0] + q[k][0], 0) / (2 * Q.length), Q.reduce((t, q) => t + q[i][1] + q[k][1], 0) / (2 * Q.length)];
+    const e0 = mid(0, 3), e1 = mid(1, 2), l = Math.hypot(e0[0] - e1[0], e0[1] - e1[1]) || 1, u: XY = [(e0[0] - e1[0]) / l, (e0[1] - e1[1]) / l];
+    out.push({ at: [e0[0] + u[0] * ML.aisle, e0[1] + u[1] * ML.aisle], kind: 'rampa', dir: Math.atan2(u[1], u[0]) });
   } else { const e = autoEntry(r, env, ug); if (e) out.push(e); }
   if (ug) out.push(...autoShafts(r, env));
   return out;
