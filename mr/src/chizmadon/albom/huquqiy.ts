@@ -198,7 +198,9 @@ export function huqCalc(doc: Project, gp0: GpSheet | null, tr: (s: string) => st
   return { act, gp, fr, L, site, siteM2, parts, street, streetGeo, geoms, LR, lb, restricted };
 }
 
-export function huqPage(H: HuqIn, tr: (s: string) => string, uid = 'hq'): string | null {
+/** `past` — xarita ostida shartli belgilarga qoldiriladigan joy; belgilar soni oyna chizilgach maʼlum boʻladi: sigʻmasa, sahifa pastroq xarita
+ *  bilan, oʻsha `masshtab` da qayta chiziladi (23.12, egasi: belgilarning oxirgi qatorlari varaq chetida kesilib qolgan edi) */
+export function huqPage(H: HuqIn, tr: (s: string) => string, uid = 'hq', past = 84, masshtab?: number): string | null {
   const C = huqCalc(H.doc, H.gp, tr); if (!C) return null;
   const doc = H.doc, { act, gp, fr, L, site, siteM2, parts, street, streetGeo, geoms, LR, lb, restricted } = C;
   if (!gp && !act.length) return null;
@@ -214,10 +216,10 @@ export function huqPage(H: HuqIn, tr: (s: string) => string, uid = 'hq'): string
   // ustida emas; oyna bosh reja maʼlumoti yuklangan joydan kengaymaydi (atrofida boʻsh oq hoshiya qolardi)
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const p of site[0]) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-  const MX = 0, MY = 26, MAXW = 636, MAXH = PH - MY - 84, ATROF = 80;
+  const MX = 0, MY = 26, MAXW = 636, MAXH = PH - MY - past, ATROF = 80;
   const SC = [500, 1000, 2000, 2500, 5000, 10000, 15000, 20000, 25000, 50000];
   const sigar = (len: number, max: number, n: number) => len * mpx(n) <= max * 0.7 && max / mpx(n) - len >= 2 * ATROF;
-  const N = SC.find(n => sigar(x1 - x0, MAXW, n) && sigar(y1 - y0, MAXH, n)) ?? SC[SC.length - 1], S = mpx(N);
+  const N = masshtab ?? SC.find(n => sigar(x1 - x0, MAXW, n) && sigar(y1 - y0, MAXH, n)) ?? SC[SC.length - 1], S = mpx(N);
   const oyna = (a: number, b: number, max: number, min: number, d0: number, d1: number): [number, number] => {
     const c = (a + b) / 2, w = max / S, m = 24 / S; let lo = c - w / 2, hi = c + w / 2;
     if (d1 > d0) { lo = Math.min(a - m, Math.max(lo, d0)); hi = Math.max(b + m, Math.min(hi, d1)); }
@@ -355,9 +357,13 @@ export function huqPage(H: HuqIn, tr: (s: string) => string, uid = 'hq'): string
   const lineBx = lineBusy.flatMap(l => lineBoxes(l, 2));
   {
     // belgilar xarita ostida, ustunlarda (yuqoridan pastga oʻqiladi)
-    const iw = Math.max(...LG.map(([, s]) => tw(s, 9.5) * 0.92 + 26)) + 14, nc = Math.max(1, Math.min(4, Math.floor((MW + 14) / iw))), nr = Math.ceil(LG.length / nc), cw = (MW + 14) / nc, ly = MY + MH + 18, g: string[] = [tx(MX, ly, lgT, { fs: 10, w: 600 })];
+    // ustun eni — oʻz yozuvlariga qarab: bitta uzun nom qolgan ustunlarni kengaytirib, qatorlarni koʻpaytirmaydi
+    const eni = LG.map(([, s]) => tw(s, 9.5) * 0.92 + 40), ustunlar = (n: number) => Array.from({ length: n }, (_, c) => { const q = Math.ceil(LG.length / n); return Math.max(0, ...eni.slice(c * q, (c + 1) * q)); });
+    const nc = [4, 3, 2].find(n => ustunlar(n).reduce((a, b) => a + b, 0) <= MW + 14) ?? 1, nr = Math.ceil(LG.length / nc), cw = ustunlar(nc), bosh = Math.max(0, MW + 14 - cw.reduce((a, b) => a + b, 0)) / nc;
+    const kerak = Math.ceil(18 + 17 + (nr - 1) * 14.5 + 5); if (kerak > past) return huqPage(H, tr, uid, kerak, N);
+    const cx0 = cw.map((_, c) => MX + cw.slice(0, c).reduce((a, b) => a + b + bosh, 0)), ly = MY + MH + 18, g: string[] = [tx(MX, ly, lgT, { fs: 10, w: 600 })];
     LG.forEach(([k, s], i) => {
-      const x = MX + Math.floor(i / nr) * cw, y = ly + 17 + (i % nr) * 14.5, cy = y - 3.5, r = (f: string, st: string, w = 0.6, d = '') => `<rect x="${n2(x)}" y="${n2(cy - 5)}" width="18" height="10" fill="${f}" stroke="${st}" stroke-width="${w}"${d ? ` stroke-dasharray="${d}"` : ''}/>`;
+      const x = cx0[Math.floor(i / nr)], y = ly + 17 + (i % nr) * 14.5, cy = y - 3.5, r = (f: string, st: string, w = 0.6, d = '') => `<rect x="${n2(x)}" y="${n2(cy - 5)}" width="18" height="10" fill="${f}" stroke="${st}" stroke-width="${w}"${d ? ` stroke-dasharray="${d}"` : ''}/>`;
       if (k.startsWith('z:')) { const st = ZST[k.slice(2) as ZK]; g.push(r(st.f, st.s, Math.max(0.6, st.w), st.d)); }
       else if (k === 'water') g.push(`<line x1="${n2(x)}" y1="${n2(cy)}" x2="${n2(x + 18)}" y2="${n2(cy)}" stroke="${WATER}" stroke-width="1.3"/>`);
       else if (k === 'elu') g.push(`<line x1="${n2(x)}" y1="${n2(cy)}" x2="${n2(x + 18)}" y2="${n2(cy)}" stroke="${INK}" stroke-width=".8" stroke-dasharray="8 2.5 1.2 2.5"/>`);
