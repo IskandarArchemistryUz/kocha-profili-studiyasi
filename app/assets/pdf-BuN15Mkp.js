@@ -1,0 +1,1 @@
+export{a as svgPdf}from"./pdf-IO7pw0U7.js";
