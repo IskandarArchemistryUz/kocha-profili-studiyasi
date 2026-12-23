@@ -41,7 +41,7 @@ test('egasi: «Barcha asboblar» va eski sahifalar ochiq', async ({ page }) => {
   await page.route(/^(?!http:\/\/127\.0\.0\.1)(?=.*(?:fonts\.g|nominatim|unpkg|cdnjs|jsdelivr|tile|arcgis))/, r => r.abort());
   await page.goto(U('haqida.html'));
   await expect(page.locator('#hammasi')).toBeVisible();
-  await expect(page.locator('#allTools a')).toHaveCount(13);
+  await expect(page.locator('#allTools a')).toHaveCount(11);   // 23.12 (egasi): Dizayn-kodning ikki sahifasi yashirin
   await page.goto(U('gis.html'), { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(800);
   expect(new URL(page.url()).pathname).toBe('/gis.html');
 });
