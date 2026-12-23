@@ -91,7 +91,7 @@ test('Loyihalarim: yangi loyiha servis tanlab ochiladi, kartalar servis belgisi 
   await expect(page.locator('#newMenu')).toBeHidden();
   await page.click('#newP');
   await expect(page.locator('#newMenu')).toBeVisible();
-  await expect(page.locator('#newMenu button')).toHaveCount(7);   // 23.11: + Bogʻshunos
+  await expect(page.locator('#newMenu button')).toHaveCount(6);   // 23.11: + Bogʻshunos; 23.12 (egasi): Dizayn-kod yashirin
   await page.click('#newP-ks');
   await page.waitForURL(/kochasoz\.html\?p=s_\w+/);
   await expect(page.locator('#projWin')).toHaveCount(0);

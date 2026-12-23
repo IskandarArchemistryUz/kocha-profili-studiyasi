@@ -35,11 +35,11 @@ test('batafsil (v4): jonli model, ekotizim, til, tungi rejim, eski boʻlimlar', 
   await expect(page.locator('#kPop')).toHaveClass(/bad/); await expect(page.locator('#sDens')).toHaveClass(/bad/);
   await expect(page.locator('#blds .bl')).toHaveCount(3);
   // menyu va ekotizim: 5 xizmat kartasi, Render — beta
-  for (const h of ['app/', 'app/kochasoz.html', 'app/joyshunos.html', 'app/render.html', 'dizaynkod.html', 'app/#/chizmadon', 'narxlar.html'])
+  for (const h of ['app/', 'app/kochasoz.html', 'app/joyshunos.html', 'app/render.html', 'app/#/chizmadon', 'narxlar.html'])
     await expect(page.locator(`header nav a[href="${h}"]`)).toHaveCount(1);
   await expect(page.locator('a.stretch[href="app/render.html"]')).toHaveCount(1);
   // eski boʻlimlar saqlangan (Qoida 0): loyihalar va 14 eski sahifa
-  await expect(page.locator('#allTools a')).toHaveCount(13);
+  await expect(page.locator('#allTools a')).toHaveCount(11);
   for (const a of await page.locator('#allTools a').all()) { const href = (await a.getAttribute('href'))!; expect(existsSync(join(ROOT, href))).toBe(true); }
   for (const a of await page.locator('a[href]').all()) { const h = (await a.getAttribute('href'))!; expect(h).not.toBe('#'); }
   // til: en → sarlavha, raqamlar va menyu tarjima, kalit saqlanadi
@@ -89,7 +89,7 @@ test('bosh sahifa · minimal: xizmatlar, Boshlash, fikr, til, tungi rejim', asyn
   await expect(page.locator('h1')).toContainText('meʼyor bilan');
   await expect(page.locator('#ctaNew')).toHaveAttribute('href', 'app/#/')   // 23.11: «Boshlash» — «Loyihalarim» paneli (servis tanlanadi);
   const hrefs = await page.locator('nav.dots a.d').evaluateAll(a => a.map(x => x.getAttribute('href')));
-  expect(hrefs).toEqual(['app/kochasoz.html', 'app/joyshunos.html', 'app/bogshunos.html', 'app/yershunos/', 'app/#/chizmadon', 'dizaynkod.html', 'app/render.html']);   // 23.11: Bogʻshunos; 25.11: Yershunos ochildi
+  expect(hrefs).toEqual(['app/kochasoz.html', 'app/joyshunos.html', 'app/binokor.html', 'app/bogshunos.html', 'app/yershunos/', 'app/#/chizmadon', 'app/render.html']);   // 23.11: Bogʻshunos; 25.11: Yershunos ochildi; 23.12: Binokor
   for (const a of await page.locator('a[href]').all()) expect(await a.getAttribute('href')).not.toBe('#');
   for (const h of ['haqida.html', 'haqida.html#hammasi']) await expect(page.locator(`footer a[href="${h}"]`)).toHaveCount(1);
   for (const h of ['narxlar.html', 'app/']) await expect(page.locator(`header.mnav a[href="${h}"]`)).toHaveCount(1);   // 22.12: bir havola — bir joyda (futerda takrorlanmaydi)
@@ -150,7 +150,7 @@ test('sukut tili — inglizcha; xizmat nomlari tarjima qilinadi; nuqtali fon', a
   await expect(page.locator('h1')).toContainText('with the norms');
   await expect(page.locator('html')).not.toHaveClass(/i18n/);
   const names = await page.locator('nav.dots a.d .nm').allTextContents();
-  expect(names).toEqual(['Street Designer', 'Site Explorer', 'Landscape Designer', 'Terrain Explorer', 'Sheet Studio', 'Design code', 'Render']);
+  expect(names).toEqual(['Street Designer', 'Site Explorer', 'Building Designer', 'Landscape Designer', 'Terrain Explorer', 'Sheet Studio', 'Render']);
   await expect(page.locator('.st.dotbg canvas.dotcv')).toHaveCount(1);
   await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
   expect(await page.locator('nav.dots a.d .nm').first().textContent()).toBe('Конструктор улиц');
@@ -231,7 +231,7 @@ test('bosh sahifa (07.12, 17.12): «tirik» xizmat kartalari — 8 karta, vektor
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
   const cards = page.locator('.xizmat .xk');
   await expect(cards).toHaveCount(8);
-  expect(await cards.evaluateAll(a => a.map(e => e.getAttribute('href')))).toEqual(['app/#/', 'app/kochasoz.html', 'app/joyshunos.html', 'app/bogshunos.html', 'app/yershunos/', 'app/#/chizmadon', 'dizaynkod.html', 'app/render.html']);
+  expect(await cards.evaluateAll(a => a.map(e => e.getAttribute('href')))).toEqual(['app/#/', 'app/kochasoz.html', 'app/joyshunos.html', 'app/binokor.html', 'app/bogshunos.html', 'app/yershunos/', 'app/#/chizmadon', 'app/render.html']);
   await page.locator('.xizmat').scrollIntoViewIfNeeded(); await page.waitForTimeout(1900);
   // har maydon chizilgan (17.12: tiniq vektor, yarim shaffof chiziqlar); Koʻchasoz maydonida koʻk strelkalar
   const ink = await page.evaluate(() => [...document.querySelectorAll('.xk .xf canvas')].map(c => {

@@ -210,8 +210,8 @@ const SVC: { k: Exclude<SvcF, 'all'>; name: string; c: string; ic: string }[] = 
   { k: 'dk', name: 'Dizayn-kod', c: '#025E69', ic: '<path d="M10 52V8h30v44M18 20h6v8h-6zM28 20h6v8h-6zM20 52V40h10v12M6 52h52M8 30h34v6H8z"/>' },
   { k: 'chz', name: 'Chizmadon', c: '#8b4a9c', ic: '<path d="M8 6h48v46H8zM12 10h30v38H12zM46 10v38M16 40c6-14 14-4 22-18M48 16h6M48 22h4M48 44h6"/>' },
 ];
-/** 19.12 (egasi): desktopda Dizayn-kod yoʻq */
-const svcList = () => isDesktop() ? SVC.filter(s => s.k !== 'dk') : SVC;
+/** 23.12 (egasi): Dizayn-kod yashirin — yangi loyiha roʻyxatida yoʻq. Oldin yaratilgan loyihalar «Loyihalarim»da qoladi (webda) */
+const svcList = () => SVC.filter(s => s.k !== 'dk');
 let svcF: SvcF = (() => { try { return (sessionStorage.getItem('home-svcF') as SvcF) || 'all'; } catch { return 'all'; } })();
 const svcHrefOf = (k: SvcKind, id: string) => k === 'dk' ? `../dizaynkod.html?p=${encodeURIComponent(id)}` : `./${k === 'ks' ? 'kochasoz' : k === 'joy' ? 'joyshunos' : k === 'bg' ? 'bogshunos' : 'render'}.html?p=${encodeURIComponent(id)}`;
 /** Yangi loyiha — tanlangan servisda boʻsh sahna */
@@ -300,7 +300,7 @@ async function home(): Promise<void> {
   if (isDesktop() || svcF !== 'all' && !counts.get(svcF)) svcF = 'all';   // desktop boshlash ekranida servis filtri yoʻq
   const mrOn = svcF === 'all' || svcF === 'mr';
   const svcSeg = h('div', { class: 'seg sm', role: 'group', id: 'svcF', 'aria-label': tr('Servis'), style: 'margin-top:16px' },
-    ...([['all', tr('Hammasi')] as [SvcF, string], ...svcList().filter(m => counts.get(m.k)).map(m => [m.k, `${tr(m.name)} · ${counts.get(m.k)}`] as [SvcF, string])]).map(([k, t]) =>
+    ...([['all', tr('Hammasi')] as [SvcF, string], ...SVC.filter(m => counts.get(m.k)).map(m => [m.k, `${tr(m.name)} · ${counts.get(m.k)}`] as [SvcF, string])]).map(([k, t]) =>
       h('button', { type: 'button', 'data-s': k, 'aria-pressed': svcF === k, onclick: () => { svcF = k; try { sessionStorage.setItem('home-svcF', k); } catch { /* */ } void home(); } }, t)));
   const shown = !mrOn ? [] : list.length > 5 ? list.filter(p => (!q || p.name.toLowerCase().includes(q)) && (projF === 'all' || (projF === 'cloud' ? cs.links.has(p.id) : projF === 'local' ? !cs.links.has(p.id) : isEmptyOld(p)))) : list;
   root.replaceChildren(h('main', { class: `home home2${first ? ' enter' : ''}` },
