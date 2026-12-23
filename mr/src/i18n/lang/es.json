@@ -10973,5 +10973,14 @@
 "ikkalasi oynali boʻlishi uchun ${n} m": "se necesitan ${n} m para que ambos tengan ventanas",
 "masofa meʼyordan kam": "distancia inferior a la norma",
 "qoʻshni vazifasi nomaʼlum": "uso del vecino desconocido",
-"balandligi taxminiy": "altura estimada"
+"balandligi taxminiy": "altura estimada",
+"15.2-jadval: I–II daraja — 6 m, III — 8 m, IIIа–V — 15 m (boshqa darajadagi bino bilan 10 m).": "Tabla 15.2: grado I–II — 6 m, III — 8 m, IIIа–V — 15 m (10 m hasta un edificio de otro grado).",
+"Binolarning olovbardoshlik darajasi loyihada yoʻq, I–II deb olindi (TEKSHIRILMAGAN).": "El proyecto no indica el grado de resistencia al fuego de los edificios; se toma I–II (NO VERIFICADO).",
+"Past uylar darajasi tanlanmagan, I–II deb olindi (TEKSHIRILMAGAN).": "El grado de las viviendas bajas no está elegido; se toma I–II (NO VERIFICADO).",
+"Past uylar: ${c} daraja (sozlamada).": "Viviendas bajas: grado ${c} (según los ajustes).",
+"Koʻp qavatli binolar I–II deb olindi.": "Los edificios de varias plantas se toman como I–II.",
+"Chordoqli tom qoplamasi yonuvchan boʻlsa yoki uy V darajali va ikki qavatli boʻlsa, masofa 20 % ortadi (примітка 5).": "Si la cubierta de un tejado con desván es combustible, o la casa es de grado V y dos plantas, la distancia aumenta un 20 % (nota 5).",
+"I–II darajada 6 m dan yaqin joylashish faqat balandroq binoning devori yongʻinga qarshi devor boʻlsa mumkin (примітка 6).": "Con grado I–II, menos de 6 m solo se admite si el muro del edificio más alto es cortafuegos (nota 6).",
+"III darajada 6,4 m gacha yaqinlashish faqat derazasiz devorlar orasida mumkin (примітка 3).": "Con grado III se puede bajar hasta 6,4 m solo entre muros sin ventanas (nota 3).",
+"Eng tor joy: ${a} m, talab ${b} m.": "Punto más estrecho: ${a} m, se exigen ${b} m."
 }

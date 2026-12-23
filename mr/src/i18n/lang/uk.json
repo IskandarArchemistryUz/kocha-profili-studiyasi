@@ -10973,5 +10973,14 @@
 "ikkalasi oynali boʻlishi uchun ${n} m": "для вікон на обох потрібно ${n} м",
 "masofa meʼyordan kam": "відстань менша за норму",
 "qoʻshni vazifasi nomaʼlum": "призначення сусіда невідоме",
-"balandligi taxminiy": "висота приблизна"
+"balandligi taxminiy": "висота приблизна",
+"15.2-jadval: I–II daraja — 6 m, III — 8 m, IIIа–V — 15 m (boshqa darajadagi bino bilan 10 m).": "Табл. 15.2: ступінь I–II — 6 м, III — 8 м, IIIа–V — 15 м (до будинку іншого ступеня — 10 м).",
+"Binolarning olovbardoshlik darajasi loyihada yoʻq, I–II deb olindi (TEKSHIRILMAGAN).": "Ступінь вогнестійкості будинків у проєкті не вказано, прийнято I–II (НЕ ПЕРЕВІРЕНО).",
+"Past uylar darajasi tanlanmagan, I–II deb olindi (TEKSHIRILMAGAN).": "Ступінь малоповерхових будинків не вибрано, прийнято I–II (НЕ ПЕРЕВІРЕНО).",
+"Past uylar: ${c} daraja (sozlamada).": "Малоповерхові будинки: ступінь ${c} (з налаштувань).",
+"Koʻp qavatli binolar I–II deb olindi.": "Багатоповерхові будинки прийнято як I–II.",
+"Chordoqli tom qoplamasi yonuvchan boʻlsa yoki uy V darajali va ikki qavatli boʻlsa, masofa 20 % ortadi (примітка 5).": "Якщо верхній шар покрівлі горищного даху горючий або будинок V ступеня двоповерховий, відстань збільшується на 20 % (примітка 5).",
+"I–II darajada 6 m dan yaqin joylashish faqat balandroq binoning devori yongʻinga qarshi devor boʻlsa mumkin (примітка 6).": "За ступеня I–II менше ніж 6 м допускається, лише якщо стіна вищого будинку є протипожежною (примітка 6).",
+"III darajada 6,4 m gacha yaqinlashish faqat derazasiz devorlar orasida mumkin (примітка 3).": "За ступеня III зменшити відстань до 6,4 м можна лише між стінами без віконних прорізів (примітка 3).",
+"Eng tor joy: ${a} m, talab ${b} m.": "Найвужче місце: ${a} м, потрібно ${b} м."
 }
