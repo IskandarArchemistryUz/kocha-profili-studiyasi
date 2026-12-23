@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: [asl, fonsiz, ysiz, yangi]
+        v: [turlar, toliq]
         n: [1, 2]
     steps:
       - uses: actions/checkout@v4
@@ -22,17 +22,13 @@ jobs:
       - name: Sinov
         env: { V: '${{ matrix.v }}' }
         run: |
-          node - <<'JS'
-          const fs = require('fs'), f = '../app/harakat.js', v = process.env.V; let s = fs.readFileSync(f, 'utf8');
-          const al = (a, b) => { if (!s.includes(a)) throw new Error('topilmadi: ' + a); s = s.replace(a, b); };
-          if (v === 'fonsiz') al('b.animate(tag ?', 'if (0) b.animate(tag ?');
-          if (v === 'ysiz') al('y.animate([{ translate: (e.r.left', '({ animate: function () { return {}; } }).animate([{ translate: (e.r.left');
-          if (v === 'yangi') s = fs.readFileSync('tashxis/harakat-yangi.js', 'utf8');
-          fs.writeFileSync(f, s);
-          JS
+          cp tashxis/harakat-yangi.js ../app/harakat.js
           lscpu | grep -E 'Model name'
-          (cd .. && exec python3 -m http.server 4399 --bind 127.0.0.1 > /dev/null 2>&1) &
-          for i in 1 2; do node -e 'while(1);' & done
-          sleep 1; node tashxis/stress.mjs 4399 80 200; k=$?
-          echo "=== YADRO"; sudo dmesg | grep -iE 'trap|segfault|oom' | tail -8
+          if [ "$V" = turlar ]; then node tashxis/turlar.mjs 70; k=$?
+          else
+            (cd .. && exec python3 -m http.server 4399 --bind 127.0.0.1 > /dev/null 2>&1) &
+            for i in 1 2; do node -e 'while(1);' & done
+            sleep 1; node tashxis/stress.mjs 4399 60 240; k=$?
+          fi
+          echo "=== YADRO"; sudo dmesg | grep -iE 'trap int3|segfault|oom' | tail -8
           exit $k

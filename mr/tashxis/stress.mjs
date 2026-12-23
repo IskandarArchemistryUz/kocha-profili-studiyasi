@@ -13,7 +13,7 @@ async function aylan(nom, url, sek, tayyor, tanla) {
   let n = 0, q = 0, bosh = Date.now();
   while (Date.now() - bosh < sek * 1000 && q < 4) {
     const c = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await c.newPage(); let qul = false; p.on('crash', () => { qul = true; });
-    await p.addInitScript(() => { localStorage.setItem('mr-lang', 'en'); }); await p.route(/fonts\.g|nominatim/, r => r.abort());
+    await p.addInitScript(() => { localStorage.setItem('mr-lang', 'en'); localStorage.setItem('lab-izoh', '1'); }); await p.route(/fonts\.g|nominatim/, r => r.abort());
     await p.route(/unpkg\.com/, r => r.fulfill({ path: 'node_modules/maplibre-gl/dist/maplibre-gl.js', contentType: 'text/javascript' }));
     try { await p.goto(url); await tayyor(p); while (Date.now() - bosh < sek * 1000 && !qul) { const s = await tanla(p, n); if (s) await p.click(s, { timeout: 8000 }); n++; await kut(Math.random() * 260); } } catch (e) { if (!qul && !/crash/i.test(e.message)) console.log(nom, 'xato', e.message.split('\n')[0]); else qul = true; }
     if (qul) { q++; console.log(nom, 'QULADI', n, 'bosishdan keyin,', Math.round((Date.now() - bosh) / 1000), 's'); }
