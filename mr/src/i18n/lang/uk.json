@@ -11862,7 +11862,7 @@
 "Hisoblanmoqda": "Рахується",
 "Rejaga qoʻllash (Enter)": "Застосувати до плану (Enter)",
 "Rad etish (Esc)": "Відхилити (Esc)",
-"Qamrov berilmagan: qaysi bino yoki dahalar?": "Не вказано, для яких будівель чи кварталів?",
+"Qaysi bino yoki dahalar ekani aytilmagan": "Не вказано, для яких будівель або кварталів",
 "Qamrov boʻsh: qaysi bino yoki dahalar?": "Список порожній: які будівлі чи квартали?",
 "Bu amal butun dahaga qoʻllanadi, alohida binoga emas": "Ця дія застосовується до всього кварталу, а не до окремої будівлі",
 "Bu buyruq bitta obyektga beriladi: uni sahnada tanlang yoki bosib turing, keyin buyruq bering.": "Ця команда дається одному об’єкту: виберіть його на сцені або затисніть, потім дайте команду.",
@@ -11968,5 +11968,6 @@
 "Bu binolar meʼyor chegarasida turibdi: 1 qavat qoʻshilsa ham yangi chetlanish chiqadi.": "Ці будівлі на межі норми: навіть +1 поверх дає нове відхилення.",
 "Koʻchaga yaqin ${a} binoni ham sur": "Зсунути й будівлі біля вулиці (${a})",
 "Koʻchaga yaqin binoni ham sur": "Зсунути й будівлю біля вулиці",
-"Koʻchadan ichkariga ham sur": "Зсунути ще й углиб від вулиці"
+"Koʻchadan ichkariga ham sur": "Зсунути ще й углиб від вулиці",
+"Taklif": "Пропозиція"
 }

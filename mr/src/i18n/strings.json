@@ -11863,7 +11863,7 @@
 "Hisoblanmoqda": ["","Calculating","Считается"],
 "Rejaga qoʻllash (Enter)": ["","Apply to the plan (Enter)","Применить к плану (Enter)"],
 "Rad etish (Esc)": ["","Reject (Esc)","Отклонить (Esc)"],
-"Qamrov berilmagan: qaysi bino yoki dahalar?": ["","No scope given: which buildings or blocks?","Не указано, для каких зданий или кварталов?"],
+"Qaysi bino yoki dahalar ekani aytilmagan": ["","It is not said which buildings or blocks","Не сказано, для каких зданий или кварталов"],
 "Qamrov boʻsh: qaysi bino yoki dahalar?": ["","The scope is empty: which buildings or blocks?","Список пуст: какие здания или кварталы?"],
 "Bu amal butun dahaga qoʻllanadi, alohida binoga emas": ["","This action applies to a whole block, not to a single building","Это действие применяется ко всему кварталу, а не к отдельному зданию"],
 "Bu buyruq bitta obyektga beriladi: uni sahnada tanlang yoki bosib turing, keyin buyruq bering.": ["","This command is for one object: select it in the scene or press and hold it, then give the command.","Эта команда даётся одному объекту: выберите его на сцене или зажмите, затем дайте команду."],
@@ -11969,6 +11969,7 @@
 "Bu binolar meʼyor chegarasida turibdi: 1 qavat qoʻshilsa ham yangi chetlanish chiqadi.": ["","These buildings are at the limit of the norms: even 1 more floor causes a new deviation.","Эти здания на пределе нормы: даже +1 этаж даёт новое отклонение."],
 "Koʻchaga yaqin ${a} binoni ham sur": ["","Also move the ${a} buildings close to the street","Сдвинуть и здания у улицы (${a})"],
 "Koʻchaga yaqin binoni ham sur": ["","Also move the building close to the street","Сдвинуть и здание у улицы"],
-"Koʻchadan ichkariga ham sur": ["","Also move it away from the street","Сдвинуть ещё и вглубь от улицы"]
+"Koʻchadan ichkariga ham sur": ["","Also move it away from the street","Сдвинуть ещё и вглубь от улицы"],
+"Taklif": ["","Proposed","Предложение"]
 }
 }

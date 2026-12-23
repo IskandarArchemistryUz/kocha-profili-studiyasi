@@ -11862,7 +11862,7 @@
 "Hisoblanmoqda": "Hesablanır",
 "Rejaga qoʻllash (Enter)": "Plana tətbiq et (Enter)",
 "Rad etish (Esc)": "Rədd et (Esc)",
-"Qamrov berilmagan: qaysi bino yoki dahalar?": "Əhatə göstərilməyib: hansı bina və ya məhəllələr?",
+"Qaysi bino yoki dahalar ekani aytilmagan": "Hansı bina və ya kvartallar olduğu göstərilməyib",
 "Qamrov boʻsh: qaysi bino yoki dahalar?": "Əhatə boşdur: hansı bina və ya məhəllələr?",
 "Bu amal butun dahaga qoʻllanadi, alohida binoga emas": "Bu əməl bütün məhəlləyə tətbiq olunur, ayrıca binaya deyil",
 "Bu buyruq bitta obyektga beriladi: uni sahnada tanlang yoki bosib turing, keyin buyruq bering.": "Bu əmr bir obyektə verilir: onu səhnədə seçin və ya basıb saxlayın, sonra əmr verin.",
@@ -11968,5 +11968,6 @@
 "Bu binolar meʼyor chegarasida turibdi: 1 qavat qoʻshilsa ham yangi chetlanish chiqadi.": "Bu binalar normanın həddindədir: 1 mərtəbə əlavə olunsa belə yeni kənarlaşma çıxır.",
 "Koʻchaga yaqin ${a} binoni ham sur": "Küçəyə yaxın ${a} binanı da sürüşdür",
 "Koʻchaga yaqin binoni ham sur": "Küçəyə yaxın binanı da sürüşdür",
-"Koʻchadan ichkariga ham sur": "Küçədən içəri də sürüşdür"
+"Koʻchadan ichkariga ham sur": "Küçədən içəri də sürüşdür",
+"Taklif": "Təklif"
 }

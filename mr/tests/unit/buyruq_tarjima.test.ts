@@ -75,6 +75,12 @@ describe('Buyruq matnlari tarjimasi', () => {
     await I.setLang('ru');
     expect(XABARLAR.flatMap(x => { const s = N.nomla(x); return Q(s).length ? [`${x} → ${s}`] : []; })).toEqual([]);
   });
+  it('tushunilmagan buyruq xatosi: sabab savol yoki nuqta bilan tugasa ham ikki tinish belgisi yonma-yon kelmaydi', async () => {
+    await I.setLang('uz');
+    for (const x of ['Qaysi bino?', 'Qavat soni 1–60 boʻlsin.', 'Profil topilmadi']) expect(T.aniqEmas(x)).toBe(`Buyruqni aniq amalga aylantirib boʻlmadi: ${x.replace(/[.?]$/, '')}. Boshqacharoq yozib koʻring.`);
+    await I.setLang('ru');
+    expect(Q(N.nomla(T.aniqEmas('Qaysi bino yoki dahalar ekani aytilmagan')))).toEqual([]);
+  });
   it('koʻcha nomi tanlangan tilda', async () => {
     await I.setLang('ru');
     expect(N.nomla('K-1')).toBe('Улица 1');

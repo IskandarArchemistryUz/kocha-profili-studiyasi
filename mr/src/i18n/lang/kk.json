@@ -11862,7 +11862,7 @@
 "Hisoblanmoqda": "Есептелуде",
 "Rejaga qoʻllash (Enter)": "Жоспарға қолдану (Enter)",
 "Rad etish (Esc)": "Бас тарту (Esc)",
-"Qamrov berilmagan: qaysi bino yoki dahalar?": "Ауқымы көрсетілмеген: қай ғимараттар немесе кварталдар?",
+"Qaysi bino yoki dahalar ekani aytilmagan": "Қай ғимарат не кварталдар екені айтылмаған",
 "Qamrov boʻsh: qaysi bino yoki dahalar?": "Ауқымы бос: қай ғимараттар немесе кварталдар?",
 "Bu amal butun dahaga qoʻllanadi, alohida binoga emas": "Бұл әрекет бүкіл кварталға қолданылады, жеке ғимаратқа емес",
 "Bu buyruq bitta obyektga beriladi: uni sahnada tanlang yoki bosib turing, keyin buyruq bering.": "Бұл бұйрық бір нысанға беріледі: оны сахнада таңдаңыз немесе басып тұрыңыз, сосын бұйрық беріңіз.",
@@ -11968,5 +11968,6 @@
 "Bu binolar meʼyor chegarasida turibdi: 1 qavat qoʻshilsa ham yangi chetlanish chiqadi.": "Бұл ғимараттар норма шегінде тұр: 1 қабат қосылса да жаңа ауытқу шығады.",
 "Koʻchaga yaqin ${a} binoni ham sur": "Көшеге жақын ${a} ғимаратты да жылжыту",
 "Koʻchaga yaqin binoni ham sur": "Көшеге жақын ғимаратты да жылжыту",
-"Koʻchadan ichkariga ham sur": "Көшеден ішке де жылжыту"
+"Koʻchadan ichkariga ham sur": "Көшеден ішке де жылжыту",
+"Taklif": "Ұсыныс"
 }

@@ -60,7 +60,7 @@ export const PROFILLAR = PROFILES.map(p => [p.id, p.name, profileWidth(p)] as co
 
 /* ---------- qamrov ---------- */
 function qamrovTekshir(q: any, H: Holat, faqatDaha = false): Qamrov {
-  if (!q || typeof q !== 'object') throw new Xato('Qamrov berilmagan: qaysi bino yoki dahalar?');
+  if (!q || typeof q !== 'object') throw new Xato('Qaysi bino yoki dahalar ekani aytilmagan');
   if (!q.hammasi && (q.tashqari?.daha?.length || q.tashqari?.bino?.length) && !q.daha?.length && !q.bino?.length && !q.tomon && !q.kocha?.length && q.qavatDan == null && q.qavatGacha == null) q.hammasi = true;   // «D-4 dan boshqa hammasi»
   const dn = H.dahalar.map(d => d.nom), bn = H.binolar.map(b => b.nom), kn = H.kochalar.map(k => k.nom);
   if (!q.hammasi && !q.daha?.length && !q.bino?.length && !q.tomon && !q.kocha?.length && q.qavatDan == null && q.qavatGacha == null) throw new Xato('Qamrov boʻsh: qaysi bino yoki dahalar?');

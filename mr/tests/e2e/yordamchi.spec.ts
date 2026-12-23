@@ -156,3 +156,24 @@ test('past ekranda (1024×498) pastki qism bitta qator: joy jurnal va taklifniki
   await expect(page.locator('#bqQabul')).toBeVisible({ timeout: 90_000 });
   expect((await past.boundingBox())!.height).toBeLessThan(66);
 });
+
+test('ruscha interfeysda panel, sahnadagi yozuvlar va taklif oʻzbekcha soʻzsiz; til almashsa taklif ham almashadi', async ({ page }) => {
+  test.setTimeout(240_000); await mockServer(page); await page.addInitScript(() => localStorage.setItem('mr-lang', 'ru')); await och(page);
+  await page.click('#buyruqTb');
+  const p = page.locator('#buyruqPanel'); await expect(p.locator('.t-title')).toHaveText('Помощник'); await expect(p.locator('.bq-tay').first()).toBeVisible({ timeout: 60_000 });
+  // loyiha nomi va D-1 kabi belgilar til emas; qolgan lotin soʻz — tarjimasiz qolgan yozuv
+  const lotin = async (sel: string) => (await page.locator(sel).allInnerTexts()).flatMap(t => t.replace(/\b[A-Z]-\d+\b/g, ' ').match(/[A-Za-zʻʼ]{2,}/g) ?? []);
+  expect(await lotin('#buyruqPanel')).toEqual([]);
+  const yorliq = page.evaluate(() => { const o = (window as any).__mr.buyruq.o, k = o.korsat; return new Promise<string[]>(ok => { o.korsat = (d: unknown, w: any, y: boolean) => { if (w) ok(w.need.labels.map((l: any) => l.text)); return k.call(o, d, w, y); }; }); });
+  await yoz(page, 'не выше 6 этажей');
+  await expect(page.locator('#bqQabul')).toBeEnabled({ timeout: 90_000 });
+  expect((await yorliq).filter(t => /[a-zʻʼ]{2,}/i.test(t))).toEqual([]);
+  await page.locator('#buyruqPanel details').evaluateAll(ds => ds.forEach(d => { (d as HTMLDetailsElement).open = true; }));
+  expect(await lotin('#buyruqPanel')).toEqual([]);
+  expect(await lotin('#bqPill')).toEqual([]);
+  // panel ochiq turganda til almashsa, natija kartasi ham yangi tilda qayta chiziladi
+  await page.evaluate(() => (window as any).__mr.setLang('en'));
+  await expect(page.locator('.bq-kart .bq-t')).toContainText('Proposed');
+  await page.locator('.bq-kart details').evaluateAll(ds => ds.forEach(d => { (d as HTMLDetailsElement).open = true; }));
+  expect((await page.locator('.bq-kart').innerText()).match(/[а-яё]{2,}/gi) ?? []).toEqual([]);
+});

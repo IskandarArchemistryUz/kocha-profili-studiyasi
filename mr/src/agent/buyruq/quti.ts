@@ -18,7 +18,7 @@ import { Ovoz } from './ovoz';
 import { qaror } from './qaror';
 import { ulash } from './qabul';
 import type { AmalX, FarqX, Kelgan, Qulf, TaklifX, Variant } from './tur';
-import { begonaSon, holatMatni } from './tushun';
+import { aniqEmas, begonaSon, holatMatni } from './tushun';
 import { frame } from '../../core/geo';
 export { Ishora, ishoraKerak, ishoraOrgandi } from './ishora';
 
@@ -182,7 +182,7 @@ export class ObyektQuti {
       if (j.turi === 'savol') this.ayt('savol', j.savol, j.variantlar.map(v => ({ nom: v.nom, amallar: v.amallar, davom: true })));
       else if (j.turi === 'javob') { const b = begonaSon(j.matn, holatMatni(this.d.k!, this.d.L!)); this.ayt('javob', b.length ? `${j.matn} (Diqqat, bu sonlar loyiha hisobida topilmadi: ${b.join(', ')})` : j.matn); }
       else if (j.turi === 'imkonsiz') this.ayt('xato', j.sabab);
-    } catch (e) { if (n !== this.nav || ac.signal.aborted) return; this.hisob = false; const c = (e as { code?: string }).code ?? ''; this.inp.value ||= matn; this.yubB.classList.add('bor'); if (c === 'kirish') return this.pastChiz(); this.ayt('xato', XATO[c] ?? (c === 'shakl' || c === 'qoida' ? `Buyruqni aniq amalga aylantirib boʻlmadi: ${(e as Error).message}. Boshqacharoq yozib koʻring.` : 'AI javob bermadi. Qayta yuboring yoki tayyor buyruqni bosing.')); }
+    } catch (e) { if (n !== this.nav || ac.signal.aborted) return; this.hisob = false; const c = (e as { code?: string }).code ?? ''; this.inp.value ||= matn; this.yubB.classList.add('bor'); if (c === 'kirish') return this.pastChiz(); this.ayt('xato', XATO[c] ?? (c === 'shakl' || c === 'qoida' ? aniqEmas((e as Error).message) : 'AI javob bermadi. Qayta yuboring yoki tayyor buyruqni bosing.')); }
   }
   /** Mavjud binoga loyiha binosining buyrugʻi aytildi: nima mumkinligi aytiladi */
   private mavjud(): void {

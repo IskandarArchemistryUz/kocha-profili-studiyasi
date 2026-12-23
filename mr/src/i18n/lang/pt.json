@@ -11862,7 +11862,7 @@
 "Hisoblanmoqda": "Calculando",
 "Rejaga qoʻllash (Enter)": "Aplicar ao plano (Enter)",
 "Rad etish (Esc)": "Rejeitar (Esc)",
-"Qamrov berilmagan: qaysi bino yoki dahalar?": "Alcance não indicado: quais edifícios ou quadras?",
+"Qaysi bino yoki dahalar ekani aytilmagan": "Não foi indicado para quais edifícios ou quadras",
 "Qamrov boʻsh: qaysi bino yoki dahalar?": "O alcance está vazio: quais edifícios ou quadras?",
 "Bu amal butun dahaga qoʻllanadi, alohida binoga emas": "Esta ação vale para a quadra inteira, não para um edifício",
 "Bu buyruq bitta obyektga beriladi: uni sahnada tanlang yoki bosib turing, keyin buyruq bering.": "Este comando é para um só objeto: selecione-o na cena ou mantenha-o pressionado e dê o comando.",
@@ -11968,5 +11968,6 @@
 "Bu binolar meʼyor chegarasida turibdi: 1 qavat qoʻshilsa ham yangi chetlanish chiqadi.": "Estes edifícios estão no limite da norma: até 1 pavimento a mais causa um novo desvio.",
 "Koʻchaga yaqin ${a} binoni ham sur": "Mover também os ${a} edifícios junto à rua",
 "Koʻchaga yaqin binoni ham sur": "Mover também o edifício junto à rua",
-"Koʻchadan ichkariga ham sur": "Mover também para longe da rua"
+"Koʻchadan ichkariga ham sur": "Mover também para longe da rua",
+"Taklif": "Proposta"
 }

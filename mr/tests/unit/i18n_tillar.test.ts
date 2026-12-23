@@ -38,6 +38,7 @@ describe('tr() yangi tilda', () => {
     expect(I.tr('Oldingi')).not.toBe('Oldingi');
     expect(I.tr('12 kishi/ga')).toContain('hab./ha');
     expect(I.tr('84-band')).toBe('apdo. 84');
+    expect(I.tr('15-band, 1-xatboshi')).toBe('cl. 15, párr. 1');
     expect(I.brand('Koʻchasoz')).toBe('Diseñador de calles');
   });
   it('kk: kirill birliklar va norma kodi', async () => {

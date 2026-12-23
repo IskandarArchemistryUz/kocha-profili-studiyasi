@@ -23,7 +23,7 @@
 .bq-var button span{color:var(--muted);font-size:12px}
 .bq-var button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--ink);background:var(--surface)}
 .bq-t{width:100%;border-collapse:collapse;font-size:12.5px;line-height:18px;font-variant-numeric:tabular-nums}
-.bq-t th{font-weight:500;font-size:11.5px;color:var(--muted);text-align:right;padding:0 0 4px}
+.bq-t th{font-weight:500;font-size:11.5px;color:var(--muted);text-align:right;padding:0 0 4px 8px}
 .bq-t td{padding:4px 0 4px 8px;text-align:right;white-space:nowrap;border-top:1px solid var(--hairline)}
 .bq-t td:first-child{text-align:left;padding-left:0;white-space:normal;color:var(--ink-2)}
 .bq-t td:last-child{font-weight:600}
