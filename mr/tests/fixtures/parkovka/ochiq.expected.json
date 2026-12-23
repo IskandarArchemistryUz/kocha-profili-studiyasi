@@ -1,7 +1,7 @@
 {
  "usti": {
-  "pct": 50,
-  "clean": 28,
+  "pct": 75,
+  "clean": 42,
   "total": 56,
   "by": {
    "ustma-ust": 0,
@@ -9,7 +9,7 @@
    "kirish": 0,
    "ulanish": 0,
    "bufer": 0,
-   "samara": 28
+   "samara": 14
   }
  },
  "kop": {

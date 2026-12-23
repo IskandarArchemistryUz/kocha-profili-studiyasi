@@ -252,16 +252,21 @@ export function feasQuantities(doc: Project, D: Derived): { res: number; com: nu
 export const TIK_DROP_SEC = new Set<SecId>(['kochirish']);
 export const TIK_KEEP_KOCHA = new Set(['turargoh_stilobat', 'turargoh_kop', 'turargoh_ochiq']);
 export const TIK_PARK_KEYS = new Set(['yerosti_turargoh', 'turargoh_stilobat', 'turargoh_kop']);
-/** inshootdagi turargoh: chizilgan joylar (maydon ÷ 33 m²) va TIK talabi (29-jadval talabi − ochiq joylar) */
+/**
+ * Inshootdagi turargoh: chizilgan joylar va TIK talabi (29-jadval talabi − ochiq joylar).
+ * 22.12 (egasi: «Nimalarni tuzatish kerak parkovkada?»): joylari chizilgan garajda — aynan chizilgan son (avval hammasida maydon ÷ 33 m² edi va
+ * tushumga chizmada yoʻq joylar qoʻshilardi: 40 misoldan 16 tasida 2 918 joy). Joylari chizilmagan (eski) loyihada — avvalgidek maydon ÷ 33 m².
+ */
 export function tikPark(doc: Project, D: Derived): { drawn: number; need: number; k: number } {
   const fr = frame(doc.origin);
-  let pm = 0, inStruct = 0;
+  let pm = 0, inStruct = 0, seen = 0;
   for (const q of doc.garages) {
     if (q.truck) continue;
     if (!(q.kind === 'yer_osti' || q.kind === 'stilobat' || q.kind === 'kop_qavatli')) continue;
-    pm += area(ringLocal(fr, q.ring)) * Math.max(1, q.levels || 1); inStruct += q.spaces;
+    if (q.stalls?.length) seen += q.spaces; else pm += area(ringLocal(fr, q.ring)) * Math.max(1, q.levels || 1);
+    inStruct += q.spaces;
   }
-  const drawn = Math.floor(pm / 33), open = Math.max(0, D.parkingProv - inStruct);
+  const drawn = seen + Math.floor(pm / 33), open = Math.max(0, D.parkingProv - inStruct);
   const need = Math.max(0, D.parkingReq - open);
   return { drawn, need, k: drawn > 0 ? Math.min(1, need / drawn) : 1 };
 }

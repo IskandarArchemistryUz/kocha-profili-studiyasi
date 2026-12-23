@@ -3,6 +3,7 @@ import { ugPlan, markLines, accStalls, turnOk, rampCurved, EVAC_MAX } from '../.
 import { layoutStalls } from '../../src/core/parking';
 import { inset } from '../../src/core/generator';
 import type { XY } from '../../src/core/geo';
+import { reach } from './parkyol_check';
 
 const R = (w: number, h: number): XY[] => [[0, 0], [w, 0], [w, h], [0, h]];
 const cen = (q: XY[]): XY => [q.reduce((s, p) => s + p[0], 0) / q.length, q.reduce((s, p) => s + p[1], 0) / q.length];
@@ -24,19 +25,42 @@ describe('yer osti / stilobat tipik sathi (08.12)', () => {
   });
   it('pandus kirishi: toʻgʻri sigʻsa — ichkariga; rampa kontur ichida', () => {
     const P = ugPlan(R(100, 70), 'p90', 1, { entry: { at: [50, 0.3], dir: -Math.PI / 2 } }, inset)!;
-    const c = cen(P.ramps[0]); expect(Math.abs(c[0] - 50)).toBeLessThan(0.5); expect(c[1]).toBeGreaterThan(5);
+    // 22.12: ± 2 m — rampa ustunlar orasiga tushsin; kirish belgisi rampa ogʻziga (mouth) koʻchadi
+    const c = cen(P.ramps[0]); expect(Math.abs(c[0] - 50)).toBeLessThan(2.01); expect(c[1]).toBeGreaterThan(5);
+    expect(Math.abs(P.mouth!.at[0] - c[0])).toBeLessThan(0.01);
     expect(P.rampFit).toBe(true);
   });
   it('tor konturda toʻgʻri rampa sigʻmasa — egri (R 7,4 m) bilan chegara boʻylab, kontur ichida', () => {
-    const A = R(120, 18), P = ugPlan(A, 'p90', 1, { entry: { at: [60, 0.3], dir: -Math.PI / 2 } }, inset)!;
+    const A = R(120, 18), P = ugPlan(A, 'p90', 1, { entry: { at: [8, 0.3], dir: -Math.PI / 2 } }, inset)!;
     expect(P.rampFit).toBe(true);
     expect(P.ramps.length).toBeGreaterThan(1);   // egri boʻlaklar
+    for (const q of P.ramps) for (const p of q) expect(inR(p, A)).toBe(true);
+  });
+  it('22.12: kirish tor garajni ikkiga boʻlib qoʻysa — rampa chetga koʻchadi, izohda aytiladi', () => {
+    // 18 m li garajda yoʻlak bitta: oʻrtadagi rampa uni kesib, joylarning yarmini yoʻlsiz qoldirardi
+    const A = R(120, 18), P = ugPlan(A, 'p90', 1, { entry: { at: [60, 0.3], dir: -Math.PI / 2 } }, inset)!;
+    expect(Math.abs(P.mouth!.at[0] - 60)).toBeGreaterThan(30);
+    expect(P.per).toBeGreaterThan(55);
+    expect(P.notes.some(n => /nariga koʻchirildi/.test(n))).toBe(true);
     for (const q of P.ramps) for (const p of q) expect(inR(p, A)).toBe(true);
   });
   it('egri rampa tashqi radiusi ≥ 7,4 m (41-band)', () => {
     const g = rampCurved([0, 0], [0, 1], [1, 0], 3.5), C: XY = [3.9 + 1.75, 0];
     const rs = g.quads.slice(0, 6).flatMap(q => q.map(p => Math.hypot(p[0] - C[0], p[1] - C[1])));
     expect(Math.max(...rs)).toBeGreaterThanOrEqual(7.4 - 1e-6);
+  });
+  it('22.12: konturda 10 sm li mayda qirra boʻlsa ham joylar devordan ichkarida (0,3 m)', () => {
+    const g = 62.00000000000002 * Math.PI / 180 /* shu burchakda insetRobust yiqilardi */, C = Math.cos(g), S = Math.sin(g), A = ([[0, 0], [59.9, 0], [60, 0.17], [60, 40], [0, 40]] as XY[]).map(p => [p[0] * C - p[1] * S, p[0] * S + p[1] * C] as XY);
+    const P = ugPlan(A, 'p90', 1, {}, inset)!, loc = (p: XY): XY => [p[0] * C + p[1] * S, -p[0] * S + p[1] * C];
+    const d = Math.min(...P.stalls.flat().map(loc).map(([x, y]) => Math.min(x, y, 60 - x, 40 - y)));
+    expect(d).toBeGreaterThan(0.28);
+  });
+  // 80 × 40 m: ikki modul 34 m oladi, qator ortida 5,4 m li tasma boʻsh qoladi. Bir tasmali ichki rampa (3,5 m) oʻsha yerga sigʻadi: qatordan rampaning oʻzi emas, faqat ikki oʻtish joyi ketadi
+  for (const [x, per] of [[40, 72], [8, 74]]) it(`22.12: 80 × 40 m, ikki sath, kirish ${x} m da: ichki rampa qator ortidagi boʻsh tasmada, sathda kamida ${per} joy`, () => {
+    const A = R(80, 40), P = ugPlan(A, 'p90', 2, { entry: { at: [x, 0.3], dir: -Math.PI / 2 } }, inset)!, r = reach(inset(A, 0.3)!, P, false), I = P.rampList.filter(q => q.kind === 'ichki');
+    expect(I.length).toBe(1); expect(Math.min(...I[0].quads.flat().map(p => p[1]))).toBeGreaterThan(34);
+    expect(r.stalls.filter(ok => !ok).length).toBe(0); expect(r.ends.every(e => e.ok)).toBe(true);
+    expect(P.per).toBeGreaterThanOrEqual(per);
   });
   it('shaxtalar joy oʻrniga koʻchadi — boʻlak ustida emas', () => {
     const P = ugPlan(R(100, 70), 'p90', 1, { shafts: [[30, 35], [70, 20]] }, inset)!;
