@@ -396,6 +396,10 @@ body[data-tab=varaq] #satr{left:calc((100% - var(--insp))/2)}
   html.sodda[data-sd=bin] body>#bosh{height:auto;flex-wrap:wrap;gap:0;margin:0;padding:0 6px;background:var(--bg);border-bottom:1px solid var(--chiz)}.bchap{height:44px;flex:1 1 0}.bchap .svc a:not(.on){display:none!important}.amallar{height:44px;flex:0 0 auto}
   .kor{order:3;flex:0 0 100%;height:40px;margin:0;justify-content:space-between;border-top:1px solid var(--chiz)}.kor button{flex:1;padding:0 4px}.loy{height:40px;padding:0 9px}.um-btn{width:38px!important;height:40px!important}
   .ik{width:40px;height:40px}.amallar .ik{width:38px}
+  /* uzun tarjima nomi («Конструктор зданий») ikki qatorga tushadi, tugmalarni siqmaydi */
+  .bchap{min-width:0;gap:4px}.loy{flex:none;padding:0 6px}
+  html.sodda[data-sd=bin] #bosh .svc{flex:0 1 auto;min-width:0}
+  html.sodda[data-sd=bin] #bosh .svc a.on{min-width:0;white-space:normal;line-height:1.15;font-size:13px;padding-right:2px}
   .yz,.yz.bir{width:auto;padding:0 6px 0 12px;transform:translateY(-50%)}.yz.ong{padding:0 12px 0 6px;text-align:right}.yz span,.yz.bir span{height:44px;line-height:44px;font-size:13px;color:var(--siyoh)}
   #panel{left:0;top:auto;width:auto;height:var(--insp);border-left:0;border-radius:var(--rt) var(--rt) 0 0;box-shadow:0 0 0 1px var(--chiz);padding:8px 16px 16px;animation-name:pastdan}
   .yzq{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:2px;pointer-events:auto}.yzq button{height:40px;padding:0 9px;font-size:13px;font-weight:500;white-space:nowrap}@keyframes pastdan{from{transform:translateY(100%)}}
@@ -467,3 +471,5 @@ html[data-theme=dark] :is(#panel,#oyna) :is(.borlar i,.borlar svg,.ktq button>i:
 html[data-theme=dark] :is(.xarita,.xarita1,.xaritaK,.varaq){--oq:#fff;--siyoh:#141414;--siyoh2:#3a3936;--yozuv:#6b6965;--xira:#a19e97;--tola:#ecebe8;--tola2:#e3e1dc;--tanlangan:#d6d3cc;--teskari:#fff;color:#141414}
 html[data-theme=dark] :is(.xarita1,.xaritaK){background:#f2f1ee;box-shadow:0 0 0 6px #f2f1ee;border-radius:2px}
 html.desk #bosh .svc [data-svc=ys]{display:none}   /* desktop ilovada Yershunos yoʻq (egasi, 19.12) */
+@media(max-width:380px){.amallar .ik{width:34px}}
+@media(max-width:340px){.amallar .ik{width:29px}}

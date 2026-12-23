@@ -149,6 +149,29 @@ test('Sarlavhada xizmat nomi tanlangan tilda; Dizayn-kod yoʻq, desktop ilovada 
   await expect(page.locator('#bosh .svc [data-svc=ks]')).toBeVisible();
 });
 
+test('Telefonda uzun tarjima nomi sarlavhani buzmaydi: tugmalar ustma-ust tushmaydi (390 va 360 px, uch tilda)', async ({ page }) => {
+  await begona(page);
+  await page.addInitScript(() => { const t = sessionStorage.getItem('til') || 'uz'; localStorage.setItem('mr-lang', t); localStorage.setItem('kps_lang', t); });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await yangi(page);
+  for (const til of ['uz', 'ru', 'en']) for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 800 }); await page.evaluate(t => sessionStorage.setItem('til', t), til); await page.reload();
+    await page.waitForFunction(() => typeof BINOKOR !== 'undefined' && !!BINOKOR.holat());
+    const X = await page.evaluate(() => {
+      const R = [...document.querySelectorAll<HTMLElement>('#bosh .bchap > a, #bosh .svc a.on, #bosh .loy, #bosh .amallar button')].filter(e => e.getClientRects().length)
+        .map(e => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('aria-label') || e.textContent!.trim(), l: r.left, r: r.right, w: r.width, h: r.height, e }; }).sort((a, b) => a.l - b.l);
+      const L: string[] = [];
+      for (let i = 1; i < R.length; i++) if (R[i].l < R[i - 1].r - .5) L.push(`ustma-ust: ${R[i - 1].n} | ${R[i].n}`);
+      if (R.at(-1)!.r > innerWidth + .5) L.push('ekrandan chiqdi');
+      const nom = R.find(x => x.e.matches('.svc a.on'))!, loy = R.find(x => x.e.matches('.loy'))!;
+      if (nom.e.scrollWidth > nom.e.clientWidth + 1 || nom.h > 44) L.push(`nom sigʻmadi: ${Math.round(nom.w)}×${Math.round(nom.h)}`);
+      if (loy.w < 30) L.push(`loyiha tugmasi tor: ${Math.round(loy.w)}`);
+      return L;
+    });
+    expect(X, `${til} ${width}`).toEqual([]);
+  }
+});
+
 test('Gapirib buyruq berish: brauzer nutqi tanigan gap bajariladi', async ({ page }) => {
   await page.addInitScript(() => {
     class Nutq { lang = ''; continuous = false; interimResults = false; onstart?: () => void; onresult?: (e: unknown) => void; onend?: () => void; onerror?: (e: unknown) => void;
