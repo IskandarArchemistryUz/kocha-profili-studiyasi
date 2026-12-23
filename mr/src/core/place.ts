@@ -2,11 +2,13 @@
  * Hudud joylashuvi: koordinatadan vaqt mintaqasi (IANA), mamlakat va yarimshar — oflayn, tashqi soʻrovsiz.
  * Quyosh va soya hisoblari shu vaqt mintaqasida (yozgi vaqt bilan), «yoz» — janubiy yarimsharda dekabr–yanvar.
  * Kutubxonalar: @photostructure/tz-lookup (CC0-1.0), countries-and-timezones (MIT).
- * Me'yorlar profili: hozircha faqat Oʻzbekiston (ShNQ); boshqa joyda — xalqaro andozalar (arxitektura hujjati, 24.10.2026).
+ * Me'yorlar profili: Oʻzbekiston — ShNQ, Ukraina — DBN; boshqa joyda — xalqaro andozalar (arxitektura hujjati, 24.10.2026).
+ * 22.12.2026: bu ikki mamlakat davlat chegarasi boʻyicha aniqlanadi (chegara.ts), qolganlari — vaqt mintaqasi boʻyicha.
  */
 import tzlookup from '@photostructure/tz-lookup';
 import ct from 'countries-and-timezones';
 import { COUNTRY_UZ } from './countries-uz';
+import { countryAt, type OwnCountry } from './chegara';
 
 export interface Place {
   /** IANA vaqt mintaqasi, masalan «Europe/Paris» */
@@ -21,17 +23,32 @@ export interface Place {
 }
 
 const cache = new Map<string, Place>();
+/** Davlat chegarasi ichida, lekin mintaqasi qoʻshniniki boʻlgan joylar uchun (Chop — Budapesht, Shumanay — Ashxobod vaqti chiqardi) */
+const OWN_TZ: Record<OwnCountry, string> = { UA: 'Europe/Kyiv', UZ: 'Asia/Tashkent' };
+type Zone = { tz: string; cs: readonly string[] };
+const TASHKENT: Zone = { tz: 'Asia/Tashkent', cs: ['UZ'] };
+/** Mintaqa va u kiradigan mamlakatlar; koordinata yaroqsiz boʻlsa — null */
+const zone = (lng: number, lat: number): Zone | null => {
+  try { const tz = Number.isFinite(lat) && Number.isFinite(lng) ? tzlookup(lat, lng) : ''; return tz ? { tz, cs: ct.getTimezone(tz)?.countries ?? [] } : null; } catch { return null; }
+};
+/** Chegaraning narigi tomonidagi nuqta mintaqa boʻyicha «UA» yoki «UZ» chiqsa — eng yaqin boshqa mamlakat (≈ 1 km dan 90 km gacha, 16 yoʻnalish) */
+function abroad(lng: number, lat: number): Zone | null {
+  for (let r = 0.01; r < 1; r *= 1.6) for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8, x = lng + r * Math.cos(a) / Math.cos(lat * Math.PI / 180), y = lat + r * Math.sin(a), z = zone(x, y);
+    if (z?.cs.length && z.cs[0] !== 'UA' && z.cs[0] !== 'UZ' && !countryAt(x, y)) return z;
+  }
+  return null;
+}
 /** Koordinata (uzunlik, kenglik) → joy. Xatoda — Toshkent (eski xatti-harakat) */
 export function placeOf(lng: number, lat: number): Place {
-  const k = `${lng.toFixed(2)},${lat.toFixed(2)}`, hit = cache.get(k); if (hit) return hit;
-  let tz = 'Asia/Tashkent';
-  try { if (Number.isFinite(lat) && Number.isFinite(lng)) tz = tzlookup(lat, lng); } catch { /* chegaradan tashqari */ }
-  let country: string | null = null, countryName: string | null = null;
-  try {
-    const z = ct.getTimezone(tz), id = z?.countries?.[0] ?? null;
-    if (id) { country = id; countryName = ct.getCountry(id)?.name ?? null; }
-  } catch { /* */ }
-  const p: Place = { tz, country, countryName, south: lat < 0, norms: country === 'UZ' ? 'UZ' : country === 'UA' ? 'UA' : 'intl' };   // 17.12.2026: UA — DBN toʻplami (PROTOTIP, norms/ua.ts)
+  const k = `${lng.toFixed(4)},${lat.toFixed(4)}`, hit = cache.get(k); if (hit) return hit;   // ≈ 10 m: kattaroq katak chegaraning ikki tomonini aralashtiradi
+  const own = countryAt(lng, lat), z0 = zone(lng, lat); let z = z0 ?? TASHKENT, country: string | null = own ?? z.cs[0] ?? null;
+  if (own && !z.cs.includes(own)) z = { tz: OWN_TZ[own], cs: [own] };
+  else if (z0 && !own && (country === 'UA' || country === 'UZ')) { const n = abroad(lng, lat); z = n ?? z; country = n?.cs[0] ?? null; }
+  let countryName: string | null = null;
+  try { if (country) countryName = ct.getCountry(country)?.name ?? null; } catch { /* */ }
+  const p: Place = { tz: z.tz, country, countryName, south: lat < 0, norms: country === 'UZ' ? 'UZ' : country === 'UA' ? 'UA' : 'intl' };   // 17.12.2026: UA — DBN toʻplami (PROTOTIP, norms/ua.ts)
+  if (cache.size > 2000) cache.clear();
   cache.set(k, p); return p;
 }
 
