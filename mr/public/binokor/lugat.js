@@ -2449,6 +2449,7 @@ window.BINOKOR_LUGAT = {
   "boʻyiga soni {}":["{} high","число по высоте {}"],
   "Eniga soni":["Number across","Число по ширине"],
   "Boʻyiga soni":["Number in height","Число по высоте"],
+  "tokcha #":["sill #","подоконник #"],
   // Sozlama nomi va qiymati
   "qoplama {}":["cladding {}","облицовка {}"],
   "terilishi {}":["pattern {}","раскладка {}"],

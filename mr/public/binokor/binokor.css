@@ -89,7 +89,7 @@ html.izohli .izoh{display:block}
 .plitka>i.rg{aspect-ratio:2/1}
 .plitka>i[data-fr]{background-size:contain;background-position:center bottom}
 .plitka>svg{width:100%;height:auto}.plitka>svg,.borlar svg,.ktq button>svg{opacity:.74}
-.plitka span{flex:1;display:grid;align-content:center;min-height:32px;padding:3px 5px 5px;overflow-wrap:anywhere;text-wrap:balance}
+.plitka span{flex:1;display:grid;align-content:center;min-height:32px;padding:3px 3px 5px;overflow-wrap:anywhere;text-wrap:balance}
 .matnli2 .plitka span{min-height:36px}
 .plitka small{display:block;font-size:11px;color:var(--yozuv)}
 .plitka[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--siyoh);color:var(--siyoh);font-weight:600}
@@ -113,7 +113,7 @@ html.izohli .izoh{display:block}
 .oq{gap:2px}.oq button{display:grid;place-items:center;width:34px!important;opacity:1!important}.oq svg{width:18px;height:18px}
 .oq button[aria-pressed=true]{background:var(--tola2);color:var(--siyoh)}
 .tan .ust span{flex:none;color:var(--siyoh2)}
-.tan button.ust b{flex:1;overflow:hidden;font-weight:600;text-align:right;text-overflow:ellipsis;white-space:nowrap}
+.tan button.ust b{flex:1;font-weight:600;line-height:1.25;text-align:right;text-wrap:balance}
 .chev{width:16px;height:16px;flex:none;margin:0 -2px 0 -4px;color:var(--yozuv);transition:transform .2s var(--yum)}
 .tan.och .chev,[aria-expanded=true]>.chev{transform:rotate(180deg)}
 .tan .panja{padding:2px 0 12px}

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const manba = readFileSync(fileURLToPath(new URL('../../public/binokor/til.js', import.meta.url)), 'utf8') as string;
 function och(lugat: Record<string, [string, string]>, til: string, { tillar = ['en-US'], saqlangan = til as string | null } = {}) {
   const c: any = createContext({ localStorage: { getItem: (k: string) => k === 'mr-lang' ? saqlangan : null }, navigator: { languages: tillar }, BINOKOR_LUGAT: lugat });
-  c.window = c; runInContext(manba + '\n;globalThis.TIL = TIL;', c); return c.TIL as { til: string; t: (s: string) => string; html: (s: string) => string; tayyor: (s: string) => string; kalit: (s: string) => string; yoqlar: Set<string> };
+  c.window = c; runInContext(manba + '\n;globalThis.TIL = TIL;', c); return c.TIL as { til: string; t: (s: string) => string; html: (s: string) => string; tayyor: (s: string) => string; kalit: (s: string) => string; bogin: (s: string) => string; yoqlar: Set<string> };
 }
 const L: Record<string, [string, string]> = {
   'Deraza': ['Window', 'Окно'], 'Balkon': ['Balcony', 'Балкон'], 'PVX rom': ['PVC frame', 'ПВХ рама'], 'Qadami # mm': ['# mm pitch', 'Шаг # мм'], 'Koʻcha': ['Street', 'Улица'],
@@ -76,6 +76,12 @@ describe('Binokor tarjimoni', () => {
   it('son bilan boshlangan boʻlak gap oʻrtasida kichik harf bilan yoziladi', () => {
     const E = och({ ...L, '#-oraliq': ['Bay #', 'Пролёт #'] }, 'en'), R = och({ '#-qavat': ['Floor #', '#-й этаж'], '#-oraliq': ['Bay #', 'Пролёт #'], 'Devor': ['Wall', 'Стена'], 'Uslub': ['Style', 'Стиль'] }, 'ru');
     expect(R.t('1-qavat, 3-oraliq: devor')).toBe('1-й этаж, пролёт 3: стена'); expect(E.t('Deraza, 2-qavat, 3-oraliq')).toBe('Window, floor 2, bay 3'); expect(R.t('Devor. 3-oraliq')).toBe('Стена. Пролёт 3'); expect(R.t('3-oraliq')).toBe('Пролёт 3');
+  });
+  it('uzun ruscha soʻz boʻgʻin orasidan boʻlinadi, qisqasi va inglizchasi oʻzgarmaydi', () => {
+    const R = och(L, 'ru'), E = och(L, 'en'), k = (x: string) => R.bogin(x).replace(/\u00ad/g, '-');
+    expect(k('Четырёхскатная')).toBe('Че-ты-рёх-скат-ная'); expect(k('Стеклофибробетон')).toBe('Стек-ло-фиб-ро-бе-тон'); expect(k('Горизонтальная лента')).toBe('Го-ри-зон-таль-ная лента'); expect(k('Окно')).toBe('Окно');
+    expect(k('Двустворчатое')).toBe('Дву-створ-ча-тое'); expect(k('Односкатная')).toBe('Од-но-скат-ная');
+    expect(E.bogin('Checkerboard')).toBe('Checkerboard'); expect(R.kalit(R.bogin(R.t('Balandligi')))).toBe(R.kalit('Balandligi'));
   });
   it('kalit: oʻzbekcha yozuv ham, uning ekrandagi tarjimasi ham bitta kalit beradi', () => {
     const E = och(L, 'en'), U = och(L, 'uz'); expect(E.kalit('Balkon')).toBe(E.kalit(E.t('Balkon'))); expect(E.kalit(' Qadami 5 mm ')).toBe(E.kalit('5\u00a0mm pitch')); expect(E.kalit('Balkon')).not.toBe(E.kalit('Deraza')); expect(U.kalit('Bal\u00adkon\u00a02')).toBe('Balkon 2');

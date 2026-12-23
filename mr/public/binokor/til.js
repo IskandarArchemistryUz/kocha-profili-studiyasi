@@ -50,6 +50,10 @@ const TIL = (() => {
 
   const kalit = s => toza(String(t(String(s || '').trim()))).trim(); // yozuvning oʻzbekchasi ham, ekrandagi tarjimasi ham bitta kalit beradi: boshqaruvni yozuvi boʻyicha topish uchun
 
+  /* ---------- tor kartochkadagi uzun ruscha soʻz: boʻgʻinlari orasiga koʻrinmas koʻchirish belgisi qoʻyiladi, soʻz oʻrtasidan sinmaydi ---------- */
+  const UN = '[аеёиоуыэюя]', UD = '[бвгджзклмнпрстфхцчшщ]', BG = ['(одно|двух?|трёх|четырёх|полу)(створ|скат|марш|вальм)', `([йъь])([а-яё]{2})`, `(${UN})(${UN}[а-яё])`, `(${UN}${UD})(${UD}${UN})`, `(${UD}${UN})(${UD}${UN})`, `(${UN}${UD})(${UD}{2}${UN})`, `(${UN}${UD}{2})(${UD}{2}${UN})`].map(x => new RegExp(x, 'gi'));
+  const bogin = s => s.replace(/[а-яё]{8,}/gi, x => BG.reduce((y, re) => y.replace(re, '$1\u00ad$2').replace(re, '$1\u00ad$2'), x));
+
   /* ---------- belgilangan matn (varaq va PDF): teglar joyida qoladi, orasidagi yozuvlar tarjima qilinadi ---------- */
   const ATR = ['title', 'aria-label', 'placeholder', 'alt'], och = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (x, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[k]), yop = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function html(s) { if (til === 'uz') return s; let jim = 0; const chuqur = [];
@@ -58,12 +62,12 @@ const TIL = (() => {
 
   /* ---------- ekran: yangi chiqqan har yozuv chizilishidan oldin tarjima qilinadi. .sd-q (izoh tugmasi) umumiy sodda.js niki, tarjimasi oʻzida; title — loyiha nomi ---------- */
   function kuzat(D) { const JIM = '[data-notr],.sd-q,script,style,title', oxirgi = new WeakMap();
-    const matn = n => { const a = n.nodeValue; if (!a || oxirgi.get(n) === a || !/[\p{L}\d]/u.test(a)) return; const p = n.parentElement; if (!p || p.closest(JIM)) return; const b = t(a); oxirgi.set(n, b); if (a !== b) n.nodeValue = b; };
+    const matn = n => { const a = n.nodeValue; if (!a || oxirgi.get(n) === a || !/[\p{L}\d]/u.test(a)) return; const p = n.parentElement; if (!p || p.closest(JIM)) return; let b = t(a); if (RU && p.closest('.plitka')) b = bogin(b); oxirgi.set(n, b); if (a !== b) n.nodeValue = b; };
     const atr = e => { if (e.closest(JIM)) return; for (const k of ATR) { const a = e.getAttribute(k); if (!a) continue; const O = oxirgi.get(e) || {}; if (O[k] === a) continue; const b = t(a); O[k] = b; oxirgi.set(e, O); if (a !== b) e.setAttribute(k, b); } };
     const hammasi = n => { if (n.nodeType === 3) return matn(n); if (n.nodeType !== 1) return; atr(n); const w = D.createTreeWalker(n, 5); while (w.nextNode()) { const x = w.currentNode; if (x.nodeType === 3) matn(x); else atr(x); } };
     const kz = new MutationObserver(R => { for (const r of R) { if (r.type === 'childList') r.addedNodes.forEach(hammasi); else if (r.type === 'attributes') atr(r.target); else matn(r.target); } kz.takeRecords(); });
     hammasi(D.body || D.documentElement); kz.observe(D.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATR }); }
   if (typeof document !== 'undefined') { document.documentElement.lang = til; if (til !== 'uz') kuzat(document); }
 
-  return { til, t, html, tayyor, kalit, yoqlar };
+  return { til, t, html, tayyor, kalit, bogin, yoqlar };
 })();
