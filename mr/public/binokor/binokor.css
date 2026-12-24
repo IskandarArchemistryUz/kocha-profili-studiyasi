@@ -89,6 +89,7 @@ html.izohli .izoh{display:block}
 .plitka>i.blg{display:grid;place-items:center;width:100%;height:auto;aspect-ratio:36/27}.plitka>i.blgg svg{width:36px;height:28px}
 .plitka>i.rg{aspect-ratio:2/1}
 .plitka>i[data-fr]{background-size:contain;background-position:center bottom}
+.panja.uslubda{grid-template-columns:repeat(2,minmax(0,1fr))}.uslubda .plitka{font-size:12.5px}.uslubda .plitka>i{aspect-ratio:3/2;background-size:cover;background-position:center}
 .plitka>svg{width:100%;height:auto}.plitka>svg,.borlar svg,.ktq button>svg{opacity:.74}
 .plitka span{flex:1;display:grid;align-content:center;min-height:32px;padding:3px 3px 5px;overflow-wrap:anywhere;text-wrap:balance}
 .matnli2 .plitka span{min-height:36px}
@@ -295,6 +296,7 @@ body:not(.klav) :is(#reja,#kesim,#uch){outline:0}
 #satr.band .ayl{transform-origin:12px 12px;animation:ayl 1s linear infinite}@keyframes ayl{to{transform:rotate(1turn)}}
 #aytma{position:absolute;left:0;right:0;bottom:calc(100% + 8px);display:grid;gap:9px;padding:14px 16px;background:var(--oq);border-radius:var(--rt);box-shadow:inset 0 0 0 1px var(--chiz);z-index:5;font-size:13.5px;line-height:1.3;color:var(--siyoh2);pointer-events:none}#aytma[hidden]{display:none}#aytma small{color:var(--yozuv);font-size:12.5px}
 #misollar{position:absolute;left:0;right:0;bottom:calc(100% + 8px);display:grid;padding:5px;background:var(--oq);border-radius:var(--rt);box-shadow:inset 0 0 0 1px var(--chiz);z-index:5}
+#misollar small{padding:7px 11px 5px;font-size:12.5px;line-height:1.3;color:var(--yozuv)}
 #misollar button{text-align:left;padding:9px 11px;border-radius:var(--r);font-size:13.5px;line-height:1.3;color:var(--siyoh2)}
 @media(hover:hover){#misollar button:hover{background:var(--tola)}}
 /* taklif oynachasi: hozircha chaqirilmaydi, yordamchi ulanganda ishlaydi (BINOKOR.korsat) */

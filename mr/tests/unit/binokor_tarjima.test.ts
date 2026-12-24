@@ -14,9 +14,17 @@ const NOMLAR = `[...KTL.FASAD, ...FU.royxat.tayyor, ...Object.values(FU.royxat.u
 for (const til of ['en', 'ru']) describe(`Binokor tarjimada: ${til}`, () => {
   const J: Hisob = yukla(til);
   it('misol buyruqlar tarjimasi ham xuddi shu ishni qiladi', () => {
-    const farq = J(`BYR.MISOL.map(m => { const t = TIL.t(m), o = { nQ: 9 }, a = BYR.oqi(m, o), b = BYR.oqi(t, o), y = r => r && [r.j ? r.j.b : r.b, r.nom].join('/');
+    const farq = J(`BYR.MISOL.map(m => { const t = TIL.t(m), o = { nQ: 9 }, a = BYR.oqi(m, o) || UG.oqi(m), b = BYR.oqi(t, o) || UG.oqi(t), y = r => r && [r.j ? r.j.b : r.b, r.nom].join('/');
       return a ? (JSON.stringify(a) === JSON.stringify(b) ? null : [t, a, b]) : (y(KTB.qidir(m, 1)[0]) === y(KTB.qidir(t, 1)[0]) && KTB.qidir(t, 1)[0] ? null : [t, y(KTB.qidir(m, 1)[0]), y(KTB.qidir(t, 1)[0])]); }).filter(Boolean)`);
     expect(farq).toEqual([]);
+  });
+  it('uslub gapi: taklif qilingan gap tarjimasi ham xuddi shu uslubni qiladi, variantlar oynasi va xabarlari tarjima qilingan', () => {
+    const [farq, soni, yoq] = J(`(() => { TIL.yoqlar.clear(); let n = 0; const t = s => { n++; return TIL.t(s); }, och = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), farq = [];
+      const sahifa = h => h.replace(/<[^>]*>/g, '\\n').split('\\n').concat([...h.matchAll(/(?:aria-label|title)="([^"]*)"/g)].map(m => m[1])).map(s => och(s).trim()).filter(s => /[a-z]/i.test(s)).forEach(t), S0 = OQ.yasa({ qavat: 5 }), S1 = OQ.yasa({ qavat: 13 });
+      Object.keys(UG.USLUB).forEach(k => { const g = UG.gapi(k), x = UG.oqi(g), y = UG.oqi(t(g)); if (!x || !y || x.k !== k || y.k !== k || y.kor || y.fasad) farq.push([g, TIL.t(g), y]);
+        [S0, S1].forEach(S => { const V = UG.variantlar(k, S), b = { k, nom: UG.USLUB[k].nom }; V.forEach((v, i) => { const T = UG.qur(S, v); t(UG.matn(b, v)); sahifa(PN.chiz({ S: T, uch: true, E: { bolim: 'fasad', ich: {}, tab: '3d', f: 'K', q: 2, sel: null, uslub: { b, V, i, S0: S, S: T } } })); }); sahifa(PN.chiz({ S, uch: true, E: { bolim: 'fasad', ich: {}, tab: '3d', f: 'K', q: 2, sel: null, uslub: { b, V, i: -1, S0: S, S } } })); }); });
+      ['Gapning hammasini tushunmadim. Shuni qila olaman:', 'Bu uslub hozirgi binoga tushmaydi', 'Avval uslubini ayting, masalan: binoni zamonaviy uslubda yasa', 'Fasad: Shamol'].concat(Object.keys(BP.TOM).map(x => 'Tom: ' + BP.TOM[x].nom.toLowerCase())).forEach(t); return [farq, n, [...TIL.yoqlar]]; })()`);
+    expect(farq).toEqual([]); expect(soni).toBeGreaterThan(300); expect(yoq).toEqual([]);
   });
   it('katalog qidiruvi sahifada koʻringan nomni topadi', () => {
     // bitta joyga olib boradigan ikki qatordan bittasi chiqadi, shuning uchun nomi yoki olib boradigan joyi bir xil boʻlsa yetadi

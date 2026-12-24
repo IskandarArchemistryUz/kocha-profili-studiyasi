@@ -36,7 +36,7 @@ const YQN = (() => {
 
   /* ---------- tanlash ---------- */
   let L = null; // { ayt, buyruq, t — tovushlari, amal, q — nechanchi qavat, chegara }
-  const iboralar = () => L || (L = [...YENGIL.map(ayt => [ayt, ayt, UZOQ]), ...Object.entries(BOSHQA).map(([ayt, b]) => [ayt, b, UZOQ]), ...[...JIDDIY, ...UG.iboralar()].map(ayt => [ayt, ayt, EHTIYOT])].map(([ayt, buyruq, chegara]) => { const b = BYR.oqi(buyruq) || UG.oqi(buyruq); return { ayt, buyruq, t: tovush(ayt), amal: JSON.stringify(b), q: b && b.q || 0, chegara }; }));
+  const iboralar = () => L || (L = [...YENGIL.map(ayt => [ayt, ayt, UZOQ]), ...Object.entries(BOSHQA).map(([ayt, b]) => [ayt, b, UZOQ]), ...[...JIDDIY, ...(typeof UG === 'undefined' ? [] : UG.iboralar())].map(ayt => [ayt, ayt, EHTIYOT])].map(([ayt, buyruq, chegara]) => { const b = BYR.oqi(buyruq) || typeof UG !== 'undefined' && UG.oqi(buyruq); return { ayt, buyruq, t: tovush(ayt), amal: JSON.stringify(b), q: b && b.q || 0, chegara }; }));
   /** Qisqa gapning boshi yoki oxiriga tanish dasturi bir-ikki harfli soʻz toʻqib qoʻshadi («va orqaga», «oldinga qa»): shunday soʻzsiz oʻqilishi ham, ozroq ball bilan, solishtiriladi. «Oʻn», «uch» va «och» maʼnoli, ular tashlanmaydi */
   const oqilishlar = g => [[g, 0], ...[/^(?!ön |uç )\S{1,2} (?=.)/, / (?!ön$|uç$|oç$)\S{1,2}$/].filter(r => r.test(g)).map(r => [g.replace(r, ''), CHET])];
   function top(gap, z = {}) {

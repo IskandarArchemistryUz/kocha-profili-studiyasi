@@ -6,7 +6,7 @@ self.window = self;
 importScripts(
   '../binokor-yadro.js?v=66fa4766', '../binokor-korinish.js?v=ae8423fb',
   './namuna.js?v=a76ac850', './material.js?v=74a2a909', './modul.js?v=2053fa3c', './katalog.js?v=a5bb1b28', './zina.js?v=0af574d1', './mebel.js?v=7b2e2b44', './jihoz.js?v=96f5f8a4', './joylash.js?v=7102ffc5', './tomlar.js?v=9a0d494b', './chekin.js?v=cf310b60', './oqlar.js?v=964aa16c', './qism.js?v=2c8c420a', './model.js?v=c93c0dab', './tarkib.js?v=fec95d1f', './qobiq.js?v=086598e5', './karkas.js?v=a3f10ba4',
-  './fasad-ulagich.js?v=12a667f7', './fasadulash.js?v=2d802ed1', './kesim.js?v=fa25fba9', './chizma.js?v=f115390d', './olcham.js?v=47fa8bdf', './kesimchizma.js?v=ac130f52', './kesimoyna.js?v=e2bc8bee', './ichkari.js?v=458f6044', './ushla.js?v=5f4537bb', './katalogbor.js?v=b65d999e', './panel.js?v=4b6e3e73', './varaq.js?v=a8b222c7', './nusxa.js?v=359ebee7', './blok.js?v=bb37a45d', './mrulash.js?v=87440292',
+  './fasad-ulagich.js?v=12a667f7', './fasadulash.js?v=2d802ed1', './kesim.js?v=fa25fba9', './chizma.js?v=f115390d', './olcham.js?v=47fa8bdf', './kesimchizma.js?v=ac130f52', './kesimoyna.js?v=e2bc8bee', './ichkari.js?v=458f6044', './ushla.js?v=5f4537bb', './katalogbor.js?v=b65d999e', './panel.js?v=cd25ffc2', './varaq.js?v=a8b222c7', './nusxa.js?v=359ebee7', './blok.js?v=bb37a45d', './mrulash.js?v=87440292',
   './earcut.js?v=c32f1f27', './toliq.js?v=24724013');
 self.onmessage = e => { const { k, m, chek } = e.data; let iz = '', G = null;
   try { const d = JSON.parse(m); iz = MRU.izi(d.S); const S = iz === k ? BL.sogmi(d.S) : null; if (S) G = TLQ.guruhlar(S, chek); } catch (x) { console.warn('Binoning toʻliq koʻrinishi tuzilmadi:', x); }

@@ -19,6 +19,12 @@ tek('7 qavatli zamonaviy bino yasa', 'qil zamonaviy 7'); tek('yetti qavatli zamo
 tek('zamonaviy qil, tomi kapalak boʻlsin', 'qil zamonaviy tom:kapalak'); tek('gʻishtli qil, tomini bogʻ qil', 'qil gisht tom:bog'); tek('tomini kapalak qil', 'qil - tom:kapalak'); tek('tomni mansarda qil', 'qil - tom:mansard'); tek('zamonaviy mansarda tom qil', 'qil - tom:zmans');
 /* tayyor fasad oʻz nomi bilan */
 tek('Shamol fasadini qoʻy', 'qil - Shamol'); tek('fasadni Daryo qil', 'qil - Daryo'); tek('girih parda fasadini qoʻy', 'qil - Girih parda'); tek('Qutilar fasadini qoʻy, tomi kapalak boʻlsin', 'qil - Qutilar tom:kapalak');
+/* faqat fasad aytilsa, tomga tegilmaydi; «bino» deyilsa yoki tomi ham aytilsa, tom ham almashadi */
+['fasadni zamonaviy qil', 'binoning fasadini zamonaviy qil', 'сделайте современный фасад', 'make a modern facade', 'zamonaviy fasad'].forEach(t => ok(`${t}: faqat fasad`, (oqi(t) || {}).fasad === 1, oqi(t)));
+['binoni zamonaviy qil', 'zamonaviy qil', 'fasadini zamonaviy, tomini kapalak qil', 'Qutilar fasadini qoʻy, tomi kapalak boʻlsin'].forEach(t => ok(`${t}: tomi ham`, oqi(t) && oqi(t).id === 'uslub' && !oqi(t).fasad, oqi(t)));
+/* boshqa variantini soʻrash */
+['boshqa variant', 'boshqacha qil', 'yana boshqasi', 'keyingi variant', 'boshqasini koʻrsat', 'другой вариант', 'ещё вариант', 'следующий вариант', 'another option', 'next variant'].forEach(t => ok(`${t}: keyingi variant`, js(oqi(t)) === js({ id: 'uslub', yana: 1 }), oqi(t)));
+['boshqa', 'yana', 'keyingi qavat', 'boshqa eshik'].forEach(t => ok(`${t}: buyruq emas`, oqi(t) === null, oqi(t)));
 /* buyruq soʻzi aytilmasa, hech narsa oʻzgarmaydi: variantlari koʻrsatiladi */
 ['zamonaviy', 'modern', 'zamonaviy uslub', 'zamonaviy fasad', 'современный стиль', 'modern style'].forEach(t => tek(t, 'koʻr zamonaviy')); tek('klassik uslub', 'koʻr klassik'); tek('gʻishtli fasad', 'koʻr gisht');
 /* gapning bir qismigina tushunilsa, bajarilmaydi: nima qila olishi taklif qilinadi */
@@ -30,7 +36,7 @@ ok('ikki uslub aytilsa, ikkalasi taklif qilinadi', (oqi('klassik emas, zamonaviy
 ['binoni modern uslubida yasa', 'zamonaviy qil', 'gʻishtli bino qil', 'tomini kapalak qil'].forEach(t => ok(`BYR ${js(t)}`, J(`BYR.oqi(${js(t)}, { nQ: 7 })`) === null));
 
 /* variantlar: har biri shu binoga xatosiz tushadi, bir-biridan farq qiladi va qavatlar soniga moslashadi */
-J(`var UGQ = (S, v) => v.op.reduce((T, o) => BP.apply(T, o), S), UGB = { bosh: OQ.yasa({ qavat: 5 }), namuna: BP.sample(), past: OQ.yasa({ qavat: 3 }), baland: OQ.yasa({ x: [5700, 5700, 7600, 7600, 7600], y: [5700, 5700, 5700], qavat: 15, h1: 4500, h: 3150 }) }`);
+J(`var UGQ = (S, v) => UG.qur(S, v), UGB = { bosh: OQ.yasa({ qavat: 5 }), namuna: BP.sample(), past: OQ.yasa({ qavat: 3 }), baland: OQ.yasa({ x: [5700, 5700, 7600, 7600, 7600], y: [5700, 5700, 5700], qavat: 15, h1: 4500, h: 3150 }) }`);
 const K = J('Object.keys(UG.USLUB)'); ok('kamida 13 uslub', K.length >= 13, K);
 for (const b of ['bosh', 'namuna', 'past', 'baland']) for (const k of K) { const r = j(`(() => { const S = UGB.${b}, V = UG.variantlar(${js(k)}, S), T = V.map(v => UGQ(S, v)); return { n: V.length, xil: new Set(T.map(t => JSON.stringify([t.uf, t.fas, t.tom]))).size, nom: new Set(V.map(v => v.nom)).size, q: T.every(t => BP.nQ(t) === BP.nQ(S)), tom: T.every(t => t.tom && t.tom.t || t.uf && t.uf.uslub), fas: T.every(t => t.uf || JSON.stringify(t.fas) !== JSON.stringify(S.fas)) }; })()`); ok(`${k}, ${b}: variantlar`, r && r.n >= 1 && r.xil === r.n && r.nom === r.n && r.q && r.tom && r.fas, r); }
 ok('zamonaviy: kamida 5 variant', J("UG.variantlar('zamonaviy', UGB.bosh).length") >= 5); ok('koʻpi bilan 6 variant', K.every(k => J(`UG.variantlar(${js(k)}, UGB.bosh).length`) <= 6));
@@ -42,7 +48,14 @@ J("var UGR = [{ a: 'qism', q: [5, 10] }, { a: 'qismR', j: 2, oz: 1 }].reduce((T,
 for (const k of K) { const r = j(`UG.variantlar(${js(k)}, UGR).map(v => UGQ(UGR, v)).every(T => JSON.stringify([T.qism, T.rej]) === JSON.stringify([UGR.qism, UGR.rej]))`); ok(`${k}: oʻz rejasi bor qismlar saqlanadi`, r === true, r); }
 /* faqat fasaddan qolgan boʻlinish keyingi uslubda qolib ketmaydi */
 ok('eski boʻlinish tozalanadi', j("(() => { const A = UGQ(UGB.bosh, UG.variantlar('zamonaviy', UGB.bosh)[0]), B = UGQ(A, UG.variantlar('klassik', A)[0]); return !(B.qism || []).length && !!(A.qism || []).length; })()") === true);
+/* faqat fasad soʻralganda tom hamma variantda oldingisicha qoladi, oʻz tomi bor tayyor fasadda ham */
+J("var UGT = BP.apply(BP.apply(UGB.bosh, { a: 'tom', t: 'kapalak' }), { a: 'tom', h: 2.4 })");
+for (const k of K) { const r = j(`UG.variantlar(${js(k)}, UGT, { fasad: 1 }).map(v => UGQ(UGT, v)).map(T => JSON.stringify(T.tom) === JSON.stringify(UGT.tom))`); ok(`${k}: tom joyida`, r.length && r.every(Boolean), r); }
+/* oldin tayyor fasad yoki tom qoʻyilgan binoda ham har variant toza chiqadi: eski tomning bogʻi va parapeti aralashmaydi */
+for (const a of ["{ a: 'fasad', id: 'ayvon' }", "{ a: 'fasad', id: 'pogona' }", "{ a: 'fasadT', r: { uslub: 'temuriy' } }"]) { const r = j(`(() => { const A = BP.apply(UGB.bosh, ${a}), y = S => UG.variantlar('zamonaviy', S).map(v => { const T = UGQ(S, v); return JSON.stringify([v.nom, T.uf, T.tom, T.qism || []]); }); const p = y(UGB.bosh), q = y(A); return q.filter(x => !p.includes(x)); })()`); ok(`${a} ustidan: toza binodagi bilan bir xil`, r.length === 0, r); }
 /* matnlari */
+ok('uslub nomi sarlavhada toʻliq', J('UG.USLUB.zamonaviy.nom') === 'Zamonaviy uslub' && J('UG.USLUB.temuriy.nom') === 'Temuriylar uslubi', J('Object.values(UG.USLUB).map(u => u.nom).join()'));
+ok('variant matni fasad va tomini aytadi', j("(() => { const S = UGB.bosh, V = UG.variantlar('zamonaviy', S); return UG.tarkib(V[0]) + '|' + UG.tarkib(V[1]); })()") === 'Gʻisht va buklama. Tomi: foydalaniladigan tom|Daryo. Tomi: kapalak', j("UG.variantlar('zamonaviy', UGB.bosh).map(UG.tarkib).join('|')"));
 ok('tarix yozuvi', j("UG.matn(UG.oqi('binoni modern uslubida yasa', UGB.bosh), UG.variantlar('zamonaviy', UGB.bosh)[0])"), j("UG.matn(UG.oqi('binoni modern uslubida yasa', UGB.bosh), UG.variantlar('zamonaviy', UGB.bosh)[0])"));
 /* ulagichda keyin qoʻshiladigan uslub oʻz soʻzlari bilan keladi (`soz` maydoni): qator uni qoʻshimcha kodsiz taniydi */
 ok('yangi uslub oʻz soʻzi bilan taniladi', j("(() => { FU.royxat.uslub['ar-nuvo'] = Object.assign({}, FU.royxat.uslub.klassitsizm, { nom: 'Ar-nuvo', soz: 'ar-nuvo modern yugendstil ар-нуво модерн югендстиль art-nouveau jugendstil' }); FU.royxat.uslub.brutalizm = Object.assign({}, FU.royxat.uslub.klassitsizm, { nom: 'Brutalizm', soz: 'brutalizm brutalistik брутализм brutalism' }); UG.yangila(); const S = UGB.bosh, r = [UG.oqi('ar-nuvo uslubida qil', S), UG.oqi('сделай в стиле ар-нуво', S), UG.oqi('brutalizm uslubida yasa', S)].map(x => x && x.nom).join(), v = UG.USLUB.zamonaviy.V.map(x => x.us), m = UG.oqi('modern uslubda yasa', S).k; delete FU.royxat.uslub['ar-nuvo']; delete FU.royxat.uslub.brutalizm; UG.yangila(); return [r, v.includes('ar-nuvo'), m].join('|'); })()") === 'Ar-nuvo,Ar-nuvo,Brutalizm|true|zamonaviy');
