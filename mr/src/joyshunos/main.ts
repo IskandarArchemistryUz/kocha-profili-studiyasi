@@ -59,6 +59,7 @@ import { nearestStation, type Climate } from '../core/wind';
 import { windAt, srcAttr, srcShort, type WindSrc, type GlobalSrc } from '../core/windsrc';
 import { CATS, catQuery, circleRing, countPoi, dir8, distM, parseComp, slopeColor, slopeGrid, SLOPE_BINS, terrainStats, walkMin, windSummary, type Comp, type TerrainStats, type WindSum } from './analyze';
 import { initStats } from '../core/stats';
+import { toliqmi, toliqTanla } from '../ui/telefon/qurilma';
 import { coinLabel, onPrices, useHeavy, freeMode } from '../account/pay';   // + yuklash darvozasi
 import { layerIcon, GROUP_COL } from './layerIcons';
 import { svcRows, normPois, newId, type AddedObj, type Own } from './added';
@@ -3189,3 +3190,5 @@ void loadProjB();
 void initMap().then(() => fromProject()).catch(e => { mapEl.append(h('div', { class: 'joy-maperr note warn' }, tr('Xarita yuklanmadi'), ': ', String((e as Error).message || e))); });
 ensure();
 if (mode === 'axo') void enterAxo();
+/* telefon va planshetda «Toʻliq koʻrinish» ochilgan boʻlsa — qaytish tugmasi */
+if (toliqmi() && matchMedia('(pointer:coarse)').matches) document.body.append(h('button', { type: 'button', class: 'btn', id: 'joyQayt', style: 'position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;min-height:44px', onclick: () => { toliqTanla(false); location.reload(); } }, tr(Math.min(innerWidth, innerHeight) < 600 ? 'Telefon koʻrinishi' : 'Planshet koʻrinishi')));

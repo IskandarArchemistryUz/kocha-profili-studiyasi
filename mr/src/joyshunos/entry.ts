@@ -3,4 +3,5 @@
  * Loyihasiz (?p= yoʻq) ochilsa — xizmat yuklanmaydi, avval shu xizmatning oʻz loyihalari paneli (ui/svcpick → svcGate).
  */
 import { svcGate } from '../ui/svcpick';
-svcGate('joyshunos', () => import('./main'));
+import { qurilma } from '../ui/telefon/qurilma';
+svcGate('joyshunos', () => (qurilma() === 'kompyuter' ? import('./main') : import('./qurilma/kirish')));

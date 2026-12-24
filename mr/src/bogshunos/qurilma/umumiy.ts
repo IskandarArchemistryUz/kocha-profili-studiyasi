@@ -44,8 +44,8 @@ export const olchovUsti = (E: () => { t: Dar; B: Burchak[] } | null): Ust => (c,
 };
 export const tarmoqNom = (k: Kam['net']): string => (k === 'chiroq' ? tr('Yoritish ustuni') : k ? tr(NET[k].n) : '');
 /** hozirgi chizma oq fonda PNG boʻlib ulashiladi */
-export async function rejaUlash(ota: HTMLElement, nom: string): Promise<void> {
-  const cv = ota.querySelector<HTMLCanvasElement>('canvas.bgx'); if (!cv) return; const b = await new Promise<Blob | null>(r => cv.toBlob(r, 'image/png')); if (!b) { toast(tr('PNG yaratilmadi')); return; } const f = new File([b], `${nom.replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-+|-+$/g, '') || 'bogshunos'}.png`, { type: 'image/png' });
+export async function rejaUlash(ota: HTMLElement, nom: string, kanvas = 'canvas.bgx', zaxira = 'bogshunos'): Promise<void> {
+  const cv = ota.querySelector<HTMLCanvasElement>(kanvas); if (!cv) return; const b = await new Promise<Blob | null>(r => cv.toBlob(r, 'image/png')); if (!b) { toast(tr('PNG yaratilmadi')); return; } const f = new File([b], `${nom.replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-+|-+$/g, '') || zaxira}.png`, { type: 'image/png' });
   if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 /** hovli va variant tanlash (ikkala ekranda bitta) */

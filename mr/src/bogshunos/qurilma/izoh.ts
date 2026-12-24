@@ -1,4 +1,5 @@
 /** Hovli izohlari: loyiha jamoasi bilan bitta oqim (storage/collab.ts). Joyi loyiha koordinatasida yoziladi, shuning uchun izoh Master reja xaritasida ham oʻz joyida turadi. */
+import type { LngLat } from '../../core/doc';
 import { frame } from '../../core/geo';
 import { tr, tf } from '../../i18n';
 import { h, toast } from '../../ui/dom';
@@ -14,7 +15,9 @@ import type { BgHost } from './yadro';
 
 export interface HIzoh { c: Comment; x: number; y: number }
 export interface Izohlar { sabab(): string; hammasi(): HIzoh[]; ochiq(): HIzoh[]; javoblar(cid: number): Comment[]; odam(): Person[]; yoz(g: [number, number], matn: string, kim: string | null): Promise<number>; javob(cid: number, m: string): Promise<void>; hal(cid: number, b: boolean): Promise<void>; tosiq(): HTMLElement; dispose(): void }
-export function izohlar(H: BgHost, ozgardi: () => void): Izohlar {
+/** Joyshunos ham shu oqimni ishlatadi: unga faqat joy, loyiha va chiqish kerak */
+export type IzohHost = Pick<BgHost, 'loyiha' | 'chiqish'> & { site(): { origin: LngLat; boundary: XY[]; name: string } | null };
+export function izohlar(H: IzohHost, ozgardi: () => void): Izohlar {
   let sk = '', role: TeamRole = 'comment', me = '', L: Comment[] = [], odam: Person[] = [], sabab = 'kut', tirik = true, n = 0;
   const kadr = () => { const s = H.site(), p = H.loyiha(); return s && p ? { s: frame(s.origin), p: frame(p.origin), b: s.boundary } : null; };
   const hammasi = (): HIzoh[] => { const K = kadr(); if (!K) return []; const r = K.b.flatMap(q => [q[0], q[1]]); return L.flatMap(c => { const a = c.anchor; if (c.parent != null || !a || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return []; const g = K.s.toLocal(K.p.toGeo([a.x!, a.y!])) as XY, u = chetga(r, g[0], g[1]); return ichida(r, g[0], g[1]) || Math.hypot(u[0] - g[0], u[1] - g[1]) < 3 ? [{ c, x: g[0], y: g[1] }] : []; }).sort((a, b) => +!!a.c.resolved - +!!b.c.resolved || b.c.cid - a.c.cid); };
@@ -35,12 +38,12 @@ export function izohlar(H: BgHost, ozgardi: () => void): Izohlar {
   };
 }
 const xato = (e: unknown): void => { toast((e as Error).message); };
-export function izohForma(J: Izohlar, g: [number, number], sarlavha: string, tugadi: (cid: number) => void): HTMLElement[] {
+export function izohForma(J: Izohlar, g: [number, number], sarlavha: string, tugadi: (cid: number) => void, m: { soz: string[]; savol: string } = { soz: ['Soya kerak', 'Boshqa joyga suring', 'Oʻrindiq qoʻying'], savol: 'Nima oʻzgarsin?' }): HTMLElement[] {
   const bosh = h('div', { class: 'tel-sr' }, h('h2', {}, sarlavha)); if (J.sabab()) return [bosh, J.tosiq()];
-  const kr = h('textarea', { class: 'tel-kirit', id: 'bgIzoh', rows: 2, maxlength: 2000, placeholder: tr('Nima oʻzgarsin?'), 'aria-label': tr('Izoh') }) as HTMLTextAreaElement; let kim: string | null = null;
+  const kr = h('textarea', { class: 'tel-kirit', id: 'bgIzoh', rows: 2, maxlength: 2000, placeholder: tr(m.savol), 'aria-label': tr('Izoh') }) as HTMLTextAreaElement; let kim: string | null = null;
   const q = h('button', { type: 'button', class: 'tel-tg q', id: 'bgQoldir', disabled: true, onclick: () => { q.disabled = true; void J.yoz(g, kr.value.trim(), kim).then(cid => { tebran(12); tugadi(cid); if (kim) toast(tf('${n} xabar oladi', { n: qisqa(kim) })); }, e => { q.disabled = false; xato(e); }); } }, tr('Qoldirish')) as HTMLButtonElement; kr.oninput = () => { q.disabled = !kr.value.trim(); };
   const od = h('div', { class: 'chtp' }, ...J.odam().map(p => h('button', { type: 'button', class: 'chcp', 'aria-pressed': 'false', onclick: (e: Event) => { kim = kim === p.email ? null : p.email; od.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget && !!kim))); } }, odamB(p.email), qisqa(p.email))));
-  return [bosh, kr, h('div', { class: 'chtp' }, ...['Soya kerak', 'Boshqa joyga suring', 'Oʻrindiq qoʻying'].map(s => h('button', { type: 'button', class: 'chcp', onclick: () => { kr.value = tr(s); q.disabled = false; } }, tr(s)))), ...(od.childElementCount ? [h('div', { class: 'tel-guruh' }, tr('Kimga')), od] : []), h('div', { class: 'tel-amal' }, q)];
+  return [bosh, kr, h('div', { class: 'chtp' }, ...m.soz.map(s => h('button', { type: 'button', class: 'chcp', onclick: () => { kr.value = tr(s); q.disabled = false; } }, tr(s)))), ...(od.childElementCount ? [h('div', { class: 'tel-guruh' }, tr('Kimga')), od] : []), h('div', { class: 'tel-amal' }, q)];
 }
 export function izohOqim(J: Izohlar, q: HIzoh, yangila: (yop: boolean) => void): HTMLElement[] {
   const xat = (c: Comment): HTMLElement => h('div', { class: 'tel-xt' }, odamB(c.author), h('div', {}, h('small', {}, `${qisqa(c.author)}, ${vaqt(c.created)}`), h('p', {}, c.body))), kr = h('textarea', { class: 'tel-kirit', rows: 1, maxlength: 2000, placeholder: tr('Javob'), 'aria-label': tr('Javob') }) as HTMLTextAreaElement;

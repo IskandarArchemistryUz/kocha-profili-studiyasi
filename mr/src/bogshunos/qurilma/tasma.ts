@@ -1,13 +1,15 @@
 /** Yil tasmasi (qatorlar — daraxtlar, ustunlar — kunlar) va soat tasmasi (shu soatda hovlining qancha qismi uy soyasida) */
 import { h } from '../../ui/dom';
-import { tr } from '../../i18n';
+import { getLang, tr } from '../../i18n';
 import { isDark } from '../../ui/theme';
 import { yur } from '../../ui/telefon/qism';
 import { barmoq, tebran } from '../../ui/telefon/barmoq';
 import { chek, kunChiq, kunRaqam, soatY, tasmaRang, uySoya, type Mdl } from './model';
 
 export const OYLAR = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
-export function sana(o: number): string { o = chek(o, 0, 11.99); const m = Math.floor(o); return `${chek(Math.round((o - m) * 30) + 1, 1, 30)}-${tr(OYLAR[m])}`; }
+/** «22 марта»: tilning oʻz yozilishi; brauzer u tilni bilmasa («M03 22») — kun va oy nomi */
+export const kunOy = (l: string, m: number, k: number, qisqa = false): string => { const s = new Date(2026, m, k).toLocaleDateString(l, { day: 'numeric', month: qisqa ? 'short' : 'long' }); return /M\d\d/.test(s) ? `${k} ${qisqa ? tr(OYLAR[m]).slice(0, 3) : tr(OYLAR[m])}` : s; };
+export function sana(o: number): string { o = chek(o, 0, 11.99); const m = Math.floor(o); const k = chek(Math.round((o - m) * 30) + 1, 1, 30), l = getLang(); return l === 'uz' ? `${k}-${OYLAR[m]}` : kunOy(l, m, Math.min(k, m === 1 ? 28 : 30)); }
 export interface Tasma { el: HTMLElement; qoy(v: number): void; bor(v: number, ms?: number): void; boya(): void; v(): number }
 interface TO { nom: string; id: string; a: number; b: number; v: number; matn(v: number): string; belgi: HTMLElement; boya(c: CanvasRenderingContext2D, cv: HTMLCanvasElement): void; ozgar(v: number, oxirgi: boolean): void; siljidi?(v: number): void; bal?: number }
 function tasmaAsos(o: TO): Tasma {
