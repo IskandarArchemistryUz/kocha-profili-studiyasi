@@ -98,7 +98,7 @@ const UF = (() => {
     for (let i = 0; i < Q.length; i++) if (Q[i]) { const k = Q[i] === 2 ? .62 : .34, r = 4 * i; [74, 70, 63].forEach((v, m) => { R[r + m] = R[r + m] * (1 - k) + v * k; }); R[r + 3] = 255; }
     G.forEach((g, i) => { if (g.tur === 'tiniq') chiz(g, i, true); }); return { W, H, R }; }
   const TOMON = { K: ['y', -1], H: ['y', 1], O: ['x', -1], C: ['x', 1] }; // fasadga tashqaridan qarash
-  function fasadTasviri(S, f, o) { const A = asl(S), B = BP.bino(A), [p, q] = TOMON[f], K = { p, q, v: f === 'K' ? B.yh + 2e4 : f === 'H' ? B.yl - 2e4 : f === 'O' ? B.xr + 2e4 : B.xl - 2e4 }, n = KS.oz(K, QB.info(A, f, 1).b).u; return tasvir(A, K, Object.assign({}, o, { u0: n + o.t0, u1: n + o.t1 })); }
+  function fasadTasviri(S, f, o) { const A = asl(S), B = BP.bino(A), ich = LSH.bor(A) && (f === 'I' ? 'H' : f === 'J' && LSH.kesik(A).t), [p, q] = TOMON[ich || f], K = { p, q, v: f === 'K' ? B.yh + 2e4 : (ich || f) === 'H' ? B.yl - 2e4 : (ich || f) === 'O' ? B.xr + 2e4 : B.xl - 2e4 }, n = KS.oz(K, QB.info(A, f, 1).b).u; return tasvir(A, K, Object.assign({}, o, { u0: n + o.t0, u1: n + o.t1 })); }
   // brauzerda rasm manzili; tuval yoʻq joyda (sinovda) boʻsh qaytadi
   const rasmga = (t, orqa) => { if (typeof document === 'undefined') return ''; const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = t.W; c.height = t.H; g.putImageData(new ImageData(t.R, t.W, t.H), 0, 0); if (orqa) { g.globalCompositeOperation = 'destination-over'; orqa(g); } return c.toDataURL('image/png'); };
 
