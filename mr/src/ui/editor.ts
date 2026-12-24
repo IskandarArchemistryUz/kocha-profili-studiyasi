@@ -1006,7 +1006,7 @@ export class Editor {
   private qutiYukla(): Promise<ObyektQuti> {
     return this.qutiK ??= import('../agent/buyruq/quti').then(m => this.quti = new m.ObyektQuti({
       sahna: this.el.scene, manba: this.manba, H: this.yerH, ekran: ps => this.scene.nuqtaEkran(ps), kontur: this.konturOl(), doc: () => this.buyruqHujjat(),
-      maydon: () => { const b = this.el.scene.getBoundingClientRect(), q = this.boshJoy(false, 420); return q.x1 - q.x0 >= 360 && q.y1 - q.y0 >= 230 ? q : { x0: 8, y0: 60, x1: b.width - 8, y1: b.height - 8 }; },
+      maydon: () => { const b = this.el.scene.getBoundingClientRect(), q = this.boshJoy(false, 420); if (q.x1 - q.x0 >= 360 && q.y1 - q.y0 >= 200) return q; const u = this.el.stage.querySelector('.mapctl')?.getBoundingClientRect(), y0 = u && b.bottom - u.bottom >= 216 ? u.bottom - b.top + 8 : 60; return { x0: 8, y0, x1: b.width - 8, y1: b.height - 8 }; },   // past oynada ham «Uslub, Qatlamlar» qatori ostiga kirmaydi
       sur: (x, y, dx, dy) => { const b = this.el.scene.getBoundingClientRect(); this.scene.surEkran(x + b.left, y + b.top, dx, dy); },
       oqlar: p => this.ekranOqlari(p),
       korsat: (doc, where, yaqin = false) => this.taklifKor(doc, where, yaqin),
