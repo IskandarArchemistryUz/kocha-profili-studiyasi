@@ -13,8 +13,8 @@ for (const L of ['L1', 'L2']) for (const q of [1, 2, 7]) {
   ok(`${L} ${q}-qavat: atrofi oʻrab turgan toʻrtburchakniki bilan teng`, Math.abs(j(`atrof(QB.halqa(${L}, ${q}).P)`) - 133.6) < .01, j(`atrof(QB.halqa(${L}, ${q}).P)`)); }
 ok('bitta xona, olti burchak', j(`BP.xonalar(L1.M, 'L2').map(r => r.poly.length).join()`) === '6');
 ok('1-qavat ham shu shaklda', j(`BP.xonalar(L1.M, 'L1').map(r => r.poly.length).join()`) === '6');
-ok('kesilgan joy konturdan tashqarida', j(`[KB.ichida(L1, 30000, 6000), KB.ichida(L1, 6000, 6000), KB.ichida(L1, 30000, 24000), KB.ichida(S0, 30000, 6000)].join()`) === 'false,true,true,true');
-ok('ustunlar faqat bino ichida', j(`OQ.ustunJoy(L1).every(p => KB.ichida(L1, p.x, p.y))`) && j(`OQ.ustunJoy(L1).length`) === 7 * 3 + 3 * 3, j(`OQ.ustunJoy(L1).length`));
+ok('kesilgan joy konturdan tashqarida', j(`[LSH.ichida(L1, 30000, 6000), LSH.ichida(L1, 6000, 6000), LSH.ichida(L1, 30000, 24000), LSH.ichida(S0, 30000, 6000)].join()`) === 'false,true,true,true');
+ok('ustunlar faqat bino ichida', j(`OQ.ustunJoy(L1).every(p => LSH.ichida(L1, p.x, p.y))`) && j(`OQ.ustunJoy(L1).length`) === 7 * 3 + 3 * 3, j(`OQ.ustunJoy(L1).length`));
 
 /* ---------- burchakni oʻzgartirish ---------- */
 ok('burchak qayta surilsa, fasadlar soni oʻsha', j(`var A = Q(L1, { a: 'burchak', t: 'O', x: 18000, y: 12000 }); [Object.keys(A.fas).length, Math.round(BP.xonalar(A.M, 'L2')[0].net)].join()`) === '6,' + Math.round(J(`BP.xonalar(Q(S0, { a: 'burchak', t: 'O', x: 18000, y: 12000 }).M, 'L2')[0].net`)));
@@ -28,7 +28,17 @@ rad('oʻq burchakdan oʻtib ketmaydi', `Q(L1, { a: 'oq-', t: 'x', id: L1.oq.x[6]
 
 /* ---------- ichki devorlar ---------- */
 j(`var W0 = Q(S0, { a: 'devor+', p: [18000, 0], r: [18000, 30000] }, { a: 'devor+', p: [0, 12000], r: [36000, 12000] }), W1 = Q(W0, { a: 'burchak', t: 'O', x: 12000, y: 18000 })`);
-ok('devorning tashqarida qolgan boʻlagi kesiladi', j(`OQ.chiziqda(W1, 'L2').every(w => (w.tik ? [[w.c, w.a + 50], [w.c, w.b - 50]] : [[w.a + 50, w.c], [w.b - 50, w.c]]).every(([x, y]) => KB.ichida(W1, x, y, 1)))`), j(`kor(OQ.chiziqda(W1, 'L2').map(w => [w.tik, w.c, w.a, w.b]))`));
+ok('devorning tashqarida qolgan boʻlagi kesiladi', j(`OQ.chiziqda(W1, 'L2').every(w => (w.tik ? [[w.c, w.a + 50], [w.c, w.b - 50]] : [[w.a + 50, w.c], [w.b - 50, w.c]]).every(([x, y]) => LSH.ichida(W1, x, y, 1)))`), j(`kor(OQ.chiziqda(W1, 'L2').map(w => [w.tik, w.c, w.a, w.b]))`));
+
+/* ---------- tom ustidagi narsalar ---------- */
+for (const L of ['L1', 'L2']) for (const op of [{ t: 'tekis', p: { yash: 'bor' } }, { t: 'tekis', p: { pan: 'bor' } }, { t: 'bog' }, { t: 'teras' }]) {
+  const osma = j(`TM.yuzalar(BP.apply(${L}, ${JSON.stringify({ a: 'tom', ...op })})).P.flatMap(y => y.P).filter(p => !LSH.ichida(${L}, p[0], p[2], 1500)).length`);
+  ok(`${L} ${JSON.stringify(op)}: hovli ustida hech narsa osilib turmaydi`, osma === 0, osma); }
+
+/* ---------- konstruksiya: ustun va toʻsin ---------- */
+for (const L of ['L1', 'L2']) { j(`var K1 = KN.sinch(BP.apply(${L}, { a: 'kon', tz: 'karkas' }))`);
+  ok(`${L}: karkas ustunlari faqat bino ichida`, j(`K1.U.length`) === 7 * 3 + 3 * 3 && j(`K1.U.every(u => LSH.ichida(${L}, u.p.x, u.p.y))`), j(`kor([K1.U.length, K1.U.filter(u => !LSH.ichida(${L}, u.p.x, u.p.y)).length])`));
+  ok(`${L}: toʻsinlar hovli ustidan oʻtmaydi`, j(`K1.B.length > 0 && K1.B.every(b => LSH.ichida(${L}, (b.a.x + b.b.x) / 2, (b.a.y + b.b.y) / 2))`)); }
 
 /* ---------- fasad ---------- */
 ok('hamma fasadda oyna bor', j(`QB.fasadlar(L1).every(f => QB.kataklar(L1, f, 3).length > 0)`), j(`kor(QB.fasadlar(L1).map(f => QB.kataklar(L1, f, 3).length))`));

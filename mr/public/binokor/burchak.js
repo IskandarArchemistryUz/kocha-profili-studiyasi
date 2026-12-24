@@ -4,7 +4,7 @@
    Alohida belgi saqlanmaydi: shaklni devorlarning oʻzi aytadi, oʻqlar surilsa ichki burchak ham suriladi.
    Amallar: burchak { t: 'O' | 'C', x, y } — oʻng yoki chap tomon kesiladi, x, y — ichki burchak (mm); burchak- — yana toʻrtburchak. */
 'use strict';
-const KB = (() => {
+const LSH = (() => {
   const QANOT = 5000, KESIK = 3000, YAQIN = 900, m = v => BP.mtr(v), YON = { O: 'Oʻng', C: 'Chap' }; // qanotning eng kam eni, kesilgan boʻlakning eng kichik tomoni
   const bor = S => !!(S && S.fas && S.fas.J), KH = new WeakMap();
   // kesilgan boʻlak: { t, x, y, x0, x1, y0, y1 } yoki null
@@ -67,5 +67,6 @@ const KB = (() => {
   /* tayyor fasad ichki yonda: bu tomon hovliga qaraydi, shuning uchun hovli fasadidek deraza va balkon oladi */
   const jonli = u => u.H || [], toliq = (S, f) => { const k = kesik(S); return !k || f === 'K' || f === (k.t === 'O' ? 'C' : 'O'); }; // tomon binoning butun boʻyini egallaydimi
 
-  return { jonli, toliq, tashda, tomoni, tomi, jarlik, tomCheti, frontonlar, bor, kesik, tartib, ichida, yotiq, apply, tekshir, soz, AMAL, QANOT, KESIK };
+  const qarash = (S, f) => f === 'I' ? 'H' : f === 'J' ? S && (kesik(S) || {}).t === 'C' ? 'C' : 'O' : f; // ichki tomonga qaysi tomondan qaraladi
+  return { qarash, jonli, toliq, tashda, tomoni, tomi, jarlik, tomCheti, frontonlar, bor, kesik, tartib, ichida, yotiq, apply, tekshir, soz, AMAL, QANOT, KESIK };
 })();
