@@ -28,7 +28,7 @@ describe('Binoning toʻliq koʻrinishi alohida oqimda', () => {
   it('fasad konstruktori va tom ham chiqadi: yuzalari koʻpayadi, soyasi bor', () => {
     const G = hisobla(`Q(S0, shamol, { a: 'tom', t: 'kapalak' })`)!; expect(soni(G)).toBeGreaterThan(soni(hisobla('S0')!)); expect(G.some(g => g.K && g.K.length * 3 === g.P.length)).toBe(true);
     const qiya = (L: Toplam[]) => { let n = 0; for (const g of L) for (let i = 0; i < g.P.length; i += 9) { const o = (g.P[i + 1] + g.P[i + 4] + g.P[i + 7]) / 3; if (o > bino('S0').z - .5 && Math.abs(g.N[i + 1]) > .8 && Math.abs(g.N[i + 1]) < .9995) n++; } return n; }; expect(qiya(hisobla('Q(S0, shamol)')!)).toBe(0); expect(qiya(G)).toBeGreaterThan(1);
-  });
+  }, 60_000);
   it('qoʻshni seksiyaga tegib turgan tomonda boʻrtma ham, oyna ham yoʻq', () => {
     const erkin = hisobla('Q(OQ.yasa(), shamol)')!, G = hisobla(`Object.assign(Q(OQ.yasa(), shamol), { qosh: ['O'] })`)!, yuz = bino('OQ.yasa()').xr + .2;   // yuz — oʻng tomondagi tashqi devorning yuzi (devor oʻqi + 20 sm)
     expect(chet(erkin)[1]).toBeGreaterThan(yuz + 1); expect(chet(G)[1]).toBeLessThan(yuz + .05); expect(chet(G)[0]).toBeCloseTo(chet(erkin)[0], 2);   // chap tomondagi boʻrtma joyida

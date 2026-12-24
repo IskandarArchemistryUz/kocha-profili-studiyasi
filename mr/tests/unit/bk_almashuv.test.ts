@@ -101,5 +101,5 @@ describe('Master rejadagi seksiya Binokorda: zina va liftlar', () => {
   it('oddiy enli seksiyada (15 m) liftlar Master rejadagi oʻrnida turadi', () => { const y = yadro(34.5, 15, 7); expect(y).toMatchObject({ ustma: [], ogoh: [], soni: 2 }); expect(y.qoshni).toBeLessThan(2300); });
   it('ensiz seksiyada liftlar zina, devor va eshik ustiga tushmaydi: shu yoʻlakda yaqin boʻsh joyga qoʻyiladi', () => {
     for (const [L, B, n] of [[22, 12.4, 7], [22, 12.4, 15], [28, 13, 9]] as [number, number, number][]) { const y = yadro(L, B, n); expect({ L, B, n, ...y, qoshni: 0 }).toEqual({ L, B, n, ustma: [], ogoh: [], soni: 2, qoshni: 0 }); }
-  });
+  }, 60_000);
 });

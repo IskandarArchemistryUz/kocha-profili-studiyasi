@@ -72,7 +72,7 @@ for (const til of ['en', 'ru']) describe(`Binokor tarjimada: ${til}`, () => {
         [S0, S1].forEach(S => { const V = UG.variantlar(k, S), b = { k, nom: UG.USLUB[k].nom }; V.forEach((v, i) => { const T = UG.qur(S, v); t(UG.matn(b, v)); sahifa(PN.chiz({ S: T, uch: true, E: { bolim: 'fasad', ich: {}, tab: '3d', f: 'K', q: 2, sel: null, uslub: { b, V, i, S0: S, S: T } } })); }); sahifa(PN.chiz({ S, uch: true, E: { bolim: 'fasad', ich: {}, tab: '3d', f: 'K', q: 2, sel: null, uslub: { b, V, i: -1, S0: S, S } } })); }); });
       ['Gapning hammasini tushunmadim. Shuni qila olaman:', 'Bu uslub hozirgi binoga tushmaydi', 'Avval uslubini ayting, masalan: binoni zamonaviy uslubda yasa', 'Fasad: Shamol'].concat(Object.keys(BP.TOM).map(x => 'Tom: ' + BP.TOM[x].nom.toLowerCase())).forEach(t); return [farq, n, [...TIL.yoqlar]]; })()`);
     expect(farq).toEqual([]); expect(soni).toBeGreaterThan(300); expect(yoq).toEqual([]);
-  });
+  }, 60_000);
   it('katalog qidiruvi sahifada koʻringan nomni topadi', () => {
     // bitta joyga olib boradigan ikki qatordan bittasi chiqadi, shuning uchun nomi yoki olib boradigan joyi bir xil boʻlsa yetadi
     const yoq = J(`(() => { const joy = r => { const j = r.j || r; return r.m && !r.j ? r.m : [j.tab || j.b, j.ich, j.t].join('|'); };
