@@ -79,6 +79,9 @@ html.sodda :is(.svc a:hover,.eko-svc a:hover,.svctab:hover,.svctab:focus-visible
 @media (prefers-reduced-motion:no-preference){html.sodda :is(.svc a,.eko-svc a,.svctab):hover>i::after,html.sodda :is(a,button):hover i.bl::after{animation:bl-tol var(--bl-t)}}
 html.sodda :is(.svc a:not(.on),.eko-svc a:not(.on),.svctab)::after{content:attr(data-nm);position:absolute;z-index:9;left:50%;top:calc(100% - 8px);padding:6px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap;opacity:0;transform:translate(-50%,-6px);pointer-events:none;transition:opacity .16s,transform .28s cubic-bezier(.2,.8,.2,1)}
 html.sodda :is(.svc a[data-nm]:not(.on),.eko-svc a[data-nm]:not(.on),.svctab[data-nm]):is(:hover,:focus-visible)::after{opacity:1;transform:translate(-50%,0)}
+/* Master reja sarlavhasi (.top) tor ekranda yon tomonga suriladi (ui/style.css: overflow-x auto, overflow-y hidden) va belgi tagiga chiqqan nomni kesib qoʻyardi.
+   Belgilar koʻrinib turganda qator toʻliq sigʻgan boʻladi (ui/svctabs.ts fitSvcTabs), surish kerak emas — nom sarlavhadan pastga chiqa oladi */
+html.sodda .top:has(>.svctabs:not([hidden])){overflow:visible}
 /* joriysi qatorda birinchi turadi, belgisi — chap burchakda (quyida): belgi va nom bir butun, qatorda logotip takrorlanmaydi */
 html.sodda :is(.eko .svc a.on,header.eko .eko-svc a.on,nav.svc a.on,.top .svcbtn),html.sodda :is(#ks,#joy,#ren) .eko .svc a.on{gap:7px;padding:0 13px 0 0;font-size:14px;letter-spacing:-.005em;color:var(--ink);font-weight:600;background:transparent;box-shadow:none}
 html.sodda :is(.eko .svc a.on,header.eko .eko-svc a.on,nav.svc a.on,.top .svcbtn)>i{display:none}html.sodda :is(.svc,.eko-svc) a.on{order:-1}

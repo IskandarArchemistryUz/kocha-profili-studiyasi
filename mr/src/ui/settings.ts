@@ -171,6 +171,12 @@ function section(s: SetSec, o: SetOpts, redraw: () => void, close: () => void): 
 
 /* ---------- sarlavha tugmasi (loyihalar sahifasi va xizmatlar) ---------- */
 let menuOpen: { pop: HTMLElement; btn: HTMLElement } | null = null;
+/** Menyu joyi: odatda tugma tagida va oʻng chetiga tekis. Tagiga sigʻmasa (desktop boshlash ekranida tugma chap pastda) — tepasida; ekran chetidan 8 px ichkarida qoladi */
+const joyla = (pop: HTMLElement, r: DOMRect): void => {
+  const H = window.innerHeight, W = window.innerWidth, ph = pop.offsetHeight, pw = pop.offsetWidth;
+  const past = r.bottom + 6, tepa = r.top - 6 - ph, top = past + ph <= H - 8 || tepa < 8 && r.top < H / 2 ? past : Math.max(8, tepa);
+  pop.style.top = `${Math.round(top)}px`; pop.style.left = `${Math.round(Math.max(8, Math.min(r.right - pw, W - pw - 8)))}px`;
+};
 const closeMenu = () => { if (!menuOpen) return; menuOpen.pop.remove(); menuOpen.btn.setAttribute('aria-expanded', 'false'); menuOpen = null; };
 if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', e => { if (menuOpen && !menuOpen.pop.contains(e.target as Node) && !menuOpen.btn.contains(e.target as Node)) closeMenu(); }, true);
@@ -209,8 +215,8 @@ export function userMenu(p: string, o: SetOpts & { items?: () => (HTMLElement | 
       if (menuOpen?.btn === btn) { closeMenu(); return; }
       closeMenu();
       const pop = menu(), r = btn.getBoundingClientRect();
-      pop.style.top = `${Math.round(r.bottom + 6)}px`; pop.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
-      document.body.append(pop); btn.setAttribute('aria-expanded', 'true'); menuOpen = { pop, btn };
+      document.body.append(pop); joyla(pop, r);
+      btn.setAttribute('aria-expanded', 'true'); menuOpen = { pop, btn };
     };
     box.replaceChildren(!m && need() ? h('button', { class: 'btn btn-primary btn-sm', id: `${p}In`, type: 'button', onclick: () => void loginDialog() }, tr('Hisobga kirish')) : '', btn);
   };

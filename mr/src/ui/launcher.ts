@@ -25,7 +25,7 @@ let q = '';
 
 const CSS = `
 body:has(#launcher){background-image:none}
-#launcher{--dl-l:var(--sd-l,var(--line));display:grid;grid-template-columns:216px minmax(0,1fr);height:100vh;overflow:hidden;background:var(--bg)}
+#launcher{--dl-l:var(--sd-l,var(--line));display:grid;grid-template-columns:minmax(216px,max-content) minmax(0,1fr);height:100vh;overflow:hidden;background:var(--bg)}
 #launcher .dl-side{height:100vh;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:14px 12px;border-right:1px solid var(--dl-l)}
 #launcher .dl-logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;letter-spacing:-.01em;padding:4px 10px 18px;color:var(--ink)}
 #launcher .dl-nav{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;font-size:14px;white-space:nowrap;color:var(--ink);transition:background .15s}
@@ -50,8 +50,10 @@ body:has(#launcher){background-image:none}
 #launcher .ish .ish-ch{height:clamp(84px,20vh,230px)}
 #launcher .ish b{margin-top:clamp(6px,1.4vh,12px)}#launcher .ish .ish-t{margin-top:clamp(0px,.6vh,5px)}
 @media (max-height:719px){#launcher #ishlarYana{display:none}}
-#launcher .dl-sec{display:flex;align-items:baseline;justify-content:space-between;margin:clamp(12px,3.4vh,52px) 0 clamp(8px,1.6vh,14px)}
+#launcher .dl-sec{display:flex;align-items:center;gap:16px;margin:clamp(12px,3.4vh,52px) 0 clamp(8px,1.6vh,14px)}
 #launcher .dl-sec h2{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
+#launcher .dl-sec h2{margin-right:auto}
+#launcher #cloudBar{margin:-6px 0!important;gap:12px!important}#launcher #cloudBar .btn{height:32px;min-height:0;border-radius:10px}#launcher #cloudMove:disabled{display:none}
 #launcher #dlAll{all:unset;cursor:pointer;font-size:13px;color:var(--muted)}
 #launcher #dlAll:is(:hover,:focus-visible){color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 #launcher .dl-bosh{margin:0;font-size:14px;color:var(--muted)}
@@ -93,6 +95,7 @@ export function desktopLauncher(root: HTMLElement): void {
   const openFile = pick<HTMLElement>('#openFile'), file = pick<HTMLElement>('#file');
   const grid = pick<HTMLElement>('#cards');
   // ulashilgan va bulutdagi loyihalar — «Hammasi» ostida, oʻz sarlavhasi bilan
+  const bulut = pick<HTMLElement>('#cloudBar');   // bulutdagi hajm va «Tanlanganlarni bulutga koʻchirish» — kartadagi belgi shu tugma bilan ishlaydi
   const rest = [...old.querySelectorAll('#sharedTitle, #sharedCards, #cloudCards')].map(e => (e.id === 'cloudCards' ? [e.previousElementSibling, e] : [e])).flat().filter(Boolean) as HTMLElement[];
   const allBtn = h('button', { type: 'button', id: 'dlAll' }) as HTMLButtonElement;
   const search = h('input', { type: 'search', class: 'input', id: 'projQ', placeholder: tr('Loyiha nomi'), 'aria-label': tr('Loyiha qidirish'), value: q }) as HTMLInputElement;
@@ -118,7 +121,7 @@ export function desktopLauncher(root: HTMLElement): void {
     h('header', { class: 'dl-bar' }, search, openFile ?? '', file ?? ''),
     h('h1', {}, tr('Bugun nima qilasiz?')),
     ishlarEl(),
-    h('div', { class: 'dl-sec', style: '--i:5' }, h('h2', {}, tr('Oxirgi loyihalar')), allBtn),
+    h('div', { class: 'dl-sec', style: '--i:5' }, h('h2', {}, tr('Oxirgi loyihalar')), bulut ?? '', allBtn),
     grid ?? h('p', { class: 'dl-bosh', id: 'cards' }, tr('Hali loyiha yoʻq. Yuqoridagi vazifalardan birini tanlang.')),
     restBox);
 

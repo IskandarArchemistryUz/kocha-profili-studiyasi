@@ -21,6 +21,23 @@ const ksTanlov = async (page: Page) => {
 const STEPS = (page: Page) => page.locator('.rb[data-step]').evaluateAll(els => els.filter(e => (e as HTMLElement).offsetParent !== null).map(e => e.getAttribute('data-step')));
 
 test.describe('Desktop boshlash ekrani — «C · Ishdan boshlash» maketi', () => {
+  // 24.12 (egasi, surat): hisob tugmasi chap pastda, menyusi esa tugma tagida ochilib, ekrandan chiqib ketardi; ruschada uzun xizmat nomi kesilardi
+  test('Hisob menyusi ekran ichida ochiladi, xizmat nomlari kesilmaydi', async ({ page }) => {
+    await asDesktop(page);
+    await page.goto('./'); await expect(page.locator('#launcher h1')).toBeVisible();
+    for (const [width, height] of [[1910, 1000], [1024, 600]]) {
+      await page.setViewportSize({ width, height });
+      await page.click('#homeMe'); const pop = page.locator('.um-pop'); await expect(pop).toBeVisible();
+      const b = (await pop.boundingBox())!, t = (await page.locator('#homeMe').boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(0); expect(b.y).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(width); expect(b.y + b.height).toBeLessThanOrEqual(height);
+      expect(b.y + b.height, 'menyu tugmani yopmaydi').toBeLessThanOrEqual(t.y);
+      await page.keyboard.press('Escape'); await expect(pop).toHaveCount(0);
+    }
+    await page.click('#homeMe'); await page.click('.um-pop [data-lang=ru]');
+    await expect(page.locator('#newP-bg')).toContainText('Ландшафтный конструктор');
+    expect(await page.locator('#launcher .dl-side').evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  });
+
   test('Chapda xizmatlar, oʻrtada «Bugun nima qilasiz?»: 4 vazifa kartasi, «Yana» va oxirgi loyihalar', async ({ page }) => {
     await asDesktop(page);
     await page.goto('./');
