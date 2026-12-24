@@ -1,5 +1,6 @@
 /* Binoni balandligi boʻyicha qismlarga boʻlish: har qismning oʻz rejasi va oʻz konturi.
-     S.qism = [5, 10] — 2- va 3-qism boshlanadigan qavatlar. Roʻyxat boʻlmasa, bino bitta qism.
+     S.qism = [5, 10] — 2- va 3-qism boshlanadigan qavatlar. Roʻyxat boʻlmasa, bino bitta qism. Qavat soni kamaysa, ortiqcha chegara va uning rejasi hisobga olinmaydi, lekin
+       oʻchmaydi: qavat qaytsa, ular ham qaytadi. Fasad ham shu boʻlinishni oʻqiydi (karkas.js).
      S.rej  = [null | { el, meb, chek, ust, chet }, …] — S.qism bilan bir tartibda, shu qismning oʻz rejasi; null — pastdagi eng yaqin qism rejasi.
        el — rejaning andoza qavat (L2) elementlari. Koʻchirilgan devorlar oʻz id sida qoladi: fasad qoidalari shu nomlarga bogʻlangan; tashqi devorlari oʻz konturida;
        meb — jihozlari, chek — shu reja ichidagi pogʻonalar (chuqurligi oʻz konturidan, chekin.js), ust — pastki qismning ochilib qolgan usti: { C: 'yashil' },
@@ -9,7 +10,7 @@
    Tahrir mustaqil binoda bajariladi (alohida): devor, eshik, jihoz amallari qismlar haqida bilmaydi, natijasi shu qism rejasiga qaytib yoziladi. */
 'use strict';
 const QM = (() => {
-  const TOM = ['K', 'H', 'O', 'C'], ENG = 4; // ENG — eng koʻp qism
+  const TOM = ['K', 'H', 'O', 'C'], ENG = 5; // ENG — eng koʻp qism
   const asl = S => S.asl || S, tub = S => { const A = asl(S); return A.tub || A; }, clone = o => JSON.parse(JSON.stringify(o));
 
   /* ================= chegaralar ================= */
@@ -49,7 +50,7 @@ const QM = (() => {
     if (P - v > OSMA) throw new Error(`${nom} pastdagi qavatdan koʻpi bilan ${mtr(OSMA)} m osilib chiqadi`); if (P - v > 0 && !karkasli(S)) throw new Error('Yuk koʻtaruvchi devorli binoda yuqori qavat osilib chiqmaydi: avval konstruksiyani karkasga oʻtkazing');
     if (Math.abs(v - c0) >= 1) { const D = alohida(S, j), k = v - c0; let x, X = {}; try { if (k < 0) x = { D: kengaytir(D, f, -k), k }; else { x = toraytir(D, f, k); X = { chet: x.D.M.chet }; } } catch (e) { throw new Error(`${nom} surilmaydi. ${e.message}`); } T = qaytar(S, j, pogona(x.D, f, -x.k), X); }
     if (ust) { if (!BP.UST[ust]) throw new Error('Ustida terrasa, yashil tom yoki oddiy tom boʻladi'); const r = T.rej[j - 2]; T = Object.assign({}, T, { rej: T.rej.map(z => z === r ? Object.assign({}, r, { ust: Object.assign({}, r.ust, { [f]: ust }) }) : z) }); } return T; }
-  const bolimQoy = (S, q) => { let T = S; if (!(T.qism || []).includes(q)) T = chegaraQoy(T, (T.qism || []).concat(q)); const j = raqami(T, q); return { T: T.rej && T.rej[j - 2] ? T : ajrat(T, j), j }; }; // q-qavatdan boshlanadigan qism, oʻz rejasi bilan
+  const bolimQoy = (S, q) => { let T = S; if (!chegara(T).includes(q)) T = chegaraQoy(T, chegara(T).concat(q)); const j = raqami(T, q); return { T: T.rej && T.rej[j - 2] ? T : ajrat(T, j), j }; }; // q-qavatdan boshlanadigan qism, oʻz rejasi bilan
   function asosQoy(S, f, d) { // pastki qism kengayadi, tepadagi qismlar joyida qoladi
     if (d === 0) return S; if (!(d < 0)) throw new Error('Pastki qismni kichraytirish uchun chetki oʻqni suring yoki oling'); if (!S.qism) throw new Error('Avval binoni qismlarga boʻling: shunda faqat pastki qavatlar kengayadi'); let T = S.rej && S.rej[0] ? S : ajrat(S, 2); const [t, oxir, n] = TOMONI[f], m = Math.max(1, Math.ceil(-d / ORA)); if (!T.oq) return kengaytir(T, f, -d);
     const v0 = BP.bino(T)[n]; for (let i = 1; i <= m; i++) T = OQ.apply(T, { a: 'oq+', t, v: Math.round(v0 + (oxir ? -d : d) * i / m) }); return T; }
@@ -80,9 +81,9 @@ const QM = (() => {
   /* ================= amallar =================
      { a: 'qism', q: [5, 10] } — chegaralar, [] — bitta qism; { a: 'qismR', j, oz: 1 | 0 } — j-qism oʻz rejasida yoki pastdagisi bilan umumiy;
      reja amallari { a: 'devor+', …, qism: j } — shu qism rejasida (oʻz rejasi boʻlmasa, umumiy rejada) */
-  const REJA = /^(devor[+-]?|devorT|eshik[+-]?|xona|xonaNom|meb.*)$/, tegishli = op => /^qismR?$/.test(op.a || '') || !!op.qism;
-  function chegaraQoy(S, L) { const n = BP.nQ(S), Q = [...new Set((L || []).map(v => Math.round(+v)))].sort((a, b) => a - b); if (Q.some(v => !isFinite(v) || v < 2)) throw new Error('Yangi qism 2-qavatdan yoki undan yuqoridan boshlanadi'); if (Q.some(v => v > n)) throw new Error(`Bino ${n} qavatli, chegara undan yuqorida boʻlmaydi`); if (Q.length >= ENG) throw new Error(`Bino koʻpi bilan ${ENG} ta qismga boʻlinadi`);
-    return joylashtir(S, Q); }
+  const REJA = /^(devor[+-]?|devorT|eshik[+-]?|xona|xonaNom|meb.*)$/, tegishli = op => /^qismR?$/.test(op.a || '') || REJA.test(op.a || '') && !!op.qism; // fasadT amalidagi qism — chegaralar roʻyxati, uni fasad oʻzi oʻqiydi
+  function chegaraQoy(S, L) { if (!Array.isArray(L)) throw new Error('Bino qismlari: har qism boshlanadigan qavat yoziladi'); const n = BP.nQ(S), Q = [...new Set(L.map(Number))].sort((a, b) => a - b); if (Q.some(v => !Number.isInteger(v) || v < 2)) throw new Error('Yangi qism 2-qavatdan yoki undan yuqoridan boshlanadi'); if (Q.some(v => v > n)) throw new Error(`Bino ${n} qavatli, qism undan yuqoridan boshlanmaydi`); if (Q.length >= ENG) throw new Error(`Bino koʻpi bilan ${ENG} ta qismga boʻlinadi`);
+    return Q.join() === (S.qism || []).join() ? S : joylashtir(S, Q); }
   /* rejalar yangi chegaralarga koʻchadi: joyida qolgan chegara oʻz rejasi bilan qoladi, surilgani (olingan chegaraga eng yaqin yangi chegara) rejasini olib ketadi.
      Olingan qismning rejasida turgan tepadagi qism oʻsha rejani oʻzida saqlaydi: koʻrinishi oʻzgarmaydi */
   function joylashtir(S, Q) { const Q0 = S.qism || [], T = Object.assign({}, S); if (Q.length) T.qism = Q; else delete T.qism; delete T.rej; if (!S.rej) return T; const L = Q.map(() => null), eski = Q.map(q => Q0.indexOf(q)), ketgan = Q0.map((q, i) => i).filter(i => !eski.includes(i));
@@ -103,10 +104,10 @@ const QM = (() => {
     if (op.a === 'qismR') return `${nomi(R, op.j)} ${op.oz ? 'oʻz rejasini oldi' : 'pastdagi qism rejasiga qaytdi'}`;
     if (op.a === 'qism') { const Q = [...new Set((op.q || []).map(v => Math.round(+v)))].sort((a, b) => a - b), E = chegara(R), F = Q.map((v, i) => i).filter(i => Q[i] !== E[i]); if (!Q.length) return 'Qismlar olib tashlandi'; if (Q.length === E.length && F.length === 1) return `Qism chegarasi: ${E[F[0]]} → ${Q[F[0]]}-qavat`; const N = qismlar(Object.assign({}, R, { qism: Q })); return `Bino ${N.length} qismga boʻlindi: ${N.map(g => g[0] === g[1] ? g[0] : g.join('–')).join(', ')}`; }
     const j = manba(R, Math.round(+op.qism)), op1 = Object.assign({}, op); delete op1.qism; if (j < 2) return bir(R, op1, B); const m = bir(model(R, j), op1, B && B.rej && B.rej[j - 2] ? model(B, j) : undefined); return `${rejaNomi(R, j)}${m.includes(': ') ? ',' : ':'} ${m.charAt(0).toLowerCase()}${m.slice(1)}`; }
-  // har amaldan keyin: bino tepasidan chiqib qolgan chegara tushib qoladi; tepa qism ortiqcha osilib qolmaydi, zina va lift har rejada oʻz xonasiga sigʻadi
-  function tozala(S, S0) { if (!S.qism) return S; const Q = chegara(S), T = Q.length === S.qism.length ? S : joylashtir(S, Q); if (!T.rej) return T;
-    T.qism.forEach((q, i) => { const D = CK.chuq(T, q), f = TOM.find(z => T.fas[z] && tagi(T, q, z) - D[z] > OSMA + 1); if (f) throw new Error(`${nomi(T, i + 2)} ${(T.fas[f].nom || f).toLowerCase()} tomonda ${mtr(tagi(T, q, f) - D[f])} m osilib qoladi, koʻpi bilan ${mtr(OSMA)} m boʻladi`); });
-    if (T.yad !== S0.yad || T.rej !== S0.rej) T.rej.forEach((r, i) => { if (!r || !(T.yad || []).length) return; const A = model(T, i + 2); T.yad.forEach(y => { const x = ZN.xonasi(A, y); if (!x || !ZN.sigadi(x, ZN.quti(T, y))) throw new Error(`${nomi(T, i + 2)}: ${ZN.nomi(y).toLowerCase()} bu rejada xonaga sigʻmaydi`); }); }); return T; }
+  // har amaldan keyin: tepa qism ortiqcha osilib qolmaydi, zina va lift har rejada oʻz xonasiga sigʻadi
+  function tekshir(T, S0) { if (!T.rej) return T; const Q = chegara(T), L = T.rej.slice(0, Q.length);
+    Q.forEach((q, i) => { const D = CK.chuq(T, q), f = TOM.find(z => T.fas[z] && tagi(T, q, z) - D[z] > OSMA + 1); if (f) throw new Error(`${nomi(T, i + 2)} ${(T.fas[f].nom || f).toLowerCase()} tomonda ${mtr(tagi(T, q, f) - D[f])} m osilib qoladi, koʻpi bilan ${mtr(OSMA)} m boʻladi`); });
+    if (T.yad !== S0.yad || T.rej !== S0.rej || T.M.levels.length !== S0.M.levels.length) L.forEach((r, i) => { if (!r || !(T.yad || []).length) return; const A = model(T, i + 2); T.yad.forEach(y => { const x = ZN.xonasi(A, y); if (!x || !ZN.sigadi(x, ZN.quti(T, y))) throw new Error(`${nomi(T, i + 2)}: ${ZN.nomi(y).toLowerCase()} bu rejada xonaga sigʻmaydi`); }); }); return T; }
 
-  return { ENG, OSMA, tub, qismlar, raqami, manba, ozi, model, modelQ, qavatlar, alohida, nomi, karkasli, osma, osilish, olchR, tortish, shakl, nuqtalar, surilt, tegishli, belgila, rejaNomi, soz, apply, tozala };
+  return { ENG, OSMA, tub, qismlar, raqami, manba, ozi, model, modelQ, qavatlar, alohida, nomi, karkasli, osma, osilish, olchR, tortish, shakl, nuqtalar, surilt, tegishli, belgila, rejaNomi, soz, apply, qoy: chegaraQoy, tekshir };
 })();

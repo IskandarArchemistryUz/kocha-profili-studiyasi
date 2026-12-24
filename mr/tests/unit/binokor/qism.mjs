@@ -7,11 +7,11 @@ var S0 = OQ.yasa({ x: [5700, 5700, 7600, 7600, 7600], y: [5700, 5700, 5700], qav
 ok('boʻlinmagan bino bitta qism', j(`kor(BP.qismlar(S0))`) === '[[1,15]]', j(`kor(BP.qismlar(S0))`));
 ok('5- va 10-qavatdan boʻlinsa, uch qism', j(`kor(BP.qismlar(U))`) === '[[1,4],[5,9],[10,15]]', j(`kor(BP.qismlar(U))`));
 ok('tartibsiz va takror yozilgan chegara tartibga keladi', j(`kor(Q(S0, { a: 'qism', q: [10, 5, 5] }).qism)`) === '[5,10]');
-ok('qavat kamaysa, ortiqcha chegara tushib qoladi', j(`var A = Q(U, { a: 'qavat', n: 8 }); kor([BP.qismlar(A), A.qism])`) === '[[[1,4],[5,8]],[5]]', j(`kor([BP.qismlar(A), A.qism])`));
+ok('qavat kamaysa, ortiqcha chegara hisobga olinmaydi, qavat qaytsa u ham qaytadi', j(`var A = Q(U, { a: 'qavat', n: 8 }); kor([BP.qismlar(A), BP.qismlar(Q(A, { a: 'qavat', n: 15 }))])`) === '[[[1,4],[5,8]],[[1,4],[5,9],[10,15]]]', j(`kor([BP.qismlar(A), A.qism])`));
 ok('boʻsh roʻyxat qismlarni olib tashlaydi', j(`var A = Q(U, { a: 'qism', q: [] }); BP.qismlar(A).length === 1 && !('qism' in A)`));
 rad('1-qavatdan boʻlinmaydi', `Q(S0, { a: 'qism', q: [1, 5] })`, /2-qavatdan/);
 rad('bino balandligidan yuqori chegara', `Q(S0, { a: 'qism', q: [16] })`, /15 qavatli/);
-rad('toʻrttadan ortiq qism', `Q(S0, { a: 'qism', q: [3, 5, 7, 9] })`, /4 ta qism/);
+rad('beshtadan ortiq qism', `Q(S0, { a: 'qism', q: [3, 5, 7, 9, 11] })`, /5 ta qism/);
 
 /* ---------- oʻz rejasi ---------- */
 j(`var W = (S, ...L) => L.reduce((T, [x0, y0, x1, y1]) => BP.apply(T, { a: 'devor+', p: [x0, y0], r: [x1, y1] }), S), xon = (S, q) => BP.xonalar(BP.qS(S, q).M, 'L2').length, ayt = (S, q) => { const B = BP.bino(BP.qS(S, q)); return [B.xl, B.yl, B.xr, B.yh].map(Math.round).join(' '); }, ch = (S, q) => ['K', 'H', 'O', 'C'].map(f => CK.chuq(S, q)[f]).join(' ');

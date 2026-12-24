@@ -31,7 +31,7 @@ const OTM = (() => {
     return { nom: el || (C.length === 1 ? NOM[k] : `${C.length} ta ${k ? NOM[k].toLowerCase() : 'joy'}`), joy: M.L ? F.map((f, i) => i ? FN[f].toLowerCase() : FN[f]).join(', ') : joyMatn(S, M),
       G: [uf ? [qator('fasadi', 'Fasadni oʻzgartirish'), bir && UF.tugunBor(S, bir) && qator('tugun', 'Tuguni va montaji')] : nusxalar(S, M, z),
         [el ? OCHIR('Elementni olib tashlash', z) : L.length > 1 && tanlov('Turi', 'tur', L.map(([t, nom]) => [t, nom, t === k ? { on: true } : null])), bir && !uf && tanlov('Qoʻllash', 'tarqat', [...W, ['bino', 'Bino']].map(w => w && [w[0], w[1] + 'ga', kor(w[0])])), bir && !uf && tanlov('Belgilash', 'belgila', [...W, ['oxshash', 'Oʻxshashlari']].map(w => w && [w[0], w[1] + 'ni', kor(w[0])])), z.teg && !uf && qator('kop', 'Yana joy qoʻshish')],
-        [past && !el && (C.every(c => BP.chiqiq(S, c.f, c.o)) ? qator('chiqqan', 'Chiqqan qismni sozlash') : qator('oldinga', 'Oldinga chiqarish')), ozgargan && qator('asl', 'Asliga qaytarish')]] }; }
+        [past && !el && (C.every(c => BP.chiqiq(S, c.f, c.o)) ? qator('chiqqan', 'Chiqqan qismni sozlash') : !(UF.karkasmi(S) && KF.qoplaydi(S, 1)) && qator('oldinga', 'Oldinga chiqarish')), ozgargan && qator('asl', 'Asliga qaytarish')]] }; }
 
   const MENYU = {
     katak: joyM,

@@ -33,6 +33,14 @@ describe('Binokor telefon/planshet modeli', () => {
     expect(o.chet).toBe(0); expect(s).toMatchObject({ n: 5, uy: 0 }); expect(s.w).toBeCloseTo(18, 1); expect(() => m.tekshiruv()).not.toThrow(); expect(m.reja(2).uy).toEqual([]);
     expect(m.amal([{ a: 'qavat', n: 7 }])).toBe(''); expect(m.sonlar().n).toBe(7); expect((o.d!.S as { oq: unknown }).oq).toEqual(S.oq);
   });
+  it('qismli fasadli loyiha telefonda ham kompyuterdagidek: fasadi, rejasi va tekshiruvi oʻsha', () => {
+    const J = yukla(), AMAL = [{ a: 'qavat', n: 15 }, { a: 'fasadT', r: { uslub: 'karkas', qism: [{ t: 'ramka' }, { t: 'katak' }, { t: 'bukla' }] }, qism: [5, 10] }];
+    J(`var S = ${JSON.stringify(AMAL)}.reduce((A, o) => BP.apply(A, o), BP.sample());`);
+    const S = JSON.parse(J('JSON.stringify(S)')), o = ombor({ S, f: 'K', fasad: null }, 'Minora'), m = model(E, o, () => undefined), V = { s: .04, ox: 400, oy: 400 }, CH = (E as unknown as { CH: { reja(S: unknown, q: number, v: unknown, x: unknown): { svg: string } } }).CH;
+    expect(o.chet).toBe(0); expect(m.sonlar().n).toBe(15); expect(() => m.tekshiruv()).not.toThrow();
+    const chiziq = (svg: string): string => svg.replace(/<text[\s\S]*?<\/text>/g, '');   // yozuvlari har tilda boshqacha
+    for (const q of [3, 7, 12]) expect(chiziq(CH.reja(m.S, q, V, {}).svg)).toBe(chiziq(J(`CH.reja(S, ${q}, ${JSON.stringify(V)}, {}).svg`)));
+  });
   it('xotira toʻlsa bir marta aytiladi, ish davom etadi', () => { let n = 0; const m = model(E, { ...ombor(), saqla: () => false }, () => undefined, () => { n++; }); m.amal([{ a: 'qavat', n: 5 }]); m.amal([{ a: 'qavat', n: 6 }]); expect(n).toBe(1); expect(m.sonlar().n).toBe(6); });
   it('dvijok fayllari sahifadagi tartibda va mazmun belgisi bilan olinadi', () => { const L = manzillar(oqi('binokor.html')); expect(L).toHaveLength(FAYL.length + 2); expect(L[0]).toMatch(/^\.\/binokor-yadro\.js\?v=/); expect(() => manzillar('<html></html>')).toThrow(); });
   it('nusxa olish, qoʻyish va yoniga takrorlash', () => { const m = yangi(); m.amal([{ a: 'katak', f: 'K', q: [3, 3], o: [2, 2], k: 'balkon' }]); const j = { f: 'K', q: 3, o: 2 }; expect(m.nusxa(j)).toBe(''); expect(m.nusxaBor()).toBeTruthy(); expect(m.qoyish({ f: 'K', q: 5, o: 2 })).toBe(''); expect(m.katak('K', 5, 2)!.k).toBe('balkon'); });

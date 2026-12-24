@@ -82,6 +82,7 @@ html.izohli .izoh{display:block}
 .panja{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .panja:is(.belgili,.rangli,.naqsh){grid-template-columns:repeat(4,minmax(0,1fr))}
 .panja.matnli2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panja.bitta{grid-template-columns:minmax(0,1fr)}.panja.bitta .plitka{font-size:13px}
 .plitka{display:flex;flex-direction:column;overflow:hidden;border-radius:var(--rk);background:var(--oq);box-shadow:inset 0 0 0 1px var(--chiz);font-size:11.5px;line-height:1.2;color:var(--siyoh2);text-align:center}
 .plitka>i{display:block;width:100%;aspect-ratio:4/3;background-repeat:no-repeat;mix-blend-mode:multiply}
 .plitka>i.nm{background-size:cover}
@@ -141,6 +142,15 @@ html.izohli .izoh{display:block}
 .ogoh li{position:relative;padding:3px 0 5px 14px;font-size:13px;line-height:1.4;color:var(--siyoh2)}
 .ogoh li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--bad)}
 .ogoh .matnli{display:block;margin-top:3px}
+.qismlar{display:grid;gap:2px}
+.qismlar button{display:grid;grid-template-columns:20px auto 1fr;align-items:center;column-gap:12px;padding-right:10px;border-radius:4px;text-align:left;font-size:13.5px;line-height:1.2}
+.qismlar i{align-self:stretch;border-radius:3px;box-shadow:inset 0 0 0 1px var(--chiz)}
+.qismlar b{font-weight:600;white-space:nowrap}.qismlar b::first-letter,.turlar h3::first-letter{text-transform:uppercase}
+.qismlar span{justify-self:end;text-align:right;color:var(--yozuv)}
+.qismlar button:first-child,.qismlar button:first-child i{border-top-left-radius:9px}.qismlar button:first-child{border-top-right-radius:9px}
+.qismlar button:last-child,.qismlar button:last-child i{border-bottom-left-radius:9px}.qismlar button:last-child{border-bottom-right-radius:9px}
+.qismlar button[aria-pressed=true]{background:var(--tola2)}.qismlar button[aria-pressed=true] span{color:var(--siyoh)}
+@media(hover:hover){.qismlar button:not([aria-pressed=true]):hover{background:var(--tola)}}
 .chiq .ust,.vr .ust{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
 .chiq .nomi{flex:1;min-height:32px;text-align:left;font-size:13.5px;font-weight:600}
 .ustlar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 8px}
