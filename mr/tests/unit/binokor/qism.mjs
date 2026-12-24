@@ -33,6 +33,17 @@ rad('birinchi qismning rejasi asosiy reja', `Q(A0, { a: 'qismR', j: 1, oz: 1 })`
 rad('yoʻq qism', `Q(A0, { a: 'qismR', j: 4, oz: 1 })`, /Bunday qism yoʻq/);
 
 /* ---------- chegara surilganda rejalar ---------- */
+/* oʻz rejasi bor qavatlardagi ichkariga olish asosiy rejani cheklamaydi: u qavatlar endi bu rejadan oʻqilmaydi */
+j(`var ZP = Q(U, { a: 'chekin', f: 'C', q: 5, d: 11400 }, { a: 'qismR', j: 2, oz: 1 }), chd = (S, q) => ['K', 'H', 'O', 'C'].map(f => CK.chuq(S, q)[f]).join(' ');`);
+ok('podiumli binoda asosiy rejaga lift qoʻyiladi', j(`var ZL = Q(ZP, { a: 'zina+', t: 'lift', x: 19000, y: 3000, r: 0 }); [ZL.yad.length, chd(ZL, 2), chd(ZL, 5)].join(' | ')`) === '1 | 0 0 0 0 | 0 0 0 11400', j(`[ZL.yad.length, chd(ZL, 2), chd(ZL, 5)].join(' | ')`));
+ok('umumiy rejaga qaytganda ichkariga olish sigʻmasa, qism pastdagisi bilan tekis boʻladi', j(`var ZT = Q(ZL, { a: 'qismR', j: 2, oz: 0 }); [chd(ZT, 5), 'chek' in ZT, 'rej' in ZT].join(' | ')`) === '0 0 0 0 | false | false', j(`[chd(ZT, 5), 'chek' in ZT, 'rej' in ZT].join(' | ')`));
+ok('sigʻsa, ichkarida qoladi', j(`chd(Q(ZP, { a: 'qismR', j: 2, oz: 0 }), 5)`) === '0 0 0 11400', j(`chd(Q(ZP, { a: 'qismR', j: 2, oz: 0 }), 5)`));
+/* zina va lift: ochiq lift xollida yadro faqat shaxta va zinaxona devorlari, yoʻlak devori toʻldirma; tepa qismda yadro devori konsol boʻlib chiqadi */
+j(`var YD = [[15000, 0, 15000, 5700], [15000, 2500, 19000, 2500], [19000, 0, 19000, 5700], [22000, 0, 22000, 5700], [0, 5700, 15000, 5700], [19000, 5700, 34200, 5700], [0, 7600, 34200, 7600]].reduce((T, [x0, y0, x1, y1]) => BP.apply(T, { a: 'devor+', p: [x0, y0], r: [x1, y1], tur: 'M200', aniq: 1 }), Q(S0, { a: 'kon', tz: 'tosinsiz' }, { a: 'qism', q: [5, 10] }));
+YD = Q(YD, { a: 'xonaNom', l: 'L2', xona: BP.xonalar(YD.M, 'L2').find(r => r.cy > 5700 && r.cy < 7600 || r.net > 60 && r.net < 90).n, nom: 'Yoʻlak' }, { a: 'zina+', t: 'ikki', x: 20500, y: 2600, r: 0 }, { a: 'zina+', t: 'lift', x: 16200, y: 3900, r: 0, yuk: 630 });
+var yad = (S, q) => { const Z = BP.qS(S, q), Y = KN.yadro(Z); return Z.M.el.filter(e => e.cat === 'wall' && e.level === 'L2' && Y.has(e.id)).map(e => { const g = BP.pos(Z.M, e); return [g.a.x, g.a.y, g.b.x, g.b.y].join(' '); }).sort().join(' | '); }, YO = Q(YD, { a: 'chekin', q: 10, d: { K: -800, H: -800 } });`);
+ok('ochiq lift xollida yoʻlak devorlari beton yadroga kirmaydi', j(`yad(YD, 2)`) === '15000 0 15000 5700 | 15000 2500 19000 2500 | 19000 0 19000 5700 | 22000 0 22000 5700', j(`yad(YD, 2)`));
+ok('osilib chiqqan qavatda yadro devorining uchi ostida ustun ham, toʻsin ham yoʻq', j(`[CK.tayanch(YO).tosin.length, CK.tayanch(YO).ustun.length].join()`) === '0,0', j(`kor(CK.tayanch(YO))`).slice(0, 300));
 ok('chegara surilsa, reja qismi bilan birga suriladi', j(`var A = Q(R2, { a: 'devor+', qism: 2, p: [19000, 0], r: [19000, 17100] }, { a: 'qism', q: [7, 10] }); [6, 7, 10].map(q => xon(A, q)).join()`) === '2,3,3', j(`[6, 7, 10].map(q => xon(A, q)).join()`));
 ok('oradagi chegara olinsa, tepadagi qism oʻz koʻrinishida qoladi', j(`var A = Q(R2, { a: 'devor+', qism: 2, p: [19000, 0], r: [19000, 17100] }, { a: 'qism', q: [10] }); [5, 9, 10].map(q => xon(A, q)).join()`) === '2,2,3', j(`[5, 9, 10].map(q => xon(A, q)).join()`));
 ok('yangi chegara qoʻshilsa, boʻlingan qismning ikkala boʻlagi ham oʻsha rejada', j(`var A = Q(R2, { a: 'devor+', qism: 2, p: [19000, 0], r: [19000, 17100] }, { a: 'qism', q: [5, 7, 10] }); [4, 5, 7, 10].map(q => xon(A, q)).join()`) === '2,3,3,3', j(`[4, 5, 7, 10].map(q => xon(A, q)).join()`));
@@ -68,6 +79,7 @@ ok('ustunlar hamma qavatda ustma-ust: osilib chiqqan qism chetida ustun yoʻq', 
 ok('ustunlar oʻqlar kesishgan joyda, ortiqchasi yoʻq', j(`[1, 5, 10].map(q => nuqtalar(M1, q).length).join()`) === '24,16,16', j(`[1, 5, 10].map(q => nuqtalar(M1, q).length).join()`));
 ok('minora chetidagi oʻqda ortiqcha koʻtaruvchi toʻsin yoʻq', j(`CK.tayanch(M1).tosin.length + CK.tayanch(M1).ustun.length`) === 0, j(`kor(CK.tayanch(M1))`));
 j(`var ogoh = S => { const X = BP.expand(S); return BP.tekshir(S, X, analyze(X)); }, faqat = L => L.filter(x => x.tur !== 'zina').map(x => x.matn).join(' / ');`);
+ok('osilib chiqqan yadro devori tayanchsiz deb ogohlantirilmaydi', j(`ogoh(YO).filter(x => /tayanch/.test(x.matn)).map(x => x.matn).join(' / ')`) === '', j(`ogoh(YO).filter(x => /tayanch/.test(x.matn)).map(x => x.matn).join(' / ')`));
 ok('yangi ogohlantirish faqat terrasa ostidagi shift haqida, bir bosishda tuzaladi', j(`var OG = ogoh(M1).filter(x => x.tur !== 'zina'); OG.length === 1 && /4-qavat: terrasa ostida/.test(OG[0].matn) && faqat(ogoh(Q(M1, OG[0].tuzat.op))) === ''`), j(`faqat(ogoh(M1))`));
 
 /* ---------- yoziladigan va tortiladigan masofa ---------- */
