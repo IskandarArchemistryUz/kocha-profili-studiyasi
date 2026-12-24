@@ -71,6 +71,7 @@ const KF = (() => {
   const YON = { K: ['C', 'O'], O: ['K', 'H'], H: ['O', 'C'], C: ['H', 'K'] }, TOMON = ['K', 'O', 'H', 'C'], tekisligi = { K: 'y1', O: 'x1', H: 'y0', C: 'x0' }, ishora = { K: 1, O: 1, H: -1, C: -1 }; // YON — tashqaridan qaraganda chap va oʻng qoʻshni tomon
   const farq = (A, B, f) => (A[tekisligi[f]] - B[tekisligi[f]]) * ishora[f]; // A ning f tomoni B nikidan qancha tashqarida
   function qavatlar(A) { const n = BP.nQ(A), B = BP.bino(A), qosh = A.qosh || [], Q = []; for (let q = 1; q <= n; q++) { const D = CK.chuq(A, q), i = qismi(A, q), k = A.uf.qism[i] || null, o = k && olcham(k), W = { x0: B.xl - QT + D.C, x1: B.xr + QT - D.O, y0: B.yl - QT + D.H, y1: B.yh + QT - D.K }, pr = {}; TOMON.forEach(f => { pr[f] = k && !qosh.includes(f) ? chiqishi(k.t, o) : 0; }); Q.push({ q, i, k, o, D, W, pr, R: { x0: W.x0 - pr.C, x1: W.x1 + pr.O, y0: W.y0 - pr.H, y1: W.y1 + pr.K } }); } return Q; }
+  const chiqiqlari = (S, q) => qoplaydi(S, q) ? qavatlar(asl(S))[q - 1].pr : null; // q-qavatda karkas devor yuzidan har tomonda necha mm oldinda
   function bolaklar(A) { const Q = qavatlar(A), R = [], kal = v => TOMON.map(f => Math.round(v.W[tekisligi[f]])).join(); Q.forEach(v => { if (!v.k) return; const p = R[R.length - 1]; if (p && p.b === v.q - 1 && p.i === v.i && kal(p) === kal(v)) { p.b = v.q; return; } R.push({ i: v.i, t: v.k.t, o: v.o, a: v.q, b: v.q, D: v.D, W: v.W, R: v.R, pr: v.pr }); }); R.forEach(p => { p.past = Q[p.a - 2] || null; p.ust = Q[p.b] || null; }); return R; }
 
   /* bitta tomon: t — tashqaridan qaraganda chapdan oʻngga, z — tepaga, v — karkas yuzidan tashqariga. tb — t ning bino oʻqidagi oʻrni, vb — v niki */
@@ -224,5 +225,5 @@ const KF = (() => {
     if (E) { const F = Q.map((q, i) => i).filter(i => JSON.stringify(E[i] || null) !== JSON.stringify(Y[i] || null)); if (F.length === 1) { const i = F[0], a = E[i], b = Y[i], bosh = `Fasad, ${oraliq(Q[i])}: `; if (!a || !b || a.t !== b.t) return bosh + nom(b); const P = TUR[b.t].p, A = olcham(a), B = olcham(b), R = Object.keys(P).filter(m => A[m] !== B[m]).map(m => `${kichik(P[m].nom)} ${qiymat(P[m], A[m])} → ${qiymat(P[m], B[m])}${P[m].tanlov ? '' : ' m'}`); if (R.length) return bosh + R.join(', '); } }
     return `${NOM}: ` + Q.map((q, i) => `${nom(Y[i])} (${oraliq(q)})`).join(', '); }
   const nomi = () => NOM;
-  return { NOM, TUR, RANGI, bormi, tekshir, tavsiya, qismi, turi, qoplaydi, olcham, tashqi, oynalar, izi, balkoni, katagi, qiyofasi, qopi, soz, nomi, natija };
+  return { NOM, TUR, RANGI, bormi, tekshir, tavsiya, qismi, turi, qoplaydi, chiqiqlari, olcham, tashqi, oynalar, izi, balkoni, katagi, qiyofasi, qopi, soz, nomi, natija };
 })();

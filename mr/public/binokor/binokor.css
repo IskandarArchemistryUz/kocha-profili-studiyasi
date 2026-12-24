@@ -152,6 +152,29 @@ html.izohli .izoh{display:block}
 .qismlar button:last-child,.qismlar button:last-child i{border-bottom-left-radius:9px}.qismlar button:last-child{border-bottom-right-radius:9px}
 .qismlar button[aria-pressed=true]{background:var(--tola2)}.qismlar button[aria-pressed=true] span{color:var(--siyoh)}
 @media(hover:hover){.qismlar button:not([aria-pressed=true]):hover{background:var(--tola)}}
+/* qismli bino: qatorlar binoning oʻz siluetida, orasidagi chiziq ushlab suriladi */
+.qismlar.siluet{gap:0}
+.siluet button{grid-template-columns:84px auto 1fr;column-gap:10px;padding:0 8px;border-radius:9px}.siluet span{white-space:nowrap;font-size:13px}
+.siluet button i{position:relative;border-radius:0!important;box-shadow:none}
+.siluet u{position:absolute;top:0;bottom:-1px;background:var(--oq);border:1px solid var(--siyoh);text-decoration:none}
+.siluet button:last-child u{bottom:0}
+.siluet button[aria-pressed=true] u{border-color:var(--urgu);box-shadow:inset 0 0 0 1px var(--urgu);z-index:1}
+.cheg{position:relative;z-index:2;height:14px;margin:-7px 0;cursor:ns-resize;touch-action:none;outline:0}
+.cheg{padding-left:8px;display:grid;grid-template-columns:84px}.cheg i{position:relative;width:24px;height:6px;margin:4px 0 0 -12px;border-radius:3px;background:var(--oq);box-shadow:0 0 0 1px var(--siyoh)}
+.cheg:focus-visible i{box-shadow:0 0 0 2px var(--siyoh)}
+@media(hover:hover){.cheg:hover i{background:var(--siyoh)}}
+.tik,.tik *{cursor:ns-resize!important}
+/* tanlangan qismning toʻrt tomoni: raqamlar shu qism rejasining atrofida turadi */
+.tomonlar{display:grid;grid-template-columns:1fr 104px 1fr;align-items:center;justify-items:center;gap:2px 8px;margin:2px 0 6px}
+.tomonlar svg{width:104px;max-height:96px;overflow:visible}
+.tomonlar path{fill:none;vector-effect:non-scaling-stroke;stroke:none}
+.tomonlar .qo{stroke:var(--chiz2);stroke-width:1px}.tomonlar .oz{fill:var(--tola);stroke:var(--siyoh);stroke-width:1.5px}
+.t-H,.t-K{grid-column:1/-1}
+.tomonlar .qadam{width:auto;min-height:34px;gap:6px;justify-content:center;text-align:center}
+.tomonlar .qadam label{display:contents;color:var(--siyoh2)}.tomonlar .qadam small{display:block;order:3;margin:0}
+.tomonlar .qadam div button{display:none}
+.t-C .qadam,.t-O .qadam{flex-direction:column;gap:0}
+.tomonlar:has(.t-H input:focus) .y-H,.tomonlar:has(.t-K input:focus) .y-K,.tomonlar:has(.t-C input:focus) .y-C,.tomonlar:has(.t-O input:focus) .y-O{stroke:var(--urgu);stroke-width:2.5px}
 .chiq .ust,.vr .ust{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
 .chiq .nomi{flex:1;min-height:32px;text-align:left;font-size:13.5px;font-weight:600}
 .ustlar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 8px}
