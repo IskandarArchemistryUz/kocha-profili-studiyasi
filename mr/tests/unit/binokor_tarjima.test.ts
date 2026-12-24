@@ -8,7 +8,7 @@ import { yukla } from './binokor/yukla.mjs';
 
 type Hisob = (s: string) => any;
 /** Katalogda chiqadigan nomlar: tayyor fasad, qoplama, deraza, eshik, balkon, hajm, element, tom, zina, jihoz */
-const NOMLAR = `[...KTL.FASAD, ...FU.royxat.tayyor, ...Object.values(FU.royxat.uslub), ...Object.values(MT.M), ...['deraza', 'vitrina', 'eshik', 'balkon', 'hajm'].flatMap(g => KTL.TUR[g]),
+const NOMLAR = `[...KTL.FASAD, ...FU.royxat.tayyor, ...Object.values(FU.royxat.uslub), { nom: KF.NOM }, ...Object.values(KF.TUR), ...Object.values(MT.M), ...['deraza', 'vitrina', 'eshik', 'balkon', 'hajm'].flatMap(g => KTL.TUR[g]),
   ...Object.values(MD.TUR), ...Object.values(TM.TUR), ...Object.values(TM.EL), ...Object.values(ZN.TUR), ...Object.values(CK.TAYYOR), ...Object.values(JZ.TUR), ...KTB.G.flatMap(g => g.M)].map(t => t.nom)`;
 
 for (const til of ['en', 'ru']) describe(`Binokor tarjimada: ${til}`, () => {
@@ -28,8 +28,20 @@ for (const til of ['en', 'ru']) describe(`Binokor tarjimada: ${til}`, () => {
   it('har sozlamaning nomi va qiymati tarjima qilingan', () => {
     const [soni, yoq] = J(`(() => { TIL.yoqlar.clear(); let n = 0; const past = s => String(s).toLowerCase(), t = s => { n++; TIL.t(s); };
       const bir = P => { for (const X of Object.values(P || {})) { if (!X || !X.nom) continue; const a = past(X.nom); [a, a + ' 1,2 m', a + ' 5 → 7 mm', a + ' asliga qaytdi'].forEach(t); for (const v of Object.values(X.tanlov || {})) if (v && v.nom) [a + ' ' + past(v.nom), past(v.nom)].forEach(t); } };
-      bir(BP.XOS); Object.values(MD.TUR).forEach(m => bir(m.p)); Object.values(FU.royxat).forEach(R => Object.values(R).forEach(m => bir(m && m.p))); bir(TM.P); return [n, [...TIL.yoqlar]]; })()`);
+      bir(BP.XOS); Object.values(MD.TUR).forEach(m => bir(m.p)); Object.values(FU.royxat).forEach(R => Object.values(R).forEach(m => bir(m && m.p))); bir(TM.P); Object.values(KF.TUR).forEach(m => bir(m.p)); return [n, [...TIL.yoqlar]]; })()`);
     expect(soni).toBeGreaterThan(1000); expect(yoq).toEqual([]);
+  });
+  it('qismli fasad: panel yozuvlari, tarix soʻzlari va rad javoblari tarjima qilingan', () => {
+    const [soni, yoq] = J(`(() => { TIL.yoqlar.clear(); let n = 0; const t = s => { n++; TIL.t(s); }, op = (S, ...L) => L.reduce((A, o) => BP.apply(A, o), S), FK = (L, q) => ({ a: 'fasadT', r: { uslub: 'karkas', qism: L.map(t => t && { t }) }, ...(q ? { qism: q } : {}) });
+      const och = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), S0 = op(BP.sample(), { a: 'qavat', n: 15 }), S1 = op(S0, FK(['ramka', 'katak', null], [5, 10])), S2 = op(S0, FK(['bukla', null, 'bukla'], [5, 10]));
+      const E = o => Object.assign({ bolim: 'fasad', ich: { fasad: 'uslub' }, tab: '3d', f: 'K', q: 3, sel: null }, o), joyda = (S, bolim, q) => { const J = BP.joy(S, 'K', q, 1), x = BP.qiyofa(J.S, J.I, q, J.b); return PN.chiz({ S, E: E({ bolim, ich: {}, sel: { t: 'katak', f: 'K', q, o: 1, q1: q, o1: 1 } }), N: { f: 'K', q: [q, q], o: [1, 1], qamrov: 'joy' }, x, d: null, bor: false, ogoh: [], chegara: [0, 0], hajm: 0 }); };
+      const sahifa = h => h.replace(/<[^>]*>/g, '\\n').split('\\n').concat([...h.matchAll(/(?:aria-label|title)="([^"]*)"/g)].map(m => m[1])).map(s => och(s).trim()).filter(s => /[a-z]/i.test(s)).forEach(t);
+      sahifa(PN.chiz({ S: S0, E: E() })); for (const q of ['0', '1', '2']) [S1, S2].forEach(S => sahifa(PN.chiz({ S, E: E({ ich: { fasad: 'uslub', qism: q } }) }))); ['qoplama', 'deraza', 'balkon', 'element', 'hajm'].forEach(b => sahifa(joyda(S1, b, 6))); ['fasad', 'qoplama'].forEach(b => t(PN.qiymat(b, S1, { f: 'K', q: 3 })));
+      const soz = (S, o) => { try { t(BP.soz(S, o, BP.apply(S, o))); } catch (e) { t(e.message); } }; soz(S0, FK(['ramka', 'katak', 'bukla'], [5, 10])); soz(S0, FK(['ramka'], [])); [[], [6], [6, 9], [4, 8, 12]].forEach(q => soz(S1, { a: 'qism', q })); soz(S1, { a: 'fasadT', r: null }); soz(S1, FK(['ramka', null, null]));
+      Object.keys(KF.TUR).forEach(k => { const P = KF.TUR[k].p, S = op(S0, FK([k, null, null], [5, 10])); soz(S1, FK(['ramka', 'katak', k])); Object.keys(P).forEach(m => (P[m].tanlov ? Object.keys(P[m].tanlov) : [P[m].a, P[m].b]).forEach(v => { const r = { uslub: 'karkas', qism: [{ t: k, [m]: v }, null, null] }; soz(S, { a: 'fasadT', r }); if (m === 'rang') t(KF.qopi(BP.apply(S, { a: 'fasadT', r }), 2).nom); }));
+        [{ a: 'chiqiq', f: 'K', o: [1, 1], d: 3000 }, { a: 'katak', f: 'K', q: [3, 3], o: [1, 1], k: 'balkon' }].forEach(o => soz(S, o)); soz(op(S0, FK([k], [])), { a: 'uslub', id: 'x' }); });
+      soz(op(S0, { a: 'chiqiq', f: 'K', o: [1, 1], d: 3000 }), FK(['ramka'])); soz(op(S0, { a: 'chekin', t: 'burchak' }), FK(['ramka'])); return [n, [...TIL.yoqlar]]; })()`);
+    expect(soni).toBeGreaterThan(300); expect(yoq).toEqual([]);
   });
 });
 

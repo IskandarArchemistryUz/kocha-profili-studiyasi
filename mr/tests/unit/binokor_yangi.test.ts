@@ -9,6 +9,7 @@ import blok from './binokor/blok.mjs'; // @ts-ignore
 import burish from './binokor/burish.mjs'; // @ts-ignore
 import buyruq from './binokor/buyruq.mjs'; // @ts-ignore
 import jihoz from './binokor/jihoz.mjs'; // @ts-ignore
+import karkas from './binokor/karkas.mjs'; // @ts-ignore
 import menyu from './binokor/menyu.mjs'; // @ts-ignore
 import model from './binokor/model.mjs'; // @ts-ignore
 import nusxa from './binokor/nusxa.mjs'; // @ts-ignore
@@ -31,7 +32,7 @@ function tekshir(sinov: Sinov): { soni: number; xato: string[] } {
 
 describe('Yangi Binokor modullari', () => {
   for (const [nom, sinov, kamida] of [['Model: bir nechta joyga birdan, nusxa', model, 40], ['Boʻsh loyiha: oʻqlar, devor va eshik', oqlar, 29], ['Nusxa olish va qoʻyish', nusxa, 25], ['Jihozlar guruhi', jihoz, 25], ['Jihozni burish', burish, 30],
-    ['Oʻng tugma menyusi', menyu, 60], ['Buyruqlar', buyruq, 100], ['Blok va seksiyalar', blok, 50]] as [string, Sinov, number][]) it(nom, () => {
+    ['Oʻng tugma menyusi', menyu, 60], ['Buyruqlar', buyruq, 100], ['Blok va seksiyalar', blok, 50], ['Qismli fasad', karkas, 60]] as [string, Sinov, number][]) it(nom, () => {
     const { soni, xato } = tekshir(sinov);
     expect(xato).toEqual([]); expect(soni).toBeGreaterThanOrEqual(kamida);
   }, 120_000);

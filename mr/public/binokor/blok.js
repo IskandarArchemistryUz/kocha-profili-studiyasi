@@ -32,7 +32,7 @@ const BL = (() => {
   function fasadga(B, tur) { // shu turning fasadi hamma turga: 2-qavatdan yuqorisi va qoplamasi. 1-qavatdagi vitrina va eshiklar har turning oʻzida qoladi
     const A = B.turlar[tur].S, pastdan = L => (L || []).filter(r => r.q[0] <= 1).map(r => Object.assign({}, r, { q: [1, 1] })), yuqoridan = L => (L || []).filter(r => r.q[1] == null || r.q[1] > 1).map(r => Object.assign({}, r, { q: [Math.max(2, r.q[0]), r.q[1]] })), T = {};
     Object.keys(B.turlar).forEach(t => { if (t === tur) { T[t] = B.turlar[t]; return; } const S = B.turlar[t].S, fas = {}; Object.keys(S.fas).forEach(f => { const y = S.fas[f], a = A.fas[f] || A.fas.K; fas[f] = Object.assign({}, y, { mod: a.mod, x: a.x, q: yuqoridan(a.q).concat(pastdan(y.q)) }); ['o', 'e'].forEach(k => { const L = yuqoridan(a[k]).concat(pastdan(y[k])); if (L.length) fas[f][k] = L; else delete fas[f][k]; }); });
-      const Y = Object.assign({}, S, { fas }); if (A.uf) Y.uf = A.uf; else delete Y.uf; if (!sogmi(Y)) throw new Error(`${nomi(t)}: bu fasad unga toʻgʻri kelmadi`); T[t] = { S: Y }; });
+      const Y = Object.assign({}, S, { fas }); ['uf', 'qism'].forEach(k => { if (A[k]) Y[k] = A[k]; else delete Y[k]; }); if (!sogmi(Y)) throw new Error(`${nomi(t)}: bu fasad unga toʻgʻri kelmadi`); T[t] = { S: Y }; });
     return bilan(B, { turlar: T }); }
 
   /* ================= yengil shakl =================
