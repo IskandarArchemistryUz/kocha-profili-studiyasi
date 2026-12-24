@@ -13,6 +13,8 @@ import { siluet, SILUET_H } from '../siluet';
 import { KSZ, KIOSK_NOTE, kioskPropose, kioskChecks, kioskRule } from '../kiosk';
 import { tr, tf, getLang } from '../../i18n';
 import UA_ from './ua.json';
+/* «3D» koʻrinishi (view 7) oʻrnatilganmi — boshqa koʻrinishga oʻtganda olib tashlash uchun */
+let UCH = false;
 /* Tayyor kesimlar: Master reja profillari guruhlab — bir marta hisoblanadi (har chizishda emas) */
 var MRQ = null;
 export function mrGuruh() {
@@ -578,7 +580,7 @@ export default class Component extends DCLogic {
       qat: [['mashina', 'Mashina (grafika)', ''], ['zebra', 'Piyoda oʻtish joyi', 'YHQ']],
       bus: [['avtobus', 'Avtobus (grafika)', ''], ['bekat', 'Bekat paviloni', 'DK 5']],
       tram: [['tramvay', 'Tramvay (grafika)', ''], ['tayanch', 'Kontakt tarmogʻi tayanchi', '']],
-      med: [['daraxt', 'Daraxt', 'ShNQ 35-jad.'], ['fonar', 'Fonar', 'ShNQ 2.04.18-22'], ['orolcha', 'Piyoda orolchasi', 'YHQ']], ariq: [['yopiq', 'Yopiq lotok (panjara)', ''], ['koprik', 'Koʻprikcha', '']], kanal: [['panjara', 'Qirgʻoq panjarasi', ''], ['bufer', 'Qirgʻoq polosasini chizish', 'VM 981'], ['koprik', 'Koʻprik', '']]
+      med: [['daraxt', 'Daraxt', 'ShNQ 35-jad.'], ['fonar', 'Fonar', 'ShNQ 2.04.18-22'], ['orolcha', 'Piyoda orolchasi', 'YHQ'], ['bekat', 'Bekat (BRT yoki tramvay)', '3D']], ariq: [['yopiq', 'Yopiq lotok (panjara)', ''], ['koprik', 'Koʻprikcha', '']], kanal: [['panjara', 'Qirgʻoq panjarasi', ''], ['bufer', 'Qirgʻoq polosasini chizish', 'VM 981'], ['koprik', 'Koʻprik', '']]
     };
     var RULE = {
       front: 'DK 3.3: B3 — piyodalar hududi va fasad orasidagi bufer: kirishlar, vitrinalar, terrasalar. Kichik terrasa eni 1,5–2 m (DK 13.3); U1 da faqat B3 da, piyodalar uchun ≥ 3 m buzilmasligi kerak (DK 13.4.1).',
@@ -668,6 +670,7 @@ export default class Component extends DCLogic {
     var VW = Math.max(784, s.vw || 784), HW = VW - 8;   // barcha koʻrinishlar kartani toʻldiradi (panellar yashirilsa — kengroq)
     var span = rl + 2 * SB + 6, px = Math.min((VW - 44) / span, Math.max(740 / span, 22)), X0 = Math.max(22, (VW - span * px) / 2) + 3 * px + SB * px;
     function X(m) { return X0 + m * px; }
+    if (s.view !== 7 && UCH) { UCH = false; import('../axo3dView').then(function (m) { m.axoSync(null); }); }
     if (s.view === 0) {
       LYR = 'KS_GROUND'; var G = 372, DEP = 4.2, GB = G + 6 + DEP * px;
       add('M8 ' + G + 'H' + HW + 'V' + GB + 'H8Z', line ? '#ffffff' : '#f6f2ea', null, 0); add('M8 ' + GB + 'H' + HW, null, INK, 0.8); for (var hx = 8; hx < HW; hx += 7) add('M' + hx + ' ' + (GB + 6) + 'L' + (hx + 6) + ' ' + GB, null, LIGHT, 0.6);
@@ -764,10 +767,11 @@ export default class Component extends DCLogic {
         if (e[0] === 'piy' && f.odam !== false) { var n = Math.max(1, Math.min(4, Math.floor(e[1] / 1.25))); for (var a = 0; a < n; a++) { CADSIL('KS_PEOPLE', 'ua', function () { AS.ua(L, PPL[(pIdx++) % PPL.length], x0 + w * (a + 0.5) / n, gy, px, (a + i) % 2 === 1); }); } }
         if (e[0] === 'front') { if (f.kafe) CADSIL('KS_FURNITURE', 'soyabon', function () { AS.soyabon(L, cx, gy, px); }); else if (f.orin) CADSIL('KS_PEOPLE', 'ua', function () { AS.ua(L, 'otirgan_blok', cx, gy, px, !left); }); if (f.gul) CADSIL('KS_TREES', 'uaT', function () { AS.uaT(L, 'B_gul', cx, gy, 0.8, px, 2); }); }
         LYR = 'KS_FURNITURE'; if (e[0] === 'mebel') { if (f.fonar) CADSIL('KS_FURNITURE', 'fonar', function () { AS.fonar(L, cx, gy, px, dir, 9); }); if (f.belgi) { add('M' + (cx + dir * 4) + ' ' + gy + 'V' + (gy - 2.6 * px), null, INK, 1); add(El(cx + dir * 4, gy - 2.9 * px, 0.32 * px, 0.32 * px), line ? '#fff' : '#ffffff', INK, 1); } }
-        if (e[0] === 'yash' || e[0] === 'med') { if (f.daraxt) { var tn = e[1] >= 2.9 ? (i % 2 ? 'T_bulut2' : 'T_bulut') : (e[0] === 'med' ? (e[1] >= 2 ? 'T_terak' : 'T_sarv') : 'T_tuxum'); CADSIL('KS_TREES', 'uaT', function () { AS.uaT(L, tn, cx, gy, { T_bulut: 11, T_bulut2: 10, T_terak: 13, T_sarv: 11, T_tuxum: 9 }[tn], px, i, !left); }); } if (f.buta) CADSIL('KS_TREES', 'uaT', function () { AS.uaT(L, i % 2 ? 'B_past' : 'B_yumaloq', x0 + w * (f.daraxt ? 0.78 : 0.5), gy, 0.9, px, i + 1); }); if (f.orin) { CADSIL('KS_PEOPLE', 'ua', function () { AS.ua(L, 'otirgan_blok', x0 + w * 0.22, gy, px, !left); }); } if (f.fonar && !f.daraxt) CADSIL('KS_FURNITURE', 'fonar', function () { AS.fonar(L, cx, gy, px, 1, 9); }); if (f.fonar && f.daraxt) CADSIL('KS_FURNITURE', 'piyfonar', function () { AS.piyfonar(L, x0 + w * 0.15, gy, px); }); }
+        if (e[0] === 'yash' || (e[0] === 'med' && !f.bekat)) { if (f.daraxt) { var tn = e[1] >= 2.9 ? (i % 2 ? 'T_bulut2' : 'T_bulut') : (e[0] === 'med' ? (e[1] >= 2 ? 'T_terak' : 'T_sarv') : 'T_tuxum'); CADSIL('KS_TREES', 'uaT', function () { AS.uaT(L, tn, cx, gy, { T_bulut: 11, T_bulut2: 10, T_terak: 13, T_sarv: 11, T_tuxum: 9 }[tn], px, i, !left); }); } if (f.buta) CADSIL('KS_TREES', 'uaT', function () { AS.uaT(L, i % 2 ? 'B_past' : 'B_yumaloq', x0 + w * (f.daraxt ? 0.78 : 0.5), gy, 0.9, px, i + 1); }); if (f.orin) { CADSIL('KS_PEOPLE', 'ua', function () { AS.ua(L, 'otirgan_blok', x0 + w * 0.22, gy, px, !left); }); } if (f.fonar && !f.daraxt) CADSIL('KS_FURNITURE', 'fonar', function () { AS.fonar(L, cx, gy, px, 1, 9); }); if (f.fonar && f.daraxt) CADSIL('KS_FURNITURE', 'piyfonar', function () { AS.piyfonar(L, x0 + w * 0.15, gy, px); }); }
         if (e[0] === 'velo' && f.velochi !== false) CADSIL('KS_PEOPLE', 'velochi', function () { AS.velochi(L, cx, gy, px, !left); });
         if (e[0] === 'qat' && f.mashina !== false) CADSIL('KS_CARS', 'mashina', function () { AS.mashina(L, cx, gy, px); });
         if (e[0] === 'park') { if (f.mashina) CADSIL('KS_CARS', 'mashina', function () { AS.mashina(L, cx, gy, px, '#ffffff'); }); else if (f.bekat) CADSIL('KS_FURNITURE', 'bekat', function () { AS.bekat(L, cx, gy, px, dir); }); }
+        if (e[0] === 'med' && f.bekat) CADSIL('KS_FURNITURE', 'bekat', function () { AS.bekat(L, cx, gy, px, /^(bus|tram)$/.test((els[i + 1] || [''])[0]) ? 1 : -1); });
         if (e[0] === 'bus') { if (f.avtobus !== false) CADSIL('KS_CARS', 'avtobus', function () { AS.avtobus(L, cx, gy, px); }); }
         if (e[0] === 'tram') { if (f.tramvay !== false) CADSIL('KS_CARS', 'tramvay', function () { AS.tramvay(L, cx, gy, px); }); }
       });
@@ -920,7 +924,8 @@ export default class Component extends DCLogic {
           add('M' + curbX + ' ' + Y0 + 'V' + Y1, null, line ? INK : '#ffffff', 1.2, 0.9);
           tx(cx, YM(ZB + 4.6), ang ? ang + '°' : '∥', 9, line ? INK : '#55524d', 700);
         }
-        if ((e[0] === 'yash' || e[0] === 'med') && f.daraxt) for (var m2 = 5; m2 < LM; m2 += 8) AS.pDaraxt(L, cx, YM(m2), px, Math.min(e[1] / 2 + 1.6, 3.2), i + Math.round(m2));
+        if (e[0] === 'med' && f.bekat) AS.pBekat(L, cx, YM(LM / 2), px, dir);
+        if ((e[0] === 'yash' || (e[0] === 'med' && !f.bekat)) && f.daraxt) for (var m2 = 5; m2 < LM; m2 += 8) AS.pDaraxt(L, cx, YM(m2), px, Math.min(e[1] / 2 + 1.6, 3.2), i + Math.round(m2));
         if (e[0] === 'yash' && f.buta && !mine.length) [9, 25].forEach(function (m3) { add(Rr(cx - w * 0.38, YM(m3) - 2.5 * px, w * 0.76, 5 * px, w * 0.38), line ? 'none' : '#b9d3a6', line ? INK : '#7d9c69', 0.7); });
         if ((e[0] === 'yash' || e[0] === 'front') && f.orin && !mine.length) [9, 25].forEach(function (m3) { AS.pOrindiq(L, cx + (e[0] === 'yash' && f.buta ? w * 0.3 : 0), YM(m3), px, true); });
         if (e[0] === 'velo') { for (var m3 = 9; m3 < LM - 3; m3 += 18) bikeMark(cx, YM(m3), px, !left); }
@@ -960,9 +965,15 @@ export default class Component extends DCLogic {
       tx(16, 24, 'Reja · ' + fm(Math.round(LM)) + ' m uchastka', 12, '#141414', 700, 'Archivo, sans-serif', 'start'); tx(16, 37, s.tplName + ' · ' + SKP[s.sk][0] + ' · ' + s.uk, 9.5, LIGHT, 400, 'Archivo, sans-serif', 'start');
       var PSY = 632; [0, 1, 2, 3, 4].forEach(function (q) { add('M' + (16 + q * 2 * px) + ' ' + PSY + 'h' + (2 * px) + 'v4h' + (-2 * px) + 'Z', q % 2 ? '#ffffff' : INK, INK, 0.6); }); tx(16, PSY - 4, '0', 7.5, INK, 400, 'IBM Plex Mono, monospace', 'start'); tx(16 + 10 * px, PSY - 4, '10 m', 7.5, INK, 400, 'IBM Plex Mono, monospace', 'middle');
       tx(HW, PSY + 4, 'Archemistry Lab · Koʻchasoz', 7.5, LIGHT, 400, 'Archivo, sans-serif', 'end');
-    } else if (s.view === 2) {
+    } else if (s.view === 2 || s.view === 7) {
       var AXR = axoDraw(s, s.gfx, UCd, 16, 48, VW - 32, 616); AXR.D.forEach(function (p) { draw.push(p); }); AXR.TT.forEach(function (q) { txt.push(q); });
       tx(16, 24, 'Aksonometriya · 28 m uchastka', 12, '#141414', 700, 'Archivo, sans-serif', 'start'); tx(16, 37, 'Yer osti tarmoqlari old kesimda', 9.5, LIGHT, 400, 'Archivo, sans-serif', 'start');
+      /* «3D» (24.12): SVG aksonometriya ostida qoladi — WebGL boʻlmasa u koʻrinadi */
+      if (s.view === 7) {
+        var UCI = { els: els, rl: rl, bL: (s.eL || 'bino') === 'bino' ? s.bL : 0, bR: (s.eR || 'bino') === 'bino' ? s.bR : 0, gfx: s.gfx, q: !!s.axoQ, PL: s.PL || [],
+          U: s.showU ? U.map(function (u) { var c = UCd(u.k); return { k: u.k, x: u.x, d: u.d, c: c[2], dia: c[8], lbl: ulbl(u.k) }; }) : [], names: els.map(function (e) { return tr(T[e[0]].s); }), onQ: function () { self.setState({ axoQ: !self.state.axoQ }); } };
+        UCH = true; setTimeout(function () { import('../axo3dView').then(function (m) { m.axoSync(self.state.view === 7 ? UCI : null); }); }, 0);
+      }
     } else {
       var PRS = perspDraw(s, ['piy', 'bola', 'velo', 'mashina'][s.view - 3], s.gfx, VW, 680); PRS.D.forEach(function (p) { draw.push(p); }); PRS.TT.forEach(function (q) { txt.push(q); });
     }
@@ -1142,9 +1153,9 @@ export default class Component extends DCLogic {
       pLlab: s.pL ? 'Chap panelni ochish' : 'Chap panelni yashirish', pRlab: s.pR ? 'Oʻng panelni ochish' : 'Oʻng panelni yashirish',
       zT: s.zm ? 'translate(' + s.zm.x.toFixed(1) + 'px, ' + s.zm.y.toFixed(1) + 'px) scale(' + s.zm.z.toFixed(4) + ')' : 'none', zPct: Math.round((s.zm ? s.zm.z : 1) * 100) + '%', zOneD: !s.zm || s.zm.z <= 1.001 ? 'true' : 'false', pLoff: s.pL ? 'true' : 'false', pRoff: s.pR ? 'true' : 'false',
       zIn: function () { zoomBy(1.25); }, zOut: function () { zoomBy(0.8); }, zFit: function () { self.setState({ zm: null }); },
-      views: [['Kesim', 0], ['Reja', 1], ['Akso', 2], ['Piyoda', 3], ['Bola', 4], ['Velo', 5], ['Mashina', 6]].map(function (v) { return { n: v[0], p: s.view === v[1] ? 'true' : 'false', pick: function () { self.setState({ view: v[1], zm: null }); } }; }),
-      gfx: (s.view === 2 ? [['Rangli', 0], ['Maket', 1]] : [['Rangli', 0], ['Chizma', 1]]).map(function (v) { return { n: v[0], p: s.gfx === v[1] ? 'true' : 'false', pick: function () { self.setState({ gfx: v[1] }); } }; }),
-      alt: s.tplName + ' — ' + ['koʻndalang kesim', 'reja', 'aksonometriya', 'piyoda koʻzi', 'bola koʻzi', 'velosipedchi koʻzi', 'haydovchi koʻzi'][s.view], draw: draw, txt: txt, zhit: zhit,
+      views: [['Kesim', 0], ['Reja', 1], ['Akso', 2], ['Piyoda', 3], ['Bola', 4], ['Velo', 5], ['Mashina', 6], ['3D', 7]].map(function (v) { return { n: v[0], p: s.view === v[1] ? 'true' : 'false', pick: function () { self.setState({ view: v[1], zm: null }); } }; }),
+      gfx: (s.view === 2 || s.view === 7 ? [['Rangli', 0], ['Maket', 1]] : [['Rangli', 0], ['Chizma', 1]]).map(function (v) { return { n: v[0], p: s.gfx === v[1] ? 'true' : 'false', pick: function () { self.setState({ gfx: v[1] }); } }; }),
+      alt: s.tplName + ' — ' + ['koʻndalang kesim', 'reja', 'aksonometriya', 'piyoda koʻzi', 'bola koʻzi', 'velosipedchi koʻzi', 'haydovchi koʻzi', '3D koʻrinish'][s.view], draw: draw, txt: txt, zhit: zhit,
       fillW: Math.min(100, used / rl * 100).toFixed(1) + '%', fillC: Math.abs(d) < 0.01 ? '#4c5bd4' : (d > 0 ? '#b23a2e' : '#e0a43c'),
       fitC: Math.abs(d) < 0.01 ? 'ok' : (d > 0 ? 'bad' : 'warn'), fitT: Math.abs(d) < 0.01 ? 'Qizil chiziqlarga sigʻadi' : (d > 0 ? '+' + fm(d) + ' m ortiqcha' : fm(-d) + ' m boʻsh'),
       fit: function () { upd(function (E) { var u = 0; E.forEach(function (e) { u += e[1]; }); var k = self.state.rl / u; E.forEach(function (e) { e[1] = Math.round(e[1] * k * 100) / 100; }); var u2 = 0; E.forEach(function (e) { u2 += e[1]; }); E[0][1] = Math.round((E[0][1] + self.state.rl - u2) * 100) / 100; }); },
