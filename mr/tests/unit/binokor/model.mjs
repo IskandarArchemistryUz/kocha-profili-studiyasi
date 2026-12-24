@@ -74,6 +74,15 @@ ok('buzilgan nusxa rad etiladi', j(`[null, {}, { t: 'katak' }, { t: 'katak', w: 
 ok('begona sozlamalar tashlanadi', j(`var xt = BP.nusxaTekshir({ t: 'katak', w: 1, h: 1, C: [[{ k: 'deraza', p: { mat: 'gisht', yomon: 1, rom: 'yoʻq rang', ch: 99999 }, z: [1800, 'x', null, null, 0], e: { t: 'yoʻq', p: {} } }]] }); JSON.stringify(xt.C[0][0])`) === JSON.stringify({ k: 'deraza', z: [1800, null, null, null, 0], p: { mat: 'gisht' } }), j(`JSON.stringify(xt && xt.C[0][0])`));
 ok('toʻgʻri nusxa oʻzgarmaydi', j(`[x1, xq, xu, xf, xl].every(x => JSON.stringify(BP.nusxaTekshir(x)) === JSON.stringify(x))`));
 
+/* ---------- ikki uchi ham ichkariga olingan fasadga taqalgan devor ---------- */
+j(`var YL0 = BP.apply(OQ.yasa({ x: [4500, 4500, 4500, 4500], y: [4000, 2000, 6000], qavat: 5 }), { a: 'devor+', p: [0, 5000], r: [18000, 5000], l: 'L2', tur: 'P120' }), YL = [['C', [2, 3]], ['O', [3, 4]]].reduce((S, [f, o]) => BP.apply(S, { a: 'xos', f, q: [2, 5], o, p: { hj: -1200 } }), YL0);
+var yolak = (S, l) => { const w = BP.expand(S).el.find(e => e.cat === 'wall' && e.type === 'P120' && e.level === l); return [w.a.dx, w.b.dx]; };`);
+ok('yoʻlak devori ikki uchida ham yangi yuzagacha qisqaradi', j(`['L2', 'L4'].map(l => yolak(YL, l).join()).join('|')`) === '1200,16800|1200,16800', j(`JSON.stringify(['L2', 'L4'].map(l => yolak(YL, l)))`));
+
+/* ---------- qavatlar orasidagi plita faqat kontur chindan oʻzgargan joyda ---------- */
+ok('bir xil toʻrtburchakda nuqtalari soni har xil boʻlsa ham plita chizilmaydi', j(`QB.halqa(S0, 1).P.length !== QB.halqa(S0, 2).P.length && QB.plitalar(S0).length`) === 0, j(`JSON.stringify(QB.plitalar(S0).map(p => [p.q, p.P.length]))`));
+ok('ichkariga olingan joyda plita qoladi', j(`QB.plitalar(YL).map(p => p.q).join()`) === '1,2', j(`JSON.stringify(QB.plitalar(YL).map(p => [p.q, p.P.length]))`));
+
 /* ---------- konstruktor fasadi, tezlik ---------- */
 rad('konstruktor chizgan qavatga qoʻyilmaydi', () => J(`BP.apply(BP.apply(S0, { a: 'fasadT', r: FU.royxat.tayyor[3].r }), { a: 'nusxa', f: 'K', q: [3,3], o: [1,1], x: x1 })`), /fasadi chizadi|uslubi chizadi/);
 };
