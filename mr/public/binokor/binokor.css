@@ -228,6 +228,18 @@ body:not(.klav) :is(#reja,#kesim,#uch){outline:0}
 #koz .rk hr{width:100%;height:1px;margin:5px 0;border:0;background:var(--chiz)}
 @media(hover:hover){#koz :is(.hozir,.rk button:not([aria-pressed=true])):hover{background:var(--tola)}}
 
+/* rejada chizish asboblari: chap tepada, koʻrinish tugmasi bilan bir qatorda. Tagidagi satr — hozir nima qilish kerakligi */
+#reja.ochil>*{animation:kir .5s calc(var(--t,0ms) + .65s) both}#reja.ochil>:is(.oqlar,.oqdoira){animation:none}
+#reja.ochil .oqlar path{transform-box:fill-box;transform-origin:0 100%;animation:oqTik .7s var(--t,0ms) cubic-bezier(.2,.7,.2,1) both}#reja.ochil .oqlar path[d*=H]{animation-name:oqYotiq}#reja.ochil .oqdoira>g{animation:kir .35s calc(var(--t,0ms) + .1s) both}
+@keyframes oqTik{from{transform:scaleY(0)}}@keyframes oqYotiq{from{transform:scaleX(0)}}
+#asbob{position:absolute;left:calc(var(--chap,0px) + 14px);top:14px;z-index:4;transition:left .32s var(--yum)}
+#asbob .sozlar{flex-wrap:nowrap;width:max-content;padding:3px;border-radius:var(--rk);background:var(--oq);box-shadow:inset 0 0 0 1px var(--chiz)}
+#asbob button{display:flex;align-items:center;gap:6px;min-height:32px;padding:0 11px 0 8px;border-radius:9px}
+#asbob svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#asbob p{position:absolute;left:3px;top:calc(100% + 5px);width:max-content;max-width:min(340px,60vw);margin:0;padding:2px 8px 3px;border-radius:8px;background:var(--oq);font-size:12.5px;line-height:1.35;color:var(--yozuv);pointer-events:none}
+.oqd,.oqq{outline:0}.oqq{cursor:pointer}.oqq:hover path,.oqd:focus-visible circle+circle,.oqq:focus-visible circle+circle{stroke:var(--siyoh);stroke-width:1.8}
+.qadam.yozma{display:block;padding:4px 0 8px}.qadam.yozma label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:26px}.qadam.yozma small{display:block;margin:0;font-size:12px}.qadam.yozma label>*{white-space:nowrap}
+.qadam.yozma>div{padding-right:11px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--chiz2)}.qadam.yozma input{flex:1;width:100%;height:36px;padding:0 4px 0 11px;text-align:left;font-size:15px;word-spacing:2px;cursor:text}.qadam.yozma input:focus{background:none;box-shadow:none}.qadam.yozma>div:focus-within{box-shadow:inset 0 0 0 1.5px var(--siyoh)}
 #ishora{position:absolute;left:calc(var(--chap,0px) + (100% - var(--chap,0px) - var(--ong,0px))/2);bottom:calc(var(--past,0px) + 12px);transform:translateX(-50%);width:max-content;max-width:calc(100% - var(--chap,0px) - var(--ong,0px) - 24px);padding:3px 11px 4px;border-radius:9px;background:var(--oq);font-size:13px;line-height:1.35;color:var(--yozuv);text-align:center;pointer-events:none;animation:kir .5s .7s ease-out both}
 [data-tab=reja]>#ishora,[data-tab=kesim]>#ishora{top:20px;bottom:auto}
 @keyframes kir{from{opacity:0}}
@@ -389,7 +401,8 @@ body[data-tab=varaq] #satr{left:calc((100% - var(--insp))/2)}
 @media(max-height:640px) and (min-width:761px){#bosh .ik{width:32px;height:32px}.loy{height:32px}
   .yz{transform:translateY(-20px)}.yz span{height:20px;line-height:17px;font-size:12.5px}.yz b{padding-top:3px;font-size:13px}.yz.bir span{height:26px;line-height:26px}
   #panel{padding-top:8px}#panel>header h2{font-size:17px}
-  #koz{top:8px}#varaqAsbob{top:8px}}
+  #koz,#asbob{top:8px}#varaqAsbob{top:8px}#asbob button{min-height:28px}}
+@media(max-width:1100px) and (min-width:761px){#asbob button{padding:0 9px}#asbob button:not([aria-pressed=true]) span{display:none}}
 
 /* ================= telefon ================= */
 @media(max-width:760px){
@@ -449,6 +462,9 @@ body.blokda #panel>.asosiy{width:100%;min-height:40px;margin:2px 0 8px;backgroun
 .bkp{position:fixed;inset:0;z-index:15;overflow:auto;color:var(--siyoh)}
 .bkp-bar{display:flex;align-items:center}.bkp-bar .btn{height:28px;text-decoration:none}.bkp #bkpNew{gap:7px;font-weight:600}
 .bkp-lead{margin:16px 0 0;font-size:15px;color:var(--yozuv)}
+.bkp-bosh{display:flex;flex-wrap:wrap;gap:10px;margin-top:32px}html.sodda .bkp .bkp-bosh #bkpNew{margin:0}
+html.sodda .bkp #bkpNamuna{height:48px;padding:0 20px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--chiz2);font-size:15px;font-weight:600;color:var(--siyoh);outline-offset:3px}
+@media(hover:hover){html.sodda .bkp #bkpNamuna:hover{background:var(--tola)}}
 .bkp-grid{display:grid}
 .bkp-card{display:flex;flex-direction:column;color:inherit;text-decoration:none}
 .bkp-card b{overflow:hidden;font-size:14.5px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}

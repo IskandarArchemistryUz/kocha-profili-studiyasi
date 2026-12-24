@@ -1,6 +1,6 @@
 /** Binokor dvijogi: kompyuterdagi sahifaning oʻz fayllari (public/binokor/). Nusxa yoʻq: tartib va mazmun belgisi binokor.html dan olinadi, u yangilansa bu yerda ham yangilanadi. */
 import type { Dv, Holat, Ombor, Uch } from './model';
-export const FAYL = 'fasad-lugat lugat til loyiha namuna material modul katalog zina mebel jihoz joylash tomlar chekin model tarkib qobiq fasad-ulagich fasadulash kesim uch chizma olcham kesimchizma kesimoyna ichkari ushla varaq tekis nusxa buyruq'.split(' ');
+export const FAYL = 'fasad-lugat lugat til loyiha namuna material modul katalog zina mebel jihoz joylash tomlar chekin oqlar model tarkib qobiq fasad-ulagich fasadulash kesim uch chizma olcham kesimchizma kesimoyna ichkari ushla varaq tekis nusxa buyruq'.split(' ');
 export const NOM = 'BP CH QB KTL NX MT US UCH TS VR TIL LY analyze TYPES'.split(' ');
 export interface Loyiha { id: string | null; boshqada: string | null; och(): { d: Record<string, unknown> | null; nom: string }; chetga(): void; saqla(d: unknown, nom: string): boolean; rasm(u: string): unknown }
 export type Dvijok = Dv & { LY: Loyiha };
