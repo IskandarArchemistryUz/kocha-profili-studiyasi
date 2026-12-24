@@ -186,7 +186,7 @@ import type { Command } from '../core/commands';
 import { pushEdge, binoMaydoni } from '../core/tiers';
 import { bkQabul, bkTosiq, type BkNatija } from '../core/binokor';   // 24.12: bino Binokorda tahrirlanib qaytadi
 import { bkShakl, bkXonadon } from '../core/bkshakl';
-import { binokordanmi, binokordanOl, binokorgaYoz, yuborilgani } from './binokorga';
+import { binokordanmi, binokordanOl, binokorgaYoz, qaytdiMatni, yuborilgani } from './binokorga';
 import { dropWing, endIssues, fitEnds } from '../core/fitends';
 import { groupRoofs } from '../core/tomguruh';
 import { tomKesim, tomYuza } from '../core/tomkesim';
@@ -997,11 +997,9 @@ export class Editor {
   };
   private bkKor(n: BkNatija, reja: boolean): void {
     const doc = this.store.doc, b = doc.buildings.find(x => x.id === n.b), s = b && binoShakl(doc, [b.id], this.yerH).hajm.find(h => h.tom); if (!b || !s) return;
-    const r = b.footprint.map(frame(doc.origin).toLocal), e = yuborilgani(n.id), um = Math.round(binoMaydoni(b, r)), xon = bkXonadon(b, r) ?? 0, m = (v: number) => fmt(v / 1000, 1), farq = (nom: string, a: number | undefined, z: number, bir = '') => (a != null && a !== z ? `${nom} ${fmt(a)} → ${fmt(z)}${bir}` : '');
-    const Q = [e && (Math.abs(e.L - n.L) > 20 || Math.abs(e.B - n.B) > 20) ? `oʻlchami ${m(e.L)} × ${m(e.B)} → ${m(n.L)} × ${m(n.B)} m` : '', farq('qavat', e?.n, b.floors), farq('maydon', e?.um, um, ' m²'), xon ? farq('xonadon', e?.xon, xon) : '', reja ? 'qavat rejasi yangilandi' : ''].filter(Boolean), t = Q.join(', ');
-    const matn = t ? `${t[0].toUpperCase()}${t.slice(1)}.` : `Koʻrinishi yangilandi. Maydon ${fmt(um)} m²${xon ? `, ${fmt(xon)} xonadon` : ''}, oʻzgarmadi.`;
-    if (this.telefon || this.buyruq?.korinmoqda) { toast(`Binokordan qaytdi. ${matn}`); return; }
-    void this.qutiYukla().then(q => { if (this.store.doc.buildings.includes(b)) q.natija({ tur: 'bino', ids: [b.id], nuqta: centroid(s.ring), z: s.z1 }, 'Binokordan qaytdi', matn); }).catch(() => toast(`Binokordan qaytdi. ${matn}`));
+    const r = b.footprint.map(frame(doc.origin).toLocal), matn = qaytdiMatni(yuborilgani(n.id), { L: n.L, B: n.B, n: b.floors, um: Math.round(binoMaydoni(b, r)), xon: bkXonadon(b, r) ?? 0 }, reja), qisqa = () => toast(tf('Binokordan qaytdi. ${a}', { a: matn }));
+    if (this.telefon || this.buyruq?.korinmoqda) { qisqa(); return; }
+    void this.qutiYukla().then(q => { if (this.store.doc.buildings.includes(b)) q.natija({ tur: 'bino', ids: [b.id], nuqta: centroid(s.ring), z: s.z1 }, tr('Binokordan qaytdi'), matn); }).catch(qisqa);
   }
   private qutiYukla(): Promise<ObyektQuti> {
     return this.qutiK ??= import('../agent/buyruq/quti').then(m => this.quti = new m.ObyektQuti({
@@ -1761,7 +1759,7 @@ export class Editor {
           ib(tr('Yopish (Esc)'), IC.x, close)),
         h('div', {}, h('span', { class: 't-label' }, tr(kind)), h('h2', { class: 't-title' }, `${u.name} · ${(b.z0 ?? 0) + b.floors} ${tr('qavat')}`), h('div', { class: 't-small' }, `${tr('Dogʻ')} ${fmt(area(r))} m² · GFA ≈ ${fmt(gfa)} m²`)),
         ((nega: string | null) => h('button', { class: 'btn btn-block', id: 'iBinokor', 'data-svc': 'bin', disabled: !!nega, title: nega ? tr(nega) : tr('Fasad, reja va xonalar Binokorda tahrirlanadi, bino shu joyiga qaytadi'), onclick: (e: Event) => this.openBinokor(b.id, e.currentTarget as Element) }, h('i', { class: 'bl' }), tr('Binokorda ochish')))(this.bkNega(b)),
-        b.bk && !this.bkli(b) && !this.bkNega(b) ? h('div', { class: 't-small', id: 'iBkEski' }, tr('Oʻlchami oʻzgargani uchun Binokordagi koʻrinishi turibdi. Binokorda ochib qaytarsangiz, yangi oʻlchamga moslashadi.')) : '',
+        b.bk && !this.bkli(b) && !this.bkNega(b) ? h('div', { class: 't-small', id: 'iBkEski' }, tr('Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Binokorda ochib qaytaring, yangi oʻlchamga moslashadi.')) : '',
         tabs),
       body,
       h('footer', {},
