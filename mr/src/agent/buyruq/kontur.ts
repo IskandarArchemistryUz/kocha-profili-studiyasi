@@ -3,6 +3,7 @@
  * Bosib turilganda qalamdek chiziladi, qoʻyib yuborilsa qaytib ketadi. Taklifda yangi shakl tutash, eskisi ingichka uzuq chiziq.
  * Koʻrsatkich atrofidagi halqa kontur bilan birga toʻladi va ushlangach vinoska chiqadigan nuqtaga yigʻiladi.
  */
+import { bkHajmlar } from '../../core/bkshakl';
 import type { Project } from '../../core/doc';
 import { frame, signedArea, type XY } from '../../core/geo';
 import { bLevels } from '../../core/levels';
@@ -37,7 +38,7 @@ export function tasma(ax: XY[], w: number): XY[] {
 /** Hujjatdagi binolarning shakli (id boʻyicha) */
 export function binoShakl(doc: Project, ids: Iterable<string>, H: Balandlik): Shakl {
   const fr = frame(doc.origin), S = new Set(ids), hajm: Hajm[] = [];
-  for (const b of doc.buildings) { if (!S.has(b.id)) continue; const r = b.footprint.map(fr.toLocal) as XY[], g = kichik(r, H), L = bLevels(doc.settings, b), ps = tierParts(r, b.floors, b.tiers); ps.forEach((p, i) => hajm.push({ ring: p.ring, z0: g + L.at(p.f0), z1: g + L.at(p.f1), tom: i === ps.length - 1 })); }
+  for (const b of doc.buildings) { if (!S.has(b.id)) continue; const r = b.footprint.map(fr.toLocal) as XY[], g = kichik(r, H), L = bLevels(doc.settings, b), ps = bkHajmlar(b, r) ?? tierParts(r, b.floors, b.tiers).map(p => ({ ring: p.ring, z0: L.at(p.f0), z1: L.at(p.f1) })); ps.forEach((p, i) => hajm.push({ ring: p.ring, z0: g + p.z0, z1: g + p.z1, tom: i === ps.length - 1 })); }
   return { hajm, yer: [] };
 }
 export function kochaShakl(doc: Project, ids: Iterable<string>, H: Balandlik): Shakl {

@@ -121,6 +121,14 @@ export function bkSath(b: { bk?: Bk; floors?: number; z0?: number; gh?: number }
   if (!b.bk || (b.z0 ?? 0) > 0) return null; const Q = qavatlari(b.bk.y, b.floors ?? bkQavati(b.bk.y), b.gh); if (!Q) return null;
   let z = 0, m = Math.max(0, k); for (const [n, h] of Q) { const j = Math.min(n, m); z += j * h; m -= j; } return (z + m * Q[Q.length - 1][1]) / 100;
 }
+/** Hajmlari pastdan yuqoriga: bir xil konturli qavatlar birga (terrasagacha pastki qism, undan yuqorisi oʻz konturida). Halqa mahalliy metrda, balandlik yer sathidan, m; shakl toʻgʻri kelmasa null */
+export function bkHajmlar(b: BkBino, r: XY[]): { ring: XY[]; z0: number; z1: number }[] | null {
+  const s = bkShakl(b, r); if (!s) return null; const out: { ring: XY[]; z0: number; z1: number }[] = []; let z = 0, oldin = -1;
+  for (const [n, h, k] of s.y.q) {
+    const z1 = z + n * h / 100; if (k === oldin) out[out.length - 1].z1 = z1; else { const P = s.y.k[k], ring: XY[] = []; for (let i = 0; i < P.length; i += 2) ring.push(bkDunyo(s.R, P[i] * 10, P[i + 1] * 10)); out.push({ ring, z0: z, z1 }); } z = z1; oldin = k;
+  }
+  return out;
+}
 /** Binokor shaklidan umumiy maydon, m² (bir qavat maydoni × qavatlar): shakl toʻgʻri kelmasa null */
 export function bkMaydon(b: BkBino, r: XY[]): number | null {
   const s = bkShakl(b, r); if (!s) return null;
