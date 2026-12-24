@@ -52,6 +52,14 @@ ok('lift ortidagi devorda oyna yoʻq', j(`QAV(K15).slice(1).every(q => QB.fasadl
 /* 5. reja, kesim, varaqlar */
 QAVAT: for (const q of [1, 2, 3, 4, 5, 9, 10, 15]) ok(`${q}-qavat rejasida fasad izi bor`, j(`(() => { const s = reja(K15, ${q}); return /class="konst"/.test(s) && !buzuq(s); })()`));
 ok('rejadagi qovurgʻa devordan tashqarida, qoplamadan oshmaydi', j(`[1, 3, 7, 12].every(q => { const D = CK.chuq(K15, q), B = BP.bino(K15), x0 = B.xl - 200 + D.C, x1 = B.xr + 200 - D.O, y0 = B.yl - 200 + D.H, y1 = B.yh + 200 - D.K, L = UF.izi(K15, q).L; return L.length > 8 && L.every(l => l.P.every(([x, y]) => { const t = Math.max(x0 - x, x - x1, y0 - y, y - y1); return t > -20 && t < 1500; })); })`));
+/* oʻlcham qatori ham, kesim belgisi ham fasad izidan tashqarida turadi (1 m = 40 px, yozuv qatordan 9 px gacha chiqadi) */
+J(`var KADR = { s: .04, ox: 400, oy: 400 }, ustida = (S, q) => { const P = UF.izi(S, q).L.flatMap(l => l.P); if (!P.length) return []; const X = P.map(p => 400 + p[0] * .04), Y = P.map(p => 400 + p[1] * .04), ich = (v, L, r) => v > Math.min(...L) - r && v < Math.max(...L) + r;
+  return [...OL.zanjirChiz(S, q, KADR).matchAll(/ d="M([\\d.-]+) ([\\d.-]+)([HV])/g)].filter(m => m[3] === 'V' ? ich(+m[1], X, 9) : ich(+m[2], Y, 9)).map(m => q + (m[3] === 'V' ? '-qavat, tik qator' : '-qavat, yotiq qator'))
+    .concat([...KO.rejada(S, q, KADR).matchAll(/<path d="M([\\d.-]+) ([\\d.-]+)h22v18/g)].filter(m => ich(+m[1] + 11, X, 4) && ich(+m[2] + 9, Y, 4)).map(() => q + '-qavat, kesim belgisi')); },
+  ustidagilar = S => QAV(S).flatMap(q => ustida(S, q));`);
+for (const [nom, S] of [['uch qismli', 'K15'], ['oddiy binoda ikki qismli', `op(S0, FK(['ramka', 'bukla'], [3]))`], ['tepa qismi osilib chiqqan', `op(S0, { a: 'kon', tz: 'karkas' }, { a: 'qavat', n: 12 }, { a: 'chekin', f: 'K', q: 6, d: -600 }, FK(['ramka', 'katak'], [6]))`],
+  ...['klassitsizm', 'temuriy', 'artdeko', 'sovet-modernizmi', 'parametrika'].map(u => [u, `op(S0, { a: 'fasadT', r: { uslub: '${u}' } })`])])
+  ok(`rejada oʻlcham va kesim belgisi fasad ustiga tushmaydi: ${nom}`, j(`!ustidagilar(${S}).length`), j(`ustidagilar(${S}).join('; ')`));
 ok('fasad chizmasi va kesimi chiziladi', j(`['K', 'H', 'O', 'C'].every(f => { const t = UF.fasadTasviri(K15, f, { t0: -2000, t1: 24000, z0: -450, z1: 56000, mm: 120 }); let n = 0; for (let i = 3; i < t.R.length; i += 4) if (t.R[i]) n++; return n > t.W * t.H * .4; }) && UF.kesik(K15, { p: 'x', v: 9000 }).some(g => g.L.length)`));
 J(`var V15 = VR.varaqlar(K15, null);`);
 ok('varaqlar toʻliq chiziladi', j(`V15.length >= 4 && V15.every(v => v.svg.length > 800 && !buzuq(v.svg))`), j(`V15.map(v => v.nom + ' ' + v.svg.length + (buzuq(v.svg) ? ' buzuq' : '')).join('; ')`));
