@@ -95,10 +95,18 @@ const QM = (() => {
   function apply(S, op) { if (op.a === 'qism') return chegaraQoy(S, op.q); if (op.a === 'qismR') return rejaQoy(S, op);
     const j0 = Math.round(+op.qism), op1 = Object.assign({}, op); delete op1.qism; if (!(j0 >= 1 && j0 <= qismlar(S).length)) throw new Error('Bunday qism yoʻq'); const j = manba(S, j0); if (j < 2 || !REJA.test(op.a)) return BP.apply(S, op1);
     const D = alohida(S, j), T = BP.apply(D, op1); if (T === D) return S; if (JSON.stringify(T.yad || 0) !== JSON.stringify(D.yad || 0)) throw new Error('Zina va lift hamma qavatda bir joyda turadi: ularni surish uchun umumiy rejaga oʻting'); return qaytar(S, j, T); }
+  // qavat rejasiga tegishli amal qaysi qism rejasiga tushishi yoziladi; q berilmasa, S ning oʻzi qavat modeli
+  const belgila = (S, q, op) => { const j = op.qism || !REJA.test(op.a || '') ? 0 : q == null ? asl(S).qj || 0 : ozi(S, q); return j > 1 ? Object.assign({}, op, { qism: j }) : op; };
+  // j-reja qaysi qavatlarda turibdi: tepadagi qismning oʻz rejasi boʻlmasa, u ham shu rejada
+  const rejaNomi = (S, j) => { const G = qismlar(S).filter((g, i) => manba(S, i + 1) === j); return G.length ? CK.qavMatn([G[0][0], G[G.length - 1][1]]) : nomi(S, j); };
+  function soz(S, op, T, bir) { const R = tub(S), B = T && tub(T); // bir — amalning oʻz matni (model.js)
+    if (op.a === 'qismR') return `${nomi(R, op.j)} ${op.oz ? 'oʻz rejasini oldi' : 'pastdagi qism rejasiga qaytdi'}`;
+    if (op.a === 'qism') { const Q = [...new Set((op.q || []).map(v => Math.round(+v)))].sort((a, b) => a - b), E = chegara(R), F = Q.map((v, i) => i).filter(i => Q[i] !== E[i]); if (!Q.length) return 'Qismlar olib tashlandi'; if (Q.length === E.length && F.length === 1) return `Qism chegarasi: ${E[F[0]]} → ${Q[F[0]]}-qavat`; const N = qismlar(Object.assign({}, R, { qism: Q })); return `Bino ${N.length} qismga boʻlindi: ${N.map(g => g[0] === g[1] ? g[0] : g.join('–')).join(', ')}`; }
+    const j = manba(R, Math.round(+op.qism)), op1 = Object.assign({}, op); delete op1.qism; if (j < 2) return bir(R, op1, B); const m = bir(model(R, j), op1, B && B.rej && B.rej[j - 2] ? model(B, j) : undefined); return `${rejaNomi(R, j)}${m.includes(': ') ? ',' : ':'} ${m.charAt(0).toLowerCase()}${m.slice(1)}`; }
   // har amaldan keyin: bino tepasidan chiqib qolgan chegara tushib qoladi; tepa qism ortiqcha osilib qolmaydi, zina va lift har rejada oʻz xonasiga sigʻadi
   function tozala(S, S0) { if (!S.qism) return S; const Q = chegara(S), T = Q.length === S.qism.length ? S : joylashtir(S, Q); if (!T.rej) return T;
     T.qism.forEach((q, i) => { const D = CK.chuq(T, q), f = TOM.find(z => T.fas[z] && tagi(T, q, z) - D[z] > OSMA + 1); if (f) throw new Error(`${nomi(T, i + 2)} ${(T.fas[f].nom || f).toLowerCase()} tomonda ${mtr(tagi(T, q, f) - D[f])} m osilib qoladi, koʻpi bilan ${mtr(OSMA)} m boʻladi`); });
     if (T.yad !== S0.yad || T.rej !== S0.rej) T.rej.forEach((r, i) => { if (!r || !(T.yad || []).length) return; const A = model(T, i + 2); T.yad.forEach(y => { const x = ZN.xonasi(A, y); if (!x || !ZN.sigadi(x, ZN.quti(T, y))) throw new Error(`${nomi(T, i + 2)}: ${ZN.nomi(y).toLowerCase()} bu rejada xonaga sigʻmaydi`); }); }); return T; }
 
-  return { ENG, OSMA, tub, qismlar, raqami, manba, ozi, model, modelQ, qavatlar, alohida, nomi, karkasli, osma, osilish, olchR, tortish, shakl, nuqtalar, surilt, tegishli, apply, tozala };
+  return { ENG, OSMA, tub, qismlar, raqami, manba, ozi, model, modelQ, qavatlar, alohida, nomi, karkasli, osma, osilish, olchR, tortish, shakl, nuqtalar, surilt, tegishli, belgila, rejaNomi, soz, apply, tozala };
 })();
