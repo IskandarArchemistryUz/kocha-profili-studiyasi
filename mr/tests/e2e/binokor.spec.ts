@@ -13,6 +13,7 @@ declare const BINOKOR: { holat(): unknown; ekran(): { tab: string; bolim: string
 declare const BP: { nQ(S: unknown): number; apply(S: unknown, op: unknown): unknown };
 declare const VR: { loyihasi(S: unknown): string };
 declare const TIL: { til: string; yoqlar: Set<string> };
+declare const OQ: { yasa(o: unknown): unknown };
 
 const bino = (page: Page): Promise<Bino> => page.evaluate(() => { const S = BINOKOR.holat() as Bino['S']; return { S, n: BP.nQ(S), nom: VR.loyihasi(S), tab: BINOKOR.ekran().tab }; });
 const begona = (page: Page) => page.addInitScript(() => localStorage.setItem('kps_owner', '0'));
@@ -217,6 +218,9 @@ test('Inglizcha sahifada ham topilgan boshqaruv belgilanadi, raqam yozilganda fo
   await yoz(page, 'Bino'); const q = page.locator('#panel .qadam input').first(); await q.focus(); const oldin = await q.inputValue();
   await page.keyboard.press('ArrowUp'); await expect.poll(() => page.locator('#panel .qadam input').first().inputValue()).not.toBe(oldin);
   expect(await page.evaluate(() => document.activeElement === document.querySelector('#panel .qadam input'))).toBe(true);
+  // bitta kamchilik birlikda yoziladi: zinasiz boʻsh binoda undan boshqa kamchilik yoʻq
+  await page.evaluate(() => BINOKOR.qabul({ S: OQ.yasa({ x: [6000, 6000, 6000], y: [6000, 6000], qavat: 5 }), matnlar: ['Yangi loyiha'] }));
+  await expect(page.locator('#ogohB')).toHaveText('1 issue');
   expect(await page.evaluate(() => [...TIL.yoqlar])).toEqual([]);
 });
 

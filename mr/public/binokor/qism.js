@@ -27,6 +27,7 @@ const QM = (() => {
   function model(S, j) { const R = tub(S); if (j < 2) return R; let L = TK.get(R); if (!L) TK.set(R, L = []); if (L[j]) return L[j]; const r = R.rej[j - 2], T = Object.assign({}, R, { M: rejaM(R, r), meb: r.meb || [], tub: R, qj: j }), a = BP.bino(R), b = BP.bino({ M: T.M, ci: 1 }); ['qism', 'rej', 'bir', 'chek'].forEach(k => { delete T[k]; }); if (r.chek) T.chek = r.chek; T.ci = { K: a.yh - b.yh, H: b.yl - a.yl, O: a.xr - b.xr, C: b.xl - a.xl }; return L[j] = T; }
   const modelQ = (S, q) => { const A = asl(S), R = tub(S); if (q < 2 || !R.rej) return R; const j = ozi(R, q); return A.tub && A.qj === j ? A : model(R, j); }; // q-qavatning tahrirlanadigan modeli
   const qavatlar = S => { const A = asl(S), out = []; for (let q = 2; q <= A.M.levels.length; q++) if (modelQ(A, q) === A) out.push(q); return out; }; // shu rejadagi qavatlar
+  const rejalar = S => { const R = tub(S); return [R, ...chegara(R).map((q, i) => (R.rej || [])[i] ? model(R, i + 2) : null).filter(Boolean)]; }; // binodagi hamma reja: asosiysi va oʻz rejasi bor qismlarniki
 
   /* ================= qism rejasi mustaqil bino sifatida: tahrir shunda bajariladi ================= */
   const AK = new WeakMap();
@@ -139,5 +140,5 @@ const QM = (() => {
     Q.forEach((q, i) => { const D = CK.chuq(T, q), f = TOM.find(z => T.fas[z] && tagi(T, q, z) - D[z] > OSMA + 1); if (f) throw new Error(`${nomi(T, i + 2)} ${(T.fas[f].nom || f).toLowerCase()} tomonda ${mtr(tagi(T, q, f) - D[f])} m osilib qoladi, koʻpi bilan ${mtr(OSMA)} m boʻladi`); });
     if (T.yad !== S0.yad || T.rej !== S0.rej || T.M.levels.length !== S0.M.levels.length) L.forEach((r, i) => { if (!r || !(T.yad || []).length) return; const A = model(T, i + 2); T.yad.forEach(y => { const x = ZN.xonasi(A, y); if (!x || !ZN.sigadi(x, ZN.quti(T, y))) throw new Error(`${nomi(T, i + 2)}: ${ZN.nomi(y).toLowerCase()} bu rejada xonaga sigʻmaydi`); }); }); return T; }
 
-  return { ENG, OSMA, tub, qismlar, raqami, manba, ozi, model, modelQ, qavatlar, alohida, nomi, karkasli, osma, osilish, olchR, tortish, shakl, shaklNomi, hajmNomi, tekismi, olchami, siluet, sxema, pogonalari, pogonasi, tomonlar, nuqtalar, surilt, tegishli, belgila, rejaNomi, soz, apply, qoy: chegaraQoy, tekshir };
+  return { ENG, OSMA, tub, qismlar, raqami, manba, ozi, model, modelQ, qavatlar, rejalar, alohida, nomi, karkasli, osma, osilish, olchR, tortish, shakl, shaklNomi, hajmNomi, tekismi, olchami, siluet, sxema, pogonalari, pogonasi, tomonlar, nuqtalar, surilt, tegishli, belgila, rejaNomi, soz, apply, qoy: chegaraQoy, tekshir };
 })();

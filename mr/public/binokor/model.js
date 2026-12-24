@@ -625,14 +625,43 @@ const BP = (() => {
     yoruglik(S).forEach(y => { if (y.nisbat > .1 - 1e-9) return; const m = 1 / y.nisbat; put(`${y.nom.toLowerCase()}: ${y.oyna ? `deraza maydoni polning 1:${m < 10.5 ? son(m) : Math.round(m)} qismi, kamida 1:10 kerak` : 'deraza yoʻq'}`, y.q, y.keys, y.n); });
     Object.keys(S.fas).forEach(f => { if (!zinaOraliq(S, f, 2).length) return; const X = new Map(), olq = Q => { if (!X.has(Q)) X.set(Q, { O: zinaOraliq(Q, f, 2), I: fasInfo(Q, f, 'L2') }); return X.get(Q); }; for (let q = 2; q <= nQ(S); q++) { const Q = CK.qS(S, q), { O, I } = olq(Q), s = O.reduce((v, o) => { const d = olchov(Q, I, q, I.bays[o - 1]); return v + (d && d.w ? d.w * d.h / 1e6 : 0); }, 0); if (s < 1.2 - 1e-9) put(s ? `zina: deraza ${s.toFixed(2).replace('.', ',')} m², kamida 1,2 m² kerak` : 'zina: deraza yoʻq', q, O.map(o => `${f}.${q}.${I.bays[o - 1].oa || o}`), 'z' + f); } }); // 339-band
     return [...G.values()].map(g => ({ matn: `${qator(g.Q)}-qavat, ${g.matn}`, keys: g.keys, tur: 'yorug' })); }
-  function tekshir(S, X, A) { // [{matn, keys}] — bir xil sabab bir marta yoziladi
+  /* Ogohlantirish: { Q — qavatlari, xona, gap — sababi, keys, tur }. Bir xil sabab bitta qatorda turadi, qavatlari oldida: «2, 5–9-qavat, yotoqxona: …» */
+  const katta = s => s.charAt(0).toUpperCase() + s.slice(1);
+  function yigma(L) { const G = new Map(); L.forEach(o => { const xona = (o.xona || '').toLowerCase(), k = [o.tur, xona, o.gap].join('|'), g = G.get(k); if (g) { g.Q.push(...(o.Q || [])); g.keys.push(...o.keys); } else G.set(k, { Q: [...(o.Q || [])], xona, gap: o.gap, keys: [...o.keys], tur: o.tur }); });
+    return [...G.values()].map(g => Object.assign(g, { keys: [...new Set(g.keys)], matn: g.Q.length ? `${qator(g.Q)}-qavat${g.xona ? ', ' + g.xona : ''}: ${g.gap}` : katta(g.gap) })); }
+  const rejada = (S, f) => yigma(QM.rejalar(S).flatMap(f)); // f — bitta reja tekshiruvi: hamma reja boʻyicha yigʻiladi
+  /* Yadro har qavatga alohida xabar beradi va element raqamini yozadi (W111, D200@L5): qavati, oraligʻi va sababi ajratiladi. E — element raqami → elementi, xona(q, n) — qavatdagi xona */
+  const KICHIK = /hojatxona|ombor|garderob|shaxta|texnik/i; // bu xonalar 2 m² dan kichik boʻla oladi
+  function yadroGapi(c, E, xona) { const m = c.msg, S1 = m.split(/[ :]/), el = id => { const f = id.match(/^[KHOC]\.(\d+)\.(\d+)/), e = E.get(id) || {}, l = id.match(/@L(\d+)$/) || (e.level || '').match(/^L(\d+)$/) || []; return { q: +(f ? f[1] : l[1] || 0), o: f ? f[2] : '', nom: e.cat === 'door' || !f && e.cat !== 'window' ? 'eshik' : 'deraza' }; };
+    const a = el(S1[0]), q = parseInt(m, 10) || a.q, joy = a.o ? `${a.o}-oraliqdagi ` : '', n = joy + a.nom, son1 = re => (m.match(re) || [])[1] || '', vergul = v => v.replace('.', ','); let gap = null, tur = c.id;
+    switch (c.id) {
+      case 'W2': gap = 'ikki devor ustma-ust tushgan'; break;
+      case 'B1': gap = 'oʻqi oʻchirilgan devor eski joyida qoldi'; break;
+      case 'G1': gap = `${son1(/: (\d+) ta/)} ta devor uchi hech narsaga tutashmagan`; break;
+      case 'S1': gap = 'devorlar tutashmagan, xonalar hosil boʻlmaydi'; break;
+      case 'S2': gap = 'plitadagi teshik uning chetidan chiqib ketgan'; break;
+      case 'R1': gap = 'ikki devor orasida xona uchun joy qolmagan'; break;
+      case 'R0': { const r = xona(q, +son1(/xona (\d+)/)) || {}, net = son1(/: ([\d.]+) m²/); if (KICHIK.test(r.name || '') && +net >= 1) return null; gap = `${(r.name || 'xona').toLowerCase()} juda kichik, ${vergul(net)} m²`; break; }
+      case 'O0': gap = `${n}ning devori yoʻq`; break;
+      case 'O1': gap = `${n} devor chetiga sigʻmay qolgan`; break;
+      case 'O2': gap = `${n} oʻq ustiga tushgan`; break;
+      case 'O3': { const b = el(S1[2] || ''), ikki = a.nom === b.nom ? a.nom + 'lar' : 'deraza va eshik'; gap = `${a.o && b.o ? `${a.o === b.o ? a.o : `${a.o}- va ${b.o}`}-oraliqdagi ${ikki}` : 'ikki eshik'} orasida 0,3 m dan kam joy qolgan`; break; }
+      case 'BM1': gap = 'toʻsin uchida tayanch yoʻq: ostida devor ham, ustun ham yoʻq'; break;
+      case 'ST1': gap = 'zina joyiga sigʻmaydi'; break;
+      case 'V1': gap = 'yuk koʻtaruvchi devor ostida tayanch yoʻq'; break;
+      case 'V3': gap = `yuk koʻtaruvchi devor pastdagi tayanchdan ${vergul(son1(/tayanchdan ([\d.]+) m/))} m chetda turibdi, konsol hisobi kerak`; break;
+      case 'BK0': gap = `${joy}balkonning devori yoʻq`; break;
+      case 'BK1': gap = `${/\b[KHOC]\.t\./.test(m) ? 'terrasaga' : 'balkonga'} chiqish eshigi yoʻq`; break;
+      default: gap = m.replace(/^\d+-qavat: /, ''); }
+    return { Q: q ? [q] : [], gap, keys: m.match(/\b[KHOC]\.\d+\.\d+/g) || [], tur }; }
+  function tekshir(S, X, A) { // [{matn, keys, tur}] — bir xil sabab bir marta yoziladi
     const out = [], seen = new Set(), put = (matn, keys, tur, tuzat) => { if (!seen.has(matn) && out.length < 30) { seen.add(matn); out.push(Object.assign({ matn, keys, tur }, tuzat ? { tuzat } : {})); } }; // tuzat — bir bosishda tuzatadigan amal: { nom, op }
-    toqnash(X, A).forEach(t => put(`${t.q}-qavat: devor uchi ${/^[KHOC]\./.test(t.id) ? t.id.split('.')[2] + '-oraliqdagi derazaga' : 'eshikka'} tushib qolgan`, [t.id], 'toqnash'));
-    const TX = { BK1: c => c.msg.split(':')[0] + (/\b[KHOC]\.t\./.test(c.msg) ? ': terrasaga' : ': balkonga') + ' chiqish eshigi yoʻq', R0: c => c.msg.replace(/ — /, ', ') };
+    const E = new Map(X.el.map(e => [e.id, e])), xona = (q, n) => ((A.levels['L' + q] || {}).rooms || []).find(r => r.n === n), qosh = L => L.forEach(o => put(o.matn, o.keys, o.tur));
     const konsolda = c => { if (c.id !== 'V1' || !QM.karkasli(S)) return false; const o = QM.osma(CK.qS(S, parseInt(c.msg, 10) || 1)); return Object.values(o).some(v => v > 0); }; // karkasda osilib chiqqan qavat: beton devorning uchi konsol, qolgan tayanchlari CK.tayanch da hisoblangan
     const oqda = c => c.id === 'BM1' && !!S.oq && QM.karkasli(S) && /^chekin_t\d/.test(c.msg); // karkasda ichkariga olingan devor ostidagi toʻsinning uchlari oʻqdagi toʻsinda yoki CK.tayanch qoʻygan ustunda yotadi, yadro esa faqat devor va ustunni taniydi
-    A.checks.filter(c => c.status !== 'INFO' && !/^kb_\d/.test(c.msg) && !konsolda(c) && !oqda(c) && !(c.id === 'O3' && S.uf && /\b[KHOC]\.[2-9]\d*\.\d+|\b[KHOC]\.1\d\.\d+/.test(c.msg))).forEach(c => put((TX[c.id] ? TX[c.id](c) : c.msg.replace(/\b([KHOC])\.(\d+)\.(\d+)(\.\d)?\b/g, (m, f, q, o) => `${q}-qavat, ${o}-oraliq`).replace(/\s*\([FOD]\d[^)]*\)/g, '').replace(/@L\d+/g, '')), c.msg.match(/\b[KHOC]\.\d+\.\d+/g) || [], c.id));
-    CK.tekshir(S).forEach(o => put(o.matn, o.keys, o.tur, o.tuzat)); ZN.tekshir(S).forEach(o => put(o.matn, o.keys, o.tur)); TM.tekshir(S).forEach(o => put(o.matn, o.keys, o.tur)); derazaOgoh(S).forEach(o => put(o.matn, o.keys, o.tur)); JZ.tekshir(S).forEach(o => put(o.matn, o.keys, o.tur)); KN.tekshir(S).forEach(o => put(o.matn, o.keys, o.tur, o.tuzat)); return out; }
+    const yadro = A.checks.filter(c => c.status !== 'INFO' && !/^kb_\d/.test(c.msg) && !konsolda(c) && !oqda(c) && !(c.id === 'O3' && S.uf && /\b[KHOC]\.[2-9]\d*\.\d+|\b[KHOC]\.1\d\.\d+/.test(c.msg)));
+    qosh(yigma([...toqnash(X, A).map(t => ({ Q: [t.q], gap: `devor uchi ${/^[KHOC]\./.test(t.id) ? t.id.split('.')[2] + '-oraliqdagi derazaga' : 'eshikka'} tushib qolgan`, keys: [t.id], tur: 'toqnash' })), ...yadro.map(c => yadroGapi(c, E, xona)).filter(Boolean)]));
+    CK.tekshir(S).forEach(o => put(o.matn, o.keys, o.tur, o.tuzat)); qosh(rejada(S, ZN.tekshir)); TM.tekshir(S).forEach(o => put(o.matn, o.keys, o.tur)); derazaOgoh(S).forEach(o => put(o.matn, o.keys, o.tur)); qosh(rejada(S, JZ.tekshir)); KN.tekshir(S).forEach(o => put(o.matn, o.keys, o.tur, o.tuzat)); return out; }
 
   /* ================= shahar koʻrsatkichlari: 1-qavatning koʻchaga ochiqligi ================= */
   function kocha(S, f = 'K') { const I = fasInfo(S, f, 'L1'); let w = 0, k = 0; I.bays.forEach(b => { const c = katak(S, I, 1, b).k; if (c === 'kirish') k++; elem(S, I, 1, b, c).forEach(e => { if (e.cat === 'window' && TYPES.window[e.type].sill < 2500) w += TYPES.window[e.type].w; }); }); return { ochiq: 100 * w / I.L, kirish: 100000 * k / I.L, k, L: I.L }; }
@@ -646,5 +675,5 @@ const BP = (() => {
   const ustQatlam = c => qatlam({ M: { levels: [{ h: 0 }] } }, c); // ichkariga olingan qavat oldidagi terrasa: z0, z1 — shu qavat polidan
   function chiqiqOlchov(S, f, o) { const c = chiqiq(S, f, o); if (!c) return null; const G = terrassa(S, f, c.o0), q = qatlam(S, c); return { c, G, q, maydon: (c.T1 - c.T0 - 2 * QT) * (c.d - 2 * QT) / 1e6, terrassa: G.reduce((s, g) => s + (g.t1 - g.t0) * c.d / 1e6, 0), ichki: q[q.length - 1].z0 }; }
 
-  return { fasadId, oqlar, qMin, qismlar: QM.qismlar, qismQoy: QM.qoy, terEshik, qS: CK.qS, chekD: CK.chuq, chekJoylar: CK.joylar, terlar: CK.terlar, joy: CK.joy, langar, mos, xonaBer, eshikTanla, ustQatlam, turi, turTop, NIQOB_RE, olch, oz, shaklP, kesik: kesikT, NIQOB, niqob, XOS, TANLOV, BOSH, ROM, qiyofa, xosMatn, xosSoz, hajmlar: hajmlarT, hjChegara, yuzlar, profil, fasDevor, ustunJoy, chuqurlik, karkas, fasXom, zinami, moslik, TOM, TOMP, tomi, tepaQuti, yangila, ASOS, katakXom, element, elementXom, elMos, elementlar, elementSoz, elJoy, elOl, elOraliq, kochJoy, nusxaOl, nusxaTekshir, nusxaReja, UST, TOSIQ, CHOK, USTUN, QT, PARAPET, chiqiq, chiqlar, terrassa, otishlar, chiqiqOlchov, devorda, clone, son, mtr, KATAK, OILA, NOMI, YOZ, katakEl, elem, olchov, olchamSoz, tuynuklar, eshikJoy, eshikXona, eshikNomi, turlar, orqaXona, yoruglik, zinaOraliq, sample, nQ, guruh, pos, devor, nrm, qalin, tutash, fasInfo, katak, asosiy, bino, expand, juft, yonXona, xonalar, surish, moveJoined, apply, soz, qoidaSoz, tekshir, kocha, oral, qator, TOMON, VAZIFA, elem0, olchov0, typ };
+  return { fasadId, oqlar, qMin, qismlar: QM.qismlar, qismQoy: QM.qoy, terEshik, qS: CK.qS, chekD: CK.chuq, chekJoylar: CK.joylar, terlar: CK.terlar, joy: CK.joy, langar, mos, xonaBer, eshikTanla, ustQatlam, turi, turTop, NIQOB_RE, olch, oz, shaklP, kesik: kesikT, NIQOB, niqob, XOS, TANLOV, BOSH, ROM, qiyofa, xosMatn, xosSoz, hajmlar: hajmlarT, hjChegara, yuzlar, profil, fasDevor, ustunJoy, chuqurlik, karkas, fasXom, zinami, moslik, TOM, TOMP, tomi, tepaQuti, yangila, ASOS, katakXom, element, elementXom, elMos, elementlar, elementSoz, elJoy, elOl, elOraliq, kochJoy, nusxaOl, nusxaTekshir, nusxaReja, UST, TOSIQ, CHOK, USTUN, QT, PARAPET, chiqiq, chiqlar, terrassa, otishlar, chiqiqOlchov, devorda, clone, son, mtr, KATAK, OILA, NOMI, YOZ, katakEl, elem, olchov, olchamSoz, tuynuklar, eshikJoy, eshikXona, eshikNomi, turlar, orqaXona, yoruglik, zinaOraliq, sample, nQ, guruh, pos, devor, nrm, qalin, tutash, fasInfo, katak, asosiy, bino, expand, juft, yonXona, xonalar, surish, moveJoined, apply, soz, qoidaSoz, tekshir, yigma, rejada, kocha, oral, qator, TOMON, VAZIFA, elem0, olchov0, typ };
 })();
