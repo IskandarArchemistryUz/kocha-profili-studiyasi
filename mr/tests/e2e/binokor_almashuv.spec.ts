@@ -50,6 +50,24 @@ test('Seksiya Binokorda uch qismli minoraga aylanadi va Master rejaga oʻsha oʻ
   expect(await page.evaluate(id => { const k = (window as any).__mr.store.doc.buildings.find((x: any) => x.id === id).bk; return [k.L, k.B]; }, id)).toEqual(o); await expect.poll(() => aniq(page), { timeout: 90_000 }).toBeGreaterThan(0); expect(X).toEqual([]);
 });
 
+/* 24.12 (egasi: «binokordan qaytgandan keyin unga qulfmi nimadir qoʻyib qoʻyish kerak, zamok oʻzgarib ketmasligi uchun») */
+test('Qaytgan bino qulflangan: surilsa siljiydi, choʻzilmaydi; qulf ochilsa oʻzgaradi', async ({ page }) => {
+  const X = xatolar(page); await och(page); const id = 'b_3f53a08d7e8e'; await page.click('[data-view=axo]'); await page.waitForTimeout(900); await ushla(page, id); await page.click('#oqXizmat'); await page.waitForURL(/binokor\.html\?p=s_/);
+  const qaytar = page.locator('#blokB [data-amal=mrQaytar]'); await expect(qaytar).toBeVisible(); await page.evaluate(() => { const S = BP.apply(BINOKOR.holat(), { a: 'tom', t: 'kapalak' }); BINOKOR.qabul({ S, matnlar: ['Tom'] }); });
+  await qaytar.click(); await page.waitForFunction(() => (window as any).__mr?.last, null, { timeout: 90_000 }); await expect.poll(() => aniq(page), { timeout: 90_000 }).toBeGreaterThan(0); await page.keyboard.press('Escape');
+  const n0 = (await binosi(page, id)).qavat, izi = () => page.evaluate(id => (window as any).__mr.store.doc.buildings.find((x: any) => x.id === id).footprint as number[][], id), eni = (r: number[][]) => Math.hypot((r[1][0] - r[0][0]) * 83000, (r[1][1] - r[0][1]) * 111132);
+  await page.evaluate(id => { const m = (window as any).__mr; document.querySelector<HTMLElement>('[data-step=hajm]')?.click(); m.sel = id; m.scene.select(id); m.renderAll(); m.scene.frameBuilding(m.store.doc, id); }, id); await page.waitForTimeout(1500);
+  const qulf = page.locator('#iLock'); await expect(qulf).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('#dragHint')).toContainText('Bino qulflangan');
+  await page.getByRole('button', { name: 'Qavat qoʻshish' }).first().click(); await expect(page.locator('.toast')).toContainText('Bino qulflangan'); expect((await binosi(page, id)).qavat).toBe(n0);
+  // devoridan ushlab tortilsa, bino siljiydi: oʻlchami oʻsha-oʻsha, Binokordagi koʻrinishi joyida
+  const r0 = await izi(), dev = await page.evaluate(id => { const m = (window as any).__mr; for (let y = 90; y < innerHeight - 120; y += 6) for (let x = 380; x < innerWidth - 60; x += 6) { const h = m.scene.pickBuildingHit(x, y); if (h?.id === id && h.wall && document.elementFromPoint(x, y) === m.scene.renderer.domElement) return [x, y]; } return null; }, id); expect(dev).not.toBeNull();
+  await page.mouse.move(dev![0], dev![1]); await page.mouse.down(); await page.mouse.move(dev![0] + 70, dev![1] + 30, { steps: 6 }); await page.mouse.up();
+  const r1 = await izi(); expect(r1).not.toEqual(r0); expect(eni(r1)).toBeCloseTo(eni(r0), 1); await expect.poll(() => aniq(page)).toBeGreaterThan(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/qulf.png` });
+  await qulf.click(); await expect(qulf).toHaveAttribute('aria-pressed', 'false'); await page.getByRole('button', { name: 'Qavat qoʻshish' }).first().click(); await expect.poll(() => binosi(page, id)).toEqual({ qavat: n0 + 1, bk: true });
+  await qulf.click(); await expect(qulf).toHaveAttribute('aria-pressed', 'true'); expect(X).toEqual([]);
+});
+
 for (const [nom, viewport] of [['telefon', { width: 390, height: 844 }], ['planshet', { width: 1180, height: 820 }]] as const) test.describe(nom, () => {
   test.use({ viewport, hasTouch: true, isMobile: true });
   test(`${nom}da «Binokorda ochish» hozircha yoʻq`, async ({ page }) => {

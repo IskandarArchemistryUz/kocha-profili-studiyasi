@@ -12543,5 +12543,12 @@
 "Qiyshiq burchakli bino hali Binokorda ochilmaydi": "Dik açılı olmayan binalar henüz Bina Tasarımcısı'nda açılmıyor",
 "Stilobat ustidagi bino hali Binokorda ochilmaydi": "Podyum üzerindeki binalar henüz Bina Tasarımcısı'nda açılmıyor",
 "Terrasali va qiya kesilgan bino hali Binokorda ochilmaydi": "Teraslı ve eğik kesilmiş binalar henüz Bina Tasarımcısı'nda açılmıyor",
-"Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Kompyuterda Binokorda ochib qaytarilsa, yangi oʻlchamga moslashadi.": "Boyutu değiştiği için Bina Tasarımcısı'nda yapılan cephe şimdilik görünmüyor. Binayı bilgisayarda orada açıp geri gönderin: cephe yeni boyuta uyacak."
+"Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Kompyuterda Binokorda ochib qaytarilsa, yangi oʻlchamga moslashadi.": "Boyutu değiştiği için Bina Tasarımcısı'nda yapılan cephe şimdilik görünmüyor. Binayı bilgisayarda orada açıp geri gönderin: cephe yeni boyuta uyacak.",
+"Bino qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun qulfni oching.": "Bina kilitli: boyutu, biçimi ve katları değişmez. Değiştirmek için kilidi açın.",
+"Qulfni ochish: oʻlchami va qavatlarini oʻzgartirish": "Kilidi aç: boyutu ve katları değiştir",
+"Qulflash: oʻlchami va qavatlari oʻzgarmaydi": "Kilitle: boyut ve katlar değişmez",
+"Qulf ochildi. Oʻlchami oʻzgarsa, Binokorda yasalgan koʻrinishi yashirinadi.": "Kilit açıldı. Boyut değişirse Bina Tasarımcısı'nda yapılan görünüm gizlenir.",
+"Bino qulflandi.": "Bina kilitlendi.",
+"${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": "${a} kilitli: boyutu, biçimi ve katları değişmez. Değiştirmek için binayı seçip kilidini açın.",
+"${a} qulflangan, unga tegilmadi.": "${a} kilitli, değiştirilmedi."
 }

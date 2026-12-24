@@ -12543,5 +12543,12 @@
 "Qiyshiq burchakli bino hali Binokorda ochilmaydi": "Бұрышы тік емес ғимараттар конструкторда әзірге ашылмайды",
 "Stilobat ustidagi bino hali Binokorda ochilmaydi": "Стилобат үстіндегі ғимараттар конструкторда әзірге ашылмайды",
 "Terrasali va qiya kesilgan bino hali Binokorda ochilmaydi": "Террасалы және қиғаш кесілген ғимараттар конструкторда әзірге ашылмайды",
-"Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Kompyuterda Binokorda ochib qaytarilsa, yangi oʻlchamga moslashadi.": "Өлшемі өзгергендіктен конструкторда жасалған қасбет әзірге көрінбейді. Ғимаратты компьютерде сонда ашып қайтарыңыз: қасбет жаңа өлшемге бейімделеді."
+"Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Kompyuterda Binokorda ochib qaytarilsa, yangi oʻlchamga moslashadi.": "Өлшемі өзгергендіктен конструкторда жасалған қасбет әзірге көрінбейді. Ғимаратты компьютерде сонда ашып қайтарыңыз: қасбет жаңа өлшемге бейімделеді.",
+"Bino qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun qulfni oching.": "Ғимарат құлыпталған: өлшемі, пішіні және қабаттары өзгермейді. Өзгерту үшін құлыпты ашыңыз.",
+"Qulfni ochish: oʻlchami va qavatlarini oʻzgartirish": "Құлыпты ашу: өлшемі мен қабаттарын өзгерту",
+"Qulflash: oʻlchami va qavatlari oʻzgarmaydi": "Құлыптау: өлшемі мен қабаттары өзгермейді",
+"Qulf ochildi. Oʻlchami oʻzgarsa, Binokorda yasalgan koʻrinishi yashirinadi.": "Құлып ашылды. Өлшемі өзгерсе, Ғимарат конструкторында жасалған көрінісі жасырылады.",
+"Bino qulflandi.": "Ғимарат құлыпталды.",
+"${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": "${a} құлыпталған: өлшемі, пішіні және қабаттары өзгермейді. Өзгерту үшін ғимаратты таңдап, құлпын ашыңыз.",
+"${a} qulflangan, unga tegilmadi.": "${a} құлыпталған, оған тиілмеді."
 }

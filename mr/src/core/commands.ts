@@ -6,6 +6,7 @@
 import { tr, tf } from '../i18n';
 import { type Building, type ContextSettings, type LngLat, type Project, type Ring, type Garage, type Parcel, type Settings, type Street, type StreetCut, type SiteSection, type Round, type ZoneLabel, type ManualPoi, type SavedView, type SheetDoc, uid, CTX_R_MIN, CTX_R_MAX } from './doc';
 import { frame } from './geo';
+import { bkRuxsat } from './bkshakl';
 import type { UserLayerMeta } from './userlayers';
 import type { GpSite } from './gpsite';
 import { cleanTopo, cleanFit, type TopoMeta, type TopoFit } from './topo';
@@ -215,11 +216,12 @@ function apply0(doc: Project, c: Command, now: Date): Project {
     case 'updateBuilding': {
       const i = doc.buildings.findIndex(b => b.id === c.id);
       if (i < 0) throw new CommandError('Bino topilmadi');
-      const b = { ...doc.buildings[i], ...c.patch };
-      if (b.gen && !c.patch.gen && Object.keys(c.patch).some(k => k !== 'stage')) b.gen = { ...b.gen, edited: true };   // 04.11: navbat — tahrir emas   // avtomatik bino qoʻlda tahrirlandi — qayta generatsiyadan oldin soʻraladi
+      const fr = frame(doc.origin), patch = bkRuxsat(doc.buildings[i], c.patch, f => f.map(fr.toLocal)); if (patch !== c.patch && !Object.keys(patch).some(k => k !== 'gen')) return doc;   // qulflangan bino: hech narsa oʻzgarmadi, tarixga ham yozilmaydi
+      const b = { ...doc.buildings[i], ...patch };
+      if (b.gen && !patch.gen && Object.keys(patch).some(k => k !== 'stage')) b.gen = { ...b.gen, edited: true };   // 04.11: navbat — tahrir emas   // avtomatik bino qoʻlda tahrirlandi — qayta generatsiyadan oldin soʻraladi
       b.floors = Math.max(1, Math.round(b.floors));
       b.nonRes = b.gen?.kind === 'stilobat' ? b.floors : Math.max(0, Math.min(b.floors - 1, Math.round(b.nonRes)));
-      if (c.patch.footprint) { b.footprint = copyRing(c.patch.footprint); if (b.gen?.blind && b.footprint.length !== doc.buildings[i].footprint.length) { const { blind: _x, ...g } = b.gen; b.gen = g; } if (b.ends && !c.patch.ends && b.footprint.length !== doc.buildings[i].footprint.length) delete b.ends; }   // qirralar soni oʻzgarsa — torets belgilari yaroqsiz
+      if (patch.footprint) { b.footprint = copyRing(patch.footprint); if (b.gen?.blind && b.footprint.length !== doc.buildings[i].footprint.length) { const { blind: _x, ...g } = b.gen; b.gen = g; } if (b.ends && !patch.ends && b.footprint.length !== doc.buildings[i].footprint.length) delete b.ends; }   // qirralar soni oʻzgarsa — torets belgilari yaroqsiz
       d.buildings = doc.buildings.slice(); d.buildings[i] = b; return d;
     }
     case 'removeBuilding': d.buildings = doc.buildings.filter(b => b.id !== c.id); return d;

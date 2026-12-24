@@ -1,11 +1,14 @@
 /** Loyiha holati buyruq tilida: daha, bino va koʻcha nomlari, tomonlar. Ushlangan obyekt (Qulf) ham shu yerda taʼriflanadi. */
 import { Joylash } from 'virtual:buyruq-joylash';
 import type { Project } from '../../core/doc';
+import { bkQulf } from '../../core/bkshakl';
 import { frame, area, centroid, type XY } from '../../core/geo';
 import { profileById, profileWidth } from '../../core/profiles';
 import type { Use } from '../../core/uses';
 import type { Qulf, Variant } from './tur';
 
+/** Binokordan qaytgan va qulfi ochilmagan binolar (core/bkshakl.ts): oʻlchami, shakli va qavatlari buyruq bilan ham oʻzgarmaydi */
+export const qulflangan = (doc: Project, ids: Iterable<string>): string[] => { const s = new Set(ids), fr = frame(doc.origin); return doc.buildings.filter(b => s.has(b.id) && b.bk && bkQulf(b, b.footprint.map(fr.toLocal))).map(b => b.id); };
 /** Foydalanuvchiga aytiladigan rad javobi; variant — oʻrniga nima qilsa boʻladi (bosiladigan taklif) */
 export class Xato extends Error { constructor(s: string, readonly variant?: Variant[]) { super(s); } }
 

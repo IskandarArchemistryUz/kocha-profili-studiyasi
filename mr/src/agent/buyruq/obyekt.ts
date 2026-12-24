@@ -18,7 +18,7 @@ import { profileToKs, ksToProfile } from '../../kochasoz/fromMr';
 import { clipLine } from '../../scene/context3d';
 import { eni, jami, olib, qosh, turSimmetrik, type Zona } from '../../core/profiltahrir';
 import { atrof } from './asos';
-import { Xato, biri, holat, ichida, num, tutilgan, binoNomi, kochaNomi, type BinoX, type DahaX, type Holat, type KochaX, type Tutilgan } from './holat';
+import { Xato, biri, holat, qulflangan, ichida, num, tutilgan, binoNomi, kochaNomi, type BinoX, type DahaX, type Holat, type KochaX, type Tutilgan } from './holat';
 import type { AmalX, Qulf, Variant } from './tur';
 import type { Baho, Jurnal } from './yadro';
 import { kichik } from './kichik';
@@ -166,7 +166,8 @@ function sahna(e: any, q: Qulf, J: Jurnal, birga = false): Sahna {
   const olingan = new Set(bs.map(b => b.id)); return { doc, H, T, fr: frame(doc.origin), bs, M: new Maydon(doc, H, olingan), q, tutash: new Set(zanjir(H.binolar.filter(b => b.kind !== 'stilobat'), olingan).map(b => b.id).filter(id => !olingan.has(id))) };
 }
 const ustmi = (S: Sahna, b: BinoX) => !!S.doc.buildings.find(x => x.id === b.id)?.z0;
-const yoz = (e: any, S: Sahna, b: BinoX, r: XY[], J: Jurnal, qosh: object = {}): void => { e.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { footprint: r.map(p => S.fr.toGeo(p)), ...qosh } }); J.bino++; };
+const qulfXato = (id: string): Xato => new Xato(`${binoNomi(id)} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.`);
+const yoz = (e: any, S: Sahna, b: BinoX, r: XY[], J: Jurnal, qosh: object = {}): void => { e.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { footprint: r.map(p => S.fr.toGeo(p)), ...qosh } }); if (qulflangan(S.doc, [b.id]).length && e.store.doc.buildings.find((x: Building) => x.id === b.id)!.footprint === S.doc.buildings.find(x => x.id === b.id)!.footprint) throw qulfXato(b.id); J.bino++; };
 /** Hamma ushlangan bino yangi joyida sigʻadimi */
 const sababi = (S: Sahna, bz: Baza[], rs: XY[][]): string | null => { for (let i = 0; i < rs.length; i++) { const s = S.M.sabab(bz[i], rs[i], ustmi(S, S.bs[i]), S.bs[i].kind === 'stilobat'); if (s) return s; } return null; };
 const bazalar = (S: Sahna): Baza[] => S.bs.map(b => S.M.baza(b.ring, ustmi(S, b), b.kind === 'stilobat'));
@@ -480,7 +481,9 @@ function atrofYol(e: any, a: AmalX, q: Qulf, J: Jurnal): void {
 }
 
 const ISH: Record<string, (e: any, a: AmalX, q: Qulf, J: Jurnal, baho: Baho) => void> = { sur, qizildan, bur, olcham, devor, pogona, nusxa, bol, korinish, bino_funksiya: binoFunksiya, navbat, dek, birinchi_balandlik: balandlik, yangi_bino: yangiBino, kocha_en: kochaEn, kocha_qism: kochaQism, kocha_sur: kochaSur, kocha_ochir: kochaOchir, atrof_bino: atrofBino, atrof_yol: atrofYol };
-export function bajarObyekt(e: any, a: AmalX, q: Qulf, J: Jurnal, baho: Baho): void { const f = ISH[a.amal]; if (!f) throw new Xato(`«${a.amal}» degan amal yoʻq`); f(e, a, q, J, baho); }
+/** Binoning oʻlchami, shakli yoki qavatini oʻzgartiradigan amallar */
+const SHAKL_AMAL = new Set(['olcham', 'devor', 'pogona', 'bol', 'dek', 'birinchi_balandlik']);
+export function bajarObyekt(e: any, a: AmalX, q: Qulf, J: Jurnal, baho: Baho): void { const f = ISH[a.amal]; if (!f) throw new Xato(`«${a.amal}» degan amal yoʻq`); if (SHAKL_AMAL.has(a.amal)) { const k = qulflangan(e.store.doc, q.bino)[0]; if (k) throw qulfXato(k); } f(e, a, q, J, baho); }
 
 /* ---------- qulf: begona narsa oʻzgarmaganini dastur oʻzi tekshiradi ---------- */
 const VAQT = new Set(['updated', 'profiles']);

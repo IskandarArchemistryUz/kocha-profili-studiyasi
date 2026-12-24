@@ -12543,5 +12543,12 @@
 "Qiyshiq burchakli bino hali Binokorda ochilmaydi": "Будівлі з непрямими кутами поки не відкриваються в Конструкторі будівель",
 "Stilobat ustidagi bino hali Binokorda ochilmaydi": "Будівлі на стилобаті поки не відкриваються в Конструкторі будівель",
 "Terrasali va qiya kesilgan bino hali Binokorda ochilmaydi": "Будівлі з терасами та скошеним об'ємом поки не відкриваються в Конструкторі будівель",
-"Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Kompyuterda Binokorda ochib qaytarilsa, yangi oʻlchamga moslashadi.": "Розмір змінився, тому фасад із Конструктора будівель поки не показано. Відкрийте будівлю там на комп’ютері й поверніть назад: фасад підлаштується під новий розмір."
+"Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Kompyuterda Binokorda ochib qaytarilsa, yangi oʻlchamga moslashadi.": "Розмір змінився, тому фасад із Конструктора будівель поки не показано. Відкрийте будівлю там на комп’ютері й поверніть назад: фасад підлаштується під новий розмір.",
+"Bino qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun qulfni oching.": "Будівлю заблоковано: розмір, форма та поверхи не змінюються. Щоб змінити, зніміть замок.",
+"Qulfni ochish: oʻlchami va qavatlarini oʻzgartirish": "Зняти замок: змінити розмір і поверхи",
+"Qulflash: oʻlchami va qavatlari oʻzgarmaydi": "Заблокувати розмір і поверхи",
+"Qulf ochildi. Oʻlchami oʻzgarsa, Binokorda yasalgan koʻrinishi yashirinadi.": "Замок знято. Якщо змінити розмір, вигляд із Конструктора будівель сховається.",
+"Bino qulflandi.": "Будівлю заблоковано.",
+"${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": "${a}: будівлю заблоковано, розмір, форма та поверхи не змінюються. Щоб змінити, виберіть будівлю і зніміть замок.",
+"${a} qulflangan, unga tegilmadi.": "${a}: заблоковано, не змінено."
 }
