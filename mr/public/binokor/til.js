@@ -69,5 +69,7 @@ const TIL = (() => {
     hammasi(D.body || D.documentElement); kz.observe(D.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATR }); }
   if (typeof document !== 'undefined') { document.documentElement.lang = til; if (til !== 'uz') kuzat(document); }
 
-  return { til, t, html, tayyor, kalit, bogin, yoqlar };
+  const raqam = v => til === 'uz' ? String(v) : son(String(v)); // yoziladigan maydondagi son: u matn emas, kuzatuvchi unga tegmaydi, shuning uchun oʻnli belgisi shu yerda sahifa tiliga oʻtadi
+
+  return { til, t, html, tayyor, kalit, bogin, yoqlar, raqam };
 })();

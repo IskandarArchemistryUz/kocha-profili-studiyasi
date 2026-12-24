@@ -51,6 +51,12 @@ for (const til of ['en', 'ru']) describe(`Binokor tarjimada: ${til}`, () => {
       soz(op(S0, { a: 'chiqiq', f: 'K', o: [1, 1], d: 3000 }), FK(['ramka'])); soz(op(S0, { a: 'chekin', t: 'burchak' }), FK(['ramka'])); return [n, [...TIL.yoqlar]]; })()`);
     expect(soni).toBeGreaterThan(300); expect(yoq).toEqual([]);
   });
+  it('yoziladigan maydondagi oʻnli kasr sahifa tilida: inglizchada nuqta, ruschada vergul', () => {
+    const L: string[] = J(`(() => { const S = OQ.yasa({ x: [5700, 6000, 6300], y: [6150, 6000], qavat: 5, h1: 3600, h: 3150 });
+      const N = { f: 'K', q: [2, null], o: null, m: '', qamrov: 'fasad', kop: true }, chiz = o => PN.chiz({ S, E: Object.assign({ bolim: 'bino', ich: {}, tab: '3d', f: 'K', q: 3, sel: null }, o), N, c: null, x: BP.BOSH, chegara: [0, 0], hajm: 0, ogoh: [] });
+      return [chiz(), chiz({ bolim: 'oqlar', tab: 'reja' })].flatMap(h => [...h.matchAll(/<input[^>]*? value="([^"]*)"/g)].map(m => m[1])).concat(OL.yoz({ bir: 'm', v: 3150 }), OL.yoz({ bir: 'm²', v: 14.25 }), PN.BIR.m(3150), PN.BIR['°'](7.5)).filter(v => /\\d[.,]\\d/.test(v)); })()`);
+    expect(L.length).toBeGreaterThan(5); expect(L.filter(v => (til === 'en' ? /\d,\d/ : /\d\.\d/).test(v))).toEqual([]);
+  });
   it('bino qismlari: «Hajm» va «Reja» yozuvlari, tarix soʻzlari va rad javoblari tarjima qilingan', () => {
     const [soni, yoq] = J(`(() => { TIL.yoqlar.clear(); let n = 0; const t = s => { n++; TIL.t(s); }, op = (S, ...L) => L.reduce((A, o) => BP.apply(A, o), S), Q = (...q) => ({ a: 'qism', q }), hj = (f, q, d, z) => Object.assign({ a: 'chekin', f, q, d }, z);
       const och = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), sahifa = h => h.replace(/<[^>]*>/g, '\\n').split('\\n').concat([...h.matchAll(/(?:aria-label|title)="([^"]*)"/g)].map(m => m[1])).map(s => och(s).trim()).filter(s => /[a-z]/i.test(s)).forEach(t);

@@ -52,7 +52,8 @@ const OL = (() => {
   function qoy(S, R, i, v, oldin) { const t = R.T[i] || R.T[0], aniq = { 'm²': .1, '°': 1, '%': 1, ta: 1 }[R.bir] || 10; if (/^(ta|°|%)$/.test(R.bir)) v = Math.round(v); if (R.a != null) v = Math.max(R.a, v); if (R.b != null) v = Math.min(R.b, v); const sina = x => { const op = amal(R, R.T.indexOf(t), x); return { op, S: BP.apply(S, op), v: x }; }; try { return sina(v); } catch (e) { let a = oldin == null ? R.v : oldin, b = v, eng = null; for (let k = 0; k < 14 && Math.abs(b - a) > aniq; k++) { const m = (a + b) / 2, x = aniq === .1 ? Math.round(m * 10) / 10 : Math.round(m / aniq) * aniq; if (x === a || x === b) break; try { eng = sina(x); a = x; } catch (z) { b = x; } } return Object.assign({ sabab: e.message }, eng || { v: oldin == null ? R.v : oldin, S: null, op: null }); } }
   // yozilgan matn: «3,2», «320», «3200» — metr, santimetr yoki millimetr; maydon va gradus oʻz holicha
   function oqi(R, matn) { const x = parseFloat(String(matn).replace(/\s/g, '').replace(',', '.').replace('−', '-').replace(/[^\d.\-]/g, '')); if (!isFinite(x)) return null; if (R.bir !== 'm') return x; const L = [1000, 10, 1].map(k => Math.round(x * k)); return Math.abs(x) < 60 ? L[0] : Math.abs(x) < 900 ? L[1] : L[2]; }
-  const yoz = (R, v = R.v) => R.bir === 'm²' ? BP.son(v, 1) : R.bir === 'm' ? BP.mtr(v) : String(Math.round(v));
+  const raqam = v => typeof TIL === 'undefined' ? String(v) : TIL.raqam(v); // maydonga yoziladigan son: oʻnli belgisi sahifa tilida
+  const yoz = (R, v = R.v) => raqam(R.bir === 'm²' ? BP.son(v, 1) : R.bir === 'm' ? BP.mtr(v) : Math.round(v));
 
   /* ---------- rejadagi chizmasi ---------- */
   const f1 = v => (Math.round(v * 10) / 10).toString(), KUL = '#8d8a85', SON = '#57544f';
@@ -82,5 +83,5 @@ const OL = (() => {
     return { chiz: `<g class="oqlar">${chiz}</g>`, doira: `<g class="oqdoira">${doira}</g>`, N }; }
   function xonaChiz(S, l, n, vt, tort) { const x = xona(S, l, n); if (!x) return ''; const at = `stroke="${CH.C.urgu}" stroke-width="1"`, N = p => CH.nuqta(vt, p), bir = (z, o, sur, joy) => { if (!z || z.v < 300) return ''; const a = N(z.a), b = N(z.b), dx = o ? 0 : sur, dy = o ? sur : 0, A = { x: a.x + dx, y: a.y + dy }, B = { x: b.x + dx, y: b.y + dy }, uz = Math.hypot(A.x - B.x, A.y - B.y); if (uz < 14) return ''; return `<path d="M${f1(A.x)} ${f1(A.y)}L${f1(B.x)} ${f1(B.y)}M${f1(A.x - 3)} ${f1(A.y + 3)}l6 -6M${f1(B.x - 3)} ${f1(B.y + 3)}l6 -6" ${at} fill="none"/>` + CH.raqam(A.x + (B.x - A.x) * joy, A.y + (B.y - A.y) * joy, BP.mtr(z.v), tort ? null : z.R); };
     const P = ichi(x.r).map(N), en = Math.max(...P.map(p => p.x)) - Math.min(...P.map(p => p.x)), boy = Math.max(...P.map(p => p.y)) - Math.min(...P.map(p => p.y)); return bir(x.en, true, Math.min(boy * .3, 38), .5) + bir(x.boy, false, -Math.min(en * .34, 62), Math.max(.12, .5 - Math.max(.18, 44 / Math.max(boy, 1)))); }
-  return { devorlar, kontur, zanjir, tartib, oqlarChiz, kesim, xona, maydonT, devor, devorYon, qoy, amal, oqi, yoz, chet, zanjirChiz, xonaChiz, m2yoz };
+  return { devorlar, kontur, zanjir, tartib, oqlarChiz, kesim, xona, maydonT, devor, devorYon, qoy, amal, oqi, yoz, raqam, chet, zanjirChiz, xonaChiz, m2yoz };
 })();
