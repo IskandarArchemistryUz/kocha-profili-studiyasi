@@ -64,7 +64,7 @@ export class ObyektQuti {
 
   private u: Ushlangan | null = null; private f: Fakt | null = null;
   private B: Buyruq[] = []; private T: Taklif | null = null; private zaxira: { B: Buyruq[]; T: Taklif | null } | null = null;
-  private gap: Gap | null = null; private yoki: Variant[] = []; private qoyildi: { doc: Project; matn: string } | null = null;
+  private gap: Gap | null = null; private yoki: Variant[] = []; private qoyildi: { doc: Project; matn: string; bosh?: string } | null = null;
   private hisob = false; private bosqich = ''; private nav = 0; private uz: (() => void) | null = null; private ac: AbortController | null = null; private ozim = false; private belgi: string | null = null;
   /** ushlangan paytdagi shakl: taklifda uzuq chiziq bilan qoladi */
   private asl: Shakl | null = null;
@@ -103,6 +103,8 @@ export class ObyektQuti {
     if (!barmoq) this.inp.focus({ preventScroll: true });
     void this.d.tayyorla().catch(() => undefined); void this.d.ulan(); return bor;
   }
+  /** Obyekt boshqa xizmatda tahrirlanib qaytdi: natija allaqachon qoʻyilgan, oyna nima oʻzgarganini aytadi va bekor qilishni taklif qiladi */
+  natija(u: Ushlangan, bosh: string, matn: string): void { this.och(u, true); if (!this.u) return; this.qoyildi = { doc: this.uy.doc(), matn, bosh }; this.ustChiz(); this.pastChiz(); }
   /** Shift + bosish: bir turdagi obyekt qoʻshiladi yoki olinadi */
   qoshil(v: Ushlangan | null): boolean {
     const u = this.u; if (!u || !v || v.tur !== u.tur || this.T) return false; const bor = v.ids.every(id => u.ids.includes(id)), ids = bor ? u.ids.filter(id => !v.ids.includes(id)) : [...new Set([...u.ids, ...v.ids])]; if (!ids.length) return true;
@@ -143,7 +145,7 @@ export class ObyektQuti {
   private ustChiz(): void {
     const f = this.f!, u = this.u!, tur = u.tur, hammasi = tur === 'bino' && u.ids.length > 1 && !f.butun.length && !!this.bitta; this.nom.textContent = nomla(f.nom); this.izoh.textContent = f.izoh; this.inp.placeholder = MISOL[tur];
     this.butunB.hidden = !(f.butun.length || hammasi); this.butunB.setAttribute('aria-pressed', String(hammasi)); this.butunB.textContent = `${f.butun.length && u.ids.length > 1 ? 'Butun binolar' : 'Butun bino'}, ${hammasi ? u.ids.length : f.butun.length} seksiya`;
-    const x = f.butun.length ? null : this.uy.xizmat(u);
+    const x = f.butun.length && (tur !== 'bino' || u.ids.length > 1) ? null : this.uy.xizmat(u);
     this.xizB = x && h('button', { type: 'button', class: 'oq-q x', id: 'oqXizmat', 'data-svc': x.id, title: this.toza ? `${x.nom} (Enter)` : x.nom, onclick: (e: MouseEvent) => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); this.yop(); x.och(b.left + b.width / 2, b.top + b.height / 2); } }, h('i', { class: 'bl', style: `--rang:var(--svc-${x.id})`, 'aria-hidden': 'true' }), x.nom) as HTMLButtonElement;
     this.tay.replaceChildren(...(this.xizB ? [this.xizB] : []),
       ...f.tayyor.map(s => h('button', { type: 'button', class: 'oq-q', onclick: () => void this.matnBer(s) }, s)));
@@ -297,7 +299,7 @@ export class ObyektQuti {
       if (x) q.push(h('p', { class: 'oq-m' }, `Boshqa ${nb} bino${ns ? ` va ${ns} koʻcha` : ''} oʻzgarmadi`));
     }
     if (g) q.push(h('p', { class: g.tur === 'xato' ? 'oq-e' : g.tur === 'savol' ? 'oq-x' : 'oq-j', ...(g.tur === 'xato' ? { role: 'alert' } : {}) }, nomla(g.matn)), this.vars(g.variant, true));
-    if (this.qoyildi && !T && !g) q.push(h('p', { class: 'oq-d' }, h('span', {}, h('b', {}, 'Qoʻllandi. '), this.qoyildi.matn), h('button', { type: 'button', class: 'oq-a', id: 'oqBekor', onclick: () => this.uy.bekor() }, 'Bekor qilish')));
+    if (this.qoyildi && !T && !g) q.push(h('p', { class: 'oq-d' }, h('span', {}, h('b', {}, `${this.qoyildi.bosh ?? 'Qoʻllandi'}. `), this.qoyildi.matn), h('button', { type: 'button', class: 'oq-a', id: 'oqBekor', onclick: () => this.uy.bekor() }, 'Bekor qilish')));
     if (this.hisob) q.push(h('p', { class: 'oq-m oq-hol' }, kutYoz(this.bosqich || 'Hisoblanmoqda')));   // hamma kutish belgisi — kolba
     if (T) q.push(h('div', { class: 'oq-w' }, h('button', { type: 'button', class: 'oq-bt a', id: 'oqQabul', disabled: !this.tayyormi, title: 'Rejaga qoʻllash (Enter)', onclick: () => this.qolla() }, 'Qoʻllash'), h('button', { type: 'button', class: 'oq-bt', id: 'oqRad', title: 'Rad etish (Esc)', onclick: () => this.rad() }, 'Rad etish'), h('button', { type: 'button', class: 'oq-a', id: 'oqToliq', disabled: !T.aynan || this.hisob, onclick: () => this.batafsil() }, 'Batafsil')));
     this.past.replaceChildren(...q.filter((e): e is Node | string => !!e)); this.karta.toggleAttribute('data-past', q.some(Boolean)); this.karta.toggleAttribute('data-taklif', !!T);

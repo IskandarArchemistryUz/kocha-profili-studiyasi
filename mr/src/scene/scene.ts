@@ -8,6 +8,9 @@ import { lenLimit, jointOpt, jointScheme, projCut } from '../core/seysmik';
 import { projNorm } from '../core/projnorm';
 import { withPN } from '../core/plannorm';
 import { bLevels } from '../core/levels';
+import { bkDunyo, bkShakl } from '../core/bkshakl';
+import { bkBino, bkTomi } from './bkbino';
+import { toliqOl, toliqSoni, type ToliqQism } from './bktoliq';   // 24.12: Binokorda tahrirlangan bino
 import { prodChecks } from '../core/prodcheck';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1219,9 +1222,23 @@ export class Scene3D {
   private buildTagged(doc: Project, bi: number, B: BCtx): void {
     const n0 = this.world.children.length, id = doc.buildings[bi].id;
     if (this.aptView || (this.isoLocal && !this.inIso(doc.buildings[bi].footprint.map(B.fr.toLocal)))) return;
-    this.buildOne(doc, bi, B);
-    if (this.lk?.fine) this.fineBld(doc, bi, B, n0);
+    if (!this.bkBld(doc, bi, B)) { this.buildOne(doc, bi, B); if (this.lk?.fine) this.fineBld(doc, bi, B, n0); }
     for (let i = n0; i < this.world.children.length; i++) this.world.children[i].userData.bOwner = id;
+  }
+  /** 24.12: Binokorda tahrirlangan bino — oʻsha yerdagi oʻz shakli (scene/bkbino.ts). Oyoq izi keyin oʻzgartirilgan boʻlsa — false, odatdagi bino chiziladi */
+  private bkBld(doc: Project, bi: number, B: BCtx): boolean {
+    const b = doc.buildings[bi], r = b.footprint.map(B.fr.toLocal), s = bkShakl(b, r); if (!s) return false;
+    const st = B.st, sel = b.id === this.selected, dim = B.focus && !sel, pc = this.paint ? paintColor(this.paint, b.floors) : null, pe = this.paint ? paintEdge(this.paint) : null, bitta = pc ?? (st === 'funksiya' ? this.zc(b.use) ?? C.bld : null);
+    addAll(this.world, bkBino(s.R, s.y, { bid: b.id, base: B.P3[bi].base, sel, dim, fine: this.lk?.fine ?? null, selC: this.lk?.sel ?? '#2a6fb0', bitta, toliq: bitta == null ? this.bkToliq(doc, bi) : null,
+      chiziq: () => new THREE.LineBasicMaterial({ color: pe ? pe.color : st === 'minimal' ? 0x1d1d1b : C.edge, transparent: true, opacity: pe ? pe.opacity : dim ? 0.18 : st === 'minimal' ? 0.9 : st === 'arctic' ? 0.22 : 0.5 }) }));
+    return true;
+  }
+  /** Qaytgan binolarning toʻliq koʻrinishi hammasida birga koʻpi bilan shuncha uchburchak: undan ortigʻi yengil shaklda qoladi */
+  private static BK_UCH = 900_000;
+  private bkToliq(doc: Project, bi: number): ToliqQism[] | null {
+    const { id, bk } = doc.buildings[bi]; if (!bk) return null;
+    const t = toliqOl(doc.id, bk.id, bk.iz, id, () => { if (this.bctx?.doc.buildings.some(x => x.id === id && x.bk?.iz === bk.iz)) this.rebuildBuildings(new Set([id])); });
+    return t && doc.buildings.slice(0, bi).reduce((s, b) => s + (b.bk ? toliqSoni(b.bk.iz) : 0), t.n) <= Scene3D.BK_UCH ? t.L : null;
   }
   /** 22.12: «Nozik» uslubida bino — siyoh kontur va devor sheyderidagi derazalar (`nozik.ts`); deraza oʻlchovlari loyihanikidan */
   private fineBld(doc: Project, bi: number, B: BCtx, n0: number): void {
@@ -1259,9 +1276,9 @@ export class Scene3D {
     for (const o of old) { this.world.remove(o); o.geometry.dispose(); (o.material as THREE.Material).dispose(); }   // ustqurma yoki qavat oʻzgarsa — raqam joyi ham
     const roofs = new Map<string, FineRoof>(); for (const o of this.world.children) if (o.userData.fineRoof) roofs.set(o.userData.bOwner as string, o.userData.fineRoof as FineRoof);
     doc.buildings.forEach((b, i) => {
-      const r = b.footprint.map(B.fr.toLocal); if (area(r) < 40 || !this.inIso(r)) return;
-      const T = B.TP[i], ring = T[T.length - 1]?.ring ?? r, text = String((b.z0 ?? 0) + b.floors), kes = isSlant(b.slant) && b.slant.mode === 'qiya', R = roofs.get(b.id), dim = B.focus && b.id !== this.selected, tom = kes ? r : ring;
-      const bx = B.RB.get(b.id) ?? [], u = roofUseOf(b), pvli = u.pv > 0 && !dim && shapeOf(b.roof) === 'tekis' && !isSlant(b.slant), y0 = B.P3[i].base + bLevels(doc.settings, b).h; let past = y0; if (R) for (let k = 1; k < R.tris.length; k += 3) past = Math.min(past, R.tris[k]);
+      const r = b.footprint.map(B.fr.toLocal); if (area(r) < 40 || !this.inIso(r)) return; const s = bkShakl(b, r), bt = s && bkTomi(s.y), bw = s && ((P: [number, number][]) => P.map(p => bkDunyo(s.R, p[0], p[1])));   // 24.12: Binokorda tahrirlangan bino — tomi va qutilari oʻziniki
+      const T = B.TP[i], ring = bt ? bw!(bt.ring) : T[T.length - 1]?.ring ?? r, text = String((b.z0 ?? 0) + b.floors), kes = isSlant(b.slant) && b.slant.mode === 'qiya', R = roofs.get(b.id), dim = B.focus && b.id !== this.selected, tom = kes ? r : ring;
+      const bx = bt ? bt.qutilar.map(q => ({ ring: bw!(q.ring), h: (q.z - bt.z) / 1000 })) : B.RB.get(b.id) ?? [], u = roofUseOf(b), pvli = !bt && u.pv > 0 && !dim && shapeOf(b.roof) === 'tekis' && !isSlant(b.slant), y0 = B.P3[i].base + (bt ? bt.z / 1000 : bLevels(doc.settings, b).h); let past = y0; if (R) for (let k = 1; k < R.tris.length; k += 3) past = Math.min(past, R.tris[k]);
       const yon = tallNear(tom, past, B.P3, B.P3[i]), kalit = JSON.stringify([ring, kes ? r : 0, y0, pvli ? u : 0, bx.map(q => [q.ring, q.h]), yon.map(q => [q.ring, q.top])]);
       out.push({ ...this.numMemo.get(b.id, R, kalit, () => {
         const tekis = (): { at: XY; y: number; panel: boolean } => { const pv = pvli ? roofZones(ring, u).pv : [], at = roofSpot(ring, bx.map(x => x.ring), pv, yon, y0), panel = pv.some(z => insideRings(at, [z])); return { at, panel, y: y0 + (panel ? 0.9 : 0) }; };   // butun tom panel bilan band boʻlsa — raqam panellar ustida
@@ -2812,7 +2829,7 @@ export class Scene3D {
         const arr = Array.isArray(mm) ? mm : [mm], line = (o as THREE.LineSegments).isLineSegments || (o as THREE.Line).isLine;
         arr.forEach((m, k) => {
           const u = m.userData as { s0c?: number; s0o?: number; iso?: boolean; winMap?: THREE.Texture };
-          if (!m.color || u.iso || m.vertexColors || (m as THREE.ShadowMaterial).isShadowMaterial || (m.map && !u.winMap)) return;
+          if (!m.color || u.iso || (m.vertexColors && !m.userData.soyali) || (m as THREE.ShadowMaterial).isShadowMaterial || (m.map && !u.winMap)) return;
           u.s0c ??= m.color.getHex(); u.s0o ??= m.opacity;
           const c0 = u.s0c;
           if (!L || (L.dark && o.parent?.userData.glab)) { m.color.setHex(c0); m.opacity = u.s0o; return; }   // 22.12: yer ustidagi yozuv rangi rasmning oʻzida — Studiyada qogʻoz rangiga koʻpaytirilsa, qora ustida qora boʻlib qolardi

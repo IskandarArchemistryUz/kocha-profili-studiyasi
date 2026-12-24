@@ -10,11 +10,11 @@
 
   bosh.hidden = $('ish').hidden = true; const e = D.createElement('main'); e.className = 'bkp';
   e.innerHTML = `<div class="bkp-in"><header class="bkp-bar"><a class="btn" id="bkpHome" href="../index.html"><svg class="kb-logo" viewBox="0 0 103.45 100" width="20.69" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${belgi}"/></svg>Archemistry Lab</a></header>
-    <h1>Binokor<span> · loyihalar</span></h1><p class="bkp-lead">Fasad, reja, kesim va varaqlar bitta binodan chiqadi</p><button type="button" class="btn p" id="bkpNew">+ Yangi loyiha</button><div class="bkp-grid" id="bkpList"></div></div>`;
+    <h1>Binokor<span> · loyihalar</span></h1><p class="bkp-lead">Fasad, reja, kesim va varaqlar bitta binodan chiqadi</p><div class="bkp-bosh"><button type="button" class="btn p" id="bkpNew">+ Yangi loyiha</button><button type="button" class="btn" id="bkpNamuna">Namuna binodan boshlash</button></div><div class="bkp-grid" id="bkpList"></div></div>`;
   D.body.prepend(e); D.title = `${TIL.t('Binokor')} · Archemistry Lab`;
   const chiz = () => { $('bkpList').innerHTML = LY.royxat().map(karta).join(''); }, top = id => LY.royxat().find(p => p.id === id); chiz();
 
-  $('bkpNew').addEventListener('click', () => { location.href = LY.manzil(LY.yarat()); });
+  $('bkpNew').addEventListener('click', () => { location.href = LY.manzil(LY.yarat()); }); $('bkpNamuna').addEventListener('click', () => { location.href = LY.manzil(LY.yarat()) + '&bosh=namuna'; }); // yangi loyiha oʻqlardan, namuna tayyor binodan boshlanadi
   e.addEventListener('click', x => { const r = x.target.closest('[data-ren]'), d = x.target.closest('[data-del]'); if (x.target.closest('.bkp-inp')) { x.preventDefault(); return; } if (!r && !d) return; x.preventDefault(); const p = top((r || d).dataset[r ? 'ren' : 'del']); if (p) (r ? nomla : sora)(p, r || d); });
   function nomla(p, b) { const n = b.closest('.bkp-card').querySelector('b'), i = D.createElement('input'); i.className = 'bkp-inp'; i.value = p.name; i.maxLength = 60; i.setAttribute('aria-label', 'Loyiha nomi'); n.replaceWith(i); i.focus(); i.select();
     let tamom = false; const tugat = ha => { if (tamom) return; tamom = true; if (ha) LY.nomla(p.id, i.value); chiz(); const y = e.querySelector(`[data-ren="${p.id}"]`); if (y) y.focus({ preventScroll: true }); };

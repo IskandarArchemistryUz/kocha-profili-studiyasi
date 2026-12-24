@@ -128,7 +128,7 @@ export function openAlbum(o: AlbumOpts): void {
       const sg = segs(variant(pB, f)), tot = sg.reduce((t, x) => t + x.m, 0) || 1; full = Math.max(full, tot); const bar = h('span', { class: 'alb-fbar' }, ...sg.map(x => h('i', { style: `flex:${(x.m / tot).toFixed(3)};background:${x.c}` }))); totals.push([bar, tot]);
       stack.append(h('button', { class: 'alb-floor', 'aria-pressed': f === floor, 'aria-label': `${f}-qavat`, 'data-floor': f, onclick: () => { floor = f; sel = []; selRoom = -1; msg = ''; render(); } },
         h('span', { class: 'num' }, f), bar,
-        h('span', { class: 'alb-fmark', style: `background:${dirty.has(pl.bid) && floorTypeOf(pl, f) === 'typical' ? '#f0b323' : pl.edited === 'ok' && floorTypeOf(pl, f) === 'typical' ? '#0a84ff' : 'transparent'}` })));
+        h('span', { class: 'alb-fmark', style: `background:${dirty.has(pl.bid) && floorTypeOf(pl, f) === 'typical' ? '#f0b323' : (pl.edited === 'ok' || pl.edited === 'binokor') && floorTypeOf(pl, f) === 'typical' ? '#0a84ff' : 'transparent'}` })));
     }
     // pogʻonali bino: tasma eni qavat maydoniga mutanosib — kesimda torayish koʻrinadi
     if (pB.up) for (const [el, t] of totals) el.style.maxWidth = `${Math.round(t / full * 100)}%`;
@@ -337,7 +337,7 @@ export function openAlbum(o: AlbumOpts): void {
     const cur = planOf(pl), list: { id: string; title: string; sub: string; plan: RulePlan; sec: SecPlan; cur: boolean; best: boolean; dev: number }[] = [];
     const want = varMix.reduce((t, v) => t + v, 0) || 1, wantN = varMix.map(v => v / want);
     const devOf = (p: RulePlan) => planMix(p).reduce((t, v, i) => t + Math.abs(v - (wantN[i] ?? 0)), 0) / 2;
-    list.push({ id: 'A', title: tr('Joriy'), sub: dirty.has(bid) || pl.edited === 'ok' ? tr('Qoʻlda tahrirlangan reja') : tr('Generator bergan reja'), plan: cur, sec: pl, cur: true, best: false, dev: devOf(cur) });
+    list.push({ id: 'A', title: tr('Joriy'), sub: dirty.has(bid) || pl.edited === 'ok' ? tr('Qoʻlda tahrirlangan reja') : pl.edited === 'binokor' ? tr('Reja Binokorda oʻzgartirilgan') : tr('Generator bergan reja'), plan: cur, sec: pl, cur: true, best: false, dev: devOf(cur) });
     const alts = (vars ?? []).filter(v => !sameSplit(v.plan, cur));   // 23.12: joriy rejaning oʻzi variant sifatida takrorlanmaydi
     alts.forEach((v, i) => { const k4 = v.mix[3] > 0.001, k = planMix(v.plan); list.push({ id: 'BCDE'[i] ?? String(i), title: v.mixDev < 0.08 ? tr('Aralashmaga yaqin') : k4 ? tr('4 xonali bilan') : k[0] > k[2] ? tr('Koʻproq kichik kvartira') : tr('Koʻproq katta kvartira'), sub: `${tr('Maqsaddan farq')} ${Math.round(v.mixDev * 100)} p.p.`, plan: v.plan, sec: v.sec, cur: false, best: false, dev: v.mixDev }); });
     const bestI = list.reduce((b, x, i) => (x.dev < list[b].dev - 1e-6 ? i : b), 0); list[bestI].best = list.length > 1;

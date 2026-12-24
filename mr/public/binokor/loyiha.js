@@ -18,11 +18,14 @@ const LY = (() => {
 
   /* ---------- ochiq loyiha ---------- */
   const soralgan = new URLSearchParams(location.search).get('p') || '', bor = KOD.test(soralgan) ? topR(soralgan) : null, begona = bor && !yangimi(bor), id = KOD.test(soralgan) && !begona ? soralgan : null, boshqada = begona && egasi() ? manzil(bor) : null, kalit = k => `${k}@${id}`;
-  if (id && !bor) yarat('', id); // havola boshqa joydan kelgan: loyiha shu kod bilan boshlanadi
+  const bino = id && X.och(kalit('mr')); // Master rejadan ochilgan bino (mrulash.js): loyiha nomi oʻsha binoniki
+  if (id && !bor) yarat(bino && bino.nom ? [bino.nom, bino.loyiha].filter(Boolean).join(', ') : '', id); // havola boshqa joydan kelgan: loyiha shu kod bilan boshlanadi
   function chetga() { const h = X.ol(kalit(HOLAT)), k = kalit(HOLAT + '-buzuq'); if (h && X.ol(k) === null) X.yoz(k, h); } // ochilmagan holat ustiga yozilmaydi: birinchi nusxasi yonida qoladi
   const och = () => { const d = X.och(kalit(HOLAT)), b = d && d.S; if (!b) chetga(); return { d: b ? d : null, nom: (topR(id) || {}).name || '' }; };
   function saqla(d, nom) { if (!id || !X.yoz(kalit(HOLAT), JSON.stringify(d))) return false; if (topR(id)) ozgartir(id, Object.assign({ updated: hozir() }, nom && nom.trim() ? { name: nom.trim().slice(0, 120) } : {})); return true; }
-  const rasm = u => /^data:image\/(jpeg|webp|png);base64,/.test(u) && u.length < 9e4 && X.yoz(kalit(RASM), u), yozuvi = { ol: k => X.och(kalit(k)), yoz: (k, v) => X.yoz(kalit(k), JSON.stringify(v)) };
+  const rasm = u => /^data:image\/(jpeg|webp|png);base64,/.test(u) && u.length < 9e4 && X.yoz(kalit(RASM), u), yozuvi = { ol: k => X.och(kalit(k)), yoz: (k, v) => X.yoz(kalit(k), JSON.stringify(v)), mrga: (p, k, v) => X.yoz(`${k}@${p}`, JSON.stringify(v)) }; // mrga — Master reja loyihasining yozuvi
 
-  return { id, boshqada, royxat, manzil, yangiNom, yarat, nomla, ochir, och, chetga, saqla, rasm, yozuvi, egasi, SAHIFA, TOLIQ };
+  const toza = !!id && X.ol(kalit(HOLAT)) === null; // hali biror marta saqlanmagan loyiha
+  const namuna = new URLSearchParams(location.search).get('bosh') === 'namuna' || toza && !!X.ol(kalit(RASM)); // namunaviy binodan boshlansin. Rasmi bor, holati yoʻq — avval namuna bilan ochilib, oʻzgartirilmagan loyiha
+  return { id, boshqada, toza, namuna, royxat, manzil, yangiNom, yarat, nomla, ochir, och, chetga, saqla, rasm, yozuvi, egasi, SAHIFA, TOLIQ };
 })();

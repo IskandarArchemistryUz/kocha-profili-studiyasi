@@ -19,7 +19,7 @@ import { sunPosition, localToUtcAt } from '../core/sun';
 import { inYangiToshkent } from '../core/yangitoshkent';
 import { limitZones, hatchSegs, isActive } from '../core/limits';
 import type { SheetCtx } from '../core/sheet';
-import { tieredGfa } from '../core/tiers';
+import { binoMaydoni } from '../core/tiers';
 
 export type TaxtaPalette = 'sokin' | 'qum' | 'kulrang' | 'albom';
 export interface TaxtaOpts {
@@ -262,7 +262,7 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
   if (marks === 'raqam' && blds.length) {
     type G = { a: number; b: number; m2: Record<string, number>; f0: number; f1: number; tot: number };
     const gs: G[] = []; let cur = -1;
-    order.forEach((i, n) => { const x = blds[i], m2 = x.b.tiers?.length ? tieredGfa(x.r, x.b.floors, x.b.tiers) : area(x.r) * x.b.floors;
+    order.forEach((i, n) => { const x = blds[i], m2 = binoMaydoni(x.b, x.r);
       if (blkOf[i] !== cur || !gs.length) { gs.push({ a: n + 1, b: n + 1, m2: {}, f0: x.b.floors, f1: x.b.floors, tot: 0 }); cur = blkOf[i]; }
       const g = gs[gs.length - 1]; g.b = n + 1; g.m2[x.b.use] = (g.m2[x.b.use] ?? 0) + m2; g.tot += m2; g.f0 = Math.min(g.f0, x.b.floors); g.f1 = Math.max(g.f1, x.b.floors); });
     // dahalar juda koʻp boʻlsa (> 12) — qoʻshnilari birlashadi (qatorlar ustunga sigʻsin)

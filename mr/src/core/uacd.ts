@@ -9,9 +9,9 @@
 import type { Derived } from './derive';
 import type { Project } from './doc';
 import { closest } from './firedist';
-import { area, frame } from './geo';
+import { frame } from './geo';
 import { homeIds, rowGroups } from './lowhome';
-import { tieredGfa } from './tiers';
+import { binoMaydoni } from './tiers';
 import { resShare, useDef } from './uses';
 
 export const UA_SHELTER_M2 = 0.6, UA_SHELTER_MIN = 50, UA_EV_SHARE = 0.1;
@@ -30,7 +30,7 @@ function multiHouses(doc: Project): Multi[] {
   const m = MULTI.get(doc); if (m) return m;
   const fr = frame(doc.origin), homes = homeIds(doc);
   const bs = doc.buildings.filter(b => b.floors > 0 && !homes.has(b.id) && b.use !== 'yakka').map(b => {
-    const r = b.footprint.map(fr.toLocal), xs = r.map(p => p[0]), ys = r.map(p => p[1]), a = b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) / b.floors : area(r);
+    const r = b.footprint.map(fr.toLocal), xs = r.map(p => p[0]), ys = r.map(p => p[1]), a = binoMaydoni(b, r) / b.floors;
     return { id: b.id, r, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], w: a * Math.max(0, b.floors - b.nonRes) * resShare(b.use, b.nonRes) };
   });
   const touch: [number, number][] = [];

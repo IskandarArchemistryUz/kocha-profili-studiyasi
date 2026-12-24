@@ -3,17 +3,20 @@
 
    await OVM.tayyor;                                        // Claude nutqi va server yoʻli bor-yoʻqligi aniqlandi
    for (const u of OVM.usullar('uz')) …                     // eng maʼquli birinchi; boʻsh boʻlsa, bu yerda ovoz yoʻq
-   u = { id, til, jonli, boshla({ jonli, oxir, tugadi, tugayapti? }), toxta(), bekor() }
+   OVM.usullar('uz', { jonli: true })                       // faqat soʻzlari gapirilayotganda chiqadiganlari, sahifa ichidagi oʻzbekcha model ham (Binokor: buyruq aytilishi bilan bajariladi)
+   u = { id, til, jonli, boshla({ jonli, oxir, tugadi, tugayapti?, yuklash? }), toxta(), bekor() }
      boshla  — bosishning oʻzida chaqiriladi (ruxsat faqat shunda soʻraladi). Rad etilsa, xato.code:
                unavailable (keyingi usul sinalsin), not_granted, dismissed, mikrofon, rate_limited, no_gesture, stopped, upstream_error,
-               login (avval hisobga kirilsin, keyin OVM.yangila()), limit (bugungi vaqt tugagan)
+               login (avval hisobga kirilsin, keyin OVM.yangila()), limit (bugungi vaqt tugagan), band (mikrofonni boshqa dastur ishlatyapti), ruxsat (hozirgina berildi, Claude sahifani qayta ochadi)
      toxta   — oxirgi soʻzlar kelgach tugaydi (shu kodlar yoki `aloqa` — internet uzildi — bilan rad etilishi mumkin)
      bekor   — aytilgani tashlanadi; yoqilayotgan boʻlsa, yoqilishini ham bekor qiladi
      jonli   — taxminiy matn (har safar yangisi eskisining oʻrniga), oxir — aniq boʻlak (qoʻshib boriladi, OVM.qosh)
      tugadi  — oʻzi toʻxtadi: unavailable, jim (hech narsa eshitilmadi), mikrofon yoki manbaning oʻz sababi
      tugayapti — oʻzi toʻxtadi, matni hali kelyapti (faqat server usulida: vaqt chegarasi)
+     yuklash — (oldi, jami) bayt: model hali yuklanyapti, aytilgani yoʻqolmaydi. Ochilganda argumentsiz chaqiriladi (faqat sahifa ichidagi modelda)
    Usulning `jonli` belgisi false boʻlsa, matn faqat tugagach keladi: «Yozuvga aylantirilyapti…» deb turish kerak.
-   Uch manba bor: Claude nutqi (faqat Claude sahifasida), brauzerning oʻzi, Lab serveri (server/src/speech.js). */
+   Toʻrt manba bor: Claude nutqi (faqat Claude sahifasida), brauzerning oʻzi, Lab serveri (server/src/speech.js), sahifa ichidagi oʻzbekcha model (nutq/nutq.js, shu fayldan oldin ulanadi).
+   Server kerak boʻlmagan sahifa skriptni data-server="yoq" bilan ulaydi: unda serverga murojaat qilinmaydi. */
 'use strict';
 window.OVM = (() => {
   const XK = 'lab-ovoz', YK = 'lab-ovoz-ruxsat', HAFTA = 6048e5, RUXSAT = 18e4, KUT = 8000, SUST = 3000;
@@ -26,7 +29,8 @@ window.OVM = (() => {
 
   // Oʻzbekchani ishonchli taniydigani faqat Google Chrome; WebView2 (desktop ilova) da tanish bordek koʻrinadi, lekin ishlamaydi
   const CHROME = !!(navigator.userAgentData && (navigator.userAgentData.brands || []).some(b => b.brand === 'Google Chrome')), ILOVA = !!window.__ARCHEMISTRY_DESKTOP__;
-  const YOZADI = !claude && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && window.OfflineAudioContext), HZ = 16000, JIM = 0.004, KECH = 45000;
+  const ELEKTRON = /Electron|Claude\//.test(navigator.userAgent), SERVERSIZ = !!document.currentScript && document.currentScript.dataset.server === 'yoq';   // Claude ilovasida ham brauzer tanishi bordek koʻrinadi, lekin ishlamaydi
+  const YOZADI = !SERVERSIZ && !claude && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && window.OfflineAudioContext), HZ = 16000, JIM = 0.004, KECH = 45000;
   let S = null;                 // server holati: { enabled, maxSec, langs, user, leftSec }
 
   const xotira = { ol(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, yoz(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* xotira yopiq: usullar har safar boshidan sinaladi */ } } };
@@ -134,6 +138,21 @@ window.OVM = (() => {
       async bekor() { bekorQ = true; await yozuv(); } };
   }
 
+  /* ---------- sahifa ichidagi oʻzbekcha model: hisob va internet kerak emas, soʻzlar jonli chiqadi (iPhone, desktop ilova, Firefox) ---------- */
+  const JIMLIK = 0.6, SUKUT = 60;   // soniya: shuncha jimlikdan keyin gap tugagan hisoblanadi; shuncha vaqt hech narsa aytilmasa, mikrofon oʻchadi
+  /** Claude sahifasida mikrofonning rad etilishi uch xil maʼno beradi: ruxsat hozir berildi va sahifa qayta ochilyapti, odam rozi boʻlmadi yoki shu yoʻl umuman yopiq */
+  const radSababi = async () => { const h = await Promise.resolve(window.claude.use('permissions')).then(p => p.state('microphone')).catch(() => ''); return { granted: 'ruxsat', denied: 'not_granted' }[h] || 'unavailable'; };
+  function modelda(til) {
+    let t = null, tamom = null;
+    return { id: `m-${til}`, til, jonli: true,
+      boshla: o => new Promise((ok, yoq) => {
+        let bor = false; const belgi = v => { if (claude) xotira.yoz(YK, v); }; tamom = null; belgi(Date.now());   // ruxsat birinchi marta berilsa, Claude sahifani qayta ochadi
+        t = NTQ.tingla({ jimlik: JIMLIK, sukut: SUKUT, tayyor() { bor = true; belgi(0); ok(); }, yuklash: o.yuklash, matn: o.jonli, gap: o.oxir,
+          async tugadi(k) { if (tamom) tamom(); else if (bor) o.tugadi(k); else { const s = claude && k === 'not_granted' ? await radSababi() : k === 'bekor' ? 'stopped' : k; if (s !== 'ruxsat') belgi(0); yoq(xato(s)); } } });
+      }),
+      toxta: () => new Promise(ok => { tamom = ok; t.toxta(); }), bekor: () => new Promise(ok => { tamom = ok; t.tashla(); }) };
+  }
+
   /** Ishlamagan usul shu sahifada qayta taklif qilinmaydi, ishlagani bir hafta birinchi turadi */
   function kuzat(til, u) {
     const boshla = u.boshla, yomon = k => { if (k !== 'unavailable') return; yaroqsiz.add(u.id); const x = xotira.ol(XK) || {}; if (x[til] && x[til].id === u.id) { delete x[til]; xotira.yoz(XK, x); } };
@@ -141,9 +160,10 @@ window.OVM = (() => {
     const toxta = u.toxta; u.bekor = u.bekor || toxta; u.toxta = () => toxta().catch(e => { yomon(e && e.code); throw e; });
     return u;
   }
-  function usullar(til) {
-    const b = Brauzer && MINTAQA[til] && !(APPLE && APPLE_BILMAYDI.includes(til)) && brauzerda(til), s = S && S.langs.includes(til) && serverda(til);
-    const T = [C && claudeda(til), ...(s && ILOVA ? [s] : s && !CHROME && S.user ? [s, b] : [b, s]), C && til === 'uz' && claudeda('ru'), C && claudeda('')].filter(u => u && !yaroqsiz.has(u.id));
+  function usullar(til, { jonli = false } = {}) {
+    const b = Brauzer && MINTAQA[til] && !(APPLE && APPLE_BILMAYDI.includes(til)) && brauzerda(til), s = S && S.langs.includes(til) && serverda(til), m = til === 'uz' && window.NTQ && NTQ.bor && modelda(til);
+    const T = (jonli ? [til !== 'uz' && C && claudeda(til), !ILOVA && !ELEKTRON && b, m, C && til === 'uz' && claudeda('ru'), C && claudeda('')]   // Claude nutqi oʻzbekchani bilmaydi, shuning uchun eng oxirida
+      : [C && claudeda(til), ...(s && ILOVA ? [s] : s && !CHROME && S.user ? [s, b] : [b, s]), C && til === 'uz' && claudeda('ru'), C && claudeda('')]).filter(u => u && !yaroqsiz.has(u.id));
     const x = claude && (xotira.ol(XK) || {})[til], k = x && Date.now() - x.vaqt < HAFTA ? T.findIndex(u => u.id === x.id) : -1;
     return (k > 0 ? [T[k], ...T.filter((_, i) => i !== k)] : T).map(u => kuzat(til, u));
   }

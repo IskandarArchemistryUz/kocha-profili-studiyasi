@@ -10,9 +10,9 @@
 <meta name="description" content="Binokor: turar joy binosining fasadi, rejasi, kesimi va varaqlari bitta modeldan. Brauzerda ishlaydi, tekin.">
 <style>html{background:#f2f1ee}html[data-theme=dark]{background:#121212}</style>
 <script>try{var t=localStorage.getItem("mr-theme");document.documentElement.dataset.theme=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";var l=localStorage.getItem("mr-lang")||localStorage.getItem("kps_lang");document.documentElement.lang=l||"en";if(window.__ARCHEMISTRY_DESKTOP__)document.documentElement.classList.add("desk")}catch(e){}</script>
-<!-- ochiq loyiha telefon va planshetda oʻz ekranida ochiladi (mr/src/ui/telefon/qurilma.ts dagi shart) -->
-<script>try{var q=new URLSearchParams(location.search),k=q.get("qurilma");if(/^s_[A-Za-z0-9]{4,40}$/.test(q.get("p")||"")&&(k==="telefon"||k==="planshet"||k!=="kompyuter"&&!window.__ARCHEMISTRY_DESKTOP__&&localStorage.getItem("lab-qurilma")!=="toliq"&&matchMedia("(pointer:coarse)").matches))location.replace("./binokor-qurilma.html"+location.search)}catch(e){}</script>
-<link rel="stylesheet" href="./binokor/binokor.css?v=607ff5c4">
+<!-- ochiq loyiha telefon va planshetda oʻz ekranida ochiladi (mr/src/ui/telefon/qurilma.ts dagi shart) va doim namunaviy binodan boshlanadi: roʻyxatda bitta tugma yetadi -->
+<script>try{var q=new URLSearchParams(location.search),k=q.get("qurilma");if(k==="telefon"||k==="planshet"||k!=="kompyuter"&&!window.__ARCHEMISTRY_DESKTOP__&&localStorage.getItem("lab-qurilma")!=="toliq"&&matchMedia("(pointer:coarse)").matches){document.documentElement.classList.add("oz-ekran");if(/^s_[A-Za-z0-9]{4,40}$/.test(q.get("p")||""))location.replace("./binokor-qurilma.html"+location.search)}}catch(e){}</script>
+<link rel="stylesheet" href="./binokor/binokor.css?v=ce964eb9">
 <link rel="stylesheet" href="./sodda.css?v=2">
 <script src="./kolba.js?v=1"></script>
 <script src="./harakat.js?v=1" defer></script>
@@ -20,48 +20,53 @@
 <script src="./binokor-yadro.js?v=66fa4766" defer></script>
 <script src="./binokor-korinish.js?v=ae8423fb" defer></script>
 <script src="./binokor/fasad-lugat.js?v=ac6fe272" defer></script>
-<script src="./binokor/lugat.js?v=b4efba79" defer></script>
+<script src="./binokor/lugat.js?v=4ab4ea40" defer></script>
 <script src="./binokor/til.js?v=78fa4efd" defer></script>
-<script src="./binokor/loyiha.js?v=b5e1776d" defer></script>
+<script src="./binokor/loyiha.js?v=2ad7016e" defer></script>
 <script src="./binokor/namuna.js?v=a76ac850" defer></script>
 <script src="./binokor/material.js?v=21679d6c" defer></script>
 <script src="./binokor/modul.js?v=2053fa3c" defer></script>
 <script src="./binokor/katalog.js?v=a5bb1b28" defer></script>
-<script src="./binokor/zina.js?v=9973c6a8" defer></script>
+<script src="./binokor/zina.js?v=1baf5e6b" defer></script>
 <script src="./binokor/mebel.js?v=7b2e2b44" defer></script>
 <script src="./binokor/jihoz.js?v=96f5f8a4" defer></script>
 <script src="./binokor/joylash.js?v=229ad636" defer></script>
 <script src="./binokor/tomlar.js?v=9a0d494b" defer></script>
 <script src="./binokor/chekin.js?v=51dbabd4" defer></script>
-<script src="./binokor/model.js?v=80236891" defer></script>
-<script src="./binokor/tarkib.js?v=d1fdb9cb" defer></script>
-<script src="./binokor/qobiq.js?v=c0637a97" defer></script>
+<script src="./binokor/oqlar.js?v=4513f44e" defer></script>
+<script src="./binokor/model.js?v=7fdcde4a" defer></script>
+<script src="./binokor/tarkib.js?v=8afeae3d" defer></script>
+<script src="./binokor/qobiq.js?v=374fb319" defer></script>
 <script src="./binokor/fasad-ulagich.js?v=12a667f7" defer></script>
-<script src="./binokor/fasadulash.js?v=42806e7a" defer></script>
+<script src="./binokor/fasadulash.js?v=bf127ba1" defer></script>
 <script src="./binokor/kesim.js?v=fa25fba9" defer></script>
 <script src="./binokor/uch.js?v=d2321a12" defer></script>
-<script src="./binokor/chizma.js?v=2bb3d0df" defer></script>
-<script src="./binokor/olcham.js?v=d4f7d08c" defer></script>
+<script src="./binokor/chizma.js?v=6d52de3e" defer></script>
+<script src="./binokor/olcham.js?v=1228d9ef" defer></script>
 <script src="./binokor/kesimchizma.js?v=cd3ef2f6" defer></script>
 <script src="./binokor/kesimoyna.js?v=4462b3ad" defer></script>
 <script src="./binokor/ichkari.js?v=458f6044" defer></script>
-<script src="./binokor/ushla.js?v=bb5d528d" defer></script>
+<script src="./binokor/ushla.js?v=5f4537bb" defer></script>
 <script src="./binokor/katalogbor.js?v=84663230" defer></script>
-<script src="./binokor/panel.js?v=7966fb7f" defer></script>
+<script src="./binokor/panel.js?v=9751fd93" defer></script>
 <script src="./binokor/varaq.js?v=4153a4b5" defer></script>
 <script src="./binokor/pdf.js?v=bcbfbb4b" defer></script>
 <script src="./binokor/tekis.js?v=48a45773" defer></script>
 <script src="./binokor/nusxa.js?v=359ebee7" defer></script>
-<script src="./binokor/blok.js?v=99d979ec" defer></script>
-<script src="./binokor/menyu.js?v=afa27f4a" defer></script>
-<script src="./binokor/korinish.js?v=ca8e7e70" defer></script>
-<script src="./binokor/buyruq.js?v=fdc3f2dd" defer></script>
-<script src="./binokor/ovoz.js?v=d60b2fa3" defer></script>
-<script src="./binokor/blokoyna.js?v=f504c274" defer></script>
-<script src="./binokor/app.js?v=9ef8a5d5" defer></script>
+<script src="./binokor/blok.js?v=ad4a1e7e" defer></script>
+<script src="./binokor/mrulash.js?v=9316a5c7" defer></script>
+<script src="./binokor/menyu.js?v=bf875ec8" defer></script>
+<script src="./binokor/korinish.js?v=621bb35f" defer></script>
+<script src="./binokor/buyruq.js?v=b1bb72a0" defer></script>
+<script src="./binokor/yaqin.js?v=79f9ce38" defer></script>
+<script src="./nutq/nutq.js?v=7cdf231f" defer></script>
+<script src="./ovoz-manba.js?v=c92b11d7" data-server="yoq" defer></script>
+<script src="./binokor/ovoz.js?v=66c8456f" defer></script>
+<script src="./binokor/blokoyna.js?v=0705c65c" defer></script>
+<script src="./binokor/app.js?v=35f1bfba" defer></script>
 <script src="./binokor/satr.js?v=bc967794" defer></script>
 <script src="./binokor/sozlama.js?v=08fa8771" defer></script>
-<script src="./binokor/royxat.js?v=bf08fa0f" defer></script>
+<script src="./binokor/royxat.js?v=7d148cc1" defer></script>
 </head>
 <body class="bn">
 <header id="bosh" class="eko">
@@ -90,7 +95,7 @@
       <div id="varaqSahna"><div id="varaqQogoz"></div></div>
       <div id="varaqAsbob" role="group" aria-label="Varaq masshtabi"><button type="button" class="ik" data-amal="kichik" aria-label="Kichraytirish" title="Kichraytirish"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button type="button" class="ik" data-amal="sigdir" aria-label="Oynaga sigʻdirish" title="Oynaga sigʻdirish"><svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4M9 20H5a1 1 0 0 1-1-1v-4M15 20h4a1 1 0 0 0 1-1v-4"/></svg></button><button type="button" class="ik" data-amal="katta" aria-label="Kattalashtirish" title="Kattalashtirish"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
     </div>
-    <div id="koz"></div><div id="blokB" hidden></div><p id="blokQ" hidden></p>
+    <div id="koz"></div><div id="asbob" hidden></div><div id="blokB" hidden></div><p id="blokQ" hidden></p>
     <p id="ishora" hidden></p>
     <button type="button" id="yaqinB" data-amal="yaqin" hidden>Yaqindan koʻrish</button>
     <button type="button" id="ogohB" data-amal="ogoh" hidden><b></b> ta kamchilik</button>
