@@ -21,6 +21,7 @@ import { computePlan } from './plan';
 import { streetOverlap, polyDist } from './derive';
 import { useDef } from './uses';
 import { heightLimit, tallMax, checkBlock, jointOpt } from './seysmik';
+import { inZone } from './seiszona';
 
 type B = Project['buildings'][number];
 export interface RepairResult { doc: Project; lowered: number; removed: number; joints: number; left: string[]; notes: string[] }
@@ -49,7 +50,9 @@ function floorsUnder(doc: Project, b: B, maxH: number): number {
  * qizil chiziqqacha H × 0,25) qoʻllanmaydi — oraliqlar generatorning oʻzida (ADG 3F-1). Faqat koʻcha koridori bilan kesishish tuzatiladi.
  * Oldin xorijda ham ShNQ boʻyicha qavatlar pasaytirilardi (Parij, qatorlar 12 → 6 qavat), lekin izoh koʻrinmas edi.
  */
-export function repairGen(doc0: Project, opts: { grps?: Set<string>; maxIter?: number; norms?: 'UZ' | 'intl' | 'UA' } = {}): RepairResult {
+export function repairGen(doc0: Project, opts: RepairOpts = {}): RepairResult { return inZone(doc0, () => repairRaw(doc0, opts)); }   // 24.12: 9* ball zonasi — 3.1-jadvalning oʻz ustuni
+interface RepairOpts { grps?: Set<string>; maxIter?: number; norms?: 'UZ' | 'intl' | 'UA' }
+function repairRaw(doc0: Project, opts: RepairOpts): RepairResult {
   let doc = doc0; let lowered = 0, removed = 0; const uz = opts.norms === undefined || opts.norms === 'UZ';
   const mine = (id: string): B | null => { const b = doc.buildings.find(x => x.id === id); return b && b.gen && b.gen.kind !== 'arka' && (!opts.grps || opts.grps.has(b.gen.grp)) ? b : null; };
   const areaOf = (b: B) => { const fr = frame(doc.origin); return Math.abs(area(b.footprint.map(fr.toLocal))); };
@@ -71,7 +74,7 @@ export function repairGen(doc0: Project, opts: { grps?: Set<string>; maxIter?: n
     // 2) seysmik balandlik (3.1-jadval)
     const lim = heightLimit(doc.settings.construct ?? 'monolit', doc.settings.seismic, ns);
     // 04.11: monolit — ShNQ 2.01.06-25 (≤ 100 m, alohida seysmik hisob — «koʻrib chiqish»); boshqa tizimlar — 3.1-jadval
-    const tm = tallMax(doc.settings.construct ?? 'monolit', ns);
+    const tm = tallMax(doc.settings.construct ?? 'monolit', ns, doc.settings.seismic);
     if (seis && lim?.f != null) for (const b of doc.buildings) { const m = pick([b.id])[0]; if (!m || m.gen?.kind === 'stilobat') continue; const capF = tm != null ? floorsUnder(doc, m, tm) : Math.min(lim.f - (m.z0 ?? 0), lim.h != null ? floorsUnder(doc, m, lim.h) : m.floors); if (m.floors > capF && capF >= 1) { if (setF(m, capF)) changed = true; } }
     // 3) binolar orasi (79-band)
     for (const p of uz ? [...failingSpacing(doc), ...failingNbrs(doc)] : []) {

@@ -1,1 +1,0 @@
-var e=`UZ`,t=()=>e,n=()=>e===`UA`,r=[];function i(t){r.push(t),e===`UA`&&t(!0)}function a(t){let n=e===`UA`,i=t===`UA`;if(e=t,n!==i)for(let e of r)e(i)}function o(t,n){let r=e;a(t??`UZ`);try{return n()}finally{a(r)}}i(e=>{});var s=t=>e===`UA`?t>26.500001:t>=28-1e-6,c=()=>e===`UA`?`|UA`:``;export{n as a,c as i,i as n,o,t as r,s as t};

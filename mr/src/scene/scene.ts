@@ -7,6 +7,7 @@ import { cutGeom } from '../core/streetcut';
 import { lenLimit, jointOpt, jointScheme, projCut } from '../core/seysmik';
 import { projNorm } from '../core/projnorm';
 import { withPN } from '../core/plannorm';
+import { inZone } from '../core/seiszona';
 import { bLevels } from '../core/levels';
 import { bkDunyo, bkShakl } from '../core/bkshakl';
 import { bkBino, bkTomi } from './bkbino';
@@ -2392,7 +2393,7 @@ export class Scene3D {
     }
     // 31.10: avtomatik choklar sxemasi (inspektorda «Antiseysmik chok» / «Choklar sxemasi»): chok chiziqlari yer va tom sathida + devor
     if (!this.aptView && doc.buildings.some(b => b.joint)) {
-      const lim = lenLimit(doc.settings.construct ?? 'monolit', doc.settings.seismic, projNorm(doc)), v: number[] = [];
+      const lim = inZone(doc, () => lenLimit(doc.settings.construct ?? 'monolit', doc.settings.seismic, projNorm(doc))), v: number[] = [];
       doc.buildings.forEach((b, i) => { if (!b.joint) return; const pr = P3[i]; if (!pr) return;
         const o = jointOpt(b, doc.buildings, fr.toLocal, doc.settings.construct ?? 'monolit');
         for (const [a, c] of jointScheme(pr.ring, lim, o.area, o.avoid, projCut(doc.settings.construct ?? 'monolit', projNorm(doc))).cuts) {

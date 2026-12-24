@@ -17,6 +17,7 @@ import { FIRE_LINK_MAX, FIRE_LINK_R } from '../core/firelink';
 import { frame, centroid, type XY } from '../core/geo';
 import { deadEnds } from '../core/streetends';
 import { firePairs, FIRE_CLS } from '../core/firedist';
+import { inZone, seisZone } from '../core/seiszona';
 import { checkBlock, lenLimit, heightLimit, tallMax, socialFloorLimit, SYS, FIRE_COMP_ANDOZA, fireComp, isPodium, jointOpt, jointScheme } from '../core/seysmik';
 import { area as areaOf, obb2 } from '../core/geo';
 import { computePlan, corridor, pointIn } from '../core/plan';
@@ -219,6 +220,15 @@ export function spacingBadIds(doc: Project): string[] {
   return [...new Set(bad.flatMap(p => [p.a, p.b]))];
 }
 
+/** 24.12: seismic-height izohi 9* ball zonasida (QMQ 2.01.03-19: 3.1-jadval 9* ustuni, 2-izoh; 1.6 va 1.8-bandlar) — har gap alohida tarjima kaliti */
+const starNote = (def: { name: string; row: string }, sys: string, limTxt: string, ban: boolean, ask: boolean): string => [
+  ...(ban ? ['9* ball va III toifa grunt: bino qurishga ruxsat yoʻq (1.8-band).'] : [
+    `${def.name} — ${def.row}, 9* ball: balandlik va qavatlar soni — ${limTxt}, 3.1-jadval. Maktab va bogʻcha — 1 qavat (2-izoh).`,
+    ...(sys === 'monolit' ? ['Bu chegara devorlar qadami 4,2–6,0 m uchun; qadam 3,6 m dan oshmasa — 12 m (3 qavat).'] : [])]),
+  ...(ask && !ban ? ['Aholi punkti magnitudasi 7,1 va undan yuqori zilzila manbai ehtimoli bor zonada, seysmik mikrotumanlashtirish xaritasi yoʻq. Qoʻshimcha tadqiqotsiz qurilishga ruxsat yoʻq (1.6-band).'] : []),
+].join(' ');
+/** 24.12: chegarasi 3.1-jadvaldan olinadigan qoida — loyiha punkti zonasida hisoblanadi (9* ustuni, core/seiszona) */
+const zoned = (r: Rule): Rule => ({ ...r, evaluate: (d, doc) => inZone(doc, () => r.evaluate(d, doc)) });
 export const RULES: Rule[] = [
   {
     id: 'density-84',
@@ -323,7 +333,7 @@ export const RULES: Rule[] = [
     source: { ...SHNQ_2_07_01, clause: '549-band, 41-jadval (uchastka); 5-ilova (24 m²/oʻrin); QMQ 2.01.03-19, 3.1-jadval 2-izoh (qavat)' },
     evaluate(d, doc) {
       if (!d.schoolPlots.length) return { status: 'na', unit: 'oʻrin', note: '«Maktab» parseli yoʻq.' };
-      const lim = socialFloorLimit('maktab', doc.settings.seismic), parts: string[] = []; let bad = false, rev = false;
+      const lim = inZone(doc, () => socialFloorLimit('maktab', doc.settings.seismic)), parts: string[] = []; let bad = false, rev = false;
       d.schoolPlots.forEach((p, k) => {
         const n = k + 1;
         if (!p.bld) { rev = true; parts.push(tfU('Maktab ${n}: bino yoʻq — sigʻim hisobga olinmadi (uchastka boʻyicha ≈ ${c} oʻrin)', { n, c: p.plot })); return; }
@@ -345,7 +355,7 @@ export const RULES: Rule[] = [
     source: { ...SHNQ_2_07_01, clause: '543-band; 5-ilova (33 m²/oʻrin); QMQ 2.01.03-19, 3.1-jadval 2-izoh; maydonchalar — ANDOZA' },
     evaluate(d, doc) {
       if (!d.mtmPlots.length) return { status: 'na', unit: 'oʻrin', note: '«MTM» parseli yoʻq.' };
-      const plan = computePlan(doc), yards = landscape(doc), lim = socialFloorLimit('mtm', doc.settings.seismic);
+      const plan = computePlan(doc), yards = landscape(doc), lim = inZone(doc, () => socialFloorLimit('mtm', doc.settings.seismic));
       const mb = plan.blocks.map((b, bi) => ({ b, bi })).filter(x => x.b.use === 'mtm');
       const parts: string[] = []; let bad = false, rev = false;
       d.mtmPlots.forEach((p, k) => {
@@ -892,37 +902,41 @@ export const RULES: Rule[] = [
         note: [`Bolalar oʻyin va kattalar dam olish maydonchalari birlashtirilgan: ${d.playComb} ta.`, '91-band: «майдончаларнинг юзаси 150 m2 дан кам бўлмаслиги лозим».', ...(d.playCombSmall ? [`${d.playCombSmall} tasi kichik — alohida qiling yoki kattalashtiring.`] : [])].join(' ') };
     },
   },
-  {
+  zoned({
     id: 'seismic-blocks',
     title: 'Seysmik boʻlmalar: uzunlik va chiqib turgan qism',
     source: { doc: 'QMQ 2.01.03-19', edition: '2019', clause: '3.1-jadval, 3.1.1, 3.1.3, 3.7.2-bandlar', verified: true },
     evaluate(_d, doc) {
-      const s = doc.settings, sys = s.construct ?? 'monolit', ball = s.seismic, lim = lenLimit(sys, ball), def = SYS[sys];
+      const s = doc.settings, sys = s.construct ?? 'monolit', ball = s.seismic, bt = ball >= 9 && seisZone(doc).star ? '9*' : ball > 9 ? '>9' : String(ball), lim = lenLimit(sys, ball), def = SYS[sys];
       const bl = doc.buildings;
-      if (!bl.length) return { status: 'na', limit: lim == null ? 'NSTT' : `≤ ${lim} m`, unit: 'bino', note: `Binolar yoʻq. ${def.name} (${def.row}), ${ball} ball.` };
+      if (!bl.length) return { status: 'na', limit: lim == null ? 'NSTT' : lim === 0 ? 'qoʻllanmaydi' : `≤ ${lim} m`, unit: 'bino', note: `Binolar yoʻq. ${def.name} (${def.row}), ${bt} ball.` };
+      if (lim === 0) return { status: 'fail', value: bl.length, unit: `/ ${bl.length} bino`, limit: 'qoʻllanmaydi', where: { bids: bl.map(b => b.id) }, note: `${def.name} — ${def.row}, ${bt} ball: bu tizim qoʻllanmaydi (3.1-jadval).` };   // 24.12: avval «≤ 0 m»
       const fr = frame(doc.origin), res = bl.map(b => ({ b, c: checkBlock(b.footprint.map(fr.toLocal), sys, ball, !!b.joint, jointOpt(b, bl, fr.toLocal, sys)) }));
       const longs = res.filter(x => !x.c.lenOk), projs = res.filter(x => !x.c.projOk), worst = res.reduce((a, x) => x.c.len > a.c.len ? x : a);
       const n = new Set([...longs, ...projs].map(x => x.b.id)).size;
-      const parts = [`${def.name} (3.1-jadval, ${def.row}), ${ball} ball: boʻlma uzunligi ${lim == null ? 'cheklanmagan (NSTT)' : `≤ ${lim} m`}, chiqib turgan qism ≤ ${def.proj} m (3.1.1). Har bino alohida boʻlma deb olindi (inspektorda «Antiseysmik chok» yoqilgan binolar — ichki burchaklaridan boʻlmalarga ajratilgan holda); tegib turgan binolar orasida antiseysmik chok boʻlishi kerak (3.1.3; eng kichik kengligi 3.1.4).`];
+      const parts = [`${def.name} (3.1-jadval, ${def.row}), ${bt} ball: boʻlma uzunligi ${lim == null ? 'cheklanmagan (NSTT)' : `≤ ${lim} m`}, chiqib turgan qism ≤ ${def.proj} m (3.1.1). Har bino alohida boʻlma deb olindi (inspektorda «Antiseysmik chok» yoqilgan binolar — ichki burchaklaridan boʻlmalarga ajratilgan holda); tegib turgan binolar orasida antiseysmik chok boʻlishi kerak (3.1.3; eng kichik kengligi 3.1.4).`];
       if (longs.length) parts.push(`Uzun: ${longs.length} ta (eng uzuni ${worst.c.len} m) — chok bilan boʻlmalarga ajrating yoki seksiya uzunligini kamaytiring.`);
       if (projs.length) parts.push(`Chiqib turgan qism ${def.proj} m dan katta: ${projs.length} ta (${projs.slice(0, 3).map(x => `${x.c.proj} m`).join(', ')}${projs.length > 3 ? ' …' : ''}) — burchak binosini chok bilan toʻgʻri toʻrtburchak boʻlmalarga ajrating (3.1.1) yoki 1.1-band boʻyicha asoslang.`);
       // 31.10: chok sxemasi uzunlikni ham boʻladi (3.7.2) — uzun binolar va stilobatlar ham chok bilan tuzatiladi
       const fixable = [...new Set([...longs, ...projs])].filter(x => !x.b.joint && (() => { const c = checkBlock(x.b.footprint.map(fr.toLocal), sys, ball, true, jointOpt(x.b, bl, fr.toLocal, sys)); return c.lenOk && c.projOk; })()).length;
       return { status: n ? 'fail' : 'pass', value: n, unit: `/ ${bl.length} bino`, ...(fixable ? { fix: { id: 'seismic-joint' as const, label: 'Antiseysmik chok qoʻyish', hint: `${fixable} ta bino chok bilan tuzatiladi: ichki burchakdan toʻgʻri toʻrtburchak boʻlmalarga (3.1.3), uzun qism — teng boʻlmalarga, choklar orasi ≤ ${lim ?? '—'} m (3.7.2). Stilobatda chok ustidagi minoralar orasidan oʻtkaziladi.` } } : {}), ...(n ? { where: { bids: [...new Set([...longs, ...projs].map(x => x.b.id))] } } : {}), limit: lim == null ? 'NSTT' : `≤ ${lim} m, ≤ ${def.proj} m`, delta: longs.length ? (worst.c.len / (lim ?? worst.c.len) - 1) * 100 : undefined, note: parts.join(' ') };
     },
-  },
-  {
+  }),
+  zoned({
     id: 'seismic-height',
     title: 'Seysmik balandlik va qavatlar soni',
     source: { doc: 'QMQ 2.01.03-19; ShNQ 2.01.06-25', edition: '2019; 2025', clause: '3.1-jadval (balandlik, qavatlar), 1, 2 va 7-izohlar; ShNQ 2.01.06-25: 2-bob, 5-jadval', verified: true },
     evaluate(_d, doc) {
-      const s = doc.settings, sys = s.construct ?? 'monolit', ball = s.seismic, lim = heightLimit(sys, ball), def = SYS[sys];
+      const s = doc.settings, sys = s.construct ?? 'monolit', ball = s.seismic, z = seisZone(doc), lim = heightLimit(sys, ball), def = SYS[sys];
+      // 24.12: 9* (ZMEB) punkt — z9: 9* ustuni; ban: III toifa grunt («>9») bilan qurilish taqiqlangan (1.8-band); ask: SMT xaritasi yoʻq — hech qachon «mos» emas (1.6-band)
+      const z9 = z.star && ball >= 9, ban = z.star && ball > 9, ask = z.star && !z.smt;
       const bl = doc.buildings.filter(b => b.floors > 0 && b.gen?.kind !== 'stilobat');
       if (!bl.length) return { status: 'na', unit: 'bino', note: 'Binolar yoʻq.' };
-      const bad: { id: string; why: string }[] = [], tall: string[] = [], tm = tallMax(sys);
+      const bad: { id: string; why: string }[] = [], tall: string[] = [], tm = tallMax(sys, undefined, ball);
       for (const b of bl) {
         const L = bLevels(s, b), fl = b.floors + (b.z0 ?? 0), H = L.top;   // 1-izoh: yer sathidan tashqi devorlar yuqorisigacha; 7-izoh: yer usti qavatlari
-        if (lim && lim.h == null) bad.push({ id: b.id, why: 'tizim qoʻllanmaydi' });
+        if (ban) bad.push({ id: b.id, why: '9* ball va III toifa grunt (1.8-band)' });
+        else if (lim && lim.h == null) bad.push({ id: b.id, why: 'tizim qoʻllanmaydi' });
         else if (lim && lim.h != null && (H > lim.h + 0.05 || (lim.f != null && fl > lim.f))) {
           // 04.11: ShNQ 2.01.06-25 — monolit, H ≤ 100 m (5-jadval): alohida seysmik hisob bilan loyihalanadi — «koʻrib chiqish»
           if (tm != null && H <= tm + 0.05) tall.push(b.id); else bad.push({ id: b.id, why: `${fl} qavat, ${Math.round(H)} m` });
@@ -930,15 +944,16 @@ export const RULES: Rule[] = [
         const sf = socialFloorLimit(b.use, ball); if (sf != null && fl > sf) bad.push({ id: b.id, why: `${b.use} ${fl} > ${sf} qavat (2-izoh)` });
       }
       const ids = [...new Set(bad.map(x => x.id))];
-      const limTxt = lim == null ? 'NSTT' : lim.h == null ? 'qoʻllanmaydi' : `≤ ${lim.h} m (${lim.f})`, bt = ball > 9 ? '>9' : String(ball);
+      const limTxt = lim == null ? 'NSTT' : ban || lim.h == null ? 'qoʻllanmaydi' : `≤ ${lim.h} m (${lim.f})`, bt = ball > 9 ? '>9' : String(ball);
       const tl = tall.filter(x => !ids.includes(x));
-      return { status: ids.length ? 'fail' : tl.length ? 'review' : 'pass', value: ids.length || tl.length, unit: `/ ${bl.length} bino`, limit: limTxt, ...(ids.length || tl.length ? { where: { bids: ids.length ? ids : tl } } : {}),
-        ...(ids.length ? { fix: { id: 'seismic-floors' as const, label: 'Qavatlarni seysmik chegaraga tushirish', hint: '3.1-jadval va 2-izoh chegarasidan baland binolarning qavatlari chegaragacha kamaytiriladi. Binolar oʻchirilmaydi; bekor qilish — Ctrl+Z.' } } : {}),
-        note: `${def.name} (${def.row}), ${bt} ball: balandlik va qavatlar soni — ${limTxt}. 8–9 ballda maktab ≤ 3, bogʻcha ≤ 2 qavat; 9 dan yuqori — ≤ 2 qavat (2-izoh).`
+      return { status: ids.length ? 'fail' : tl.length || ask ? 'review' : 'pass', value: ids.length || tl.length || (ask ? bl.length : 0), unit: `/ ${bl.length} bino`, limit: limTxt, ...(ids.length || tl.length ? { where: { bids: ids.length ? ids : tl } } : {}),
+        ...(ids.length && !(z9 && (ban || (lim?.f ?? 0) < 3)) ? { fix: { id: 'seismic-floors' as const, label: 'Qavatlarni seysmik chegaraga tushirish', hint: '3.1-jadval va 2-izoh chegarasidan baland binolarning qavatlari chegaragacha kamaytiriladi. Binolar oʻchirilmaydi; bekor qilish — Ctrl+Z.' } } : {}),
+        note: z9 ? starNote(def, sys, limTxt, ban, ask) : `${def.name} — ${def.row}, ${bt} ball: balandlik va qavatlar soni — ${limTxt}, 3.1-jadval. 8–9 ballda maktab ≤ 3, bogʻcha ≤ 2 qavat; 9 dan yuqori — ≤ 2 qavat (2-izoh).`
+          + (ask ? ' Aholi punkti 1-ilovada 9* ball: maydon balini pasaytirish seysmik mikrotumanlashtirish yoki qoʻshimcha tadqiqot bilan asoslanadi (1.6-band).' : '')
           + (tl.length ? ` ${tl.length} ta monolit bino jadval chegarasidan baland, lekin ≤ ${tm} m: ShNQ 2.01.06-25 (01/2-38, 15.08.2025) boʻyicha alohida seysmik hisob talab qilinadi — 70 m dan baland bino (2-bob) chiziqsiz hisob asosida; balandlik sinfi — 5-jadval (SLS 1–2: H ≤ 100 m).` : '')
-          + (tm != null ? '' : ' ShNQ 2.01.06-25 (baland binolar) — monolit temir-beton uchun (6–7-jadvallar); bu tizimga qoʻllanmaydi.') };
+          + (tm != null || z9 ? '' : ' ShNQ 2.01.06-25 (baland binolar) — monolit temir-beton uchun (6–7-jadvallar); bu tizimga qoʻllanmaydi.') };
     },
-  },
+  }),
   {
     id: 'fire-56',
     title: 'Binolar orasidagi yongʻinga qarshi masofa',
@@ -1062,7 +1077,7 @@ export const RULES: Rule[] = [
     evaluate(_d, doc) {
       const pods = doc.buildings.filter(isPodium);
       if (!pods.length) return { status: 'na', note: 'Stilobat yoʻq.' };
-      const fr = frame(doc.origin), sys = doc.settings.construct ?? 'monolit', lim = lenLimit(sys, doc.settings.seismic);
+      const fr = frame(doc.origin), sys = doc.settings.construct ?? 'monolit', lim = inZone(doc, () => lenLimit(sys, doc.settings.seismic));
       const rows = pods.map(b => { const r = b.footprint.map(fr.toLocal), o = jointOpt(b, doc.buildings, fr.toLocal, sys), sc = b.joint ? jointScheme(r, lim, o.area, o.avoid, (SYS[sys] ?? SYS.monolit).proj) : { parts: [r], cuts: [] }, fc = fireComp(b.use, b.floors, sys);
         return { b, n: sc.parts.length, max: Math.max(...sc.parts.map(p => areaOf(p))), cuts: sc.cuts.length, fc }; });
       const bad = rows.filter(x => x.max > x.fc.area + 1), worst = rows.reduce((a, x) => x.max / x.fc.area > a.max / a.fc.area ? x : a);

@@ -17,7 +17,7 @@ import { splitAtReflex } from './roof';
 import type { Building, ConstructSys } from './doc';
 import seisData from '../data/seysmik_punktlar.json';
 import { demoRow } from './demography';
-import { planNorm } from './plannorm';
+import { planNorm, pnStar } from './plannorm';
 import type { NormSet } from '../norms/sets';
 
 /**
@@ -25,7 +25,7 @@ import type { NormSet } from '../norms/sets';
  * сейсмиклиги ва сейсмик таъсирларнинг такрорийлиги кўрсатилган … аҳоли пунктлари рўйхати». Jadvalda 7 / 8 / 9 / 9* ball
  * uchun zilzila takrorlanish davri (yil) berilgan; punktning seysmikligi — qiymati bor eng yuqori ustun (3-ilova, 4-band:
  * «мумкин бўлган зилзиланинг максимал интенсивлиги»). «6 бал.» deb yozilganlari — 6. «*» — SMT xaritasi bor (1-izoh);
- * 9* — ZMEB zonasi (2-izoh), ilovada 9 ball sifatida hisoblanadi. Qiymat II toifa grunt uchun (1.5-band); maydon
+ * 9* — ZMEB zonasi (2-izoh): hujjatda ball 9, chegaralar 3.1-jadvalning 9* ustunidan (core/seiszona). Qiymat II toifa grunt uchun (1.5-band); maydon
  * seysmikligi grunt toifasiga qarab ±1 ball (1.6-band, 1.1-jadval). Matn PDF dan koʻchirilgan — Mingbuloq va Uchquduq
  * qatorlarida qiymat oʻqilmadi, ular roʻyxatda yoʻq.
  */
@@ -33,7 +33,8 @@ export interface SeisPlace { /** viloyat kodi (stat.uz, 4 xona) */ r: string; /*
 export const SEIS_PLACES = (seisData as { rows: SeisPlace[] }).rows;
 export const seisKey = (p: SeisPlace): string => `${p.r}:${p.n}`;
 export const seisByKey = (k: string | undefined): SeisPlace | null => (k ? SEIS_PLACES.find(p => seisKey(p) === k) ?? null : null);
-const norm = (s: string) => s.toLowerCase().replace(/\(.*?\)/g, '').replace(/[ʻʼ'‘’`]/g, '').replace(/\s+/g, '').trim();
+/** x → h: stat.uz «Shaxrixon», «Marxamat» deb yozadi, 1-ilovada — Shahrixon (9*), Marhamat */
+const norm = (s: string) => s.toLowerCase().replace(/\(.*?\)/g, '').replace(/[ʻʼ'‘’`]/g, '').replace(/\s+/g, '').replace(/x/g, 'h').trim();
 /** Tumandan (stat.uz kodi) aholi punkti: shahar yoki tuman markazi nomi mos kelsa; Toshkent shahri — 1-ilovada Toshkent viloyati roʻyxatida */
 export function seisForDistrict(code: string): SeisPlace | null {
   const reg = code.startsWith('1726') ? '1727' : code.slice(0, 4);
@@ -56,14 +57,17 @@ export const SYS: Record<ConstructSys, SysDef> = {
  *   1.2.2 б (bogʻlamli karkas): 56(16) / 42(12) / 33(9) / 15(4); uzunlik >9 — 40;
  *   1.2.2 е (toʻldiruvchili karkas, II tur): 38(10) / 24(7) / 19(5) / 12(3); uzunlik >9 — 24;
  *   5 (qoʻlda terilgan gʻisht, oliy va I toifa): 22(5) / 18(4) / 12(3) / — (>9 da qoʻllanmaydi).
- * 2-izoh: 8 va 9 ballda shifoxona va maktab ≤ 3 qavat, bolalar bogʻchasi ≤ 2; 9 dan yuqori — uchalasi ≤ 2 qavat.
+ * 24.12: beshinchi ustun — 9* (ZMEB zona): 2 б — 9(2), 1.2.2 б — 12(3), 1.2.2 е va 5 — qoʻllanmaydi; uzunlik 30 / 30 / 18 / —.
+ * 2-izoh: 8 va 9 ballda shifoxona va maktab ≤ 3 qavat, bolalar bogʻchasi ≤ 2; 9 dan yuqori — uchalasi ≤ 2 qavat; 9* — bir qavat.
  */
-export const SYS_HT: Record<ConstructSys, { h: (number | null)[]; f: (number | null)[]; len9p: number | null }> = {
-  monolit: { h: [80, 65, 50, 12], f: [20, 16, 12, 3], len9p: 36 },
-  karkas: { h: [56, 42, 33, 15], f: [16, 12, 9, 4], len9p: 40 },
-  toldirgich: { h: [38, 24, 19, 12], f: [10, 7, 5, 3], len9p: 24 },
-  gisht: { h: [22, 18, 12, null], f: [5, 4, 3, null], len9p: null },
+export const SYS_HT: Record<ConstructSys, { h: (number | null)[]; f: (number | null)[]; len9p: number | null; len9s: number | null }> = {
+  monolit: { h: [80, 65, 50, 12, 9], f: [20, 16, 12, 3, 2], len9p: 36, len9s: 30 },
+  karkas: { h: [56, 42, 33, 15, 12], f: [16, 12, 9, 4, 3], len9p: 40, len9s: 30 },
+  toldirgich: { h: [38, 24, 19, 12, null], f: [10, 7, 5, 3, null], len9p: 24, len9s: 18 },
+  gisht: { h: [22, 18, 12, null, null], f: [5, 4, 3, null, null], len9p: null, len9s: null },
 };
+/** 9* ustuni amal qiladimi: punkt ZMEB zonada va maydon bali 9 yoki undan yuqori (tadqiqot bilan pasaytirilgan ball — oʻz ustuni) */
+const col9s = (ball: number): boolean => ball >= 9 && pnStar();
 /* ---- 19.12.2026: Ukraina toʻplami — ДБН В.1.1-12:2025 (01.07.2026 dan amalda, 2014-yil tahriri oʻrnida), Г ilova ---- */
 export const UA_SEIS_SRC = 'ДБН В.1.1-12:2025';
 /**
@@ -88,6 +92,7 @@ export const sysName = (sys: ConstructSys, set: NormSet = planNorm()): string =>
 export function lenLimit(sys: ConstructSys, ball: number, set: NormSet = planNorm()): number | null {
   if (set === 'UA') return ball < 7 ? null : ball >= 9 ? 60 : 80;   // Г.1.3: 7 va 8 ball — 80 m, 9 ball — 60 m
   const d = SYS[sys] ?? SYS.monolit; if (ball < 7) return null;
+  if (col9s(ball)) return SYS_HT[sys]?.len9s ?? 0;
   if (ball > 9) return SYS_HT[sys]?.len9p ?? 0;   // gʻisht devorlar >9 ballda — qoʻllanmaydi (0)
   return d.len[Math.max(0, Math.min(2, Math.round(ball) - 7))];
 }
@@ -98,7 +103,7 @@ export function heightLimit(sys: ConstructSys, ball: number, set: NormSet = plan
     const n = (SYS_UA[sys] ?? SYS_UA.monolit).f[Math.max(0, Math.round(ball) - 6)]; return ball < 6 || n == null ? null : { h: uaStoreyH(n), f: n };
   }
   if (ball < 7) return null;
-  const t = SYS_HT[sys] ?? SYS_HT.monolit, i = ball > 9 ? 3 : Math.max(0, Math.min(2, Math.round(ball) - 7));
+  const t = SYS_HT[sys] ?? SYS_HT.monolit, i = col9s(ball) ? 4 : ball > 9 ? 3 : Math.max(0, Math.min(2, Math.round(ball) - 7));
   return { h: t.h[i], f: t.f[i] };
 }
 /**
@@ -107,12 +112,14 @@ export function heightLimit(sys: ConstructSys, ball: number, set: NormSet = plan
  * (2-bob: «balandligi 70 m dan baland») chiziqsiz hisob asosida loyihalanadi; 5-jadval (balandlik sinflari, BBS) — SLS 1, 1a, 2, 2a uchun
  * H ≤ 100 m; 6–7-jadvallar — monolit temir-beton. Shu sababli monolit binoda QMQ 2.01.03-19, 3.1-jadval chegarasidan baland,
  * lekin ≤ 100 m — «mos emas» emas, «koʻrib chiqish» (alohida seysmik hisob). null — tizim ShNQ 2.01.06-25 doirasida emas.
+ * 24.12: 9* zonada bu yoʻl yoʻq — 3.1-jadval chegarasidan (9 m) baland bino «mos emas»; chegarani oʻzgartirish — faqat 5-izohdagi MTSH bilan.
  */
-export function tallMax(sys: ConstructSys, set: NormSet = planNorm()): number | null { return set !== 'UA' && sys === 'monolit' ? 100 : null; }
+export function tallMax(sys: ConstructSys, set: NormSet = planNorm(), ball = 9): number | null { return set !== 'UA' && sys === 'monolit' && !col9s(ball) ? 100 : null; }
 /** 2-izoh: ijtimoiy binolar qavatlari chegarasi (null — cheklov yoʻq) */
 export function socialFloorLimit(use: string, ball: number, set: NormSet = planNorm()): number | null {
   // ДБН В.2.2-3:2018, 6.9 — maktab ≤ 3 (yirik shaharda 4, seysmik hududda emas); ДБН В.2.2-4:2026, 7.1.4 — bogʻcha 2, seysmik hududda ≤ 2 (3 — qoʻshimcha shartlar bilan)
   if (set === 'UA') return use === 'maktab' ? 3 : use === 'mtm' ? 2 : null;
+  if (col9s(ball)) return use === 'maktab' || use === 'mtm' ? 1 : null;
   if (ball > 9) return use === 'maktab' || use === 'mtm' ? 2 : null;
   if (ball >= 8) return use === 'maktab' ? 3 : use === 'mtm' ? 2 : null;
   return null;

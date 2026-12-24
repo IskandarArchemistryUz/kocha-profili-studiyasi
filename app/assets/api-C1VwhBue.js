@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-DIsHYV8A.js";
