@@ -6,7 +6,7 @@ import { ODAM, buildOdam, type OdamKind } from '../../src/kochasoz/uch/odam';
 
 /** Koʻchasoz «3D» koʻrinishi — qabul testi (24.12.2026, egasi soʻrovi: bekat, oʻtish joyi, skameyka, odamlar) */
 const sahna = (els: AxoSection['els']): THREE.Scene => buildAxo({ els, rl: els.reduce((a, e) => a + e[1], 0), bL: 0, bR: 0 }, 'rangli').scene;
-const nomlar = (s: THREE.Scene, k: 'mebel' | 'odam'): string[] => { const o: string[] = []; s.traverse(e => { if (e.userData[k]) o.push(String(e.userData[k])); }); return o; };
+const nomlar = (s: THREE.Scene, k: 'mebel' | 'odam' | 'transport'): string[] => { const o: string[] = []; s.traverse(e => { if (e.userData[k]) o.push(String(e.userData[k])); }); return o; };
 const BRT: AxoSection['els'] = [['piy', 3], ['yash', 2, { daraxt: true, orin: true }], ['qat', 3.5], ['med', 4, { bekat: true }], ['bus', 3.75], ['bus', 3.75], ['med', 4, { bekat: true }], ['qat', 3.5], ['piy', 3]];
 
 describe('Koʻchasoz 3D', () => {
@@ -33,6 +33,10 @@ describe('Koʻchasoz 3D', () => {
     expect(nomlar(S, 'mebel')).toContain('parklet');
     const kuz: number[] = []; S.traverse(e => { if (e.name === 'shina') kuz.push(new THREE.Box3().setFromObject(e).getCenter(new THREE.Vector3()).z); });
     expect(kuz.length).toBeGreaterThan(2); expect(kuz.every(z => z < 13 || z > 23)).toBe(true);
+  });
+  it('rejaga qoʻyiladigan har bir element 3D da ham chiziladi', () => {
+    const T: [string, string, number, string][] = [['shpalera', 'yash', 8, 'shpalera'], ['buta', 'yash', 3, 'buta'], ['pavilyon', 'front', 6.6, 'pavilyon'], ['peshtaxta', 'front', 2.1, 'peshtaxta'], ['kiosk', 'front', 3, 'kiosk'], ['yuklash', 'park', 8, 'yuk'], ['taksi', 'park', 6, 'taksibelgi'], ['samokat', 'mebel', 4, 'samokat'], ['terrasa', 'front', 6, 'kafe'], ['velopark', 'yash', 5, 'velo'], ['orindiq', 'yash', 2, 'skameyka'], ['axlat', 'mebel', 0.6, 'urna'], ['gul', 'front', 1, 'vazon'], ['bekat', 'park', 10, 'bekat'], ['parklet', 'park', 6, 'parklet'], ['daraxt', 'yash', 2.5, 'panjara']];
+    for (const [t, zona, l, model] of T) { const S = buildAxo({ els: [['piy', 3], [zona, 3], ['qat', 3.5], ['piy', 3]], rl: 12.5, bL: 0, bR: 0, PL: [{ t, z: 1, y: 10, l }] }, 'rangli').scene; expect(nomlar(S, 'mebel'), t).toContain(model); if (t === 'taksi' || t === 'yuklash') expect(nomlar(S, 'transport'), t).toContain(t === 'taksi' ? 'taksi' : 'furgon'); }
   });
   it('bekat tablosi va kozirogi osti piyoda boshidan baland; old tomonda (yon devorlar orasida) toʻsiq yoʻq', () => {
     const g = buildMebel('iqlim'), v = new THREE.Vector3(); let past = 9; g.updateMatrixWorld(true);
