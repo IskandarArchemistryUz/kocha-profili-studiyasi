@@ -895,7 +895,7 @@ describe('render — prompt kompilyatori', () => {
   it('16.12: xizmat tavsifi (hint) — MATERIALS material bandiga, qolgani PROJECT DESCRIPTION geometriya oldiga; boshqaruv belgilari tozalanadi, 1500 belgi (Koʻchasoz zona pasporti)', () => {
     const hint = 'SCENE: residential courtyard of 4 sections (9 floors)\u0007 ZONES: playground, lawn ELEMENTS: 12 trees MATERIALS: lawn grass, light concrete pavers. RULES: keep every building in place';
     const p = compilePrompt({ subj: 'joy', style: 'foto', hint });
-    expect(p).toMatch(/MATERIALS: realistic facade and ground materials; lawn grass, light concrete pavers\./);
+    expect(p).toMatch(/MATERIALS: realistic facade and ground materials with natural texture: [^;]+; lawn grass, light concrete pavers\./);
     expect(p).toContain('PROJECT DESCRIPTION: SCENE: residential courtyard of 4 sections (9 floors) ZONES: playground, lawn ELEMENTS: 12 trees RULES: keep every building in place.');
     expect(p.indexOf('PROJECT DESCRIPTION')).toBeLessThan(p.indexOf('GEOMETRY'));
     expect(p).not.toMatch(/[\u0000-\u001f]/);

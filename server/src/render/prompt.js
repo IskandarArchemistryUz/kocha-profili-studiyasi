@@ -23,7 +23,7 @@ const SECTION = 'SECTION: this is a cross-section, not a facade view. Keep the c
 
 /** Uslublar — brauzerdagi STY roʻyxati bilan bir xil id; har biri bandlarga ajratilgan */
 export const STYLE = Object.freeze({
-  foto: { light: 'clear daytime sky, soft natural sunlight with crisp realistic shadows', context: 'people walking, street trees with full foliage, cars on the streets', material: 'realistic facade and ground materials', look: 'photorealistic architectural visualization' },
+  foto: { light: 'clear bright daylight, natural sun with soft-edged shadows and a light distant haze', context: 'a few people walking, naturally grown street trees, a few cars driving on the streets', material: 'realistic facade and ground materials with natural texture: asphalt with faint tyre marks, real paving joints, grass that is not one flat green', look: 'a real photograph taken on site with a professional camera, natural colours, not a CGI rendering or a scale model' },
   oltin: { light: 'golden hour: warm low sun, long soft shadows, glowing windows, light atmospheric haze', context: 'calm street life, trees in full foliage', material: 'realistic materials catching warm light', look: 'photorealistic architectural visualization' },
   kech: { light: 'dusk / blue hour: deep blue sky, warm interior lights in windows, street lamps on', context: 'evening street life, car light trails', material: 'realistic materials with reflections of artificial light', look: 'photorealistic architectural visualization' },
   qish: { light: 'overcast soft winter light', context: 'light snow on roofs and ground, bare deciduous trees, people in winter clothes', material: 'realistic wet and snowy surfaces', look: 'photorealistic architectural visualization' },
