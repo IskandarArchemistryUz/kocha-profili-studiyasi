@@ -12,9 +12,10 @@ import { MTM_M2, SCHOOL_M2, uaSchoolPer } from './mtmrule';
 import { projNorm } from './projnorm';
 import { landBalance, type LandBalance } from './limits';
 import { useDef, resShare } from './uses';
-import { planApartments, floorParts } from './apartments';
+import { planApartments, floorParts, type SecPlan } from './apartments';
 import { jobsFrom } from './jobs';
-import { tieredGfa } from './tiers';
+import { binoMaydoni } from './tiers';
+import { bkXonadon } from './bkshakl';
 import { landscape, greenBalance, yardHard, PLAY_NORM, UA_PLAY_NORM, soilOf, SOIL_RHO } from './landscape';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { roofUseOf } from './roof';
@@ -172,7 +173,19 @@ function deriveBare(doc: Project): Derived {
 }
 
 /** Binoning umumiy maydoni, m²: qavatlar (cheginishlari bilan) va antresol. Kvartiralar hisobini kutmaydi — «Qatlamlarga ajratish» darhol ochiladi. r — bino izi, metrda */
-export const buildingGfa = (s: Settings, b: Building, r: XY[]): number => (b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : area(r) * b.floors) + (hasAntresol(s, b) ? area(r) * ANTRESOL_SHARE : 0);
+export const buildingGfa = (s: Settings, b: Building, r: XY[]): number => binoMaydoni(b, r) + (hasAntresol(s, b) ? area(r) * ANTRESOL_SHARE : 0);
+
+const jami = (n: Record<number, number>): number => Object.values(n).reduce((a, b) => a + b, 0);
+/** 24.12: Binokorda tahrirlangan binoning xonadonlari, xonalar soni boʻyicha: jami oʻsha yerda sanalgan, taqsimoti shu yerdagi rejadan mutanosib (eng katta qoldiq usuli).
+ *  Boshqa binoda va xonalari hali nomlanmagan loyihada null — odatdagidek rejadan sanaladi */
+function bkSanoq(doc: Project, p: SecPlan, parts: SecPlan[]): Record<number, number> | null {
+  const b = doc.buildings.find(x => x.id === p.bid), n = b?.bk ? bkXonadon(b, ringLocal(frame(doc.origin), b.footprint)) : null; if (!n) return null;
+  const R: Record<number, number> = {}; for (const q of parts) for (const a of q.layout.apts) R[a.rooms] = (R[a.rooms] ?? 0) + (q.f1 - q.f0);
+  const bor = jami(R); if (!bor || bor === n) return bor ? R : null;
+  const K = Object.keys(R).map(Number), u = K.map(k => R[k] * n / bor), o = u.map(Math.floor), qol = n - o.reduce((a, c) => a + c, 0);
+  K.map((_, i) => i).sort((i, j) => u[j] - o[j] - (u[i] - o[i])).slice(0, qol).forEach(i => o[i]++);
+  return Object.fromEntries(K.map((k, i) => [k, o[i]]));
+}
 
 /** 29-jadval uchun binoning noturar qismi: turar joy binosida — oʻrnatilgan joylar, savdo va aralash binoda — savdo zali, m² (qolgan funksiyalar — GFA boʻyicha) */
 function tradePart(b: Project['buildings'][number], nonRes: number): { builtIn: number; trade: number } {
@@ -192,10 +205,10 @@ export function groupParkingParts(doc: Project, grp: string): Record<string, num
   const fr = frame(doc.origin), s = doc.settings, ua = projNorm(doc) === 'UA', homes = homeIds(doc), ids = new Set(own.map(b => b.id)), D = deriveBare(doc);
   const gfa: Record<string, number> = {}, tradeAreas: number[] = [], builtIn: number[] = []; let res = 0;
   for (const b of own) {
-    const r = ringLocal(fr, b.footprint), a = area(r), u = useSplit(doc, b, a, b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : a * b.floors), t = tradePart(b, u.nonRes + u.ant);
+    const r = ringLocal(fr, b.footprint), a = area(r), u = useSplit(doc, b, a, binoMaydoni(b, r)), t = tradePart(b, u.nonRes + u.ant);
     res += u.res; gfa[b.use] = (gfa[b.use] ?? 0) + u.nonRes + u.ant; if (t.builtIn > 0) builtIn.push(t.builtIn); if (t.trade > 0) tradeAreas.push(t.trade);
   }
-  const pl = planApartments(doc).filter(p => ids.has(p.bid) && !homes.has(p.bid)), cnt = (one: boolean) => pl.reduce((t, p) => t + p.layout.apts.filter(x => !one || x.rooms === 1).length * (p.f1 - p.f0), 0);
+  const pl = planApartments(doc).filter(p => ids.has(p.bid) && !homes.has(p.bid)).map(p => ({ p, n: bkSanoq(doc, p, [{ ...p, up: undefined }]) })), cnt = (one: boolean) => pl.reduce((t, { p, n }) => t + (n ? one ? n[1] ?? 0 : jami(n) : p.layout.apts.filter(x => !one || x.rooms === 1).length * (p.f1 - p.f0)), 0);
   const apartments = D.aptSource === 'sxema' ? cnt(false) : s.aptNet > 0 ? res * s.netToGross / s.aptNet : 0;
   return (ua ? parkingNeedUA : parkingNeed)({ ...(ua ? { one: cnt(true) } : {}), ...(ua && s.uaZone ? { zone: s.uaZone } : {}), apartments, tashkent: isTashkent(s.district), ofisGfa: (gfa.ofis ?? 0) + (gfa.mamuriy ?? 0), tradeAreas, builtIn, hotelGfa: gfa.mehmonxona ?? 0, clinicGfa: gfa.poliklinika ?? 0 });
 }
@@ -221,7 +234,7 @@ export function derive(doc: Project, /** hovli obodonlashtirilishi bilan */ hovl
     // ShNQ 2.08.01-24, 1-ilova, 10-band: «… bino ostidan oʻtish joylarining maydoni»; ShNQ 2.08.02-23, 11-ilova, 7-band
     if (!b.z0 || b.gen?.kind === 'arka') footprint += a;
     // cheginishlar (terrasalar) boʻlsa — oʻrtacha qavat maydoni kamayadi; turar/noturar ulushi shu nisbatda
-    const g = b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : a * b.floors, { res: rg, nonRes: nonResGfa, ant } = useSplit(doc, b, a, g);
+    const g = binoMaydoni(b, r), { res: rg, nonRes: nonResGfa, ant } = useSplit(doc, b, a, g);
     resGfa += rg;
     // 04.11 (audit): antresol binoning umumiy maydoniga kiradi — ShNQ 2.08.02-23, 11-ilova, 1-band («Антресоллар … ҳам бинонинг умумий
     // майдонига киритилиши керак»); ShNQ 2.08.01-24, 1-ilova, 8-band: ichki jamoat xonalari 2.08.02-23 boʻyicha hisoblanadi
@@ -249,10 +262,11 @@ export function derive(doc: Project, /** hovli obodonlashtirilishi bilan */ hovl
   greenRoof = doc.buildings.reduce((t, b) => t + (freeOf.get(b.id) ?? 0) * roofUseOf(b).green, 0);
   const pv = { kwp: pvRows.reduce((t, r) => t + r.kwp, 0), mwh: pvRows.reduce((t, r) => t + r.mwh, 0), panel: pvRows.reduce((t, r) => t + r.panel, 0), rows: pvRows };
   const houses = doc.buildings.filter(b => homes.has(b.id) && useDef(b.use).res > 0).length;
-  const parts = plans.flatMap(floorParts), fromPlan = parts.reduce((t, p) => t + p.layout.apts.length * (p.f1 - p.f0), 0) + houses;
+  const bk = new Map(plans.map(p => [p.bid, bkSanoq(doc, p, floorParts(p))])), parts = plans.filter(p => !bk.get(p.bid)).flatMap(floorParts), fromPlan = parts.reduce((t, p) => t + p.layout.apts.length * (p.f1 - p.f0), 0) + [...bk.values()].reduce((t, n) => t + (n ? jami(n) : 0), 0) + houses;
   const aptSource: 'sxema' | 'taxmin' = fromPlan > 0 ? 'sxema' : 'taxmin';
   const aptByRooms: Record<number, number> = {}, resByFloors: Record<number, number> = {};
   for (const p of parts) for (const a of p.layout.apts) aptByRooms[a.rooms] = (aptByRooms[a.rooms] ?? 0) + (p.f1 - p.f0);
+  for (const n of bk.values()) if (n) for (const [k, v] of Object.entries(n)) aptByRooms[+k] = (aptByRooms[+k] ?? 0) + v;
   for (const b of doc.buildings) if (useDef(b.use).res > 0) resByFloors[b.floors] = (resByFloors[b.floors] ?? 0) + 1;
   const apartments = fromPlan > 0 ? fromPlan : s.aptNet > 0 ? resNet / s.aptNet : 0;
   // Ukraina: xonadonlar × 2,5 kishi — ДБН Б.2.2-12:2019, п. 6.1.5 va 6.1.15 (bitta xonadon — bitta oila)
@@ -346,7 +360,7 @@ export function derive(doc: Project, /** hovli obodonlashtirilishi bilan */ hovl
   const byCls = new Map<string, { a: number; lo: number; hi: number }>();
   for (const b of doc.buildings) {
     const u = useDef(b.use); if (u.res <= 0 || b.gen?.kind === 'stilobat') continue;
-    const r = ringLocal(fr, b.footprint), a = area(r), rn = (b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) / Math.max(1, b.floors) : a) * Math.max(0, b.floors - b.nonRes) * resShare(b.use, b.nonRes) * s.netToGross;
+    const r = ringLocal(fr, b.footprint), rn = binoMaydoni(b, r) / Math.max(1, b.floors) * Math.max(0, b.floors - b.nonRes) * resShare(b.use, b.nonRes) * s.netToGross;
     if (rn <= 0) continue;
     let key: string, lo: number, hi: number;
     if (b.gen?.plot || b.use === 'yakka') { const pa = b.gen?.plot ? area(ringLocal(fr, b.gen.plot)) : 400; [key, lo, hi] = pa < 400 ? ['≤ 0,04 ga', 1800, 1800] : pa < 1000 ? ['0,04–0,10 ga', 1200, 1200] : ['0,10–0,15 ga', 1000, 1000]; }

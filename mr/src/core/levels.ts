@@ -5,12 +5,14 @@
  * Sath k (0 — yer): E(k) = k · fh + (k > 0 ? dg : 0), dg = groundH − fh.
  */
 import type { Building, Settings } from './doc';
+import { bkSath, type Bk } from './bkshakl';
 
 export const groundH = (s: Pick<Settings, 'floorHeight' | 'groundH'>): number => (s.groundH != null && s.groundH > 0 ? s.groundH : s.floorHeight);
 /** baland 1-qavatli bino */
 export const tallBase = (b: Pick<Building, 'nonRes' | 'z0'>): boolean => (b.nonRes ?? 0) > 0 || (b.z0 ?? 0) > 0;
 /** binoning yer sathidan k-sath balandligi (k — umumiy sath: z0 + mahalliy qavat) */
-export function levelZ(s: Pick<Settings, 'floorHeight' | 'groundH'>, b: Pick<Building, 'nonRes' | 'z0'> & { hall?: number; gh?: number }, k: number): number {
+export function levelZ(s: Pick<Settings, 'floorHeight' | 'groundH'>, b: Pick<Building, 'nonRes' | 'z0'> & { hall?: number; gh?: number; floors?: number; bk?: Bk }, k: number): number {
+  const q = b.bk ? bkSath(b, k) : null; if (q != null) return q;   // 24.12: Binokorda tahrirlangan bino — oʻz qavat balandliklari
   // 02.11: katta oraliqli zal (ombor, logistika) — 1-qavat balandligi binoning oʻzida (groundH emas)
   if (b.hall && !(b.z0 ?? 0)) return k <= 0 ? 0 : b.hall + (k - 1) * s.floorHeight;
   // 04.11: binoning oʻz 1-qavat balandligi (gh) — har qanday bino uchun (stilobat ustidagi seksiyada — stilobatniki hisobga olinmaydi)
@@ -18,7 +20,7 @@ export function levelZ(s: Pick<Settings, 'floorHeight' | 'groundH'>, b: Pick<Bui
   return k <= 0 ? 0 : k * fh + dg;
 }
 /** bino oʻz qavatlari boʻyicha: pastki sath, mahalliy qavat f ning pastki sathi, tepasi, balandligi (yer sathidan) */
-export function bLevels(s: Pick<Settings, 'floorHeight' | 'groundH'>, b: Pick<Building, 'nonRes' | 'z0' | 'floors'> & { hall?: number; gh?: number }): { z0: number; at: (f: number) => number; top: number; h: number; fh1: number } {
+export function bLevels(s: Pick<Settings, 'floorHeight' | 'groundH'>, b: Pick<Building, 'nonRes' | 'z0' | 'floors'> & { hall?: number; gh?: number; bk?: Bk }): { z0: number; at: (f: number) => number; top: number; h: number; fh1: number } {
   const k0 = b.z0 ?? 0, at = (f: number) => levelZ(s, b, k0 + f), z0 = at(0), top = at(b.floors);
   return { z0, at, top, h: top - z0, fh1: at(1) - z0 };
 }

@@ -3,6 +3,8 @@
  * Har cheginish oldingisining ustiga qoʻshiladi. Natija — qavat oraliqlari va ularning dogʻi.
  */
 import { area, signedArea, type XY } from './geo';
+import type { Building } from './doc';
+import { bkMaydon } from './bkshakl';
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 
 /** inset > 0 — ichkariga (terrasa), < 0 — tashqariga (konsol) */
@@ -105,6 +107,9 @@ function matchEdge(cur: XY[], line: [XY, XY]): number | undefined {
 export function tieredGfa(r: XY[], floors: number, tiers?: Tier[]): number {
   return tierParts(r, floors, tiers).reduce((t, p) => t + area(p.ring) * (p.f1 - p.f0), 0);
 }
+
+/** Binoning yer usti maydoni (antresolsiz), m²: cheginishlari bilan; 24.12 — Binokorda tahrirlangan boʻlsa, oʻsha yerdagi qavat konturlaridan */
+export const binoMaydoni = (b: Building, r: XY[]): number => bkMaydon(b, r) ?? (b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : area(r) * b.floors);
 
 /** Bitta devorni normal boʻyicha siljitish (itarish/tortish): + tashqariga */
 export function pushEdge(r: XY[], edge: number, d: number): XY[] | null {

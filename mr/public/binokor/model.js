@@ -56,7 +56,7 @@ const BP = (() => {
      t — fasad boʻylab masofa, tashqaridan qaraganda chapdan oʻngga. Tashqi devorlar soat mili
      yoʻnalishida chizilgan, shuning uchun devor boshi oʻngda: s = L − t. */
   // oʻqlardan boshlangan loyihada oraliq oʻqda ham boʻlinadi: ustunga deraza tushmaydi. Oʻqdagi devor oʻqning nomi bilan yuradi, shuning uchun devor qoʻshilsa ham fasad qoidasi joyida qoladi
-  const oqlab = (S, p, T) => { const Q = typeof OQ === 'undefined' ? [] : OQ.fasadda(S, p); if (!Q.length) return T; const R = T.map(j => Object.assign({}, j)); Q.forEach(q => { const j = R.find(z => Math.abs(z.t - q.t) < 260); if (j) { const h = Math.max(j.h + Math.abs(j.t - q.t), 200); Object.assign(j, { id: q.id, t: q.t, h }); } else R.push({ id: q.id, t: q.t, h: 200 }); }); return R.sort((a, b) => a.t - b.t); };
+  const oqlab = (S, p, T) => { const Q = typeof OQ === 'undefined' ? [] : OQ.fasadda(S, p); if (!Q.length) return T; const R = T.map(j => Object.assign({}, j)); Q.forEach(q => { const j = R.find(z => Math.abs(z.t - q.t) < 260); if (j) { const h = Math.max(j.h + Math.abs(j.t - q.t), 200); Object.assign(j, { id: q.id, t: q.t, h }); } else if (!S.oq.d) R.push({ id: q.id, t: q.t, h: 200 }); }); return R.sort((a, b) => a.t - b.t); };
   function fasXom(S, f, g, mod) {
     const F = S.fas[f], w = devor(S, F.walls[g]), p = pos(S.M, w), L = V.len(V.sub(p.b, p.a)), T = tutash(S.M, w).map(j => ({ id: j.id, t: L - j.s, h: j.t / 2 })).sort((a, b) => a.t - b.t);
     const ch = S.ci && g === 'L2' ? S.M.chet[f] : ['', ''], E = [{ id: ch[0], t: 0, h: qalin(w.type) / 2 }, ...oqlab(S, p, T), { id: ch[1], t: L, h: qalin(w.type) / 2 }], M = mod || F.mod, bays = []; // ch — ichkariga olingan qavatda chetki boʻlak ham oʻz xonasining nomida qoladi

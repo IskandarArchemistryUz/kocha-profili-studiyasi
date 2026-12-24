@@ -232,7 +232,7 @@ body:not(.klav) :is(#reja,#kesim,#uch){outline:0}
 #reja.ochil>*{animation:kir .5s calc(var(--t,0ms) + .65s) both}#reja.ochil>:is(.oqlar,.oqdoira){animation:none}
 #reja.ochil .oqlar path{transform-box:fill-box;transform-origin:0 100%;animation:oqTik .7s var(--t,0ms) cubic-bezier(.2,.7,.2,1) both}#reja.ochil .oqlar path[d*=H]{animation-name:oqYotiq}#reja.ochil .oqdoira>g{animation:kir .35s calc(var(--t,0ms) + .1s) both}
 @keyframes oqTik{from{transform:scaleY(0)}}@keyframes oqYotiq{from{transform:scaleX(0)}}
-#asbob{position:absolute;left:calc(var(--chap,0px) + 14px);top:14px;z-index:4;transition:left .32s var(--yum)}
+#asbob{position:absolute;left:calc(var(--chap,0px) + 14px + var(--blok,0px));top:14px;z-index:4;transition:left .32s var(--yum)}
 #asbob .sozlar{flex-wrap:nowrap;width:max-content;padding:3px;border-radius:var(--rk);background:var(--oq);box-shadow:inset 0 0 0 1px var(--chiz)}
 #asbob button{display:flex;align-items:center;gap:6px;min-height:32px;padding:0 11px 0 8px;border-radius:9px}
 #asbob svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -456,7 +456,7 @@ body.blokda #panel>.asosiy{width:100%;min-height:40px;margin:2px 0 8px;backgroun
 .blokh{margin-top:12px;font-size:12.5px;line-height:1.4;color:var(--yozuv);text-wrap:pretty}.blokh.ogohi{margin-top:6px;color:var(--bad)}
 #uzlar{transition:opacity .25s}.uchmoqda #uzlar{opacity:0;transition:none}
 @media(max-height:640px) and (min-width:761px){#blokB{top:8px}}
-@media(max-width:760px){#koz .hozir{min-height:38px}#koz .ik{width:38px;height:38px}#blokB{left:10px;top:10px}#blokB .hozir,#blokB>:is(.asosiy,.oddiy){min-height:38px}.blokda #panel header .ik{width:40px;height:40px}}
+@media(max-width:760px){#asbob{left:10px}#blokB:not([hidden])~#asbob,#sahna:has(#blokB:not([hidden])) #asbob{top:58px}#koz .hozir{min-height:38px}#koz .ik{width:38px;height:38px}#blokB{left:10px;top:10px}#blokB .hozir,#blokB>:is(.asosiy,.oddiy){min-height:38px}.blokda #panel header .ik{width:40px;height:40px}}
 
 /* ================= loyihalar sahifasi: tuzilishi sodda.css da (Koʻchasoz, Render va boshqalar bilan bir xil), bu yerda asosi ================= */
 .bkp{position:fixed;inset:0;z-index:15;overflow:auto;color:var(--siyoh)}
@@ -482,6 +482,7 @@ html.sodda .bkp #bkpNamuna{height:48px;padding:0 20px;border-radius:14px;box-sha
 @media(hover:hover){.bkp-sor footer button:not(.asosiy):hover{background:var(--tola)}}
 
 /* ================= tungi mavzu: panel va oynalardagi chizmalar qogʻozda qoladi ================= */
+html[data-theme=dark] :is(#panel,#oyna,#menyu) .plitka>i.rg{mix-blend-mode:normal}
 html[data-theme=dark] :is(#panel,#oyna,#menyu) :is(.plitka>i:not(.blg,.rg),.plitka>svg,.borlar i,.borlar svg,.ktq button>i:not(.blg),.ktq button>svg,.ustlar svg,.qatRasm,.chizmasi svg,.ikki svg){background-color:#f2f1ee;mix-blend-mode:normal;opacity:1;color:#141414}
 html[data-theme=dark] :is(#panel,#oyna) :is(.borlar i,.borlar svg,.ktq button>i:not(.blg),.ktq button>svg,.ustlar svg){border-radius:6px}
 html[data-theme=dark] :is(.xarita,.xarita1,.xaritaK,.varaq){--oq:#fff;--siyoh:#141414;--siyoh2:#3a3936;--yozuv:#6b6965;--xira:#a19e97;--tola:#ecebe8;--tola2:#e3e1dc;--tanlangan:#d6d3cc;--teskari:#fff;color:#141414}

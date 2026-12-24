@@ -234,6 +234,11 @@ export function planApartments(doc: Project): SecPlan[] {
   if (aptMemo && aptMemo.k.every((x, i) => x === k[i])) return aptMemo.v;
   const v = planApartmentsRaw(doc); aptMemo = { k, v }; return v;
 }
+/** Bitta binoning rejasi: hamma seksiyaning hisobi tayyor boʻlsa — oʻshandan, aks holda faqat shu binoniki hisoblanadi (butun loyihani asosiy oqimda kutish 10 s gacha) */
+export function binoRejasi(doc: Project, bid: string): SecPlan | null {
+  const mix = doc.settings.aptMix; if (!missingSecs(doc, mix).length) return planApartments(doc).find(p => p.bid === bid) ?? null;
+  return withPN(projNorm(doc), () => { const { all, planOne, keyOf } = planCtx(doc, mix), i = all.findIndex(x => x.b.id === bid); return i >= 0 && keyOf(i) != null ? planOne(all[i]) : null; });
+}
 /** Turar joy seksiyalari rejasi (uylar, taunhauslar va stilobat — kvartirali emas) */
 function planApartmentsRaw(doc: Project): SecPlan[] { const g = planSteps(doc); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
 /** 10.12 (sovuq hisob parallel): xuddi shu hisob, lekin har oʻtishdan oldin `warm(miks)` kutiladi — hisob workeri shu paytda keshda yoʻq seksiyalarni
@@ -403,7 +408,7 @@ function planCtx(doc: PlanDoc, mix: number[]) {
   /** seksiya kaliti; null — turar joy emas (rejalanmaydi) */
   const keyOf = (si: number): string | null => {
     const s = all[si], b: PlanB = s.b; if (useDef(b.use).res <= 0 || b.floors - b.nonRes < 1) return null;
-    let key = G + '\u0001' + JSON.stringify([b.id, b.footprint, b.use, b.floors, b.nonRes, b.z0 ?? 0, b.gen?.kind ?? '', b.hall ?? null, b.gh ?? null, b.planEdit ?? null, blankEnds(doc, b.id), ...(b.tiers?.length ? [b.tiers] : []), ...(s.tq.length ? [s.tq.map(q => [q.f0, q.ring?.map(p => p.map(v => Math.round(v * 1000))) ?? 0])] : [])]);
+    let key = G + '\u0001' + JSON.stringify([b.id, b.footprint, b.use, b.floors, b.nonRes, b.z0 ?? 0, b.gen?.kind ?? '', b.hall ?? null, b.gh ?? null, b.planEdit ?? null, blankEnds(doc, b.id), ...(b.bk ? [b.bk.y.q.map(q => [q[0], q[1]])] : []), ...(b.tiers?.length ? [b.tiers] : []), ...(s.tq.length ? [s.tq.map(q => [q.f0, q.ring?.map(p => p.map(v => Math.round(v * 1000))) ?? 0])] : [])]);
     all.forEach((o, oi) => { const m = NB + s.out + o.out; if (oi !== si && o.bb[0] <= s.bb[2] + m && o.bb[2] >= s.bb[0] - m && o.bb[1] <= s.bb[3] + m && o.bb[3] >= s.bb[1] - m) key += '\u0001' + nbSig[oi]; });
     return hash2(key);
   };
@@ -492,7 +497,7 @@ function planSecs0(doc: PlanDoc, mix: number[], idxs: number[]): [string, SecPla
 
 /* ---- 10.12: binoma-bino reja keshi (mazmun boʻyicha kalit — hisob workerida hujjat har safar nusxa boʻlib keladi) ---- */
 /** reja oʻqiydigan bino maydonlari — boshqasi (material, rang, deraza, balkon, tom…) rejaga taʼsir qilmaydi va keshni eskirtirmaydi */
-type PlanB = Pick<Project['buildings'][number], 'id' | 'footprint' | 'use' | 'floors' | 'nonRes' | 'z0' | 'planEdit' | 'tiers'> & { hall?: number; gh?: number; gen?: { kind?: string } };
+type PlanB = Pick<Project['buildings'][number], 'id' | 'footprint' | 'use' | 'floors' | 'nonRes' | 'z0' | 'planEdit' | 'tiers' | 'bk'> & { hall?: number; gh?: number; gen?: { kind?: string } };
 const PLAN_S = ['construct', 'seismic', 'floorHeight', 'groundH', 'netToGross', 'm2PerPerson', 'aptNet', 'aptSize', 'studio1', 'aptMix'] as const;
 /** reja oʻqiydigan sozlamalar */
 type PlanS = Pick<Project['settings'], typeof PLAN_S[number]>;

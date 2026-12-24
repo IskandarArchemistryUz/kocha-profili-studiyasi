@@ -212,16 +212,23 @@ const WIN = `if (vNzW.y > 1.7 && vNzF.x > 0.0) {
 #endif
     if (near > 0.0) { float t = nzPr * nzK * 0.8, iu = nzPulse(u, wu, a0 + t * wu, a1 - t * wu) - nzPulse(u, wu, 0.5 - 0.35 * t * wu, 0.5 + 0.35 * t * wu), iv = f0 ? nzBand(v, wv, vNzF.y + t * wv, h1 - t * wv) : nzPulse(v / vNzF.w, wv / vNzF.w, (vNzF.y + t * wv) / vNzF.w, (h1 - t * wv) / vNzF.w);
       nzCol = nzMix(nzCol, nzInk, near * 0.5 * clamp(cu * cv - iu * iv, 0.0, 1.0)); } }`;
-const lamFn = (win: boolean): THREE.Material['onBeforeCompile'] => sh => {
-  Object.assign(sh.uniforms, FINE_U);
-  if (win) sh.vertexShader = 'attribute vec4 nzW;\nattribute vec4 nzF;\nvarying vec4 vNzW;\nvarying vec4 vNzF;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vNzW = nzW; vNzF = nzF;');
-  sh.fragmentShader = `uniform vec2 nzSun;\nuniform vec3 nzInk;\nuniform vec3 nzShade;\nuniform float nzPr;\nuniform float nzK;\n${win ? 'varying vec4 vNzW;\nvarying vec4 vNzF;\n' : ''}${PULSE}` + sh.fragmentShader.replace('#include <opaque_fragment>', `${TONE}\n  ${win ? WIN : ''}\n  outgoingLight = nzCol;\n#include <opaque_fragment>`);
+/** 24.12: alohida oyna yuzasi (scene/bkbino.ts, nzO — yuzadagi oʻrni va oʻlchami, m): tusi va yaqindagi rom chiziqlari devor sheyderidagi derazaniki bilan bir xil */
+const OYNA = `float wu = max(fwidth(vNzO.x), 1e-4), wv = max(fwidth(vNzO.y), 1e-4), near = smoothstep(16.0, 34.0, 3.3 / wu / nzPr);
+  nzCol = nzMix(nzCol, nzInk, (0.16 + 0.26 * (1.0 - 0.5 * nzL)) * (1.0 - 0.45 * near));
+  if (near > 0.0) { float t = nzPr * nzK * 0.8, ich = nzBand(vNzO.x, wu, t * wu, vNzO.z - t * wu) * nzBand(vNzO.y, wv, t * wv, vNzO.w - t * wv), orta = vNzO.z > 0.95 ? nzBand(vNzO.x, wu, 0.5 * vNzO.z - 0.35 * t * wu, 0.5 * vNzO.z + 0.35 * t * wu) : 0.0;
+    nzCol = nzMix(nzCol, nzInk, near * 0.5 * clamp(1.0 - ich + orta, 0.0, 1.0)); }`;
+type Tur = 'win' | 'oyna' | null;
+const ATR: Record<'win' | 'oyna', [string, string][]> = { win: [['nzW', 'vNzW'], ['nzF', 'vNzF']], oyna: [['nzO', 'vNzO']] };
+const lamFn = (tur: Tur): THREE.Material['onBeforeCompile'] => sh => {
+  Object.assign(sh.uniforms, FINE_U); const L = tur ? ATR[tur] : [];
+  if (tur) sh.vertexShader = L.map(([a, v]) => `attribute vec4 ${a};\nvarying vec4 ${v};\n`).join('') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n  ${L.map(([a, v]) => `${v} = ${a};`).join(' ')}`);
+  sh.fragmentShader = `uniform vec2 nzSun;\nuniform vec3 nzInk;\nuniform vec3 nzShade;\nuniform float nzPr;\nuniform float nzK;\n${L.map(([, v]) => `varying vec4 ${v};\n`).join('')}${PULSE}` + sh.fragmentShader.replace('#include <opaque_fragment>', `${TONE}\n  ${tur === 'win' ? WIN : tur ? OYNA : ''}\n  outgoingLight = nzCol;\n#include <opaque_fragment>`);
 };
-const lamPlain = lamFn(false), lamWin = lamFn(true), keyPlain = (): string => 'nozik-bino', keyWin = (): string => 'nozik-devor';
+const lamPlain = lamFn(null), lamWin = lamFn('win'), lamOyna = lamFn('oyna'), keyPlain = (): string => 'nozik-bino', keyWin = (): string => 'nozik-devor', keyOyna = (): string => 'nozik-oyna';
 /** Lambert materialni ikki tusli chizmaga oʻtkazadi (bir marta) */
-export function flatten(m: THREE.Material, win = false): void {
+export function flatten(m: THREE.Material, win: boolean | 'oyna' = false): void {
   if (!(m as THREE.MeshLambertMaterial).isMeshLambertMaterial || m.userData.fine) return;
-  m.userData.fine = true; m.onBeforeCompile = win ? lamWin : lamPlain; m.customProgramCacheKey = win ? keyWin : keyPlain; m.needsUpdate = true;
+  m.userData.fine = true; m.onBeforeCompile = win === 'oyna' ? lamOyna : win ? lamWin : lamPlain; m.customProgramCacheKey = win === 'oyna' ? keyOyna : win ? keyWin : keyPlain; m.needsUpdate = true;
 }
 
 export interface FineWin { w: number; sill: number; head: number }
@@ -891,9 +898,10 @@ export function fineColor(o: THREE.Object3D, c0: number, k: number, q: FineCtx):
   if (u.tree || u.finePlate || u.fineNum || u.fineInk) return {};
   if (q.own) {
     if (q.line) return null;
+    if (u.bkOyna) return { c: q.mat ? c0 : white };   // 24.12: Binokorda tahrirlangan bino oynalari
     const z = u.pvTop ? 0xdbe5ef : u.roofZone === 'pv' ? 0xd2d0ca : (u.roofZone ?? u.cover) === 'green' ? mixH(hx(P.tree), white, 0.25) : (u.roofZone ?? u.cover) === 'terr' ? 0xf4ece0 : null;
     if (z == null && q.mat && !u.roofBox) return { c: c0 };   // fasad materiallari binolar oʻrtasida umumiy — tanlov rangi qoʻshilmaydi, tanlangan bino konturi koʻk
-    return { c: q.sel ? mixH(z ?? white, q.selC, k === 0 && !(u.roofBox || u.gable || u.gableWin || u.front || u.wedgeWall || u.parapet) ? 0.2 : 0.08) : z ?? white };   // tom — toʻqroq, devor — ochroq
+    return { c: q.sel ? mixH(z ?? white, q.selC, k === 0 && !(u.roofBox || u.gable || u.gableWin || u.front || u.wedgeWall || u.parapet || u.bkDevor) ? 0.2 : 0.08) : z ?? white };   // tom — toʻqroq, devor — ochroq
   }
   const g = groundColor(u, c0, P); if (g) return { c: hx(g), a: 1 };
   if (u.fireLane || u.playEdge) return { hide: true };

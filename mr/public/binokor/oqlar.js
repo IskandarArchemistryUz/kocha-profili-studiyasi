@@ -1,6 +1,7 @@
 /* Oʻqlardan boshlash: loyiha tayyor binosiz, boʻsh oʻqlar toʻridan boshlanadi.
    Manbada qoʻshimcha:
      S.oq  = { x: [[id, mm], …], y: [[id, mm], …], n — keyingi id }: x — raqamli (tik) oʻqlar, y — harfli (yotiq) oʻqlar, mm — oʻrni
+     S.oq.d = 1 — oʻqlar fasadni boʻlmaydi: devorli binoda deraza faqat devorlar orasiga qarab joylashadi (Master rejadan kelgan bino)
      S.bir = 1 — hamma qavat rejasi bitta: faqat andoza qavat (L2) tahrirlanadi, 1-qavat undan koʻchiriladi (id oxirida «b»)
    Chetki oʻqlarda tashqi devorlar turadi. Fasad oʻq orasiga qarab boʻlinadi, karkas ustunlari oʻqlar kesishgan joyga tushadi.
    Amallar: oq (oraliq, oʻrni yoki nom tartibida butun qator), oq+, oq-, devor+, devor-, eshik+, eshik-, bir. */
@@ -13,14 +14,14 @@ const OQ = (() => {
 
   /* ================= boʻsh loyiha ================= */
   const TOMON = [['K', 'Koʻcha'], ['H', 'Hovli'], ['O', 'Oʻng yon'], ['C', 'Chap yon']];
-  function yasa(o = {}) { // { x, y — oraliqlar (mm), qavat, h1, h, tz, bir, W: [[x0, y0, x1, y1, tur]], D: [[x, y, eni]], Z: [[x, y, nomi]] }
+  function yasa(o = {}) { // { x, y — oraliqlar (mm), qavat, h1, h, tz, bir, W: [[x0, y0, x1, y1, tur]], D: [[x, y, eni]], Z: [[x, y, nomi]], L1, L2 — qavatning oʻz W va Z si, chet: 1 — fasad oʻqda emas, faqat devorda boʻlinadi }
     const yig = L => L.reduce((A, v) => A.concat(A[A.length - 1] + v), [0]), X = yig(o.x || [6000, 6000, 6000]), Y = yig(o.y || [6000, 6000]), L = X[X.length - 1], B = Y[Y.length - 1], n = o.qavat || 5; let k = 0, z = 0;
     const M = { layers: [], grids: [], cgrids: [], levels: Array.from({ length: n }, (v, i) => { const h = i ? o.h || 3000 : o.h1 || 3000, l = { id: 'L' + (i + 1), name: (i + 1) + '-qavat', h, z }; z += h; return l; }), base: 0, roof: { type: 'flat', slope: 0, over: 0 }, seq: 1, sections: [], site: null, el: [] };
     const dv = (l, tur, a, b, c, d) => add(M, { cat: 'wall', type: tur, a: freeAt(a, b), b: freeAt(c, d), ref: 'c', h: null, level: l }).id, id = { L1: {}, L2: {} };
-    ['L2'].concat(o.bir === 0 ? 'L1' : []).forEach(l => { [['H', 0, 0, L, 0], ['O', L, 0, L, B], ['K', L, B, 0, B], ['C', 0, B, 0, 0]].forEach(([f, ...p]) => { id[l][f] = dv(l, 'T400', ...p); }); (o.W || []).forEach(([a, b, c, d, tur]) => dv(l, tur || 'P120', a, b, c, d)); (o.Z || []).forEach(([a, b, nomi]) => add(M, { cat: 'zone', p: freeAt(a, b), name: nomi, level: l })); });
-    const S = { v: 3, M, dz: { w: 1500, h: 1500, sill: 900 }, fas: {}, tom: { t: 'tekis' }, yad: [], kon: { tz: o.tz || 'karkas' }, oq: { x: X.map(v => ['q' + ++k, v]), y: Y.map(v => ['q' + ++k, v]), n: k + 1 } }; if (o.bir !== 0) S.bir = 1;
+    ['L2'].concat(o.bir === 0 ? 'L1' : []).forEach(l => { [['H', 0, 0, L, 0], ['O', L, 0, L, B], ['K', L, B, 0, B], ['C', 0, B, 0, 0]].forEach(([f, ...p]) => { id[l][f] = dv(l, 'T400', ...p); }); const R = o[l] || o; (R.W || []).forEach(([a, b, c, d, tur]) => dv(l, tur || 'P120', a, b, c, d)); (R.Z || []).forEach(([a, b, nomi]) => add(M, { cat: 'zone', p: freeAt(a, b), name: nomi, level: l })); });
+    const S = { v: 3, M, dz: { w: 1500, h: 1500, sill: 900 }, fas: {}, tom: { t: 'tekis' }, yad: [], kon: { tz: o.tz || 'karkas' }, oq: { x: X.map(v => ['q' + ++k, v]), y: Y.map(v => ['q' + ++k, v]), n: k + 1 } }; if (o.bir !== 0) S.bir = 1; if (o.chet) S.oq.d = 1;
     TOMON.forEach(([f, nomi]) => { S.fas[f] = { nom: nomi, walls: { L1: o.bir === 0 ? id.L1[f] : id.L2[f] + 'b', L2: id.L2[f] }, mod: 3000, q: [{ q: [1, null], k: 'deraza' }] }; }); if (S.kon.tz === 'devor') delete S.kon;
-    let T = birla(S); (o.D || []).forEach(([x, y, w]) => { const d = devorda(T, 'L2', x, y); if (d) T = birla(eshikQosh(T, { id: d.e.id, s: d.s, w })); }); return kirish(T, o.kirish || 'K'); }
+    let T = birla(S); (o.D || []).forEach(([x, y, w]) => { const d = devorda(T, 'L2', x, y); if (d) T = birla(eshikQosh(T, { id: d.e.id, s: d.s, w })); }); return o.kirish === null ? T : kirish(T, o.kirish || 'K'); }
   // kirish eshigi: berilgan fasadning oʻrtasidagi (yoki t ga eng yaqin) oraliqqa
   function kirish(S, f, t) { const I = BP.fasInfo(S, f, 'L1'), c = t == null ? I.L / 2 : t, b = I.bays.slice().sort((p, q) => Math.abs((p.t0 + p.t1) / 2 - c) - Math.abs((q.t0 + q.t1) / 2 - c))[0]; if (!b) return S; try { return BP.apply(S, { a: 'katak', f, q: [1, 1], o: b.o, k: 'kirish' }); } catch (e) { return S; } }
 
