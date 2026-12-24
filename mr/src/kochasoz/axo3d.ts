@@ -122,6 +122,8 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
       if (t === 'yash' || t === 'mebel') box(w, 0.02, 4.4, x0, h, o - 2.2, '#dcd8cf', { cast: false });
       const rd = ['qat', 'bus', 'tram', 'park'], near = els[i + (left ? 1 : -1)]?.[0]; if (!rd.includes(t) && t !== 'med' && rd.includes(near ?? '')) { const xe = left ? x1 : x0, s = left ? -1 : 1; box(0.4, 0.014, 4, left ? xe - 0.75 : xe + 0.35, h + (t === 'yash' ? 0.02 : 0), o - 2, '#ead3a0', { cast: false, edges: false }); meb('svetofor', xe + s * 0.35, o + (k ? -2.4 : 2.4), h, yol); }
     });
+    if (t === 'yash' && f.buta) for (let z = 1.5; z < LG - 1; z += 1.5) if (!otish(z, 3) && !band(z - 0.8, z + 0.8) && !(f.orin && [7.5, 25.5].some(q => Math.abs(z - (OB ? q + 9 : q) - 0.4) < 2.3)) && !(f.velot && z > 19 && z < 24)) meb('buta', cx + (Math.round(z * 2) % 2 ? 0.25 : -0.25) * Math.min(1, w / 2), z, h, Math.round(z) % 2);
+    if (t === 'mebel' && f.belgi) for (const z of [10, 31]) meb('belgi', cx, z, h, 0);
     if ((t === 'mebel' || t === 'med') && f.fonar) for (let z = 7; z < LG; z += 24) meb(t === 'med' ? 'fonar2' : 'fonar1', cx, z, h, yol);   // qadam 20–25 m (dizayn kod, 2-jild, 3.1.2)
     if (t === 'piy' && f.odam !== false) {
       const nb = els[left ? i + 1 : i - 1], bk = nb?.[0] === 'bus' && !!(nb[2] as Record<string, unknown> | undefined)?.bekat && w >= 3.4;
@@ -141,7 +143,11 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
     if (f.bekat && t === 'bus') { const nb = els[left ? i - 1 : i + 1], katta = !!nb && nb[1] >= 3.4, o = katta ? 2.3 : 1.15, bx = left ? x0 - o : x1 + o, by = nb ? ZH[nb[0]] ?? 0 : 0.15; meb(katta ? 'iqlim' : 'bekat', bx, 30, by, yol); if (katta) kutish([['otirgan_ayol', 2.45, -0.74, 0], ['otirgan', 0.4, -0.74, 0], ['aravacha', -2.2, -0.2, 0.2], ['kutayotgan', -0.7, 0.75, 0.6], ['kutayotgan', 3.9, 0.95, 1.1]], bx, 30, by, yol); }   // joy yetsa — issiqqa moslangan bekat
     (sec.PL ?? []).forEach(p => {
       if (p.z !== i || p.y + p.l / 2 > LG) return; const z = p.y + p.l / 2, fc = t === 'front' ? yol : -yol, qator = (kind: MebelKind, step: number, face: number): void => { const n = Math.max(1, Math.floor(p.l / step)); for (let k = 0; k < n; k++) meb(kind, cx, z + (k - (n - 1) / 2) * step, h, face); };
-      if (p.t === 'orindiq') qator('skameyka', 2, fc); else if (p.t === 'axlat') meb('urna', cx, z, h, fc); else if (p.t === 'gul') meb('vazon', cx, z, h, fc); else if (p.t === 'velopark') qator('velo', 0.9, 0); else if (p.t === 'bekat') meb('bekat', cx, z, Math.max(h, 0.15), yol); else if (p.t === 'parklet') qator('parklet', 5, fc); else if (p.t === 'kiosk') meb('kiosk', cx, z, h, fc); else if (p.t === 'samokat') qator('samokat', 3, fc); else if (p.t === 'terrasa') qator('kafe', 2.6, 1); else if (p.t === 'daraxt') { meb('panjara', cx, z, h, 1); tree(cx, z, h, 8, 'T_bulut', i); }
+      if (p.t === 'orindiq') qator('skameyka', 2, fc); else if (p.t === 'axlat') meb('urna', cx, z, h, fc); else if (p.t === 'gul') meb('vazon', cx, z, h, fc); else if (p.t === 'velopark') qator('velo', 0.9, 0); else if (p.t === 'bekat') meb('bekat', cx, z, Math.max(h, 0.15), yol); else if (p.t === 'parklet') qator('parklet', 5, fc); else if (p.t === 'kiosk') meb('kiosk', cx, z, h, fc); else if (p.t === 'samokat') qator('samokat', 3, fc);
+      else if (p.t === 'shpalera') qator('shpalera', 2, fc); else if (p.t === 'buta') { for (let k = 0.5; k < p.l; k += 1) meb('buta', cx + (Math.round(k) % 2 ? 0.3 : -0.3) * Math.min(1, w / 2), p.y + k, h, k % 2 > 1 ? 1 : 0); }
+      else if (p.t === 'pavilyon') meb('pavilyon', cx, z, h, fc); else if (p.t === 'peshtaxta') meb('peshtaxta', cx, z, h, fc);
+      else if (p.t === 'yuklash') { meb('yuk', cx, z, 0, fc); veh('furgon', cx, z, !left); } else if (p.t === 'taksi') { meb('taksibelgi', cx, z, 0, fc); veh('taksi', cx, z, !left); }
+      else if (p.t === 'terrasa') qator('kafe', 2.6, 1); else if (p.t === 'daraxt') { meb('panjara', cx, z, h, 1); tree(cx, z, h, 8, 'T_bulut', i); }
     });
   });
   const target = new THREE.Vector3(rl / 2, layered ? -1 : 2, LG / 2);
