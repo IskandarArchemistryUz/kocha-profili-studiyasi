@@ -4,7 +4,8 @@
  * Qobiq: ekotizim sarlavhasi (5 xizmat), til (uz/en/ru), tungi rejim. Har rejim holati brauzerda saqlanadi;
  * B va Varaq bitta koʻcha maʼlumotini (kesim, rejadagi elementlar, tarmoqlar) birga ishlatadi.
  */
-import { scoped, ctxProject } from '../core/projctx';
+import { scoped, ctxProject, projectHref } from '../core/projctx';
+import { isSvcId } from '../storage/svcprojects';
 import { xizmatlarNav } from '../ui/xizmatlar';
 import { setSvcThumb, shrink } from '../storage/svcthumb';
 import { svcWatch } from '../storage/cloud';
@@ -25,6 +26,7 @@ import { mount, type DCLogic, type Mounted } from './dc';
 import { exportSvg, exportPdf, sendToChizmadon, saveJson, openJson, svgText, cleanSvg, exportPng, safeName } from './io';
 import { KESIM_OPTS_DEF, kesimDxf, type KesimOpts } from './kesimdxf';
 import { zonesOf, zonesText, zoneSvg, OTHER_C, type Zone } from './zonamap';
+import { qurilma, toliqTanla, toliqmi } from '../ui/telefon/qurilma';
 import { initStats } from '../core/stats';
 import '../account/pay';
 import { isDesktop } from '../ui/desktop';
@@ -201,6 +203,18 @@ function go(id: BoardId): void { location.hash = `#/${id}`; }
 
 let current: { id: BoardId; m: Mounted } | null = null;
 let seq = 0;
+/** 23.12 (egasi): telefon va planshetda Kesim oʻz ekranida (qurilma/). Holati va saqlanishi shu yerdagi bilan bitta; Master reja ichidagi oyna kompyuterdagidek */
+const QR = EMBED ? 'kompyuter' : qurilma();
+async function qurilmaEkran(inst: DCLogic, Motor: new (p?: Record<string, unknown>) => DCLogic): Promise<Mounted> {
+  const pid = ctxProject(), host = {
+    root: stage, inst, Motor, guruhlar: (await import('./boards/b')).mrGuruh, loyiha: () => pid,
+    loyihaNomi: async () => (pid ? (await (await import('../storage/db')).getProject(pid).catch(() => null))?.name ?? '' : ''),
+    chiqish: () => { location.href = pid && !isSvcId(pid) ? projectHref(pid) : './'; }, toliqKor: () => { toliqTanla(true); location.reload(); },
+  };
+  const e = QR === 'telefon' ? (await import('./qurilma/telefon')).ksTelefon(host) : (await import('./qurilma/planshet')).ksPlanshet(host);
+  app.classList.add('ks-qur'); inst.componentDidMount?.();
+  return { inst, root: stage, render: () => inst.__r?.(), destroy: () => { inst.componentWillUnmount?.(); e.dispose(); app.classList.remove('ks-qur'); } };
+}
 async function show(): Promise<void> {
   const { id } = route(), my = ++seq;
   renderHeader();
@@ -225,9 +239,12 @@ async function show(): Promise<void> {
   inst.__changed = () => { clearTimeout(t); t = setTimeout(() => persist(id, inst), 200); };
   stage.dataset.board = id;
   if (location.hash !== `#/${id}`) history.replaceState(null, '', `#/${id}`);
-  const m = mount(stage, tpl.default, inst, gate);
+  const qur = id === 'b' && QR !== 'kompyuter';
+  if (qur) stage.replaceChildren();
+  const m = qur ? await qurilmaEkran(inst, Cls.default) : mount(stage, tpl.default, inst, gate);
+  if (my !== seq) { m.destroy(); return; }
   current = { id, m };
-  if (id === 'b') fitWidth(inst);
+  if (id === 'b' && !qur) fitWidth(inst);
   if (EMBED) persist(id, inst);   // ota oyna boshlangʻich holatni ham olsin
   thumbLater();   // 23.11: yangi loyihada ham karta rasmi (oʻzgarishsiz)
   (window as unknown as { __ks: unknown }).__ks = current;   // e2e testlar uchun
@@ -555,6 +572,7 @@ onLang(() => { renderHeader(); current?.m.render(); document.documentElement.lan
 onTheme(() => renderHeader());
 document.documentElement.lang = getLang();
 void show();
+if (!EMBED && toliqmi() && matchMedia('(pointer:coarse)').matches) document.body.append(h('button', { type: 'button', class: 'btn', id: 'ksQayt', style: 'position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;min-height:44px', onclick: () => { toliqTanla(false); location.reload(); } }, tr(Math.min(innerWidth, innerHeight) < 600 ? 'Telefon koʻrinishi' : 'Planshet koʻrinishi')));
 // 19.12: «Nima qilasiz?» — rejim tanlovi (ishga tushirish oynasidan yoki havoladan)
 if (ksRejimQ() === 'tanlov' && !EMBED) ksRejimTanlov(r => {
   if (r === 'kesim') go('b');

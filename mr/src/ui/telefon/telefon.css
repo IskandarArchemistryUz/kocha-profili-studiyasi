@@ -93,3 +93,5 @@
 .choy{position:absolute;left:0;right:0;bottom:0;max-height:86%;display:flex;flex-direction:column;background:var(--surface);border-radius:18px 18px 0 0;animation:choy .3s var(--ease)}@keyframes choy{from{transform:translateY(100%)}}
 .choy-t{overflow:hidden auto;padding:2px 16px calc(16px + var(--sb))}
 .tel-cz-tas .me{position:absolute;top:0;height:3px;border-radius:2px;background:var(--ok)}
+/* yonga suriladigan qator */
+.chtp{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}.chtp>*{flex:none}

@@ -15,7 +15,7 @@ import { tr, tf, getLang } from '../../i18n';
 import UA_ from './ua.json';
 /* Tayyor kesimlar: Master reja profillari guruhlab — bir marta hisoblanadi (har chizishda emas) */
 var MRQ = null;
-function mrGuruh() {
+export function mrGuruh() {
   return MRQ || (MRQ = [{ n: 'Asosiy', l: PROFILES }].concat(Array.from(new Set(PRESET_PROFILES.map(function (p) { return p.group; }))).map(function (g) { return { n: g, l: PRESET_PROFILES.filter(function (p) { return p.group === g; }) }; }))
     .map(function (g, i) { return { id: i ? 'mr-' + g.n : 'mr-asosiy', n: g.n, roy: g.l.map(function (p) { var k = profileToKs(p); return [p.name, null, k.els, k.sk, k.uk, []]; }) }; }));
 }

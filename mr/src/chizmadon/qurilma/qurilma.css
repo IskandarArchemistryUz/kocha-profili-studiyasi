@@ -17,7 +17,7 @@
 .chson{font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}.chson b{color:var(--ink);font-size:17px;font-weight:700}
 .tel .chn{position:absolute;left:0;right:0;top:52px;height:56px;box-sizing:border-box;margin:0;padding:13px 16px 0;z-index:3;font:700 21px/26px var(--sans);letter-spacing:-.018em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .chp{position:absolute;left:0;right:0;bottom:calc(138px + var(--sb));padding:0 16px;z-index:4;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain}
-.chtp{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}.chp .tel-amal{margin-top:12px}.tel .tel-amal .tel-tg{gap:8px}
+.chp .tel-amal{margin-top:12px}.tel .tel-amal .tel-tg{gap:8px}
 .tel .chbt{flex:none;text-align:left;display:block}.chbt b{display:block;font-size:13px;line-height:16px;font-weight:600;margin-top:6px;max-height:32px;overflow:hidden;overflow-wrap:anywhere}
 .cht .lnt{bottom:calc(64px + var(--sb));height:72px;z-index:5}
 .cht .chn,.cht .chp,.cht .lnt,.cht .tel-past{transition:opacity .22s,transform .34s var(--ease),visibility .3s}
