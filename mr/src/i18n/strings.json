@@ -12543,6 +12543,7 @@
 "Past qavatli uylar hali Binokorda ochilmaydi": ["","Low-rise houses cannot be opened in Building Designer yet","Малоэтажные дома пока не открываются в Конструкторе зданий"],
 "Qiyshiq burchakli bino hali Binokorda ochilmaydi": ["","Buildings without right angles cannot be opened in Building Designer yet","Здания с непрямыми углами пока не открываются в Конструкторе зданий"],
 "Stilobat ustidagi bino hali Binokorda ochilmaydi": ["","Buildings on a podium cannot be opened in Building Designer yet","Здания на стилобате пока не открываются в Конструкторе зданий"],
-"Terrasali va qiya kesilgan bino hali Binokorda ochilmaydi": ["","Stepped and slanted buildings cannot be opened in Building Designer yet","Здания с террасами и скошенным объёмом пока не открываются в Конструкторе зданий"]
+"Terrasali va qiya kesilgan bino hali Binokorda ochilmaydi": ["","Stepped and slanted buildings cannot be opened in Building Designer yet","Здания с террасами и скошенным объёмом пока не открываются в Конструкторе зданий"],
+"Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Kompyuterda Binokorda ochib qaytarilsa, yangi oʻlchamga moslashadi.": ["","The size has changed, so the facade made in Building Designer is hidden for now. Open the building there on a computer and return it: the facade will fit the new size.","Размер изменился, поэтому фасад из Конструктора зданий пока не показан. Откройте здание там на компьютере и верните: фасад подстроится под новый размер."]
 }
 }

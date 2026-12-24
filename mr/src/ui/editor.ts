@@ -968,11 +968,13 @@ export class Editor {
    * Obyekt oynasining birinchi tugmasi. och(x, y) — oyna shu nuqtadan chiqadi
    */
   private ksXizmat(u: Ushlangan): { id: string; nom: string; och(x: number, y: number): void } | null {
-    if (u.tur === 'bino') { const b = u.ids.length === 1 ? this.store.doc.buildings.find(x => x.id === u.ids[0]) : null; return b && !this.bkNega(b) ? { id: 'bin', nom: tr('Binokorda ochish'), och: () => this.openBinokor(b.id) } : null; }
+    if (u.tur === 'bino') { const b = u.ids.length === 1 ? this.store.doc.buildings.find(x => x.id === u.ids[0]) : null; return b && this.bkBor && !this.bkNega(b) ? { id: 'bin', nom: tr('Binokorda ochish'), och: () => this.openBinokor(b.id) } : null; }
     const k = u.tur === 'kocha' && u.ids.length === 1 && !this.locked(STEPS.find(x => x.id === 'kocha')!) ? this.store.doc.streets.findIndex(x => x.id === u.ids[0]) : -1; if (k < 0) return null;
     return { id: 'ks', nom: tr('Koʻchasozda tahrirlash'), och: (x, y) => { const st = this.store.doc.streets[k]; if (st?.id === u.ids[0]) this.openKsWin(st, profileById(st.profile), k, { x, y }); } };
   }
   /* ---------- 24.12 (egasi: «master rejadagi binoni ushlab Binokorga oʻtish va uni tahrirlab master rejaga qaytarish») — core/binokor.ts, ui/binokorga.ts ---------- */
+  /** «Binokorda ochish» hozircha faqat kompyuterda: telefon va planshetdagi Binokorda «Master rejaga qaytarish» yoʻq (egasi tasdiqlagan, 24.12) */
+  private get bkBor(): boolean { return qurilma() === 'kompyuter'; }
   /** Nega Binokorda ochilmaydi (matn) yoki null */
   private bkNega(b: Building): string | null { return bkTosiq(b.footprint.map(frame(this.store.doc.origin).toLocal), b); }
   /** Bino hozir Binokordagi koʻrinishida turibdimi. Master rejada oʻlchami oʻzgarsa yoʻq: qayta ochib qaytarilguncha oddiy koʻrinishda chiziladi */
@@ -1758,8 +1760,8 @@ export class Editor {
           ib(tr('Keyingi bino'), '<path d="M9 6l6 6-6 6"/>', () => go(1)),
           ib(tr('Yopish (Esc)'), IC.x, close)),
         h('div', {}, h('span', { class: 't-label' }, tr(kind)), h('h2', { class: 't-title' }, `${u.name} · ${(b.z0 ?? 0) + b.floors} ${tr('qavat')}`), h('div', { class: 't-small' }, `${tr('Dogʻ')} ${fmt(area(r))} m² · GFA ≈ ${fmt(gfa)} m²`)),
-        ((nega: string | null) => h('button', { class: 'btn btn-block', id: 'iBinokor', 'data-svc': 'bin', disabled: !!nega, title: nega ? tr(nega) : tr('Fasad, reja va xonalar Binokorda tahrirlanadi, bino shu joyiga qaytadi'), onclick: (e: Event) => this.openBinokor(b.id, e.currentTarget as Element) }, h('i', { class: 'bl' }), tr('Binokorda ochish')))(this.bkNega(b)),
-        b.bk && !this.bkli(b) && !this.bkNega(b) ? h('div', { class: 't-small', id: 'iBkEski' }, tr('Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Binokorda ochib qaytaring, yangi oʻlchamga moslashadi.')) : '',
+        !this.bkBor ? '' : ((nega: string | null) => h('button', { class: 'btn btn-block', id: 'iBinokor', 'data-svc': 'bin', disabled: !!nega, title: nega ? tr(nega) : tr('Fasad, reja va xonalar Binokorda tahrirlanadi, bino shu joyiga qaytadi'), onclick: (e: Event) => this.openBinokor(b.id, e.currentTarget as Element) }, h('i', { class: 'bl' }), tr('Binokorda ochish')))(this.bkNega(b)),
+        b.bk && !this.bkli(b) && !this.bkNega(b) ? h('div', { class: 't-small', id: 'iBkEski' }, tr(this.bkBor ? 'Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Binokorda ochib qaytaring, yangi oʻlchamga moslashadi.' : 'Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Kompyuterda Binokorda ochib qaytarilsa, yangi oʻlchamga moslashadi.')) : '',
         tabs),
       body,
       h('footer', {},
@@ -3375,7 +3377,7 @@ export class Editor {
     const bkSoni = list.filter(b => this.bkli(b)).length;
     if (bkSoni && this.lookTarget === 'sel' && sel) {
       body.querySelector('#facPreview')?.remove(); body.append(h('div', { class: 'col', id: 'lookBinokor', style: 'gap:8px' }, h('span', {}, tr('Bu binoning fasadi va tomi Binokorda yasalgan')),
-        h('button', { class: 'btn btn-block', 'data-svc': 'bin', onclick: (e: Event) => this.openBinokor(sel.id, e.currentTarget as Element) }, h('i', { class: 'bl' }), tr('Binokorda ochish')),
+        this.bkBor ? h('button', { class: 'btn btn-block', 'data-svc': 'bin', onclick: (e: Event) => this.openBinokor(sel.id, e.currentTarget as Element) }, h('i', { class: 'bl' }), tr('Binokorda ochish')) : '',
         h('button', { class: 'btn btn-block', id: 'lookBkOlib', onclick: () => this.run(() => this.store.dispatch({ type: 'updateBuilding', id: sel.id, patch: { bk: undefined } })) }, tr('Master reja fasadiga qaytish')))); return;
     }
     if (bkSoni) body.append(h('div', { class: 't-small', id: 'lookBkIzoh' }, tf('Binokorda yasalgan ${n} ta bino oʻz koʻrinishida qoladi', { n: bkSoni })));
@@ -3943,7 +3945,7 @@ export class Editor {
           h('button', { class: 'btn', id: 'planSvg', onclick: () => download(`${safe(doc.name)}_bino${si + 1}_q${fl0}.svg`, floorPlanSvg(sel, { scale: 200, dims: true, title: name(sel, si), floor: fl0, ...optOf(sel) }).svg, 'image/svg+xml') }, ...icl(DL, 'SVG'))),
         sel.edited === 'eskirgan' ? h('div', { class: 'col' }, h('div', { class: 'note warn' }, tr('Qoʻlda tahrirlangan reja eskirgan (bino, kvartira sozlamalari yoki zina-lift joyi oʻzgardi) — generatsiya qilingan reja koʻrsatilmoqda.')), h('button', { class: 'btn btn-sm', id: 'planEditClear', style: 'align-self:flex-start', onclick: clearEdit }, tr('Tahrirni oʻchirish')))
           : sel.edited === 'binokor' ? h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, h('span', { class: 't-small', style: 'flex:1 1 100%' }, tr('Reja Binokorda oʻzgartirilgan')),
-              h('button', { class: 'btn btn-sm', id: 'planBinokor', onclick: (e: Event) => this.openBinokor(sel.bid, e.currentTarget as Element) }, tr('Binokorda ochish')),
+              this.bkBor ? h('button', { class: 'btn btn-sm', id: 'planBinokor', onclick: (e: Event) => this.openBinokor(sel.bid, e.currentTarget as Element) }, tr('Binokorda ochish')) : '',
               h('button', { class: 'btn btn-sm', id: 'planEditClear', onclick: () => { const bk = this.store.doc.buildings.find(x => x.id === sel.bid)?.bk; if (!bk) return; const { j: _j, ...qol } = bk; this.run(() => this.store.dispatch({ type: 'updateBuilding', id: sel.bid, patch: { bk: qol } })); this.clearApt(); this.renderPanel(); } }, tr('Asl reja')))
           : sel.edited === 'ok' ? h('div', { class: 'row', style: 'gap:6px' }, h('span', { class: 't-small', style: 'flex:1;align-self:center' }, tr('Reja qoʻlda tahrirlangan')), h('button', { class: 'btn btn-sm', id: 'planEditClear', onclick: clearEdit }, tr('Asl reja'))) : '');
     }
@@ -7403,7 +7405,7 @@ export class Editor {
         item('Qavat olib tashlash', () => this.run(() => this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { floors: Math.max(1, b.floors - 1) } })), '−'),
         item('Qavatlar va terrasa…', () => { sel(); this.inspTab = 'qavat'; this.renderAll(); }, 'PgUp'),
         item('Fasad va tom…', () => { sel(); this.lookTarget = 'sel'; this.go(STEPS.find(x => x.id === 'fasad')!); }),
-        this.bkNega(b) ? '' : item(tr('Binokorda ochish'), () => this.openBinokor(b.id)),
+        !this.bkBor || this.bkNega(b) ? '' : item(tr('Binokorda ochish'), () => this.openBinokor(b.id)),
         h('hr'),
         item('Uslubni nusxalash (pipetka)', () => { this.mode = 'pipette'; this.copied = null; this.renderToolbar(); this.pipette(b.id); }, 'I'),
         this.copied ? item(`Uslubni qoʻyish (${this.copied.from})`, () => this.pipette(b.id)) : '',
