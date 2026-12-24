@@ -24,3 +24,8 @@ test('Joyshunos telefonda: xarita kelmasa qayta urinish, toʻliq koʻrinishdan q
   test.setTimeout(150_000); const errs = xatolar(page), h = await soxta(page, { xarita: false }); await och(page, '.joytl', false); await expect(T(page, '#joyQayta')).toBeVisible({ timeout: 90_000 }); h.xarita = true; await T(page, '#joyQayta').tap(); await expect(T(page, '.joykut')).toBeHidden({ timeout: 40_000 });
   await page.waitForTimeout(700); await T(page, '#joyMenyu').tap(); await page.waitForTimeout(400); await expect.poll(() => yomon(page, '.joytl')).toEqual([]); await T(page, '.tel-qt').filter({ hasText: 'Toʻliq koʻrinish' }).tap(); await expect(page.locator('#joyQayt')).toBeVisible({ timeout: 40_000 }); await page.locator('#joyQayt').tap(); await expect(page.locator('.joytl')).toBeVisible({ timeout: 40_000 }); expect(errs).toEqual([]);
 });
+
+test('Joyshunos telefonda: yozuvlar Labning oʻz shriftida', async ({ page }) => {
+  await soxta(page); await och(page, '.joytl', false);
+  await expect(page.locator('.joytl button').first()).toHaveCSS('font-family', /^Archivo/);
+});
