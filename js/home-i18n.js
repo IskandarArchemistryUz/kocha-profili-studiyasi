@@ -94,7 +94,7 @@ window.HOME_D={/* yangi bosh sahifa (22.12) */
 "Binokor’ni ochish":["Open Binokor", "Открыть Binokor"],
 "Filmni koʻrish":["Watch the film", "Смотреть фильм"],
 "Binokor haqida bir daqiqalik film":["One-minute film about Binokor", "Минутный фильм о Конструкторе зданий"],
-"AI agent va uch qismli fasad hozircha sinovda":["AI agent and tiered facade: still in testing", "ИИ-агент и фасад из трёх частей пока тестируются"],
+"AI agent hozircha sinovda":["AI agent: still in testing", "ИИ-агент пока тестируется"],
 "Fayllar — sizning dasturlaringizda.":["Files — in your software.","Файлы — в ваших программах."],
 "Har bir eksport ishlaydigan dasturlarda ochiladi: chizma, BIM, render va GIS.":["Every export opens in the tools you work with: drafting, BIM, rendering and GIS.","Каждый экспорт открывается в рабочих программах: чертежи, BIM, рендер и ГИС."],
 "Reja va hajmlar":["Plan and massing","План и объёмы"],
