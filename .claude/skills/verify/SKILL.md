@@ -1,9 +1,21 @@
 ---
 name: verify
-description: Archemistry saytini lokal yigʻib ishga tushirish va Koʻchasoz hamda Master reja asosiy oqimini brauzerda bosib chiqib tekshirish. «Tekshir», «ishlayaptimi», «saytda koʻrib chiq» yoki PR dan oldin oʻzgarish haqiqiy ilovada ishlashini koʻrsatish kerak boʻlganda ishlatiladi.
+description: Archemistry Lab oʻzgarishini tekshirish — ilovani lokal yigʻib brauzerda bosib chiqish, meʼyor manbasi va raqamlarni solishtirish, ekran va til koʻrinishi. «Tekshir», «ishlayaptimi», «saytda koʻrib chiq», «normaga mosmi» deyilganda yoki PR dan oldin ishlatiladi.
 ---
 
-# Ilovani tekshirish (Koʻchasoz + Master reja)
+# Oʻzgarishni tekshirish
+
+## 0. Nima oʻzgardi — nimani tekshirish kerak
+`git diff --name-only origin/main` ga qarab tanlang. Bir nechta qator mos kelsa, hammasi bajariladi.
+
+| Oʻzgargan joy | Tekshiruv |
+|---|---|
+| Har qanday kod | `bash .claude/hooks/tekshir.sh` |
+| `mr/src/core`, `scene`, `ui`, `kochasoz` | 1–3-boʻlimlar |
+| Boshqa xizmat | 1-boʻlim va 2-boʻlimdagi jadvaldan oʻsha xizmat |
+| `mr/src/norms`, `server/src/data/norms.json`, `tools/normlib` | 4-boʻlim |
+| Koʻrinadigan matn, uslub | 5-boʻlim |
+| Faqat `docs/` | Havola va fayl nomlari borligini koʻrish yetarli |
 
 Nega: birlik testlari va Stop hook mantiqni tekshiradi, lekin ilovaning oʻzini ochmaydi. Bu skill oʻzgarishni foydalanuvchi bosadigan yoʻl bilan koʻrsatadi. Asos — mavjud E2E sinovlar: `mr/tests/e2e/kochasoz.spec.ts:18` va `mr/tests/e2e/holat_a.spec.ts:4`.
 
@@ -20,7 +32,18 @@ Ikkala asosiy oqim — mavjud sinovlar. Playwright `vite preview` ni oʻzi koʻt
 ```bash
 npx playwright test tests/e2e/kochasoz.spec.ts tests/e2e/holat_a.spec.ts
 ```
-Oʻzgarish boshqa xizmatga tegsa, oʻsha xizmatning spec ini qoʻshing (`ls tests/e2e | grep <xizmat>`). Butun E2E toʻplami CI da 4 oqimda ishlaydi, lokal ishga tushirilmaydi.
+Oʻzgarish boshqa xizmatga tegsa, oʻsha xizmatning spec ini qoʻshing:
+
+| Xizmat | Asosiy spec |
+|---|---|
+| Joyshunos | `joyshunos-app.spec.ts` |
+| Bogʻshunos | `bogshunos-app.spec.ts` |
+| Chizmadon | `chizmadon.spec.ts` |
+| Render | `render.spec.ts` |
+| Binokor | `binokor.spec.ts` |
+| Yershunos | `yershunos_kiritma.spec.ts` |
+
+Butun E2E toʻplami CI da 4 oqimda ishlaydi, lokal ishga tushirilmaydi.
 
 ## 3. Qoʻlda bosib chiqish (skrinshot bilan koʻrsatish kerak boʻlsa)
 `npx vite preview --port 4173 --strictPort --host 127.0.0.1` ni fonda ishga tushiring, keyin Playwright skriptida `tests/e2e/fx.ts` dagi `UZ_INIT` bilan oʻzbekcha interfeysni oching.
@@ -41,5 +64,24 @@ Oʻzgarish boshqa xizmatga tegsa, oʻsha xizmatning spec ini qoʻshing (`ls test
 
 Har oqimda brauzer konsolida xato boʻlmasligi kerak (sinovlarda `errs` = `[]`).
 
-## 4. Natija
-Egasiga: qaysi oqim, qaysi qadam, oʻtdi yoki yiqildi. Yiqilsa — skrinshot va konsol xatosi. `CLAUDE.md` §6 dagi beqaror sinovlar (`kocha_regen`, `sayt.spec.ts` Yershunos, Joyshunos) bitta yiqilishda xato hisoblanmaydi: bir marta qayta ishga tushiring.
+## 4. Meʼyor va raqam
+```bash
+cd mr && npx vitest run tests/unit/norma_manba.test.ts tests/unit/etalon.test.ts
+```
+Sinov band borligini va matn oʻzgarmaganini koʻradi. Raqam matnga mosligini koʻrmaydi, shuning uchun oʻzgargan har bir qoida uchun qoʻlda:
+1. Band matnini `tools/normlib/src/` dan oching, izoh va istisnolari bilan oʻqing.
+2. Koddagi chegara, birlik va tengsizlik yoʻnalishini matn bilan solishtiring (≥ yoki >, m yoki m², ga yoki kishi/ga).
+3. Bitta misolni skriptda alohida hisoblang va ilova natijasi bilan solishtiring.
+4. Egasiga uchta narsani yonma-yon bering: asl matn, koddagi qiymat, misol natijasi.
+
+Matn topilmasa, natija «oʻtdi» emas, «norma matni kerak». Qoidalar — `docs/NORMS.md`.
+
+## 5. Koʻrinish va til
+`docs/DESIGN.md` 7-boʻlimi boʻyicha. Qoida: skrinshot olinadi va **ochib koʻriladi**. Skrinshot fayli borligi tekshiruv emas.
+```bash
+cd mr && npx playwright test tests/e2e/ekran_sinflari.spec.ts
+```
+Matn oʻzgarsa, uz, en va ru da oching. Matn kesilmasin, tarjimasiz oʻzbekcha soʻz qolmasin.
+
+## 6. Natija
+Egasiga: qaysi oqim, qaysi qadam, oʻtdi yoki yiqildi. Tekshirilmagan narsa alohida qatorda yoziladi. Yiqilsa — skrinshot va konsol xatosi. `CLAUDE.md` §6 dagi beqaror sinovlar (`kocha_regen`, `sayt.spec.ts` Yershunos, Joyshunos) bitta yiqilishda xato hisoblanmaydi: bir marta qayta ishga tushiring.
