@@ -75,7 +75,7 @@ export interface BkReja {
   /** yoʻlak va zinaxonalar: seksiya, kontur */ y: number[][]; /** zinalar: seksiya, x0, y0, x1, y1 */ z: number[][]; /** liftlar: seksiya, x0, y0, x1, y1, eshik tomoni (0 — hovli, 1 — oʻng, 2 — koʻcha, 3 — chap) */ l: number[][]; /** raqamli oʻqlar */ x: number[]; /** 1-qavatning oʻz yoʻlaklari: kirish xolli */ e: number[][];
 }
 /** Binoda saqlanadigan yozuv: Binokor loyihasi, yengil shakli va u qaysi burchakdan boshlangani */
-export interface Bk { id: string; y: BkYengil; /** hovli tomondagi chap burchak (footprint raqami) va aylanish tomoni */ i: number; dir: 1 | -1; /** tashqi oʻlchami, mm */ L: number; B: number; /** oyoq izining chap va hovli chetlari Binokor koordinatasida, mm */ x: number; y0: number; /** qaytarilgan toʻliq loyihaning xeshi va vaqti */ iz: string; t: number; /** qavat rejasi (Binokorda oʻzgargan boʻlsa) */ j?: BkReja }
+export interface Bk { id: string; y: BkYengil; /** hovli tomondagi chap burchak (footprint raqami) va aylanish tomoni */ i: number; dir: 1 | -1; /** tashqi oʻlchami, mm */ L: number; B: number; /** oyoq izining chap va hovli chetlari Binokor koordinatasida, mm */ x: number; y0: number; /** qaytarilgan toʻliq loyihaning xeshi va vaqti */ iz: string; t: number; /** qavat rejasi (Binokorda oʻzgargan boʻlsa) */ j?: BkReja; /** 1 — qulfi ochilgan (bkQulf) */ och?: 1 }
 
 export const son = (v: unknown): v is number => typeof v === 'number' && isFinite(v);
 const sonlar = (v: unknown, k = 1): v is number[] => Array.isArray(v) && v.length % k === 0 && v.length <= 20000 && v.every(son), rang = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -99,7 +99,7 @@ export function bkReja(d: any): BkReja | null {
 export const IZ = /^[0-9a-z]{1,12}\.[0-9a-z]{1,8}$/;
 export function bkTozala(d: any, n: number): Bk | null {
   if (!d || typeof d.id !== 'string' || !/^s_[A-Za-z0-9]{4,40}$/.test(d.id) || !Number.isInteger(d.i) || d.i < 0 || d.i >= n || (d.dir !== 1 && d.dir !== -1) || ![d.L, d.B, d.x, d.y0, d.t].every(son) || d.L < 3000 || d.B < 3000 || typeof d.iz !== 'string' || !IZ.test(d.iz)) return null;
-  const y = bkYengil(d.y), j = d.j ? bkReja(d.j) : null; return y ? { id: d.id, y, i: d.i, dir: d.dir, L: d.L, B: d.B, x: d.x, y0: d.y0, iz: d.iz, t: d.t, ...(j ? { j } : {}) } : null;
+  const y = bkYengil(d.y), j = d.j ? bkReja(d.j) : null; return y ? { id: d.id, y, i: d.i, dir: d.dir, L: d.L, B: d.B, x: d.x, y0: d.y0, iz: d.iz, t: d.t, ...(j ? { j } : {}), ...(d.och === 1 ? { och: 1 as const } : {}) } : null;
 }
 export const bkQavati = (y: BkYengil): number => y.q.reduce((s, q) => s + q[0], 0);
 
@@ -115,6 +115,17 @@ function qavatlari(y: BkYengil, floors: number, gh: number | undefined): BkYengi
 export function bkShakl(b: BkBino, r: XY[]): { R: BkRom; y: BkYengil } | null {
   const k = b.bk; if (!k || b.tiers?.length || b.slant || (b.z0 ?? 0) > 0) return null; const R = bkRomi(r, k, null); if (!R || Math.abs(R.L * 1000 - k.L) > 50 || Math.abs(R.B * 1000 - k.B) > 50) return null;
   const q = qavatlari(k.y, b.floors, b.gh); return q ? { R: { ...R, O: bkDunyo(R, -k.x, -k.y0) }, y: q === k.y.q ? k.y : { ...k.y, q } } : null;
+}
+/** Qulf (24.12.2026, egasi: «binokordan qaytgandan keyin unga qulf qoʻyib qoʻyish kerak, oʻzgarib ketmasligi uchun»): Binokor shakli koʻrinib turgan bino, qulfi ochilmagan boʻlsa, qulflangan */
+export const bkQulf = (b: BkBino, r: XY[]): boolean => !!b.bk && !b.bk.och && !!bkShakl(b, r);
+/** Qulflangan binoda oʻzgarmaydigan sozlamalar. Oyoq izi surilsa yoki burilsa boʻladi, oʻlchami oʻzgarsa boʻlmaydi */
+const QULFDA = ['floors', 'nonRes', 'gh', 'tiers', 'slant', 'z0'] as const;
+/** Qulflangan binoga tegishli oʻzgarish: taqiqlangan qismi olib tashlanadi, qolgani oʻtadi. Binokordan qaytish va qulfni ochish (bk) toʻsilmaydi */
+export function bkRuxsat<T extends Partial<Building>>(b: Building, patch: T, joy: (f: Building['footprint']) => XY[]): T {
+  if (!b.bk || 'bk' in patch || !bkQulf(b, joy(b.footprint))) return patch;
+  const p = { ...patch }; for (const k of QULFDA) delete p[k];
+  if (p.footprint && !bkShakl(b, joy(p.footprint))) delete p.footprint;
+  return p;
 }
 /** k-sathning yer sathidan balandligi, m: Binokorda tahrirlangan binoning oʻz qavat balandliklari. Boshqa binoda null */
 export function bkSath(b: { bk?: Bk; floors?: number; z0?: number; gh?: number }, k: number): number | null {

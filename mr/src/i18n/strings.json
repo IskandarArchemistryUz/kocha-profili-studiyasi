@@ -12546,6 +12546,13 @@
 "Terrasali va qiya kesilgan bino hali Binokorda ochilmaydi": ["","Stepped and slanted buildings cannot be opened in Building Designer yet","Здания с террасами и скошенным объёмом пока не открываются в Конструкторе зданий"],
 "Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Kompyuterda Binokorda ochib qaytarilsa, yangi oʻlchamga moslashadi.": ["","The size has changed, so the facade made in Building Designer is hidden for now. Open the building there on a computer and return it: the facade will fit the new size.","Размер изменился, поэтому фасад из Конструктора зданий пока не показан. Откройте здание там на компьютере и верните: фасад подстроится под новый размер."],
 "Sudrab aylantiring, gʻildirak bilan yaqinlashtiring": ["","Drag to rotate, scroll to zoom","Перетащите для поворота, колесо — масштаб"],
-"Bekat (BRT yoki tramvay)": ["","Stop (BRT or tram)","Остановка (BRT или трамвай)"]
+"Bekat (BRT yoki tramvay)": ["","Stop (BRT or tram)","Остановка (BRT или трамвай)"],
+"Bino qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun qulfni oching.": ["","The building is locked: its size, shape and floors stay the same. Unlock it to change them.","Здание заблокировано: размер, форма и этажи не меняются. Чтобы изменить, снимите замок."],
+"Qulfni ochish: oʻlchami va qavatlarini oʻzgartirish": ["","Unlock to change size and floors","Снять замок: изменить размер и этажи"],
+"Qulflash: oʻlchami va qavatlari oʻzgarmaydi": ["","Lock size and floors","Заблокировать размер и этажи"],
+"Qulf ochildi. Oʻlchami oʻzgarsa, Binokorda yasalgan koʻrinishi yashirinadi.": ["","Unlocked. If the size changes, the look made in Building Designer will be hidden.","Замок снят. Если изменить размер, вид из Конструктора зданий скроется."],
+"Bino qulflandi.": ["","Building locked.","Здание заблокировано."],
+"${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": ["","${a} is locked: its size, shape and floors stay the same. To change them, select the building and unlock it.","${a}: здание заблокировано, размер, форма и этажи не меняются. Чтобы изменить, выберите здание и снимите замок."],
+"${a} qulflangan, unga tegilmadi.": ["","${a} is locked and was left unchanged.","${a}: заблокировано, не изменено."]
 }
 }

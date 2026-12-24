@@ -5,7 +5,7 @@
 import { Joylash } from 'virtual:buyruq-joylash';
 import { xabarlar } from './stub';
 import { atrof, yer } from './asos';
-import { Xato, binoNomi, biri, holat, ichida, mos, num, qotir, tutilgan, type BinoX, type DahaX, type Holat, type KochaX } from './holat';
+import { Xato, binoNomi, biri, holat, qulflangan, ichida, mos, num, qotir, tutilgan, type BinoX, type DahaX, type Holat, type KochaX } from './holat';
 import { bajarObyekt, begona, garajMosla, kichrayt, nomlar, OBYEKT_AMAL, qulfla, son, tekshirObyekt } from './obyekt';
 import type { AmalX, Qulf, Variant } from './tur';
 import { zanjir } from './zanjir';
@@ -113,8 +113,10 @@ async function bajar(e: any, a: Amal, J: Jurnal, qf?: Qulf | null, baho?: Baho):
   const doc = (): Project => e.store.doc, H = holat(doc()), upd = (id: string, patch: object) => { const b = doc().buildings.find(x => x.id === id)!; e.store.dispatch({ type: 'updateBuilding', id, patch: { ...patch, gen: b.gen ? { ...b.gen, edited: true } : undefined } }); J.bino++; };
   const turar = (b: BinoX) => useDef(b.vazifa).res > 0 && b.kind !== 'stilobat';
   if (a.amal === 'qavat') {
-    const nomli = !!a.qamrov.bino?.length, bs = tanlaBino(a.qamrov, H).filter(b => b.kind !== 'stilobat' && b.kind !== 'parking' && (nomli || !IJT.includes(b.vazifa)));
-    if (!bs.length) throw new Xato('Bu shartga mos bino topilmadi');
+    const nomli = !!a.qamrov.bino?.length, hammasi = tanlaBino(a.qamrov, H).filter(b => b.kind !== 'stilobat' && b.kind !== 'parking' && (nomli || !IJT.includes(b.vazifa))), qf0 = new Set(qulflangan(doc(), hammasi.map(b => b.id))), bs = hammasi.filter(b => !qf0.has(b.id)), yopiq = nomlar(hammasi.filter(b => qf0.has(b.id)).map(b => b.nom));
+    if (!hammasi.length) throw new Xato('Bu shartga mos bino topilmadi');
+    if (!bs.length) throw new Xato(`${yopiq} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.`);
+    if (qf0.size) J.izoh.push(`${yopiq} qulflangan, unga tegilmadi.`);
     const ijt = tanlaBino(a.qamrov, H).filter(b => IJT.includes(b.vazifa)); if (!nomli && ijt.length) J.izoh.push(`${ijt.length} ta ijtimoiy binoga tegilmadi: qavati oʻz meʼyori bilan belgilanadi.`);
     let n0 = J.bino;
     for (const b of bs) { const f = Math.max(1, a.tur === 'kopi' ? Math.min(b.qavat, a.n) : a.tur === 'kami' ? Math.max(b.qavat, a.n) : a.tur === 'aniq' ? a.n : b.qavat + a.n); if (f !== b.qavat) upd(b.id, { floors: f, ...(b.noturar >= f ? { nonRes: Math.max(0, f - 1) } : {}) }); }

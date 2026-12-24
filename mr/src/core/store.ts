@@ -30,7 +30,7 @@ export class Store {
    * tarixda bitta qadam boʻlib qoladi.
    */
   dispatch(c: Command, mergeKey?: string): Project {
-    const next = apply(this.cur, c);
+    const next = apply(this.cur, c); if (next === this.cur) { this.tosildi?.(); return next; }   // 24.12: qulflangan bino (core/bkshakl.ts, bkRuxsat)
     // 18.11 (T0): paket ichida — tarixda bitta qadam, obunachilarga xabar paket oxirida bir marta
     if (this.depth > 0) {
       if (!this.bPushed) { this.past.push({ doc: this.bStart!, label: this.bLabel || label(c), t: this.clock() }); if (this.past.length > this.limit) this.past.shift(); this.bPushed = true; }
@@ -60,6 +60,8 @@ export class Store {
       if (--this.depth === 0) { const s0 = this.bStart; this.bStart = null; if (this.cur !== s0) this.emit({ doc: this.cur, reason: 'dispatch', label: this.bLabel }); }
     }
   }
+  /** Buyruq hech narsani oʻzgartirmadi: bino qulflangan. Muharrir sababini aytadi */
+  tosildi?: () => void;
   private depth = 0;
   private bStart: Project | null = null;
   private bLabel = '';

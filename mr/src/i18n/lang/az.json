@@ -12545,5 +12545,12 @@
 "Terrasali va qiya kesilgan bino hali Binokorda ochilmaydi": "Terraslı və maili kəsilmiş binalar hələ Bina konstruktorunda açılmır",
 "Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Kompyuterda Binokorda ochib qaytarilsa, yangi oʻlchamga moslashadi.": "Ölçüsü dəyişdiyi üçün Bina konstruktorunda hazırlanan fasad hələlik görünmür. Binanı kompüterdə orada açıb qaytarın: fasad yeni ölçüyə uyğunlaşacaq.",
 "Sudrab aylantiring, gʻildirak bilan yaqinlashtiring": "Çevirmək üçün sürüşdürün, yaxınlaşdırmaq üçün təkəri fırladın",
-"Bekat (BRT yoki tramvay)": "Dayanacaq (BRT və ya tramvay)"
+"Bekat (BRT yoki tramvay)": "Dayanacaq (BRT və ya tramvay)",
+"Bino qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun qulfni oching.": "Bina kilidlidir: ölçüsü, forması və mərtəbələri dəyişmir. Dəyişmək üçün kilidi açın.",
+"Qulfni ochish: oʻlchami va qavatlarini oʻzgartirish": "Kilidi aç: ölçünü və mərtəbələri dəyiş",
+"Qulflash: oʻlchami va qavatlari oʻzgarmaydi": "Kilidlə: ölçü və mərtəbələr dəyişmir",
+"Qulf ochildi. Oʻlchami oʻzgarsa, Binokorda yasalgan koʻrinishi yashirinadi.": "Kilid açıldı. Ölçü dəyişsə, Bina konstruktorunda hazırlanan görünüş gizlənəcək.",
+"Bino qulflandi.": "Bina kilidləndi.",
+"${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": "${a} kilidlidir: ölçüsü, forması və mərtəbələri dəyişmir. Dəyişmək üçün binanı seçib kilidini açın.",
+"${a} qulflangan, unga tegilmadi.": "${a} kilidlidir, ona toxunulmadı."
 }
