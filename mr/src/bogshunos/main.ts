@@ -11,7 +11,7 @@ import '../ui/ds2.css';
 import './bg.css';
 import type { Map as MLMap, GeoJSONSource } from 'maplibre-gl';
 import type { LngLat } from '../core/doc';
-import { scoped, ctxProject } from '../core/projctx';
+import { scoped, ctxProject, projectHref } from '../core/projctx';
 import { mrCandidates, mrCtx, mergeMr, parseBlk, selectMrCand, ringBounds, initialMapView, type MrCand, type MrCtx } from './frommr';
 import { almash, editsOf, pickVar, topish, type Hudud, type VarId } from './hudud';
 import type { Mr3d } from './mr3d';
@@ -48,6 +48,8 @@ import { ASSORT, BASE, setUserAssort, type UserAssort, type UserSp, type Grp } f
 import { FURN, FCATS, PIROG, PIROG_OF, furnById, type FCat } from './library';
 import { VARS } from './design';
 import { aksoPass, type AksoReq } from './akso';
+import { qurilma, toliqmi, toliqTanla } from '../ui/telefon/qurilma';
+import type { BgHost } from './qurilma/yadro';
 
 /* ---------------- holat ---------------- */
 type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
@@ -55,7 +57,7 @@ type Mod = 'reja' | 'kesim' | 'ekish' | 'assort' | 'fauna' | 'tarmoq' | 'narx';
 /** Topshiriq (15.11): maqsad, byudjet chegarasi, asosiy foydalanuvchilar, saqlanishi shart obyektlar */
 interface Brief { goal: string; budget: number | null; users: string[]; keep: string }
 type Kind = BgSite['kind'];
-interface St { v: 2; kl?: { name: string; a: XY; b: XY }[]; prog?: Prog; assort?: UserAssort; akso?: (AksoReq & { title: string })[]; edits?: Edit[]; ed?: Partial<Record<VarId, Edit[]>>; hud?: Hudud[]; brief?: Brief; modBy?: Partial<Record<number, Mod>>; c: LngLat; z: number; step: Step; site: (BgSite & { src?: string }) | null; opt: AnOpt; chosen: 'A' | 'B' | 'C'; author: string; layer: 'cls' | 'slope' | 'trees'; dataKey: string | null; mod?: Mod; tu?: BgTu[]; prices?: Record<string, { p: number | null; src: string }>; /** varaq tili (tanlanmagan boʻlsa — interfeys tili) */ til?: AlbomTil }
+interface St { v: 2; /** 23.12: oʻrnida ekilgan daraxtlar (joyi boʻyicha), telefonda belgilanadi */ ekilgan?: Record<string, Record<string, 1>>; kl?: { name: string; a: XY; b: XY }[]; prog?: Prog; assort?: UserAssort; akso?: (AksoReq & { title: string })[]; edits?: Edit[]; ed?: Partial<Record<VarId, Edit[]>>; hud?: Hudud[]; brief?: Brief; modBy?: Partial<Record<number, Mod>>; c: LngLat; z: number; step: Step; site: (BgSite & { src?: string }) | null; opt: AnOpt; chosen: 'A' | 'B' | 'C'; author: string; layer: 'cls' | 'slope' | 'trees'; dataKey: string | null; mod?: Mod; tu?: BgTu[]; prices?: Record<string, { p: number | null; src: string }>; /** varaq tili (tanlanmagan boʻlsa — interfeys tili) */ til?: AlbomTil }
 const KEY = scoped('bg:state');
 const DEF_OPT: AnOpt = { canalStrip: 12, shore: 10, noise: 40, s: [0.35, 0.45], k: 2 };
 let S: St = { v: 2, c: [69.2797, 41.3111], z: 14, step: 1, site: null, opt: { ...DEF_OPT }, chosen: 'C', author: '', layer: 'cls', dataKey: null };
@@ -73,6 +75,9 @@ let MODR: ModOut | null = null, modGeo: Record<string, unknown> = {}, placing: N
 let sheets: { id: string; title: string; svg: string; w: number; h: number }[] = [];
 let busy = '', found: Place[] = [], cands: ParkCand[] = [], drawing: LngLat[] | null = null;
 const src: Record<string, { st: 'wait' | 'run' | 'ok' | 'err'; n?: string }> = { osm: { st: 'wait' }, trees: { st: 'wait' }, dem: { st: 'wait' }, pop: { st: 'wait' } };
+/** 23.12 (egasi): telefon va planshetda oʻz ekrani (qurilma/). Hisob, holat va saqlanish shu fayldagi bilan bitta, faqat xarita yuklanmaydi */
+const QR = qurilma(), qurOn = QR !== 'kompyuter';
+let qur: { yangila(): void } | null = null;
 const save = () => { void cachePut(KEY, S); };
 
 /* ---------------- worker ---------------- */
@@ -104,6 +109,7 @@ root.replaceChildren(mapEl, header, rail, left, mapctl, legendEl, kpiEl, statusE
 const pth = (d: string) => svgIcon(`<path d="${d}"/>`);
 const ic = (d: string) => { const s = pth(d); s.classList.add('ic'); return s; };
 function renderHeader(): void {
+  if (qurOn) return;
   const vseg = V && S.step >= 5 ? h('div', { class: 'seg', id: 'bgVarSeg', role: 'group', 'aria-label': tr('Variant') }, ...(['A', 'B', 'C'] as const).filter(k => V![k]).map(k => h('button', { type: 'button', 'aria-pressed': S.chosen === k, title: V![k].name, onclick: () => setVar(k) }, k))) : '';
   header.replaceChildren(
     mrBackBtn('bogshunos'),
@@ -147,6 +153,7 @@ const done = (s: Step): boolean => (s === 1 && !!S.site) || (s === 2 && !!data) 
 function go(s: Step): void { if (!can(s)) return; sheetsEl.hidden = true; aksoEl.hidden = true; kesimEl.hidden = true; aksoCur = null; S.step = s; save(); render(); paint(); if (s === 5 && !V) void runDesign(); if (s >= 6 && s <= 9) void ensureMods(); }
 async function ensureMods(): Promise<void> { if (!PLT) await runPlant(); if (NEED_MODR(mod()) && !MODR) await runModul(); }
 function render(): void {
+  if (qurOn) { qur?.yangila(); return; }
   rail.replaceChildren(...STEPS.map(([n, name, d]) => h('button', { type: 'button', class: `rb${can(n) ? '' : ' locked'}`, 'data-step': n, title: tr(name), 'aria-label': tr(name), 'aria-current': S.step === n ? 'step' : null, disabled: !can(n), onclick: () => go(n) },
     pth(d), done(n) ? h('span', { class: 'dn' }) : '', h('span', { class: 'n' }, String(n)))));
   const [n, name, , lead] = STEPS[S.step - 1];
@@ -180,7 +187,7 @@ const sec = (t: string) => h('div', { class: 'bg-sec' }, tr(t));
 const note = (t: string) => h('p', { class: 'bg-note' }, t), kutNote = (t: string) => h('p', { class: 'bg-note' }, kutYoz(t));
 /** «Keyingi» endi panel pastida (sp-foot); bosqich ichida tugma yoʻq */
 const nextBtn = (_s: Step, _label: string, _en?: boolean): Node => document.createTextNode('');
-function renderStatus(): void { statusEl.hidden = !busy; statusEl.replaceChildren(kutYoz(busy)); }
+function renderStatus(): void { if (qurOn) { qur?.yangila(); return; } statusEl.hidden = !busy; statusEl.replaceChildren(kutYoz(busy)); }
 
 /* 1. Hudud */
 function stepHudud(): Node[] {
@@ -354,7 +361,7 @@ async function loadData(): Promise<void> {
   if (mrX) { mergeMr(d, mrX, F); if (src.osm.st !== 'ok') src.osm = { st: 'ok', n: tf('${n} bino (Master rejadan)', { n: fmt(mrX.blds.length) }) }; }
   if (src.osm.st !== 'ok') { toast(tr('OSM yuklanmadi — qayta urinib koʻring')); render(); return; }
   data = d; S.dataKey = scoped(`bg:data:${s.origin.join(',')}:${s.boundary.length}`); await cachePut(S.dataKey, d); save();
-  await runAnalyze(); if (A) go(3);
+  await runAnalyze(); if (qurOn) { await qurHisob(true); return; } if (A) go(3);
 }
 async function runAnalyze(): Promise<void> {
   if (!S.site || !data) return;
@@ -468,7 +475,7 @@ async function runPlant(): Promise<void> {
 /** Hujjat tili interfeysdan: oʻzbek va rus — oʻzi, qolgan hamma til — ingliz (lugʻat worker ichida, albomtil.ts) */
 const uiTil = (): AlbomTil => { const l = getLang(); return l === 'uz' || l === 'ru' ? l : 'en'; };
 // til almashsa: smeta bandlari va (til qoʻlda tanlanmagan boʻlsa) varaqlar yangi tilda qayta olinadi
-onLang(() => { if (!S.til) sheets = []; if (MODR) { MODR = null; void ensureMods(); } });
+onLang(() => { if (!S.til) sheets = []; if (MODR) { if (qurOn) { void qurHisob(false); return; } MODR = null; void ensureMods(); } });
 async function runModul(): Promise<void> {
   if (!V || busy) return; await syncAssort(); busy = tr('Modullar hisoblanmoqda…'); render();
   const m = await ask({ t: 'modul', chosen: S.chosen, lines: S.kl ?? [], tu: S.tu ?? [], prices: S.prices ?? {}, til: uiTil() }); busy = '';
@@ -586,6 +593,7 @@ function setVar(k: VarId): void {
   Object.assign(S, pickVar(S, k)); redo = []; selPath = null; selItem = null; PLT = null; MODR = null; sheets = []; geo.plant = undefined; save(); render(); paint(); void sendEdits();
 }
 async function sendEdits(): Promise<void> {
+  if (qurOn) { await qurHisob(false); return; }
   if (!V) return; await syncAssort(); await applyVar(S.chosen);
   PLT = null; MODR = null; sheets = []; geo.plant = undefined;
   if (S.step >= 7 && S.step <= 9) await ensureMods(); else if (S.step === 6 && mod() !== 'reja') await ensureMods();
@@ -1284,16 +1292,59 @@ function finishDraw(): void {
   setSite(r, tr('Yangi bogʻ'));
 }
 
+/* ---------------- telefon va planshet ---------------- */
+let qurIsh = false, qurKerak = false, osmXato = false;
+/** Variant (boshida — uchtasi) → ekish rejasi → tarmoqlar va smeta, ketma-ket. Yangi tahrir shu orada kelsa, oxirgi holat bilan yana bir marta hisoblanadi */
+async function qurHisob(bosh: boolean): Promise<void> {
+  if (bosh) V = null; qurKerak = true; if (qurIsh) return; qurIsh = true;
+  try {
+    while (qurKerak && A) {
+      qurKerak = false; const s = S.site; await syncAssort();
+      if (!V) { await runDesign0(); if (!V) break; for (const { id } of VARS) if (id !== S.chosen && editsOf(S, id).length) await applyVar(id); }
+      if (editsOf(S, S.chosen).length || !bosh) await applyVar(S.chosen); if (qurKerak || S.site !== s) continue;
+      await runPlant(); if (qurKerak || S.site !== s) continue; MODR = null; sheets = []; await runModul();
+    }
+  } finally { qurIsh = false; busy = ''; render(); }
+}
+async function runDesign0(): Promise<void> {
+  busy = tr('Uch variant hisoblanmoqda…'); render(); const m = await ask({ t: 'design', ...(S.prog ? { prog: S.prog } : {}) }); busy = '';
+  if (m.t === 'designed') { V = m.V; VO = { ...m.V }; geo.v = m.geo; designErr = ''; } else if (m.t === 'error') designErr = m.msg;
+}
+async function qurMalumot(): Promise<void> { osmXato = false; await loadData(); osmXato = !data; render(); }
+async function qurilmaOch(): Promise<void> {
+  const hk = () => S.site?.src ?? '', p = ctxProject();
+  const host: BgHost = {
+    root, site: () => S.site, data: () => data, mrX: () => mrX, V: () => V, tanlangan: () => S.chosen, ekish: () => PLT, mod: () => MODR, geo: () => ({ trees: geo.trees, plant: geo.plant, tarmoq: modGeo.tarmoq }),
+    band: () => busy, xato: () => (osmXato ? tr('Maʼlumot yuklanmadi. Internetni tekshiring.') : designErr), tayyor: () => !qurIsh && !busy,
+    hovlilar: () => (mrC ?? []).map(c => ({ c, nom: mrTitle(c), shu: hk() === `MR ${c.id}` })), hovli: c => { if (hk() === `MR ${c.id}`) return; qurKerak = false; PLT = null; MODR = null; geo = {}; modGeo = {}; A = null; designErr = ''; useMr(c); void qurMalumot(); },
+    qayta: () => { designErr = ''; void (data ? runAnalyze().then(() => qurHisob(true)) : qurMalumot()); }, variant: k => { if (k === S.chosen || !V?.[k]) return; Object.assign(S, pickVar(S, k)); redo = []; save(); void qurHisob(false); },
+    tahrir: E => { S.edits = [...(S.edits ?? []), ...E]; redo = []; save(); void qurHisob(false); }, tahrirlar: () => S.edits ?? [], qayt: n => { S.edits = (S.edits ?? []).slice(0, -n); save(); void qurHisob(false); }, tahrirQoy: E => { S.edits = [...E]; redo = []; save(); void qurHisob(false); },
+    topshiriq: () => S.brief ?? { goal: '', budget: null, users: [], keep: '' }, topshiriqYoz: q => { S.brief = { ...(S.brief ?? { goal: '', budget: null, users: [], keep: '' }), ...q }; sheets = []; save(); }, tahlil: () => A, norma: () => ({ yashil: greenMin() }),
+    narxYoz: (k, n) => { S.prices = { ...(S.prices ?? {}), [k]: { p: n, src: S.prices?.[k]?.src ?? '' } }; if (MODR) MODR.smeta = hisobla(MODR.smeta.lines, mergePrices(S.prices)); sheets = []; save(); },
+    ekilgan: () => S.ekilgan?.[hk()] ?? {}, ekYoz: E => { S.ekilgan = { ...S.ekilgan, [hk()]: E }; save(); }, boshqaEkish: async k => { const m = await ask({ t: 'plant', chosen: k }); return m.t === 'planted' ? m.geo : null; },
+    varaqlar: async () => { await buildSheets(); return sheets; }, pdf: async () => { if (await buildSheets()) await svgPdf(sheets.map(s => ({ svg: s.svg, widthMm: s.w, heightMm: s.h, tor: true })), `${S.site?.name ?? 'Bogshunos'} — albom`); },
+    loyiha: () => (p && mrDoc ? { id: p, origin: [mrDoc.origin[0], mrDoc.origin[1]] } : null),
+    chiqish: () => { location.href = p ? projectHref(p) : './'; }, toliqKor: () => { toliqTanla(true); location.reload(); },
+  };
+  root.replaceChildren(); root.classList.add('bg-qur');
+  qur = QR === 'telefon' ? (await import('./qurilma/telefon')).bgTelefon(host) : (await import('./qurilma/planshet')).bgPlanshet(host); qur.yangila();
+}
+
 /* ---------------- ishga tushirish ---------------- */
 onTheme(() => { renderHeader(); map?.setStyle(style() as never, { diff: false }); });
 async function boot(): Promise<void> {
-  renderHeader();
+  renderHeader(); if (qurOn) await qurilmaOch();
   const saved = await cacheGet<St>(KEY).catch(() => null);
   if ((saved?.v as number | undefined) === 1 || saved?.v === 2) { const old = saved as St & { mod?: Mod }; S = { ...S, ...saved!, v: 2, opt: { ...DEF_OPT, ...saved!.opt } };
     if ((old.v as unknown as number) === 1) { S.step = (old.step === 7 ? 10 : old.step === 6 ? ({ ekish: 7, fauna: 7, kesim: 6, tarmoq: 8, narx: 9 } as Record<string, Step>)[old.mod ?? 'ekish'] ?? 7 : old.step) as Step; if (old.mod) S.modBy = { [S.step]: old.mod }; } }
   assortWarn = setUserAssort(S.assort).warn;
   if (S.dataKey) data = await cacheGet<BgData>(S.dataKey).catch(() => null);
   const want = S.step; S.step = data ? 2 : 1; render();
+  if (qurOn) {
+    await loadMr().catch(() => undefined); if (!S.site) { render(); return; }
+    mrXP = S.site.src?.startsWith('MR ') ? loadMrX() : Promise.resolve(); if (!data) { await qurMalumot(); return; }
+    await mrXP; await syncMr(); await runAnalyze(); await qurHisob(true); return;
+  }
   const mlP = loadMapLibre(); mlP.catch(() => undefined);
   await loadMr().catch(() => undefined);   // 05.12: Master reja hududlari (loyiha ichida); xarita darhol loyiha joyida yaratilsin
   await initMap(mlP);
@@ -1309,3 +1360,4 @@ async function boot(): Promise<void> {
   if (data && S.site) { await och(want); if (await syncMr()) { toast(tr('Master reja oʻzgargan: hovli yangilandi, tahrirlaringiz joyida.')); await och(S.step); } }
 }
 void boot();
+if (toliqmi() && matchMedia('(pointer:coarse)').matches) document.body.append(h('button', { type: 'button', class: 'btn', id: 'bgQayt', style: 'position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;min-height:44px', onclick: () => { toliqTanla(false); location.reload(); } }, tr(Math.min(innerWidth, innerHeight) < 600 ? 'Telefon koʻrinishi' : 'Planshet koʻrinishi')));
