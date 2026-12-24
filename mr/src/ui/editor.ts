@@ -470,7 +470,7 @@ export class Editor {
     if (back) {
       this.framedCtx = true;
       const st = STEPS.find(x => x.id === back.step); if (st && st.id !== this.step.id) this.go(st);
-      if (back.cam) try { this.scene.setCamera(back.cam as Parameters<Scene3D['setCamera']>[0]); } catch { /* */ }
+      if (back.cam) try { this.scene.setCamera(back.cam as Parameters<Scene3D['setCamera']>[0]); this.el.seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === this.scene.view))); } catch { /* */ }   // 24.12: tepadagi «Reja, Aksonometriya, Perspektiva» ham qaytgan koʻrinishni koʻrsatsin
     }
     // 24.12: Binokorda tahrirlangan bino. Ilovada Master reja oʻz oynasida ochiq turadi va brauzerda «Orqaga» sahifani xotiradan qaytarishi mumkin — natija oʻshanda ham olinadi
     this.consumeBk(); { const st = (e: StorageEvent) => { if (binokordanmi(e, this.store.doc.id)) this.consumeBk(); }; addEventListener('storage', st); addEventListener('pageshow', this.consumeBk); document.addEventListener('visibilitychange', this.consumeBk); this.off.push(() => { removeEventListener('storage', st); removeEventListener('pageshow', this.consumeBk); document.removeEventListener('visibilitychange', this.consumeBk); }); }
