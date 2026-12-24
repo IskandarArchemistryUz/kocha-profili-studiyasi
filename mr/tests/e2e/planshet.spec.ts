@@ -39,6 +39,13 @@ for (const [nom, w, h] of [['yotiq', 1180, 820], ['tik', 820, 1180]] as const) t
   expect(errs).toEqual([]);
 });
 
+test('planshet: paneldagi ikki tanlovli tugma oʻz qatoriga sigʻadi, pastki yozuvga tegmaydi', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 }); await page.goto('./#/yangi');
+  const seg = page.locator('.panel.sp .seg:visible'); await expect(seg.first()).toBeVisible();
+  const chiq = await seg.evaluateAll(a => a.flatMap(s => [...s.children].map(b => Math.round(b.getBoundingClientRect().bottom - s.getBoundingClientRect().bottom))));
+  expect(Math.max(...chiq)).toBeLessThanOrEqual(0);
+});
+
 test('planshet: qadamlar ustunida barmoq surilsa nomi chiqadi, qoʻyib yuborilganda oʻsha qadam ochiladi', async ({ page }) => {
   test.setTimeout(150_000); const errs = xatolar(page); await och(page);
   await page.locator('.rail [data-step=uchastka]').tap(); await expect.poll(() => qadam(page)).toBe('uchastka');

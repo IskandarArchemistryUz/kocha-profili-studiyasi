@@ -47,7 +47,7 @@
 @keyframes plYon{from{transform:translateX(18px);opacity:0}}@keyframes plPast{from{transform:translateY(18px);opacity:0}}
 .app.plan-ekran .panel.sp>footer,.app.plan-ekran .panel.sp>header .sp-step{display:none}
 .app.plan-ekran .panel.sp>header{padding:16px 18px 6px}.app.plan-ekran .panel.sp>.body{padding:4px 18px calc(22px + var(--sb));overscroll-behavior:contain}
-.app.plan-ekran .panel.sp :is(.btn,.seg button,select,input:not([type=range]):not([type=checkbox]):not([type=radio]):not(.rin)){min-height:44px}
+.app.plan-ekran .panel.sp :is(.btn,.seg button,select,input:not([type=range]):not([type=checkbox]):not([type=radio]):not(.rin)){min-height:44px}.app.plan-ekran .panel.sp .seg{height:auto}
 .app.plan-ekran .panel.sp :is(.icon-btn,.ib){min-width:44px;min-height:44px}
 /* sahna ustidagi asboblar */
 .app.plan-ekran .kpibar{display:none}.app.plan-ekran.pl-kpi .kpibar.kpibar{display:flex;flex-wrap:wrap;left:calc(var(--o-left) + 12px);right:calc(var(--o-right) + 12px);bottom:calc(var(--o-bottom) + 72px);max-width:none;height:auto!important;overflow:visible;padding:12px 16px;row-gap:10px;column-gap:18px;border:0!important;border-radius:16px!important;background:var(--surface)!important;box-shadow:0 0 0 1px var(--hairline)!important;z-index:14}.app.plan-ekran .kpibar #kAll{display:none}
