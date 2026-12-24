@@ -23,7 +23,7 @@ async function och({ claude = false, brauzer = false, vendor = 'Google Inc.', xo
   class Tanish { lang = ''; continuous = false; interimResults = false; onstart: any; onresult: any; onerror: any; onend: any; amal: string[] = []; constructor() { R.push(this); } start() { this.amal.push('start'); } stop() { this.amal.push('stop'); } abort() { this.amal.push('abort'); } }
   const window: any = { ...(claude ? { claude: { use: async (n: string) => n === 'dictation' ? C : null } } : {}), ...(brauzer ? { webkitSpeechRecognition: Tanish } : {}) };
   class Sana extends Date { static now(): number { return vaqt(); } }
-  vm.runInContext(KOD(), vm.createContext({ window, navigator: { vendor, ...(ruxsat ? { permissions: { query: async () => ({ state: ruxsat() }) } } : {}) }, Date: Sana, setTimeout, clearTimeout, localStorage: { getItem: (k: string) => xotira.get(k) ?? null, setItem: (k: string, v: string) => { xotira.set(k, v); } } }));
+  vm.runInContext(KOD(), vm.createContext({ window, document: { currentScript: { dataset: {} } }, navigator: { vendor, ...(ruxsat ? { permissions: { query: async () => ({ state: ruxsat() }) } } : {}) }, Date: Sana, setTimeout, clearTimeout, localStorage: { getItem: (k: string) => xotira.get(k) ?? null, setItem: (k: string, v: string) => { xotira.set(k, v); } } }));
   await window.OVM.tayyor;
   const eshitildi: [string, string][] = [], o = { jonli: (t: string) => eshitildi.push(['jonli', t]), oxir: (t: string) => eshitildi.push(['oxir', t]), tugadi: (s: string) => eshitildi.push(['tugadi', s]) };
   return { OVM: window.OVM, C, R, boshi, o, eshitildi, radEt: (k: string | null) => { rad = k; }, ayt: (q: string, t: string) => { P.forEach(f => f({ text: q })); F.forEach(f => f({ text: t })); }, holat: (state: string, reason?: string) => S.forEach(f => f({ state, reason })) };
@@ -144,8 +144,8 @@ it('boʻlaklar oraliq bilan ulanadi, tinish belgisidan oldin oraliq qoʻyilmaydi
 /* ---------- Lab serveri ---------- */
 type Javob = { status?: number; body?: unknown } | 'uzildi' | 'osildi';
 /** Saytdagi sahifa: soxta mikrofon, yozgich, dekoder va server. `chrome` — haqiqiy Google Chrome */
-async function sayt({ user = true, leftSec = 600 as number | null, enabled = true, chrome = false, brauzer = false, desktop = false, vendor = 'Google Inc.', tovush = 0.3, sek = 2, javob = {} as Record<string, Javob>, ruxsat = null as string | null } = {}) {
-  const S: { url: string; o: any }[] = [], izlar: { stop: number } = { stop: 0 }, yozgich: any[] = [], soatlar: { f: () => void; ms: number }[] = [], R: any[] = [];
+async function sayt({ user = true, leftSec = 600 as number | null, enabled = true, chrome = false, brauzer = false, desktop = false, vendor = 'Google Inc.', tovush = 0.3, sek = 2, javob = {} as Record<string, Javob>, ruxsat = null as string | null, ua = 'Mozilla/5.0 Chrome/143', model = false, serversiz = false } = {}) {
+  const S: { url: string; o: any }[] = [], T: any[] = [], izlar: { stop: number } = { stop: 0 }, yozgich: any[] = [], soatlar: { f: () => void; ms: number }[] = [], R: any[] = [];
   const J: Record<string, Javob> = { '/speech/config': { body: { enabled, maxSec: 60, langs: ['uz', 'ru', 'en'], user, leftSec } }, '/speech/url': { body: { key: 'in/u1/nutq-x.wav', url: 'https://r2.test/put', headers: { 'content-type': 'audio/wav' } } }, 'https://r2.test/put': {}, '/speech': { body: { text: 'binolar 9 qavatdan oshmasin', sec: sek, leftSec: 500 } }, ...javob };
   const fetch = async (url: string, o: any = {}) => { S.push({ url: url.replace('https://api.archemistry.uz', ''), o }); const j = J[url.replace('https://api.archemistry.uz', '')]; if (j === 'osildi') return new Promise<never>(() => {}); if (j === 'uzildi' || !j) throw new Error('tarmoq'); const st = j.status ?? 200; return { ok: st < 400, status: st, json: async () => j.body ?? {} }; };
   let uzil = () => {}; const iz = { stop: () => { izlar.stop++; }, addEventListener: (_: string, f: () => void) => { uzil = f; } };
@@ -155,11 +155,12 @@ async function sayt({ user = true, leftSec = 600 as number | null, enabled = tru
   class Tanish { lang = ''; onstart: any; constructor() { R.push(this); } start() {} stop() {} abort() {} }
   const getUserMedia = async () => { if (ruxsat) throw Object.assign(new Error(ruxsat), { name: ruxsat }); return { getTracks: () => [iz], getAudioTracks: () => [iz] }; };
   const window: any = { MediaRecorder, OfflineAudioContext, ...(brauzer ? { webkitSpeechRecognition: Tanish } : {}), ...(desktop ? { __ARCHEMISTRY_DESKTOP__: { version: '1' } } : {}) };
-  const navigator = { vendor, mediaDevices: { getUserMedia }, userAgentData: chrome ? { brands: [{ brand: 'Google Chrome', version: '143' }] } : undefined };
-  vm.runInContext(KOD(), vm.createContext({ window, navigator, location: { hostname: 'archemistry.uz' }, Date, fetch, Blob, MediaRecorder, OfflineAudioContext, setTimeout: (f: () => void, ms: number) => { soatlar.push({ f, ms }); return soatlar.length; }, clearTimeout: (n: number) => { if (soatlar[n - 1]) soatlar[n - 1].f = () => {}; }, localStorage: { getItem: () => null, setItem: () => {} } }));
+  if (model) window.NTQ = { bor: true, tingla: (o: any) => { const t = { o, amal: [] as string[], toxta() { t.amal.push('toxta'); }, tashla() { t.amal.push('tashla'); o.tugadi('bekor'); } }; T.push(t); return t; } };   // sahifa ichidagi model (nutq/nutq.js)
+  const navigator = { userAgent: ua, vendor, mediaDevices: { getUserMedia }, userAgentData: chrome ? { brands: [{ brand: 'Google Chrome', version: '143' }] } : undefined };
+  vm.runInContext(KOD(), vm.createContext({ window, navigator, NTQ: window.NTQ, document: { currentScript: { dataset: serversiz ? { server: 'yoq' } : {} } }, location: { hostname: 'archemistry.uz' }, Date, fetch, Blob, MediaRecorder, OfflineAudioContext, setTimeout: (f: () => void, ms: number) => { soatlar.push({ f, ms }); return soatlar.length; }, clearTimeout: (n: number) => { if (soatlar[n - 1]) soatlar[n - 1].f = () => {}; }, localStorage: { getItem: () => null, setItem: () => {} } }));
   await window.OVM.tayyor;
   const eshitildi: string[][] = [], o = { jonli: (t: string) => eshitildi.push(['jonli', t]), oxir: (t: string) => eshitildi.push(['oxir', t]), tugadi: (s: string) => eshitildi.push(['tugadi', s]), tugayapti: () => eshitildi.push(['tugayapti']) };
-  return { OVM: window.OVM, S, J, R, uzil: () => uzil(), izlar, yozgich, soatlar, eshitildi, o };
+  return { OVM: window.OVM, S, T, J, R, uzil: () => uzil(), izlar, yozgich, soatlar, eshitildi, o };
 }
 
 describe('ovoz manbalari: Lab serveri (desktop ilova, iPhone, Firefox)', () => {
@@ -218,5 +219,28 @@ describe('ovoz manbalari: Lab serveri (desktop ilova, iPhone, Firefox)', () => {
   it('kirgandan keyin holat yangilanadi', async () => {
     const x = await sayt({ user: false }); x.J['/speech/config'] = { body: { enabled: true, maxSec: 60, langs: ['uz'], user: true, leftSec: 600 } }; await x.OVM.yangila();
     expect(await kod(x.OVM.usullar('uz')[0].boshla(x.o))).toBe('boshlandi');
+  });
+});
+
+/* ---------- Binokor: sahifa ichidagi oʻzbekcha model ---------- */
+describe('ovoz manbalari: jonli tanlov (Binokor)', () => {
+  const J = { jonli: true }, APPLE = 'Apple Computer, Inc.', ochiq = (m: Parameters<typeof sayt>[0] = {}) => sayt({ model: true, serversiz: true, ...m });
+  it('oʻzbekcha hamma brauzerda bor: Chrome va Edge da brauzerniki, keyin model; iPhone, Firefox va desktop ilovada modelning oʻzi', async () => {
+    const ids = async (til: string, m: Parameters<typeof sayt>[0]) => IDS((await ochiq(m)).OVM.usullar(til, J));
+    expect(await ids('uz', { chrome: true, brauzer: true })).toEqual(['b-uz-UZ', 'm-uz']); expect(await ids('uz', { brauzer: true })).toEqual(['b-uz-UZ', 'm-uz']);
+    expect(await ids('uz', { brauzer: true, vendor: APPLE })).toEqual(['m-uz']); expect(await ids('uz', {})).toEqual(['m-uz']);
+    expect(await ids('uz', { brauzer: true, desktop: true })).toEqual(['m-uz']); expect(await ids('uz', { brauzer: true, ua: 'Claude/1.30 Chrome/142 Electron/39' })).toEqual(['m-uz']);
+    expect(await ids('ru', { brauzer: true, vendor: APPLE })).toEqual(['b-ru-RU']); expect(await ids('ru', {})).toEqual([]); expect(await ids('uz', { model: false })).toEqual([]);   // model faqat oʻzbekcha
+  });
+  it('data-server="yoq" boʻlgan sahifa serverga umuman murojaat qilmaydi', async () => { expect((await ochiq({ brauzer: true })).S).toEqual([]); expect((await sayt({ brauzer: true })).S.map(x => x.url)).toEqual(['/speech/config']); });
+  it('tanlov berilmasa roʻyxat avvalgidek: Master reja mikrofoniga model aralashmaydi', async () => { const m = { model: true, brauzer: true, chrome: true }; expect(IDS((await sayt(m)).OVM.usullar('uz'))).toEqual(['b-uz-UZ', 's-uz']); });
+  it('model yuklanayotganda ham eshitadi; toʻxtatilganda oxirgi soʻzlar kutiladi, bekor qilinsa hech narsa kelmaydi', async () => {
+    const x = await ochiq(), yuk: number[][] = [], o = { ...x.o, yuklash: (...a: number[]) => { yuk.push(a); } }, [u] = x.OVM.usullar('uz', J), p = kod(u.boshla(o)), q = x.T[0]; expect(x.T).toHaveLength(1);   // mikrofon bosishning oʻzida ochiladi
+    q.o.tayyor(); expect(await p).toBe('boshlandi'); q.o.yuklash(1, 2); q.o.yuklash(); q.o.matn('uch'); q.o.gap('uchinchi qavat'); expect(yuk).toEqual([[1, 2], []]); expect(x.eshitildi).toEqual([['jonli', 'uch'], ['oxir', 'uchinchi qavat']]);
+    let tamom = false; const t = u.toxta().then(() => { tamom = true; }); for (let i = 0; i < 9; i++) await Promise.resolve(); expect(tamom).toBe(false); q.o.tugadi('stopped'); await t; expect(x.eshitildi).toHaveLength(2);
+    const [w] = x.OVM.usullar('uz', J), r = kod(w.boshla(o)); x.T[1].o.tayyor(); await r; await w.bekor(); expect(x.T[1].amal).toEqual(['tashla']); expect(x.eshitildi).toHaveLength(2);
+  });
+  it('sabablar: ruxsat, mikrofon yoʻq yoki band; model ochilmasa, shu sahifada qayta taklif qilinmaydi', async () => {
+    for (const s of ['not_granted', 'mikrofon', 'band', 'unavailable']) { const x = await ochiq(), p = kod(x.OVM.usullar('uz', J)[0].boshla(x.o)); x.T[0].o.tugadi(s); expect(await p).toBe(s); expect(IDS(x.OVM.usullar('uz', J)), s).toEqual(s === 'unavailable' ? [] : ['m-uz']); }
   });
 });

@@ -7,6 +7,8 @@ import vm from 'node:vm';
 
 import { model, type Dv, type Model, type Ombor } from '../../src/binokor/qurilma/model';
 import { FAYL, manzillar, NOM } from '../../src/binokor/qurilma/dvijok';
+// @ts-ignore
+import { yukla } from './binokor/yukla.mjs';
 
 let E: Dv; type D = Record<string, unknown>; const ombor = (d: D | null = null, nom = '') => { const o = { d, nom, chet: 0, och: () => ({ d: o.d, nom: o.nom }), chetga: () => { o.chet++; }, saqla: (x: D, n: string) => { o.d = JSON.parse(JSON.stringify(x)); o.nom = n; return true; } }; return o satisfies Ombor; };
 const oqi = (f: string): string => readFileSync(new URL(`../../public/${f}`, import.meta.url), 'utf8');
@@ -25,6 +27,11 @@ describe('Binokor telefon/planshet modeli', () => {
     const o = ombor(null, 'Olmazor 12-uy'), m = model(E, o, () => undefined); expect(E.VR.loyihasi(m.S)).toBe('Olmazor 12-uy'); m.amal([{ a: 'qavat', n: 5 }]); expect(E.BP.nQ(o.d!.S as never)).toBe(5); expect(o.nom).toBe('Olmazor 12-uy');
     o.d!.f = 'H'; const m2 = model(E, o, () => undefined); expect(m2.sonlar().n).toBe(5); m2.amal([{ a: 'qavat', n: 6 }]); expect(o.d!.f).toBe('H');
     const b = ombor({ S: { buzuq: 1 } }); expect(model(E, b, () => undefined).sonlar().n).toBe(7); expect(b.chet).toBe(1);
+  });
+  it('kompyuterda oʻqlardan boshlangan boʻsh loyiha ham ochiladi, qavati oʻzgaradi va oʻqlari saqlanadi', () => {
+    const S = JSON.parse(yukla()('JSON.stringify(OQ.yasa())')), o = ombor({ S, f: 'K', fasad: null }, 'Boʻsh uy'), m = model(E, o, () => undefined), s = m.sonlar();
+    expect(o.chet).toBe(0); expect(s).toMatchObject({ n: 5, uy: 0 }); expect(s.w).toBeCloseTo(18, 1); expect(() => m.tekshiruv()).not.toThrow(); expect(m.reja(2).uy).toEqual([]);
+    expect(m.amal([{ a: 'qavat', n: 7 }])).toBe(''); expect(m.sonlar().n).toBe(7); expect((o.d!.S as { oq: unknown }).oq).toEqual(S.oq);
   });
   it('xotira toʻlsa bir marta aytiladi, ish davom etadi', () => { let n = 0; const m = model(E, { ...ombor(), saqla: () => false }, () => undefined, () => { n++; }); m.amal([{ a: 'qavat', n: 5 }]); m.amal([{ a: 'qavat', n: 6 }]); expect(n).toBe(1); expect(m.sonlar().n).toBe(6); });
   it('dvijok fayllari sahifadagi tartibda va mazmun belgisi bilan olinadi', () => { const L = manzillar(oqi('binokor.html')); expect(L).toHaveLength(FAYL.length + 2); expect(L[0]).toMatch(/^\.\/binokor-yadro\.js\?v=/); expect(() => manzillar('<html></html>')).toThrow(); });

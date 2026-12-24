@@ -1,1 +1,0 @@
-export{s as sendSheet}from"./chzsend-C9s6Yacy.js";

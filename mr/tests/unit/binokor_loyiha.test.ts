@@ -62,6 +62,14 @@ describe('Binokor loyihalari', () => {
     const y = och(`?p=${A}`); expect(y.LY.id).toBe(A); expect(y.LY.och()).toEqual({ d: null, nom: 'Yangi loyiha 1' }); expect(y.reg()).toMatchObject([{ id: A, v: 3 }]);
     for (const q of ['', '?p=', '?p=p_master123', '?p=s_a', '?p=s_"><script>', '?p=../x']) { const z = och(q); expect(z.LY.id, q).toBeNull(); expect(z.reg(), q).toEqual([]); }
   });
+  it('yangi loyiha boʻsh boshlanadi, manzilda «namuna» boʻlsa tayyor bino bilan; saqlangani bor loyiha qayta boshlanmaydi', () => {
+    const R = { 'svcp:bk': [yozuv(A, 'Bir', 1, 3)] }, qara = (q: string, bor: Record<string, unknown> = {}) => { const { namuna, toza } = och(q, { ...R, ...bor }).LY; return { namuna, toza }; };
+    expect(qara(`?p=${A}`)).toEqual({ namuna: false, toza: true }); expect(qara(`?p=${B}`)).toEqual({ namuna: false, toza: true }); expect(qara(`?p=${A}&bosh=namuna`)).toEqual({ namuna: true, toza: true });
+    expect(qara(`?p=${A}`, { [`binokor-3@${A}`]: { S: { n: 5 } } }).toza).toBe(false); expect(qara(`?p=${A}`, { [`binokor-3@${A}`]: '{buzuq' }).toza).toBe(false); expect(qara('').toza).toBe(false);   // buzuq holat ochilishning oʻzida almashtirilmaydi
+  });
+  it('avval ochilib, oʻzgartirilmagan loyiha (rasmi bor, holati yoʻq) kartasidagi namunaviy bino bilan ochiladi, boʻsh emas', () => {
+    const R = { 'svcp:bk': [yozuv(A, 'Bir', 1, 3), yozuv(B, 'Ikki', 2, 3)], [`svcthumb@${A}`]: 'data:image/jpeg;base64,x' }; expect(och(`?p=${A}`, R).LY.namuna).toBe(true); expect(och(`?p=${B}`, R).LY.namuna).toBe(false);
+  });
   it('taklif qilinadigan nom roʻyxatdagisini takrorlamaydi', () => {
     const { LY } = och('', { 'svcp:bk': [yozuv(A, 'Yangi loyiha 2', 1, 3), yozuv(B, 'Uy', 2, 3)] }); expect(LY.yangiNom()).toBe('Yangi loyiha 3');
   });

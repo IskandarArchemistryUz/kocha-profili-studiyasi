@@ -25,6 +25,7 @@ const LY = (() => {
   function saqla(d, nom) { if (!id || !X.yoz(kalit(HOLAT), JSON.stringify(d))) return false; if (topR(id)) ozgartir(id, Object.assign({ updated: hozir() }, nom && nom.trim() ? { name: nom.trim().slice(0, 120) } : {})); return true; }
   const rasm = u => /^data:image\/(jpeg|webp|png);base64,/.test(u) && u.length < 9e4 && X.yoz(kalit(RASM), u), yozuvi = { ol: k => X.och(kalit(k)), yoz: (k, v) => X.yoz(kalit(k), JSON.stringify(v)), mrga: (p, k, v) => X.yoz(`${k}@${p}`, JSON.stringify(v)) }; // mrga — Master reja loyihasining yozuvi
 
-  const namuna = new URLSearchParams(location.search).get('bosh') === 'namuna'; // yangi loyiha namunaviy binodan boshlansin
-  return { id, boshqada, namuna, royxat, manzil, yangiNom, yarat, nomla, ochir, och, chetga, saqla, rasm, yozuvi, egasi, SAHIFA, TOLIQ };
+  const toza = !!id && X.ol(kalit(HOLAT)) === null; // hali biror marta saqlanmagan loyiha
+  const namuna = new URLSearchParams(location.search).get('bosh') === 'namuna' || toza && !!X.ol(kalit(RASM)); // namunaviy binodan boshlansin. Rasmi bor, holati yoʻq — avval namuna bilan ochilib, oʻzgartirilmagan loyiha
+  return { id, boshqada, toza, namuna, royxat, manzil, yangiNom, yarat, nomla, ochir, och, chetga, saqla, rasm, yozuvi, egasi, SAHIFA, TOLIQ };
 })();

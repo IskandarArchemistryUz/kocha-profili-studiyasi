@@ -1,1 +1,0 @@
-export{t as buyDialog}from"./buy-DdTaVC-p.js";

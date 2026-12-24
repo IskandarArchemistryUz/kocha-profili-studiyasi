@@ -465,7 +465,7 @@ body.blokda #panel>.asosiy{width:100%;min-height:40px;margin:2px 0 8px;backgroun
 .bkp{position:fixed;inset:0;z-index:15;overflow:auto;color:var(--siyoh)}
 .bkp-bar{display:flex;align-items:center}.bkp-bar .btn{height:28px;text-decoration:none}.bkp #bkpNew{gap:7px;font-weight:600}
 .bkp-lead{margin:16px 0 0;font-size:15px;color:var(--yozuv)}
-.bkp-bosh{display:flex;flex-wrap:wrap;gap:10px;margin-top:32px}html.sodda .bkp .bkp-bosh #bkpNew{margin:0}
+.bkp-bosh{display:flex;flex-wrap:wrap;gap:10px;margin-top:32px}html.oz-ekran #bkpNamuna{display:none}html.sodda .bkp .bkp-bosh #bkpNew{margin:0}
 html.sodda .bkp #bkpNamuna{height:48px;padding:0 20px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--chiz2);font-size:15px;font-weight:600;color:var(--siyoh);outline-offset:3px}
 @media(hover:hover){html.sodda .bkp #bkpNamuna:hover{background:var(--tola)}}
 .bkp-grid{display:grid}

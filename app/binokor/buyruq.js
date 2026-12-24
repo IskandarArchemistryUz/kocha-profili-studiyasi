@@ -39,7 +39,7 @@ const BYR = (() => {
     [`(?:butun (?:binoni|rejani|chizmani)|hammasini) ${OCH}|${RO} (?:vsyo|vse)(?: zdanie)?`, () => ({ id: 'butun' })],
     [`(?:(\\d+) (?:ta )?)?qavat(?:ni)? qosh${ING}|dobav(?:te)? (?:(\\d+) )?etaj(?:a|ey)?`, (a, b) => ({ id: 'qavat', v: SON1(a, b) })],
     [`(?:(\\d+) ta qavat(?:ni)?|1 qavat|qavat(?:ni)?) (?:${OLT}|kamaytir${ING}|ol${ING})|(?:uberi|udali)(?:te)? (?:etaj|(\\d+) etaj(?:a|ey))`, (a, b) => ({ id: 'qavat', v: -SON1(a, b) })],
-    [`(?:bino(?:ni)? )?(\\d+)(?: ta)? qavat(?:li)?(?: bino)? (?:qil${ING}|bolsin)|qavat(?:lar)?(?:ni|i)? soni(?:ni)? (\\d+)(?: ta)?(?: (?:qil${ING}|bolsin))?|(?:sdelay(?:te)? (?:zdanie |dom )?)?(\\d+) etaj(?:a|ey)`, (a, b, c) => ({ id: 'qavatlar', v: +(a || b || c) })],
+    [`(?:bino(?:ni)? )?(\\d+) (?:qavatli(?: bino)?|ta qavat)|(?:bino(?:ni)? )?(\\d+)(?: ta)? qavat(?:li)?(?: bino)? (?:qil${ING}|bolsin)|qavat(?:lar)?(?:ni|i)? soni(?:ni)? (\\d+)(?: ta)?(?: (?:qil${ING}|bolsin))?|(?:sdelay(?:te)? (?:zdanie |dom )?)?(\\d+) etaj(?:a|ey)`, (...L) => ({ id: 'qavatlar', v: +L.find(Boolean) })],
     // inglizcha
     ['copy', () => ({ id: 'nusxa' })], ['paste(?: here)?', () => ({ id: 'qoy' })], ['duplicate', () => ({ id: 'yon' })], ['undo|(?:go )?back', () => ({ id: 'orqaga' })], ['redo', () => ({ id: 'oldinga2' })], ['deselect|clear selection', () => ({ id: 'tashla' })], ['delete|remove', () => ({ id: 'ochir' })],
     ['(?:open|show|(?:go )?back|return) master ?plan', () => ({ id: 'mr' })], ['select (?:all|everything|(?:(?:whole|entire) )?building)', () => ({ id: 'belgila', v: 'bino' })], [`select (?:floor ${E}|${E} floor)`, (a, b) => ({ id: 'belgila', v: 'qavat', q: +(a || b) })], ['select floor', () => ({ id: 'belgila', v: 'qavat' })],

@@ -18,7 +18,7 @@ const bino = (page: Page): Promise<Bino> => page.evaluate(() => { const S = BINO
 const begona = (page: Page) => page.addInitScript(() => localStorage.setItem('kps_owner', '0'));
 const xatolar = (page: Page) => { const L: string[] = []; page.on('pageerror', e => L.push(String(e.message))); return L; };
 async function yangi(page: Page): Promise<string> {
-  await page.goto('./binokor.html'); await page.click('#bkpNew'); await page.waitForURL(/binokor\.html\?p=s_[a-z0-9]+$/);
+  await page.goto('./binokor.html'); await page.click('#bkpNamuna'); await page.waitForURL(/binokor\.html\?p=s_[a-z0-9]+&bosh=namuna$/);   // tayyor bino bilan; boʻsh loyiha binokor_bosh.spec.ts da
   await page.waitForFunction(() => typeof BINOKOR !== 'undefined' && !!BINOKOR.holat()); await expect(page.locator('#uch')).toBeVisible();
   return new URL(page.url()).searchParams.get('p')!;
 }

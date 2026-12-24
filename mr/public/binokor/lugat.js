@@ -2667,5 +2667,6 @@ window.BINOKOR_LUGAT = {
   "#-xona":["Room #","Помещение #"],
   "devor uchi hech narsaga tutashmagan":["the end of the wall does not meet anything","конец стены ни к чему не примыкает"],
   "Oʻqning oʻrni metrda, son bilan yoziladi":["Enter the grid line position in metres, as a number","Положение оси пишется числом, в метрах"],
-  "Oʻqlar orasi metrda, son bilan yoziladi":["Enter the grid spacing in metres, as a number","Шаг осей пишется числом, в метрах"]
+  "Oʻqlar orasi metrda, son bilan yoziladi":["Enter the grid spacing in metres, as a number","Шаг осей пишется числом, в метрах"],
+  "Mikrofon band, uni ishlatayotgan dasturni yoping":["The microphone is in use, close the app that is using it","Микрофон занят, закройте программу, которая его использует"]
 };
