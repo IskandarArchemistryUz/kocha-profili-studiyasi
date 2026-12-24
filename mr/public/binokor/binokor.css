@@ -242,6 +242,9 @@ body:not(.klav) :is(#reja,#kesim,#uch){outline:0}
 .qadam.yozma>div{padding-right:11px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--chiz2)}.qadam.yozma input{flex:1;width:100%;height:36px;padding:0 4px 0 11px;text-align:left;font-size:15px;word-spacing:2px;cursor:text}.qadam.yozma input:focus{background:none;box-shadow:none}.qadam.yozma>div:focus-within{box-shadow:inset 0 0 0 1.5px var(--siyoh)}
 #ishora{position:absolute;left:calc(var(--chap,0px) + (100% - var(--chap,0px) - var(--ong,0px))/2);bottom:calc(var(--past,0px) + 12px);transform:translateX(-50%);width:max-content;max-width:calc(100% - var(--chap,0px) - var(--ong,0px) - 24px);padding:3px 11px 4px;border-radius:9px;background:var(--oq);font-size:13px;line-height:1.35;color:var(--yozuv);text-align:center;pointer-events:none;animation:kir .5s .7s ease-out both}
 [data-tab=reja]>#ishora,[data-tab=kesim]>#ishora{top:20px;bottom:auto}
+/* chizish asboblari turganda maslahat ularning tagida turadi, asbob tanlansa oʻrnini asbob satri oladi */
+[data-tab=reja]:has(>#asbob:not([hidden]))>#ishora{left:calc(var(--chap,0px) + 17px + var(--blok,0px));top:57px;transform:none;padding:2px 8px 3px;font-size:12.5px;text-align:left;transition:left .32s var(--yum)}
+[data-tab=reja]:has(>#asbob p)>#ishora{display:none}@media(max-height:560px){[data-tab=reja]>#ishora{display:none}}
 @keyframes kir{from{opacity:0}}
 #yaqinB{position:absolute;left:calc(var(--chap,0px) + (100% - var(--chap,0px) - var(--ong,0px))/2);bottom:calc(var(--past,0px) + 10px);transform:translateX(-50%)}
 #yaqinB,#ogohB{border-radius:var(--rk);background:var(--oq);box-shadow:inset 0 0 0 1px var(--chiz);font-size:13px;white-space:nowrap}

@@ -69,8 +69,13 @@ export interface BkYengil {
   /** tom: tekis (p — parapet, o — tom sathi, c — rang, e — qutilar) yoki yuzalar (f) */ r: { p: number; o: number; c: number; e: number[][] } | { f: number[][] };
   /** umumiy maydon, xonadon, savdo maydoni */ s: { um: number; xon: number; savdo: number };
 }
+/** Binokorda oʻzgartirilgan tipik qavat rejasi (mrulash.js, reja): santimetrda, Binokor rejasi koordinatasida, tashqi yuzagacha */
+export interface BkReja {
+  /** kvartiralar: xonalar soni (0 — maydonidan), eshigi bormi, eshik x, y, kontur */ a: number[][]; /** xizmat xonalari: turi, eshigi bormi, eshik x, y, kontur */ o: number[][];
+  /** yoʻlak va zinaxonalar: seksiya, kontur */ y: number[][]; /** zinalar: seksiya, x0, y0, x1, y1 */ z: number[][]; /** liftlar: seksiya, x0, y0, x1, y1, eshik tomoni (0 — hovli, 1 — oʻng, 2 — koʻcha, 3 — chap) */ l: number[][]; /** raqamli oʻqlar */ x: number[]; /** 1-qavatning oʻz yoʻlaklari: kirish xolli */ e: number[][];
+}
 /** Binoda saqlanadigan yozuv: Binokor loyihasi, yengil shakli va u qaysi burchakdan boshlangani */
-export interface Bk { id: string; y: BkYengil; /** hovli tomondagi chap burchak (footprint raqami) va aylanish tomoni */ i: number; dir: 1 | -1; /** tashqi oʻlchami, mm */ L: number; B: number; /** oyoq izining chap va hovli chetlari Binokor koordinatasida, mm */ x: number; y0: number; /** qaytarilgan toʻliq loyihaning xeshi va vaqti */ iz: string; t: number }
+export interface Bk { id: string; y: BkYengil; /** hovli tomondagi chap burchak (footprint raqami) va aylanish tomoni */ i: number; dir: 1 | -1; /** tashqi oʻlchami, mm */ L: number; B: number; /** oyoq izining chap va hovli chetlari Binokor koordinatasida, mm */ x: number; y0: number; /** qaytarilgan toʻliq loyihaning xeshi va vaqti */ iz: string; t: number; /** qavat rejasi (Binokorda oʻzgargan boʻlsa) */ j?: BkReja }
 
 export const son = (v: unknown): v is number => typeof v === 'number' && isFinite(v);
 const sonlar = (v: unknown, k = 1): v is number[] => Array.isArray(v) && v.length % k === 0 && v.length <= 20000 && v.every(son), rang = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -84,10 +89,17 @@ export function bkYengil(d: any): BkYengil | null {
   if (!r || !son(d.s.um) || d.s.um <= 0 || !son(d.s.xon) || !son(d.s.savdo)) return null;
   return { v: 1, q: d.q, k: d.k, t: d.t, b: d.b, p: d.p, c: d.c, r, s: { um: d.s.um, xon: d.s.xon, savdo: d.s.savdo } };
 }
+/** Qavat rejasini tekshirish: tashqaridan kelgan yozuv buzuq boʻlsa null */
+export function bkReja(d: any): BkReja | null {
+  const L = (v: unknown, n: number, m: number, k = 0): v is number[][] => Array.isArray(v) && v.length <= 400 && v.every(q => sonlar(q) && q.length >= n && q.length <= m && (q.length - k) % 2 === 0 && q.every(x => Math.abs(x) <= 30000)), butun = (v: number, a: number, b: number) => Number.isInteger(v) && v >= a && v <= b;
+  if (!d || !L(d.a, 10, 400) || !d.a.length || !L(d.o, 10, 400) || !L(d.y, 7, 401, 1) || !d.y.length || !L(d.z, 5, 5, 1) || !L(d.l, 6, 6) || !sonlar(d.x) || d.x.length > 100 || !L(d.e, 6, 400)) return null;
+  if (!d.a.every((q: number[]) => butun(q[0], 0, 9) && butun(q[1], 0, 1)) || !d.o.every((q: number[]) => butun(q[0], 0, 5) && butun(q[1], 0, 1)) || ![...d.y, ...d.z, ...d.l].every((q: number[]) => butun(q[0], 0, 99)) || !d.l.every((q: number[]) => butun(q[5], 0, 3)) || ![...d.z, ...d.l].every((q: number[]) => q[3] > q[1] && q[4] > q[2])) return null;
+  return { a: d.a, o: d.o, y: d.y, z: d.z, l: d.l, x: d.x, e: d.e };
+}
 export const IZ = /^[0-9a-z]{1,12}\.[0-9a-z]{1,8}$/;
 export function bkTozala(d: any, n: number): Bk | null {
   if (!d || typeof d.id !== 'string' || !/^s_[A-Za-z0-9]{4,40}$/.test(d.id) || !Number.isInteger(d.i) || d.i < 0 || d.i >= n || (d.dir !== 1 && d.dir !== -1) || ![d.L, d.B, d.x, d.y0, d.t].every(son) || d.L < 3000 || d.B < 3000 || typeof d.iz !== 'string' || !IZ.test(d.iz)) return null;
-  const y = bkYengil(d.y); return y ? { id: d.id, y, i: d.i, dir: d.dir, L: d.L, B: d.B, x: d.x, y0: d.y0, iz: d.iz, t: d.t } : null;
+  const y = bkYengil(d.y), j = d.j ? bkReja(d.j) : null; return y ? { id: d.id, y, i: d.i, dir: d.dir, L: d.L, B: d.B, x: d.x, y0: d.y0, iz: d.iz, t: d.t, ...(j ? { j } : {}) } : null;
 }
 export const bkQavati = (y: BkYengil): number => y.q.reduce((s, q) => s + q[0], 0);
 

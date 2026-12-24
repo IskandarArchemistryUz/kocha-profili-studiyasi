@@ -185,7 +185,7 @@ import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort
 import type { Command } from '../core/commands';
 import { pushEdge, binoMaydoni } from '../core/tiers';
 import { bkQabul, bkTosiq, type BkNatija } from '../core/binokor';   // 24.12: bino Binokorda tahrirlanib qaytadi
-import { bkXonadon } from '../core/bkshakl';
+import { bkShakl, bkXonadon } from '../core/bkshakl';
 import { binokordanmi, binokordanOl, binokorgaYoz, yuborilgani } from './binokorga';
 import { dropWing, endIssues, fitEnds } from '../core/fitends';
 import { groupRoofs } from '../core/tomguruh';
@@ -975,6 +975,8 @@ export class Editor {
   /* ---------- 24.12 (egasi: «master rejadagi binoni ushlab Binokorga oʻtish va uni tahrirlab master rejaga qaytarish») — core/binokor.ts, ui/binokorga.ts ---------- */
   /** Nega Binokorda ochilmaydi (matn) yoki null */
   private bkNega(b: Building): string | null { return bkTosiq(b.footprint.map(frame(this.store.doc.origin).toLocal), b); }
+  /** Bino hozir Binokordagi koʻrinishida turibdimi. Master rejada oʻlchami oʻzgarsa yoʻq: qayta ochib qaytarilguncha oddiy koʻrinishda chiziladi */
+  private bkli(b: Building): boolean { return !!b.bk && !!bkShakl(b, b.footprint.map(frame(this.store.doc.origin).toLocal)); }
   private openBinokor(id: string, from?: Element | null): void {
     const doc = this.store.doc, i = doc.buildings.findIndex(x => x.id === id), b = doc.buildings[i]; if (!b) return; const nega = this.bkNega(b), nom = `B-${i + 1}`; if (nega) { toast(tr(nega)); return; }
     let p: string | null = null; try { p = binokorgaYoz(doc, b, nom); } catch (e) { console.error(e); toast(tr('Bino Binokorga oʻtmadi: brauzer xotirasi toʻlgan')); return; }
@@ -985,18 +987,18 @@ export class Editor {
   /** Binokordan qaytgan binolar: bitta amal bilan qoʻyiladi (Ctrl+Z bilan qaytadi), nima oʻzgarganini obyekt oynasi aytadi */
   private consumeBk = (): void => {
     if (document.hidden) return; const N = binokordanOl(this.store.doc.id); if (!N.length) return;
-    let oxir: BkNatija | null = null;
+    let oxir: BkNatija | null = null, reja = false;
     this.run(() => this.store.batch(() => { for (const n of N) {
       const doc = this.store.doc, i = doc.buildings.findIndex(x => x.id === n.b), b = doc.buildings[i], q = b && !(b.bk && b.bk.t >= n.t) ? bkQabul(doc, b, n) : null; if (!q) continue;   // eski natija (masalan, bulutdan qaytgan) qayta qoʻyilmaydi
-      this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: q }); oxir = n; zanjirYoz(doc.id, { tur: 'bino_seksiya', dan: 'bin', ga: 'mr', nom: `B-${i + 1}`, obj: b.id, payload: n.iz });
+      this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: q }); oxir = n; reja = !!n.j && JSON.stringify(n.j) !== JSON.stringify(b.bk?.j); zanjirYoz(doc.id, { tur: 'bino_seksiya', dan: 'bin', ga: 'mr', nom: `B-${i + 1}`, obj: b.id, payload: n.iz });
     } }, tr('Binokordan qaytdi')));
     if (!oxir) { if (N.some(n => !this.store.doc.buildings.some(b => b.id === n.b))) toast(tr('Binokordan qaytgan bino rejada yoʻq: u oʻchirilgan')); return; }
-    this.bkKor(oxir);
+    this.bkKor(oxir, reja);
   };
-  private bkKor(n: BkNatija): void {
+  private bkKor(n: BkNatija, reja: boolean): void {
     const doc = this.store.doc, b = doc.buildings.find(x => x.id === n.b), s = b && binoShakl(doc, [b.id], this.yerH).hajm.find(h => h.tom); if (!b || !s) return;
     const r = b.footprint.map(frame(doc.origin).toLocal), e = yuborilgani(n.id), um = Math.round(binoMaydoni(b, r)), xon = bkXonadon(b, r) ?? 0, m = (v: number) => fmt(v / 1000, 1), farq = (nom: string, a: number | undefined, z: number, bir = '') => (a != null && a !== z ? `${nom} ${fmt(a)} → ${fmt(z)}${bir}` : '');
-    const Q = [e && (Math.abs(e.L - n.L) > 20 || Math.abs(e.B - n.B) > 20) ? `oʻlchami ${m(e.L)} × ${m(e.B)} → ${m(n.L)} × ${m(n.B)} m` : '', farq('qavat', e?.n, b.floors), farq('maydon', e?.um, um, ' m²'), xon ? farq('xonadon', e?.xon, xon) : ''].filter(Boolean), t = Q.join(', ');
+    const Q = [e && (Math.abs(e.L - n.L) > 20 || Math.abs(e.B - n.B) > 20) ? `oʻlchami ${m(e.L)} × ${m(e.B)} → ${m(n.L)} × ${m(n.B)} m` : '', farq('qavat', e?.n, b.floors), farq('maydon', e?.um, um, ' m²'), xon ? farq('xonadon', e?.xon, xon) : '', reja ? 'qavat rejasi yangilandi' : ''].filter(Boolean), t = Q.join(', ');
     const matn = t ? `${t[0].toUpperCase()}${t.slice(1)}.` : `Koʻrinishi yangilandi. Maydon ${fmt(um)} m²${xon ? `, ${fmt(xon)} xonadon` : ''}, oʻzgarmadi.`;
     if (this.telefon || this.buyruq?.korinmoqda) { toast(`Binokordan qaytdi. ${matn}`); return; }
     void this.qutiYukla().then(q => { if (this.store.doc.buildings.includes(b)) q.natija({ tur: 'bino', ids: [b.id], nuqta: centroid(s.ring), z: s.z1 }, 'Binokordan qaytdi', matn); }).catch(() => toast(`Binokordan qaytdi. ${matn}`));
@@ -1759,6 +1761,7 @@ export class Editor {
           ib(tr('Yopish (Esc)'), IC.x, close)),
         h('div', {}, h('span', { class: 't-label' }, tr(kind)), h('h2', { class: 't-title' }, `${u.name} · ${(b.z0 ?? 0) + b.floors} ${tr('qavat')}`), h('div', { class: 't-small' }, `${tr('Dogʻ')} ${fmt(area(r))} m² · GFA ≈ ${fmt(gfa)} m²`)),
         ((nega: string | null) => h('button', { class: 'btn btn-block', id: 'iBinokor', 'data-svc': 'bin', disabled: !!nega, title: nega ? tr(nega) : tr('Fasad, reja va xonalar Binokorda tahrirlanadi, bino shu joyiga qaytadi'), onclick: (e: Event) => this.openBinokor(b.id, e.currentTarget as Element) }, h('i', { class: 'bl' }), tr('Binokorda ochish')))(this.bkNega(b)),
+        b.bk && !this.bkli(b) && !this.bkNega(b) ? h('div', { class: 't-small', id: 'iBkEski' }, tr('Oʻlchami oʻzgargani uchun Binokordagi koʻrinishi turibdi. Binokorda ochib qaytarsangiz, yangi oʻlchamga moslashadi.')) : '',
         tabs),
       body,
       h('footer', {},
@@ -3370,6 +3373,14 @@ export class Editor {
         h('button', { 'data-look': 'all', 'aria-pressed': this.lookTarget === 'all', onclick: () => { this.lookTarget = 'all'; this.renderPanel(); } }, tr('Hammasi'))),
       this.lookTarget === 'use' ? useSel : '',
       any ? h('span', { class: 't-small' }, `${list.length} ${tr('ta bino')}${this.lookTarget === 'sel' && sel ? ` · ${useDef(sel.use).name}` : ''}`) : ''));
+    // 24.12: Binokordan qaytgan bino oʻz fasadi va tomida turadi, bu yerdagi tanlovlar unga taʼsir qilmaydi
+    const bkSoni = list.filter(b => this.bkli(b)).length;
+    if (bkSoni && this.lookTarget === 'sel' && sel) {
+      body.querySelector('#facPreview')?.remove(); body.append(h('div', { class: 'col', id: 'lookBinokor', style: 'gap:8px' }, h('span', {}, tr('Bu binoning fasadi va tomi Binokorda yasalgan')),
+        h('button', { class: 'btn btn-block', 'data-svc': 'bin', onclick: (e: Event) => this.openBinokor(sel.id, e.currentTarget as Element) }, h('i', { class: 'bl' }), tr('Binokorda ochish')),
+        h('button', { class: 'btn btn-block', id: 'lookBkOlib', onclick: () => this.run(() => this.store.dispatch({ type: 'updateBuilding', id: sel.id, patch: { bk: undefined } })) }, tr('Master reja fasadiga qaytish')))); return;
+    }
+    if (bkSoni) body.append(h('div', { class: 't-small', id: 'lookBkIzoh' }, tf('Binokorda yasalgan ${n} ta bino oʻz koʻrinishida qoladi', { n: bkSoni })));
     if (!any) body.append(h('div', { class: 'empty' }, h('span', {}, tf('Binolar yoʻq — ${n}-qadamda hajmlarni yarating', { n: HAJM().n })), h('button', { class: 'btn btn-sm', onclick: () => this.go(HAJM()) }, `${HAJM().n} · ${tr('Hajmlar')}`)));
     // roʻyxat: har qator — joriy qiymat, bosilsa variant plitkalari ochiladi
     type Opt = { key: string; val: string; n: string; on: boolean; g: string; gk: string | number; html?: string; dis?: boolean; hint?: string; set: () => void };
@@ -3933,6 +3944,9 @@ export class Editor {
           h('button', { class: 'btn', style: 'flex:1', id: 'planEditBtn', onclick: () => album() }, tr('Albomda ochish')),
           h('button', { class: 'btn', id: 'planSvg', onclick: () => download(`${safe(doc.name)}_bino${si + 1}_q${fl0}.svg`, floorPlanSvg(sel, { scale: 200, dims: true, title: name(sel, si), floor: fl0, ...optOf(sel) }).svg, 'image/svg+xml') }, ...icl(DL, 'SVG'))),
         sel.edited === 'eskirgan' ? h('div', { class: 'col' }, h('div', { class: 'note warn' }, tr('Qoʻlda tahrirlangan reja eskirgan (bino, kvartira sozlamalari yoki zina-lift joyi oʻzgardi) — generatsiya qilingan reja koʻrsatilmoqda.')), h('button', { class: 'btn btn-sm', id: 'planEditClear', style: 'align-self:flex-start', onclick: clearEdit }, tr('Tahrirni oʻchirish')))
+          : sel.edited === 'binokor' ? h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, h('span', { class: 't-small', style: 'flex:1 1 100%' }, tr('Reja Binokorda oʻzgartirilgan')),
+              h('button', { class: 'btn btn-sm', id: 'planBinokor', onclick: (e: Event) => this.openBinokor(sel.bid, e.currentTarget as Element) }, tr('Binokorda ochish')),
+              h('button', { class: 'btn btn-sm', id: 'planEditClear', onclick: () => { const bk = this.store.doc.buildings.find(x => x.id === sel.bid)?.bk; if (!bk) return; const { j: _j, ...qol } = bk; this.run(() => this.store.dispatch({ type: 'updateBuilding', id: sel.bid, patch: { bk: qol } })); this.clearApt(); this.renderPanel(); } }, tr('Asl reja')))
           : sel.edited === 'ok' ? h('div', { class: 'row', style: 'gap:6px' }, h('span', { class: 't-small', style: 'flex:1;align-self:center' }, tr('Reja qoʻlda tahrirlangan')), h('button', { class: 'btn btn-sm', id: 'planEditClear', onclick: clearEdit }, tr('Asl reja'))) : '');
     }
     // 3D koʻrinish va qavat siljitgichi

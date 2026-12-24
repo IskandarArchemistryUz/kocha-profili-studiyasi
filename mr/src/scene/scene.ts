@@ -9,7 +9,8 @@ import { projNorm } from '../core/projnorm';
 import { withPN } from '../core/plannorm';
 import { bLevels } from '../core/levels';
 import { bkDunyo, bkShakl } from '../core/bkshakl';
-import { bkBino, bkTomi } from './bkbino';   // 24.12: Binokorda tahrirlangan bino
+import { bkBino, bkTomi } from './bkbino';
+import { toliqOl, toliqSoni, type ToliqQism } from './bktoliq';   // 24.12: Binokorda tahrirlangan bino
 import { prodChecks } from '../core/prodcheck';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1227,10 +1228,17 @@ export class Scene3D {
   /** 24.12: Binokorda tahrirlangan bino — oʻsha yerdagi oʻz shakli (scene/bkbino.ts). Oyoq izi keyin oʻzgartirilgan boʻlsa — false, odatdagi bino chiziladi */
   private bkBld(doc: Project, bi: number, B: BCtx): boolean {
     const b = doc.buildings[bi], r = b.footprint.map(B.fr.toLocal), s = bkShakl(b, r); if (!s) return false;
-    const st = B.st, sel = b.id === this.selected, dim = B.focus && !sel, pc = this.paint ? paintColor(this.paint, b.floors) : null, pe = this.paint ? paintEdge(this.paint) : null;
-    addAll(this.world, bkBino(s.R, s.y, { bid: b.id, base: B.P3[bi].base, sel, dim, fine: this.lk?.fine ?? null, selC: this.lk?.sel ?? '#2a6fb0', bitta: pc ?? (st === 'funksiya' ? this.zc(b.use) ?? C.bld : null),
+    const st = B.st, sel = b.id === this.selected, dim = B.focus && !sel, pc = this.paint ? paintColor(this.paint, b.floors) : null, pe = this.paint ? paintEdge(this.paint) : null, bitta = pc ?? (st === 'funksiya' ? this.zc(b.use) ?? C.bld : null);
+    addAll(this.world, bkBino(s.R, s.y, { bid: b.id, base: B.P3[bi].base, sel, dim, fine: this.lk?.fine ?? null, selC: this.lk?.sel ?? '#2a6fb0', bitta, toliq: bitta == null ? this.bkToliq(doc, bi) : null,
       chiziq: () => new THREE.LineBasicMaterial({ color: pe ? pe.color : st === 'minimal' ? 0x1d1d1b : C.edge, transparent: true, opacity: pe ? pe.opacity : dim ? 0.18 : st === 'minimal' ? 0.9 : st === 'arctic' ? 0.22 : 0.5 }) }));
     return true;
+  }
+  /** Qaytgan binolarning toʻliq koʻrinishi hammasida birga koʻpi bilan shuncha uchburchak: undan ortigʻi yengil shaklda qoladi */
+  private static BK_UCH = 900_000;
+  private bkToliq(doc: Project, bi: number): ToliqQism[] | null {
+    const { id, bk } = doc.buildings[bi]; if (!bk) return null;
+    const t = toliqOl(doc.id, bk.id, bk.iz, id, () => { if (this.bctx?.doc.buildings.some(x => x.id === id && x.bk?.iz === bk.iz)) this.rebuildBuildings(new Set([id])); });
+    return t && doc.buildings.slice(0, bi).reduce((s, b) => s + (b.bk ? toliqSoni(b.bk.iz) : 0), t.n) <= Scene3D.BK_UCH ? t.L : null;
   }
   /** 22.12: «Nozik» uslubida bino — siyoh kontur va devor sheyderidagi derazalar (`nozik.ts`); deraza oʻlchovlari loyihanikidan */
   private fineBld(doc: Project, bi: number, B: BCtx, n0: number): void {
@@ -2821,7 +2829,7 @@ export class Scene3D {
         const arr = Array.isArray(mm) ? mm : [mm], line = (o as THREE.LineSegments).isLineSegments || (o as THREE.Line).isLine;
         arr.forEach((m, k) => {
           const u = m.userData as { s0c?: number; s0o?: number; iso?: boolean; winMap?: THREE.Texture };
-          if (!m.color || u.iso || m.vertexColors || (m as THREE.ShadowMaterial).isShadowMaterial || (m.map && !u.winMap)) return;
+          if (!m.color || u.iso || (m.vertexColors && !m.userData.soyali) || (m as THREE.ShadowMaterial).isShadowMaterial || (m.map && !u.winMap)) return;
           u.s0c ??= m.color.getHex(); u.s0o ??= m.opacity;
           const c0 = u.s0c;
           if (!L || (L.dark && o.parent?.userData.glab)) { m.color.setHex(c0); m.opacity = u.s0o; return; }   // 22.12: yer ustidagi yozuv rangi rasmning oʻzida — Studiyada qogʻoz rangiga koʻpaytirilsa, qora ustida qora boʻlib qolardi

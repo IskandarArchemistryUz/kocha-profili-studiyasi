@@ -8,12 +8,13 @@
 import type { Building, LngLat, Project, Ring } from './doc';
 import { frame, type XY } from './geo';
 import { floorParts, type SecPlan } from './apartments';
+import { useDef } from './uses';
 import { binoMaydoni } from './tiers';
 import { floorVariant, type RulePlan } from './sectionplan';
 import { bLevels } from './levels';
 import { computePlan, pointIn } from './plan';
 import { ringD } from './parkgeo';
-import { bkDunyo, bkQavati, bkRejaga, bkRomi, bkShakl, bkTort, bkBurchaklar, bkXonadon, bkYengil, IZ, son, type Bk, type BkRom, type P2 } from './bkshakl';
+import { bkDunyo, bkQavati, bkReja, bkRejaga, bkRomi, bkShakl, bkTort, bkBurchaklar, bkXonadon, bkYengil, IZ, son, type Bk, type BkRom, type P2 } from './bkshakl';
 
 /* ================= borish: Master reja → Binokor ================= */
 export interface BkXona { /** kv — kvartira, qolgani xona turi */ t: string; r: P2[]; /** eshik */ e?: P2; /** kvartiradagi xonalar soni */ n?: number }
@@ -24,11 +25,11 @@ export interface BkPaket {
   /** tashqi oʻlchami va qavatlari */ L: number; B: number; n: number; h1: number; h: number; nonRes: number;
   /** asosiy oʻqlar (oyoq izining chap va hovli tomonidan, mm) */ ox: number[]; oy: number[];
   /** 1 — ustunli karkas */ kar: 0 | 1;
-  /** oynasiz yon fasadlar */ berk: { O: 0 | 1; C: 0 | 1 };
+  /** oynasiz yon fasadlar */ berk: { O: 0 | 1; C: 0 | 1 }; /** qoʻshni bino tegib turgan yonlari: fasad boʻrtmasi ham boʻlmaydi */ tut: { O: 0 | 1; C: 0 | 1 };
   q: { L1: BkQavat; L2: BkQavat } | null;
   /** hozirgi maydoni va xonadonlari — qaytganda nima oʻzgargani shundan aytiladi */ um: number; xon: number;
   /** koʻrinishi */ mat?: string; col?: string; win?: string; bal?: string; tom?: string;
-  /** Master rejada hozir Binokordan qaytgan shakl turibdi: toʻliq loyihasining xeshi va oyoq izining chetlari Binokor koordinatasida */ iz?: string; x?: number; y0?: number;
+  /** Master rejada hozir Binokordan qaytgan shakl turibdi: toʻliq loyihasining xeshi va oyoq izining chetlari Binokor koordinatasida */ iz?: string; x?: number; y0?: number; /** 1 — Master rejadagi qavat rejasi ham Binokordan kelgan */ rj?: 1;
 }
 const h32 = (s: string, h = 0x811c9dc5) => { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
 /** Binokor loyihasining id si: bitta bino doim bitta loyihaga ochiladi */
@@ -73,12 +74,15 @@ export function bkPaket(doc: Project, b: Building, pl: SecPlan | null, nom: stri
   }
   const oraliq = (S: Set<number>, uz: number) => [...S].filter(v => v > 300 && v < uz - 300).sort((p, q) => p - q);
   const yon = (x: number): 0 | 1 => { const m = (pl?.layout.mods ?? []).filter(q => { const k = T([(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2]); return Math.abs(k[0] - x) < 200; }); return m.length ? (m.every(q => q.blind) ? 1 : 0) : 1; };
+  // yon devorning yarmidan koʻpiga boshqa binoning devori tegib tursa, u tomon — qoʻshni
+  const atrof = doc.buildings.filter(x => x !== b && x.id !== b.id).map(x => x.footprint.map(p => T(fr.toLocal(p))));
+  const tegadi = (x: number): 0 | 1 => { let s = 0; for (const N of atrof) N.forEach((p, i) => { const q = N[(i + 1) % N.length]; if (Math.abs(p[0] - x) < 400 && Math.abs(q[0] - x) < 400) s += Math.max(0, Math.min(B, Math.max(p[1], q[1])) - Math.max(0, Math.min(p[1], q[1]))); }); return s > B / 2 ? 1 : 0; };
   return {
     v: 1, t: Math.max(t, (b.bk?.t ?? 0) + 1), id: bkId(doc.id, b), p: doc.id, b: b.id, loyiha: doc.name, nom, i: R.c[0], dir: R.dir, L, B, n: b.floors, h1: mm(LV.fh1), h: mm(b.floors > 1 ? LV.at(2) - LV.at(1) : LV.fh1), nonRes: b.nonRes,
-    ox: oraliq(ox, L), oy: oraliq(oy, B), kar: pl?.grid?.system === 'frame' ? 1 : 0, berk: { O: yon(L), C: yon(0) },
+    ox: oraliq(ox, L), oy: oraliq(oy, B), kar: pl?.grid?.system === 'frame' ? 1 : 0, berk: { O: yon(L), C: yon(0) }, tut: { O: tegadi(L), C: tegadi(0) },
     um: Math.round(binoMaydoni(b, r)), xon: bkXonadon(b, r) ?? (pl ? floorParts(pl).reduce((s, x) => s + x.layout.apts.length * (x.f1 - x.f0), 0) : 0),
     q: P && pl ? { L2: qavat(P, T), L1: qavat(floorVariant(P, pl.f0 > 0 ? 'ground' : 'first', pl.layout.mods), T) } : null,
-    ...(b.mat ? { mat: b.mat } : {}), ...(b.col ? { col: b.col } : {}), ...(b.win ? { win: b.win } : {}), ...(b.bal ? { bal: b.bal } : {}), ...(b.roof ? { tom: b.roof } : {}), ...(bor ? { iz: bor.iz, x: bor.x, y0: bor.y0 } : {}),
+    ...(b.mat ? { mat: b.mat } : {}), ...(b.col ? { col: b.col } : {}), ...(b.win ? { win: b.win } : {}), ...(b.bal ? { bal: b.bal } : {}), ...(b.roof ? { tom: b.roof } : {}), ...(bor ? { iz: bor.iz, x: bor.x, y0: bor.y0 } : {}), ...(pl?.edited === 'binokor' ? { rj: 1 as const } : {}),
   };
 }
 
@@ -87,7 +91,7 @@ export function bkPaket(doc: Project, b: Building, pl: SecPlan | null, nom: stri
 export interface BkNatija extends Bk { v: 1; p: string; b: string; /** Master rejadagi oyoq izidan chapga-oʻngga va hovliga-koʻchaga surilgani, mm */ dx: number; dy: number; /** 1-qavat va andoza qavat balandligi */ h1: number; h: number }
 export function bkNatija(d: any): BkNatija | null {
   const y = d && d.v === 1 ? bkYengil(d.y) : null; if (!y || ![d.id, d.p, d.b].every(v => typeof v === 'string' && v) || ![d.L, d.B, d.x, d.y0, d.dx, d.dy, d.h1, d.h, d.t].every(son) || d.L < 3000 || d.B < 3000 || d.L > 200000 || d.B > 200000 || !Number.isInteger(d.i) || d.i < 0 || (d.dir !== 1 && d.dir !== -1) || typeof d.iz !== 'string' || !IZ.test(d.iz)) return null;
-  return { v: 1, id: d.id, p: d.p, b: d.b, y, i: d.i, dir: d.dir, L: d.L, B: d.B, x: d.x, y0: d.y0, dx: d.dx, dy: d.dy, h1: d.h1, h: d.h, iz: d.iz, t: d.t };
+  const j = d.j ? bkReja(d.j) : null; return { v: 1, id: d.id, p: d.p, b: d.b, y, i: d.i, dir: d.dir, L: d.L, B: d.B, x: d.x, y0: d.y0, dx: d.dx, dy: d.dy, h1: d.h1, h: d.h, iz: d.iz, t: d.t, ...(j ? { j } : {}) };
 }
 /** Natijani binoga qoʻyish: oʻzgargan maydonlar (updateBuilding uchun). Oʻlcham oʻzgarmagan boʻlsa, oyoq izi aynan joyida qoladi */
 export function bkQabul(doc: Pick<Project, 'origin' | 'settings'>, b: Building, N: BkNatija): Partial<Building> | null {
@@ -97,5 +101,8 @@ export function bkQabul(doc: Pick<Project, 'origin' | 'settings'>, b: Building, 
   // oyoq izi: burchaklar oʻz raqamida qoladi, orasidagi (toʻgʻri chiziqdagi) nuqtalar yangi tomonga nisbati bilan koʻchadi
   const footprint: Ring = ozg ? r.map((p, i): LngLat => { const k = R.c.indexOf(i); if (k >= 0) return fr.toGeo(bkDunyo(Q, ...burchak[k])); const t = bkRejaga(R)(p); return fr.toGeo(bkDunyo(Q, t[0] * N.L / (R.L * 1000), t[1] * N.B / (R.B * 1000))); }) : b.footprint;
   const fh1 = bLevels(doc.settings, { ...b, floors: n, gh: undefined, bk: undefined }).fh1, gh = Math.abs(fh1 * 1000 - N.h1) > 20 ? N.h1 / 1000 : undefined;
-  return { ...(ozg ? { footprint } : {}), ...(n !== b.floors ? { floors: n } : {}), ...(n < b.nonRes ? { nonRes: n } : {}), ...(gh !== b.gh ? { gh } : {}), bk: { id: N.id, y: N.y, i: R.c[0], dir: R.dir, L: N.L, B: N.B, x: N.x, y0: N.y0, iz: N.iz, t: N.t } };
+  // 1-qavat: Binokorda doʻkonga aylangan boʻlsa — noturar, doʻkonlar kvartiraga aylangan boʻlsa — turar qavat
+  const xon1 = N.y.q[0][6], nonRes = b.nonRes === 1 && xon1 > 0 && useDef(b.use).res > 0 ? 0 : b.nonRes === 0 && !xon1 && N.y.s.savdo > 0 && N.y.s.xon > 0 ? 1 : Math.min(n, b.nonRes);
+  return { ...(ozg ? { footprint } : {}), ...(n !== b.floors ? { floors: n } : {}), ...(nonRes !== b.nonRes ? { nonRes } : {}), ...(gh !== b.gh ? { gh } : {}), ...(N.j && b.planEdit ? { planEdit: undefined } : {}),
+    bk: { id: N.id, y: N.y, i: R.c[0], dir: R.dir, L: N.L, B: N.B, x: N.x, y0: N.y0, iz: N.iz, t: N.t, ...(N.j ? { j: N.j } : {}) } };
 }

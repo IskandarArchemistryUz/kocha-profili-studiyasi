@@ -112,18 +112,19 @@ const BD = (() => {
      u Master reja loyihasi bilan bulutga ketadi va boshqa qurilmada ham ochiladi.
      OX — oxirgi almashuv: L, B, n, h1, h — oʻshandagi oʻlchamlar, x va y0 — Master rejadagi oyoq izining cheti Binokor koordinatasida, iz — Master rejada koʻrinib turgan holatning xeshi
      (u yerda bizniki turmasa boʻsh: tugma toʻladi), t — vaqti, q: 1 — natija qaytarilgan. Paket OX dan eski boʻlsa, sahifa shunchaki yangilangan: oʻlchamlari qayta qoʻllanmaydi, aks holda
-     Binokorda oʻzgartirilgan qavat yoki oʻlcham eskisiga qaytib ketardi */
+     Binokorda oʻzgartirilgan qavat yoki oʻlcham eskisiga qaytib ketardi. r0 — Master rejaning oʻz qavat rejasi: reja shundan farq qilsagina qaytariladi (boʻsh — doim) */
   let P, OX = null; const OXIRGI = 'mr-oxirgi', ulangan = () => { if (P === undefined) { const x = LY.id && LY.yozuvi.ol('mr'); P = x && x.v === 1 && x.id === LY.id && typeof x.p === 'string' && typeof x.b === 'string' && x.L > 0 && x.B > 0 && x.t > 0 ? x : null; if (P) OX = LY.yozuvi.ol(OXIRGI); } return P; };
   const ozgardi = () => !OX || MRU.izi(A.S) !== OX.iz, mrManzil = () => './#/p/' + encodeURIComponent(P.p), mrdan = () => { try { return MRU.yasa(P); } catch (e) { return OQ.yasa({ qavat: P.n, h1: P.h1, h: P.h }); } };
   /* loyiha ochilganda: S — ochilayotgan holat, bor — u avval saqlangan. Qaytadi: Master rejada keyin oʻzgargan boʻlsa { S, matn }, aks holda null */
   function ulan(S, bor) { if (!ulangan()) return null; let y = null;
     if (!OX || !(OX.t >= P.t)) { y = bor ? MRU.moslash(S, P, OX) : null; const T = y ? y.S : S, iz = MRU.izi(T), eski = MRU.izi(S), kutgan = !!OX && !OX.q, c = y && y.olcham ? null : P.iz ? P : kutgan ? OX : null; // kutgan — oldingi tahrir hali qaytarilmagan
       const mos = !bor || y && y.yangi || !(y && y.olcham) && P.iz === eski || !P.iz && kutgan && eski === OX.iz;
-      OX = Object.assign({ L: P.L, B: P.B, n: P.n, h1: P.h1, h: P.h, t: P.t, iz: mos ? iz : P.iz && P.iz !== eski ? P.iz : '' }, (({ x, y0 }) => ({ x, y0 }))(c || MRU.chet(T))); LY.yozuvi.yoz(OXIRGI, OX); }
+      const r0 = P.rj ? '' : !bor || y && y.yangi || OX && y && y.olcham && OX.r0 === MRU.rejaIzi(S) ? MRU.rejaIzi(T) : OX ? OX.r0 || '' : '';
+      OX = Object.assign({ L: P.L, B: P.B, n: P.n, h1: P.h1, h: P.h, t: P.t, iz: mos ? y && y.iz || iz : P.iz && P.iz !== eski ? P.iz : '', r0 }, (({ x, y0 }) => ({ x, y0 }))(c || MRU.chet(T))); LY.yozuvi.yoz(OXIRGI, OX); }
     const a = document.querySelector('#bosh .svc a[data-svc="mr"]'); if (a) { a.href = mrManzil(); a.addEventListener('click', joyi1); } return y; }
   const joyi1 = () => { try { sessionStorage.setItem('mr-back', P.p); } catch (e) { /* xotira yopiq: Master reja oʻz sukutida ochiladi */ } }; // Master reja oʻsha qadam va kamerada ochilsin
   function mrQaytar() { if (!ulangan() || ek) return; A.H.taklif = null; if (window.OVZ && OVZ.band()) OVZ.bekor();
-    if (ozgardi() || OX.q) { const t = Math.max(Date.now(), OX.t + 1), B = Object.assign(MRU.belgi(A.S), { t, q: 1 }); let N; try { N = MRU.natija(A.S, P, OX, t); } catch (e) { A.xabar('Yengil shaklni tayyorlab boʻlmadi, bino Binokorda saqlandi'); return; }
+    if (ozgardi() || OX.q) { const t = Math.max(Date.now(), OX.t + 1), B = Object.assign(MRU.belgi(A.S), { t, q: 1 }); let N; try { N = MRU.natija(A.S, P, OX, t); } catch (e) { A.xabar('Yengil shaklni tayyorlab boʻlmadi, bino Binokorda saqlandi'); return; } B.r0 = N.j ? '' : OX.r0;
       if (!LY.yozuvi.mrga(P.p, 'bkn.' + P.id, N)) { A.xabar('Brauzer xotirasi toʻldi, Master rejaga qaytarib boʻlmadi. Keraksiz loyihalarni oʻchiring'); return; } LY.yozuvi.mrga(P.p, 'bk.' + P.id, { S: A.S, f: A.H.f, fasad: A.H.fasad, ox: B }); OX = B; LY.yozuvi.yoz(OXIRGI, B); tugma(); }
     joyi1(); const h = mrManzil(); if (window.__ARCHEMISTRY_DESKTOP__) { window.open(new URL(h, location.href).href, 'lab-mr'); return; } // ilovada Master reja oʻz oynasida turadi va natijani oʻsha yerda oladi
     const a = document.createElement('a'); a.href = h; a.dataset.svc = 'mr'; a.className = 'yashirin'; $('blokB').append(a); a.click(); a.remove(); }

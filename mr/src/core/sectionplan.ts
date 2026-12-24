@@ -55,7 +55,7 @@ export interface RuleApt {
   /** 22.12: zanjir bergan xona soni. Oraliq hisobda deraza oraliqlari toʻri hali kvartira devorlariga moslanmagan boʻladi (95 m² li oʻtma kvartirada 4 oʻrniga 2) — yakuniy hisob shu sondan boshlanadi; qoʻlda oʻzgartirilsa — oʻchadi */ k0?: number;
   /** 22.12: pogʻona qavatidagi kvartira — andozalar shakliga tushmadi, ichki reja chizilmaydi (core/stepplan.ts) */ bare?: boolean;
   /** 07.12: burchak seksiyasining qisqa qoʻli — bitta tekis kvartira (ikki qarama-qarshi fasadli boʻlishi mumkin) */ endArm?: boolean;
-  /** 11.12 (egasi): eshik lift xolliga — yoʻlak uchidagi eshikdan zinagacha > 12 m boʻlganda zanjir rejasi tanlagan nuqta (yakuniy tekshiruv ham shundan oʻlchaydi) */ hallDoor?: XY;
+  /** 11.12 (egasi): eshik lift xolliga — yoʻlak uchidagi eshikdan zinagacha > 12 m boʻlganda zanjir rejasi tanlagan nuqta (yakuniy tekshiruv ham shundan oʻlchaydi) */ hallDoor?: XY; /** 24.12: hallDoor Binokorda qoʻyilgan eshik — kvartira va yoʻlak chetida turgan boʻlsa, joyi qayta tanlanmaydi */ doorFix?: boolean;
   /** 11.12: 28 m dan baland binoning uch kvartirasi zina yonidagi qoldiqni olgan (egasi: «4x») — torets cheklovi 3 emas, 4 xona (miks ruxsat bersa) */ grown?: boolean;
   /** 07.12: haqiqiy sof maydon (ichki reja xonalari yigʻindisi, 34-band) — 0,85 andozasi xonalar sonini kamaytirgan chegaraviy holatda hisoblanadi */ net?: number;
 }
@@ -236,7 +236,7 @@ const keyPieces = (mp: MultiPolygon): XY[][] => mp.map(pp => {
   const holes = pp.slice(1).map(openR).filter(h => area(h) >= 0.5), q = dedupe(openR(pp[0]));
   return holes.length ? keyhole(q, holes.map(dedupe)) : q;
 }).filter(q => q.length >= 3 && area(q) > 0.3 && area(q) / perim(q) > 0.12);
-const unionOuter = (a: XY[][]): XY[][] => { if (a.length < 2) return a; try { return keyPieces(polygonClipping.union(MP(a))); } catch { return a; } };
+export const unionOuter = (a: XY[][]): XY[][] => { if (a.length < 2) return a; try { return keyPieces(polygonClipping.union(MP(a))); } catch { return a; } };
 /** MOP uchun ayirish: teshikli natija ham saqlanadi (koʻprik bilan) */
 export const diffK = (a: XY[][], subs: XY[][]): XY[][] => { if (!a.length) return []; if (!subs.length) return a; try { return keyPieces(polygonClipping.difference(MP(a), ...subs.map(q => [close(q)] as Polygon))); } catch { return a; } };
 /** MOP uchun kesish: teshikli natija ham saqlanadi (koʻprik bilan) */
@@ -2804,7 +2804,7 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     // 11.12: zanjir rejasidagi lift xolliga eshik — nuqta hali kvartira chegarasida va MOP bilan umumiy devorda boʻlsa (tahrirdan keyin ham)
     if (a.hallDoor) { const hd = a.hallDoor, M = plan.sections[a.sec]?.mop ?? plan.mop, on = (r: XY[]) => r.some((p, k) => { const q = r[(k + 1) % r.length], dx = q[0] - p[0], dy = q[1] - p[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((hd[0] - p[0]) * dx + (hd[1] - p[1]) * dy) / L2)); return Math.hypot(p[0] + dx * t - hd[0], p[1] + dy * t - hd[1]) < 0.06; });
       if (on(a.ring) && M.some(on)) a.door = hd; else delete a.hallDoor; }
-    if (!pnUA()) { const sc = plan.sections[a.sec], ds = doorSpot(a, sc?.mop ?? plan.mop, [...(sc?.stairs ?? plan.stairs), ...(sc?.lifts ?? plan.lifts)], mods); if (ds) { a.door = ds.x; a.doorLen = ds.len; delete a.hallDoor; } }
+    if (!pnUA() && !(a.doorFix && a.hallDoor)) { const sc = plan.sections[a.sec], ds = doorSpot(a, sc?.mop ?? plan.mop, [...(sc?.stairs ?? plan.stairs), ...(sc?.lifts ?? plan.lifts)], mods); if (ds) { a.door = ds.x; a.doorLen = ds.len; delete a.hallDoor; } }
     a.wet = wetZone(a.ring, a.door);
     if (a.rooms === 1 && a.area * NET_OF_GROSS < MIN_AREA[1] - 0.05 && a.area <= INTERIOR_CAP) {
       const key = `N1${pnKey()}${furnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
@@ -2986,9 +2986,9 @@ export function editRoomToApt(pl: RulePlan, r: number, mods: FacadeMod[], size: 
   const n = clone(pl); n.rooms.splice(r, 1); n.apts.push({ rooms: 0, ring: q.ring, area: area(q.ring), door: q.door, mods: [], wet: [], walls: [], wing: 0, sec: q.sec }); return { ok: true, plan: finishPlan(n, mods, size) };
 }
 /** Saqlangan tahrir: kvartiralar va xonalar halqalari bilan generatsiya qilingan rejaga qoʻllash */
-export interface PlanEditLocal { apts: { ring: XY[]; rooms: number; inner?: InnerOv }[]; rooms: { ring: XY[]; kind: RoomKind }[] }
+export interface PlanEditLocal { apts: { ring: XY[]; rooms: number; inner?: InnerOv; /** eshik joyi (Binokorda qoʻyilgan) */ door?: XY }[]; rooms: { ring: XY[]; kind: RoomKind; door?: XY }[] }
 export function applyEdit(pl: RulePlan, e: PlanEditLocal, mods: FacadeMod[], size: 'S' | 'M' | 'L' = 'M'): RulePlan {
-  const n: RulePlan = { ...pl, apts: e.apts.map(a => ({ rooms: a.rooms, ring: a.ring, area: area(a.ring), door: cen(a.ring), mods: [], wet: [], walls: [], wing: 0, sec: 0, ...(a.inner ? { inner: { ...a.inner } } : {}) })), rooms: e.rooms.map(q => ({ ring: q.ring, kind: q.kind, sec: 0, door: cen(q.ring) })), sections: pl.sections.map(s => ({ ...s })) };
+  const n: RulePlan = { ...pl, apts: e.apts.map(a => ({ rooms: a.rooms, ring: a.ring, area: area(a.ring), door: cen(a.ring), mods: [], wet: [], walls: [], wing: 0, sec: 0, ...(a.inner ? { inner: { ...a.inner } } : {}), ...(a.door ? { hallDoor: a.door, doorFix: true } : {}) })), rooms: e.rooms.map(q => ({ ring: q.ring, kind: q.kind, sec: 0, door: q.door ?? cen(q.ring), ...(q.door ? { doorFix: true } : {}) })), sections: pl.sections.map(s => ({ ...s })) };
   const all = [...n.apts.map(a => a.ring), ...n.rooms.map(q => q.ring)];
   n.rest = diff(diff(pl.rest, all, 'none'), [], 'none');
   return finishPlan(n, mods, size, true);

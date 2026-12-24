@@ -2,6 +2,7 @@
    Master reja binoni oʻz tilida yuboradi (core/binokor.ts, BkPaket): asosiy oʻqlar, 1-qavat va tipik qavat xonadonlari, yoʻlak, zina va liftlar.
    Bu fayl undan Binokor loyihasini yasaydi (yasa), Master rejada keyin oʻzgargan oʻlcham va qavatni saqlangan loyihaga moslaydi (moslash) va qaytadigan yengil natijani tayyorlaydi (natija).
    Oxirgi almashuv yozuvi (belgi) — Master reja binoni qanday bilishi: oʻlchami, qavatlari, chetining oʻrni va shu holatning izi (iz).
+   Tipik qavat rejasi (reja) faqat Binokorda oʻzgargan boʻlsa qaytadi: r0 — Master rejadan kelgan rejaning izi.
    Paketdagi oʻlchamlar binoning tashqi yuzasidan, Binokorda esa devor oʻqidan: orasi QT (200 mm). Bu yerda ekran yoʻq, hammasi sof hisob. */
 'use strict';
 const MRU = (() => {
@@ -53,7 +54,10 @@ const MRU = (() => {
 
   /* ================= paketdan loyiha ================= */
   const DZ = { klassik: { w: 1600, h: 1500, sill: 900 }, kvadrat: { w: 1200, h: 1200, sill: 1000 }, fransuz: { w: 1300, h: 2200, sill: 150 }, ravoq: { w: 1500, h: 1700, sill: 800 }, lenta: { w: 2400, h: 1400, sill: 900 }, panorama: { w: 2400, h: 2300, sill: 150 } };
-  function yasa(p) { const q2 = p.q && p.q.L2, q1 = p.q && p.q.L1, H = [q2, q1].filter(Boolean), nuq = H.flatMap(q => [...q.xona.map(z => z.r), ...q.yol, ...q.zina, ...q.lift.map(l => l.r)]).flat();
+  // qatordagi seksiyada qoʻshni tegib turgan yon tomonlar: u yerda deraza, balkon va fasad boʻrtmasi boʻlmaydi (S.qosh)
+  const yonlar = p => ['O', 'C'].filter(f => p.tut && p.tut[f]), yonida = (S, Q) => { const T = Object.assign({}, S); if (Q.length) T.qosh = Q; else delete T.qosh; return T; };
+  const yasa = p => yonida(yasa0(p), yonlar(p));
+  function yasa0(p) { const q2 = p.q && p.q.L2, q1 = p.q && p.q.L1, H = [q2, q1].filter(Boolean), nuq = H.flatMap(q => [...q.xona.map(z => z.r), ...q.yol, ...q.zina, ...q.lift.map(l => l.r)]).flat();
     const X = chiziqlar(nuq.map(v => v[0]), p.ox, p.L), Y = chiziqlar(nuq.map(v => v[1]), p.oy, p.B), ax = (v, uz) => v <= 0 ? 0 : v >= uz ? uz - 2 * QT : v - QT, gx = v => ax(v, p.L), gy = v => ax(v, p.B);
     const oraliq = T => T.slice(1).map((v, i) => v - T[i]), O = { x: oraliq((X.T.length > 2 || q2 ? X.T : bol(p.L)).map(gx)), y: oraliq((Y.T.length > 2 || q2 ? Y.T : bol(p.B)).map(gy)), qavat: p.n, h1: p.h1, h: p.h, tz: p.kar ? 'karkas_devor' : 'devor', bir: q2 ? 0 : 1, chet: 1, kirish: 'H' };
     if (!q2) return bezak(OQ.yasa(O), p);
@@ -99,23 +103,76 @@ const MRU = (() => {
 
   /* ================= qaytish ================= */
   const chet = S => { const b = BP.bino(S); return { x: Math.round(b.xl) - QT, y0: Math.round(b.yl) - QT, L: Math.round(b.xr - b.xl) + 2 * QT, B: Math.round(b.yh - b.yl) + 2 * QT }; };
-  const IZ = new WeakMap(); function izi(S) { if (!IZ.has(S)) { const t = JSON.stringify(S); let h = 5381; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0; IZ.set(S, h.toString(36) + '.' + t.length.toString(36)); } return IZ.get(S); }
+  const xesh = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + t.length.toString(36); }, IZ = new WeakMap(); function izi(S) { if (!IZ.has(S)) IZ.set(S, xesh(JSON.stringify(S))); return IZ.get(S); }
   const bal = S => ({ n: BP.nQ(S), h1: S.M.levels[0].h, h: S.M.levels[BP.nQ(S) > 1 ? 1 : 0].h }), belgi = S => Object.assign(chet(S), bal(S), { iz: izi(S) });
   // Master rejada hozir turgan joyidan (old) qancha surilgani (dx, dy) ham aytiladi: bino chap yoki hovli tomonga kengaysa, oyoq izi oʻsha tomonga choʻziladi.
   // t — vaqti, iz — toʻliq loyihaning xeshi: natija ikki marta kelsa yoki bulutdan eskisi qaytsa, Master reja shundan biladi
-  function natija(S, p, old, t) { const c = chet(S), z = bal(S); return Object.assign({ v: 1, id: p.id, p: p.p, b: p.b, t, iz: izi(S), i: p.i, dir: p.dir, y: BL.yengil(S), h1: z.h1, h: z.h }, c, { dx: c.x - old.x, dy: c.y0 - old.y0 }); }
+  function natija(S, p, old, t) { const c = chet(S), z = bal(S), j = reja(S), r = rejaIzi(S); return Object.assign({ v: 1, id: p.id, p: p.p, b: p.b, t, iz: izi(S), i: p.i, dir: p.dir, y: BL.yengil(S), h1: z.h1, h: z.h }, c, { dx: c.x - old.x, dy: c.y0 - old.y0 }, j && r !== old.r0 ? { j } : {}); }
+
+  /* ================= tipik qavat rejasi =================
+     Qavat xonalari Master reja tiliga oʻgiriladi: kvartiralar, xizmat xonalari, yoʻlak va zinaxonalar, zina va liftlar.
+     Xonalar eshiklari boʻyicha guruhlanadi. Kvartira — «N xonali kvartira» yozuvi yoki oshxonasi bor guruh, yoxud yoʻlakdan oʻz eshigi va fasadi bor joy (xonalar soni 0: Master reja maydonidan aniqlaydi).
+     Eshigi ham, yozuvi ham yoʻq xona yonidagi kvartiraga qoʻshiladi: kvartira ichidagi devor uni ikkiga boʻlmaydi */
+  const YOLDIR = /yoʻlak|xoll|tambur|kirish zali/i, YASHASH = /yotoq|mehmon|bolalar|yashash|umumiy xona|kabinet/i, ICHKI = /yotoq|bolalar|oshxona|hammom|garderob/i, KV = /(?:(\d)\s*xonali\s*)?kvartira$/i;
+  const XIZMAT = [['savdo', /doʻkon|savdo|kafe|magazin|ofis|majlis/i], ['velo', /velo|kolyaska/i], ['zal', /umumiy zal/i], ['tozalash', /tozalash/i], ['ombor', /ombor/i], ['texnik', /texnik/i]], GR = new WeakMap();
+  const nq = p => Math.round(p.x) + ',' + Math.round(p.y), qir = r => r.poly.map((p, i) => [p, r.poly[(i + 1) % r.poly.length]]), umumiy = (a, b) => { const Q = new Set(b.flatMap(qir).map(([p, q]) => nq(q) + '>' + nq(p))); return a.flatMap(qir).reduce((s, [p, q]) => s + (Q.has(nq(p) + '>' + nq(q)) ? Math.hypot(q.x - p.x, q.y - p.y) : 0), 0); };
+  function guruhlar(S, l) { let k = GR.get(S); if (!k) GR.set(S, k = {}); return k[l] || (k[l] = guruhla(S, l)); }
+  function guruhla(S, l) { const R = BP.xonalar(S.M, l), B = BP.bino(S), Z = ZN.yad(S), nom = r => r.name || '', yadrosi = new Set(Z.map(y => ZN.xonasi(S, y, l))), zinasi = new Set(Z.filter(y => !ZN.lift(y)).map(y => ZN.xonasi(S, y, l)));
+    const E = S.M.el.filter(e => e.cat === 'door' && e.level === l).map(e => ({ e, x: BP.eshikXona(S, e.id) })).filter(q => q.x && q.x.a && q.x.b && q.x.a !== q.x.b), yon = r => E.filter(q => q.x.a === r || q.x.b === r).map(q => q.x.a === r ? q.x.b : q.x.a);
+    const T = new Map(R.map(r => [r, /^zina/i.test(nom(r)) || zinasi.has(r) && !ICHKI.test(nom(r)) && !KV.test(nom(r)) ? 'z' : YOLDIR.test(nom(r)) ? 'y' : (XIZMAT.find(([, q]) => q.test(nom(r))) || [''])[0]])), yol = r => T.get(r) === 'z' || T.get(r) === 'y';
+    R.forEach(r => { const t = T.get(r), Y = yon(r); if (t === 'y' && !yadrosi.has(r) && Y.some(q => ICHKI.test(nom(q)))) T.set(r, ''); else if (t && !yol(r) && Y.length && !Y.some(yol) && Y.some(q => !T.get(q))) T.set(r, ''); }); // kvartiraning oʻz yoʻlagi va ombori
+    const bosh = new Map(R.map(r => [r, r])), top = r => bosh.get(r) === r ? r : top(bosh.get(r)); E.forEach(({ x }) => { if (!T.get(x.a) && !T.get(x.b)) bosh.set(top(x.a), top(x.b)); });
+    const G = []; R.forEach(r => { const t = T.get(r), a = t ? r : top(r), g = G.find(q => q.a === a); if (g) g.R.push(r); else G.push({ t, a, R: [r] }); });
+    const fasadda = g => g.R.some(r => qir(r).some(([p, q]) => [[p.x, q.x, B.xl], [p.x, q.x, B.xr], [p.y, q.y, B.yl], [p.y, q.y, B.yh]].some(([a, b, c]) => Math.abs(a - c) < 2 && Math.abs(b - c) < 2)));
+    G.forEach(g => { const d = E.filter(({ x }) => g.R.includes(x.a) !== g.R.includes(x.b) && yol(g.R.includes(x.a) ? x.b : x.a)).sort((p, q) => TYPES.door[q.e.type].w - TYPES.door[p.e.type].w)[0]; if (d) { const w = BP.pos(S.M, BP.devor(S, d.e.host)); g.e = V.add(w.a, V.mul(V.unit(V.sub(w.b, w.a)), d.e.s)); }
+      if (g.t) return; const y = g.R.map(r => KV.exec(nom(r))).filter(Boolean).sort((a, b) => (+b[1] || 0) - (+a[1] || 0))[0], m2 = g.R.reduce((s, r) => s + r.net, 0); g.n = y && +y[1] || g.R.filter(r => YASHASH.test(nom(r))).length; g.t = y || g.R.some(r => /^oshxona$/i.test(nom(r))) || g.e && m2 >= 18 && fasadda(g) ? 'kv' : g.e ? m2 < 12 ? 'ombor' : 'texnik' : ''; });
+    G.filter(g => !g.t).sort((a, b) => b.R.length - a.R.length).forEach(g => { const q = G.filter(k => k.t === 'kv').map(k => [k, umumiy(g.R, k.R)]).sort((a, b) => b[1] - a[1])[0]; if (q && q[1] > 600) { q[0].R.push(...g.R); if (!q[0].n) q[0].n = g.R.filter(r => YASHASH.test(nom(r))).length; g.R = []; } else g.t = 'texnik'; });
+    return G.filter(g => g.R.length); }
+  // xonalar birlashmasining tashqi cheti: ikki xona orasidagi qirralar oʻzaro yoʻqoladi, toʻgʻri chiziqdagi nuqtalar olinadi
+  function kontur(L) { const Q = new Map(); L.flatMap(qir).forEach(([p, q]) => { const t = nq(q) + '>' + nq(p); if (Q.has(t)) Q.delete(t); else Q.set(nq(p) + '>' + nq(q), [p, q]); }); const H = [], yuza = P => P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p.x * q.y - q.x * p.y; }, 0) / 2;
+    while (Q.size) { const [k0, e0] = Q.entries().next().value, P = [e0[0]]; Q.delete(k0); let u = e0[1]; while (nq(u) !== nq(e0[0])) { const n = [...Q].find(([, e]) => nq(e[0]) === nq(u)); P.push(u); if (!n) break; Q.delete(n[0]); u = n[1][1]; } H.push(P); }
+    const P = H.sort((a, b) => Math.abs(yuza(b)) - Math.abs(yuza(a)))[0] || []; return P.filter((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length]; return Math.abs((p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)) > 1; }); }
+  /* Yozuv santimetrda, Binokor rejasi koordinatasida (tashqi devorlar tashqi yuzasigacha): a — kvartiralar [xonalar soni, eshigi bormi, eshik x, y, kontur], o — xizmat xonalari [turi, eshigi bormi, x, y, kontur],
+     y — yoʻlak va zinaxonalar [seksiya, kontur], z — zinalar [seksiya, x0, y0, x1, y1], l — liftlar [seksiya, x0, y0, x1, y1, eshik tomoni: 0 U, 1 O, 2 P, 3 C], x — raqamli oʻqlar,
+     e — 1-qavatning oʻz yoʻlaklari (koʻchadan kirish xolli): Master reja 1-qavatni tipik qavatdan shu xoll bilan chiqaradi */
+  // tashqi devor oʻqidagi nuqta binoning tashqi yuziga chiqariladi: Master rejada qavat maydoni shu yuzgacha
+  function chetga(S) { const B = BP.bino(S), k = (v, a, b) => Math.abs(v - a) < 2 ? v - QT : Math.abs(v - b) < 2 ? v + QT : v; return p => ({ x: k(p.x, B.xl, B.xr), y: k(p.y, B.yl, B.yh) }); }
+  const RJ = new WeakMap(); function reja(S) { if (!RJ.has(S)) RJ.set(S, rejala(S)); return RJ.get(S); }
+  function rejala(S) { const l = BP.nQ(S) > 1 ? 'L2' : 'L1', G = guruhlar(S, l); if (!G.some(g => g.t === 'kv')) return null; const cm = v => Math.round(v / 10), chiq = chetga(S), nuq = p => { const q = chiq(p); return [cm(q.x), cm(q.y)]; }, halqa = L => kontur(L).flatMap(nuq), joyi = g => g.e ? [1, ...nuq(g.e)] : [0, 0, 0];
+    const Y = G.filter(g => g.t === 'y' || g.t === 'z').flatMap(g => g.R), sek = new Map(), E = S.M.el.filter(e => e.cat === 'door' && e.level === l).map(e => BP.eshikXona(S, e.id)).filter(Boolean); let ns = 0;
+    Y.forEach(r0 => { if (sek.has(r0)) return; const Q = [r0]; sek.set(r0, ns); while (Q.length) { const a = Q.pop(); Y.forEach(b => { if (sek.has(b) || !(umumiy([a], [b]) > 600 || E.some(x => x.a === a && x.b === b || x.a === b && x.b === a))) return; sek.set(b, ns); Q.push(b); }); } ns++; });
+    const quti = y => { const r = ZN.xonasi(S, y, l), o = ZN.olch(S, y), b = ZN.oq(y, -o.w / 2, o.w / 2, -o.d / 2, o.d / 2 + (ZN.lift(y) ? 0 : Math.min(1200, ZN.oldJoy(S, y)))); if (!sek.has(r)) return null; // zinaxonaga oldidagi maydoncha ham kiradi: Master rejada eshikdan zinagacha masofa shu yerdan oʻlchanadi
+      const mos = (v, k) => { const c = r.poly.map(p => p[k]).sort((p, q) => Math.abs(p - v) - Math.abs(q - v))[0]; return Math.abs(c - v) <= 260 ? c : v; }; return [sek.get(r), ...nuq({ x: mos(b.x0, 'x'), y: mos(b.y0, 'y') }), ...nuq({ x: mos(b.x1, 'x'), y: mos(b.y1, 'y') })]; };
+    const Z = ZN.yad(S); return { a: G.filter(g => g.t === 'kv').map(g => [g.n, ...joyi(g), ...halqa(g.R)]), o: G.filter(g => XIZMAT.some(x => x[0] === g.t)).map(g => [XIZMAT.findIndex(x => x[0] === g.t), ...joyi(g), ...halqa(g.R)]), y: Y.map(r => [sek.get(r), ...halqa([r])]),
+      z: Z.filter(y => !ZN.lift(y)).map(quti).filter(Boolean), l: Z.filter(ZN.lift).map(y => { const q = quti(y); return q && [...q, { 180: 0, 270: 1, 0: 2, 90: 3 }[((y.r || 0) % 360 + 360) % 360] || 0]; }).filter(Boolean), x: S.oq ? S.oq.x.slice(1, -1).map(o => cm(o[1])) : [], e: S.bir || l === 'L1' ? [] : kirishlar(S, halqa, Y) }; }
+  function kirishlar(S, halqa, Y) { const bor = new Set(Y.map(r => String(halqa([r])))); return guruhlar(S, 'L1').filter(g => g.t === 'y').flatMap(g => g.R).map(r => halqa([r])).filter(k => !bor.has(String(k))); }
+  const rejaIzi = S => { const j = reja(S); return j ? xesh(JSON.stringify(j)) : ''; };
 
   /* ================= Master rejada keyin oʻzgargani =================
      Faqat Master rejada oʻzgargan narsa koʻchadi, Binokordagi tahrir joyida qoladi. Oʻlcham 3,2 m gacha oʻzgarsa, chetki oʻq suriladi;
-     koʻproq oʻzgarsa, xonadonlar ham boshqacha, shuning uchun bino paketdan qaytadan yasaladi.
-     Qaytadi: null yoki { S, matn, olcham: 1 — tashqi oʻlchami oʻzgardi, yangi: 1 — qaytadan yasaldi } */
+     koʻproq oʻzgarsa, xonadonlar ham boshqacha, shuning uchun reja paketdan qaytadan yasaladi, binoning koʻrinishi (fasad, tom, qoplama, deraza oʻlchami) esa qoladi.
+     Qaytadi: null yoki { S, matn, olcham: 1 — tashqi oʻlchami oʻzgardi, yangi: 1 — qaytadan yasaldi, iz — Master rejadagi holatning xeshi (yangi boʻlsa) } */
   const mt = v => BP.mtr(v);
+  // rejadagi joyiga bogʻlangan narsalar (alohida katak, tomdagi jihoz) yangi rejada oʻrnini topolmaydi, ular oʻtmaydi
+  function korinishi(T, S) { const op = o => { try { T = BP.apply(T, o); } catch (e) { /* yangi oʻlchamga sigʻmadi */ } }, id = S.uf ? '' : BP.fasadId(S), t = S.tom || {}, p = {}; if (id) op({ a: 'fasad', id });
+    else { const fas = Object.assign({}, T.fas), hamma = L => (L || []).filter(r => !r.b); Object.keys(fas).forEach(f => { const A = S.fas[f], F = fas[f]; if (!A) return; const N = Object.assign({}, F, { q: hamma(F.q).concat(hamma(A.q).filter(r => r.q[0] > 1), F.q.filter(r => r.b)) }); ['x', 'e', 'o'].forEach(k => { if (A[k]) N[k] = hamma(A[k]); }); fas[f] = N; }); T = Object.assign({}, T, { fas }); }
+    T = Object.assign({}, T, { dz: Object.assign({}, S.dz) });
+    op({ a: 'tom', t: t.t || 'tekis' }); Object.keys(t).forEach(k => { if (k !== 't' && k !== 'el') p[k] = t[k]; }); if (Object.keys(p).length) op({ a: 'tom', p }); if (S.uf) op({ a: 'fasadT', r: S.uf }); return T; }
   function moslash(S, p, old0) { const old = old0 || Object.assign(chet(S), bal(S)), oz = k => Math.abs(p[k] - old[k]) > (k === 'n' ? 0 : 20), M = [], olcham = oz('L') || oz('B'); let T = S;
     if (olcham) { const c = chet(T), dL = p.L - c.L, dB = p.B - c.B; M.push(`${mt(p.L)} × ${mt(p.B)} m`);
       try { if (!T.oq || Math.abs(dL) > 3200 || Math.abs(dB) > 3200) throw 0; if (Math.abs(dL) > 20) T = BP.apply(T, { a: 'oq', t: 'x', i: T.oq.x.length - 1, s: T.oq.x[T.oq.x.length - 1][1] + dL }); if (Math.abs(dB) > 20) T = BP.apply(T, { a: 'oq', t: 'y', i: 0, s: T.oq.y[0][1] - dB }); const k = chet(T); if (Math.abs(k.L - p.L) > 20 || Math.abs(k.B - p.B) > 20) throw 0; }
-      catch (e) { return { S: yasa(p), matn: `Master rejada bino ${M[0]} boʻldi, qaytadan olindi`, olcham: 1, yangi: 1 }; } }
+      catch (e) { const Y = yasa(p), K = korinishi(Y, S), iz = izi(Y); return { S: K, matn: `Master rejada bino ${M[0]} boʻldi: rejasi qaytadan olindi${izi(K) === iz ? '' : ', fasadi va tomi saqlandi'}`, olcham: 1, yangi: 1, iz }; } }
     if (oz('n')) { if (BP.nQ(T) !== p.n) T = BP.apply(T, { a: 'qavat', n: p.n }); M.push(`${p.n} qavat`); }
     const bal2 = (q, h) => { try { T = BP.apply(T, { a: 'balandlik', q, h }); M.push(`qavat balandligi ${mt(h)} m`); } catch (e) { /* Binokor chegarasidan tashqarida: balandlik oʻzicha qoladi */ } }; if (oz('h') && p.n > 1) bal2([2, null], p.h); if (oz('h1')) bal2([1, 1], p.h1);
+    if (p.tut && String(T.qosh || '') !== String(yonlar(p))) { T = yonida(T, yonlar(p)); M.push('yonidagi seksiyalar'); }
     return T === S ? null : { S: T, matn: `Master rejada oʻzgardi: ${M.join(', ')}`, olcham }; }
-  return { yasa, natija, moslash, belgi, izi, chet, chiziqlar, kataklar, NOM };
+  /* Xonadon boʻlinsa, qoʻshilsa yoki yangi qismiga yoʻlakdan eshik qoʻyilsa, nomi maydoniga qarab yangilanadi: Master rejadagi oʻsha qoida (oʻrtacha maydon va 1-jadvaldagi eng kam maydon, devor oʻqlari orasida).
+     Faqat «N xonali kvartira» nomlari bor qavatda; oʻzgarmagan xonadonga va odam oʻzi nom bergan xonaga tegmaydi */
+  const ORTA = [0, 42, 60, 80, 100], ENG_KAM = [0, 28, 48, 64, 80], maydoni = (S, g) => g.R.reduce((s, r) => { const P = r.poly.map(chetga(S)); return s + Math.abs(P.reduce((t, p, i) => { const q = P[(i + 1) % P.length]; return t + p.x * q.y - q.x * p.y; }, 0)) / 2e6; }, 0);
+  const xonaSoni = m2 => { let k = [1, 2, 3].find(i => m2 <= (ORTA[i] + ORTA[i + 1]) / 2) || 4; while (k > 1 && m2 * .85 < ENG_KAM[k] - .05) k--; return k; };
+  function nomla(S, T) { (T.bir ? ['L2'] : ['L1', 'L2']).forEach(l => { const kvlar = X => guruhlar(X, l).filter(g => g.t === 'kv'), belgi1 = g => g.R.map(r => r.poly.map(nq).join(' ')).sort().join('|'), A = kvlar(S); if (!A.some(g => g.R.some(r => /xonali kvartira$/i.test(r.name || '')))) return;
+      const eski = new Set(A.map(belgi1)); let el = T.M.el; kvlar(T).filter(g => !eski.has(belgi1(g))).forEach(g => { const N = g.R.filter(r => KV.test(r.name || '')).sort((a, b) => b.net - a.net), r = N[0] || g.R.length === 1 && !g.R[0].name && g.R[0]; if (!r) return; const nom = `${xonaSoni(maydoni(T, g))} xonali kvartira`, ichida = (e, q) => e.cat === 'zone' && e.level === l && inPoly(resolve(T.M, e.p), q.poly);
+        if (!N.length) el = el.concat({ cat: 'zone', p: freeAt(Math.round(r.cx), Math.round(r.cy)), name: nom, level: l, id: `ZN${l}${Math.round(r.cx)}_${Math.round(r.cy)}` }); else el = el.filter(e => !N.slice(1).some(q => ichida(e, q))).map(e => ichida(e, r) && e.name !== nom ? Object.assign({}, e, { name: nom }) : e); });
+      if (el !== T.M.el) T = Object.assign({}, T, { M: Object.assign({}, T.M, { el }) }); }); return T; }
+  return { yasa, natija, moslash, belgi, izi, chet, chiziqlar, kataklar, guruhlar, reja, rejaIzi, nomla, NOM };
 })();

@@ -898,10 +898,10 @@ export function fineColor(o: THREE.Object3D, c0: number, k: number, q: FineCtx):
   if (u.tree || u.finePlate || u.fineNum || u.fineInk) return {};
   if (q.own) {
     if (q.line) return null;
-    if (u.bkOyna) return { c: q.mat ? c0 : white };   // 24.12: Binokorda tahrirlangan bino oynalari
+    if (u.bkRang) return { c: c0 };   // 24.12: Binokorda tahrirlangan bino — hamma qadamda oʻz rangida, atrofdagi oq seksiyalardan ajralib turadi
     const z = u.pvTop ? 0xdbe5ef : u.roofZone === 'pv' ? 0xd2d0ca : (u.roofZone ?? u.cover) === 'green' ? mixH(hx(P.tree), white, 0.25) : (u.roofZone ?? u.cover) === 'terr' ? 0xf4ece0 : null;
     if (z == null && q.mat && !u.roofBox) return { c: c0 };   // fasad materiallari binolar oʻrtasida umumiy — tanlov rangi qoʻshilmaydi, tanlangan bino konturi koʻk
-    return { c: q.sel ? mixH(z ?? white, q.selC, k === 0 && !(u.roofBox || u.gable || u.gableWin || u.front || u.wedgeWall || u.parapet || u.bkDevor) ? 0.2 : 0.08) : z ?? white };   // tom — toʻqroq, devor — ochroq
+    return { c: q.sel ? mixH(z ?? white, q.selC, k === 0 && !(u.roofBox || u.gable || u.gableWin || u.front || u.wedgeWall || u.parapet) ? 0.2 : 0.08) : z ?? white };   // tom — toʻqroq, devor — ochroq
   }
   const g = groundColor(u, c0, P); if (g) return { c: hx(g), a: 1 };
   if (u.fireLane || u.playEdge) return { hide: true };
