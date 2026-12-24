@@ -183,11 +183,12 @@ export function aptSummary(plans: SecPlan[]): { total: number; forced: number; b
 }
 import { frame } from './geo';
 import { projNorm } from './projnorm';
-import { pnKey, pnUA, withPN } from './plannorm';
+import { pnKey, pnStar, pnUA, withPN } from './plannorm';
+import { inZone, NOTE_9S } from './seiszona';
 import { UA_HOUSEHOLD } from './uanum';
 import { useDef } from './uses';
 
-export interface SecPlan { /** 23.12: terr — terrasa emas, tom ostidagi past joy */ terrPast?: true; /** 19.12: DBN toʻplami (boshqalarida maydon yoʻq) */ ns?: 'UA'; bid: string; ring: XY[]; layout: Layout; /** 05.11: konstruktiv toʻr (seysmik boʻlmalar, oʻqlar) — barcha qavatlar uchun bitta */ grid?: StructGrid; /** qoʻlda tahrir: qoʻllandi yoki bino oʻzgargani uchun eskirdi; binokor — reja Binokorda oʻzgartirilgan (core/bkreja.ts) */ edited?: 'ok' | 'eskirgan' | 'binokor'; /** tahrirdan oldingi (generatsiya qilingan) reja */ genPlan?: RulePlan; /** turar joy qavatlari [f0, f1) — bino pastidan */ f0: number; f1: number; z0: number; /** seksiya yarim chuqurligi, m (kvartira maydoni taxmini uchun) */ halfDepth: number; /** hovli markazi (variantlar uchun); pogʻonali binoda yadro tomoni almashgan boʻlsa — oʻsha tomondagi nuqta */ court?: XY | null; /** pogʻona qavati (atFloor beradi) — yerdan kirish talabi tekshirilmaydi */ pog?: true; /** eng pastki turar qavat (yoki atFloor bergan pogʻona qavati) atrofidagi terrasa — pastdagi qavat konturi */ terr?: XY[]; /** 22.12: pogʻonali bino — yuqori qavatlarning oʻz rejalari (core/stepplan.ts); layout — f1 gacha emas, birinchi pogʻonagacha amal qiladi (atFloor, floorParts) */ up?: UpPlan[]; /** 22.12: konturi asosiy rejanikidan boshqa noturar qavatlar (keng savdo qavati, konsol ostidagi 1-qavat) — kvartirasi yoʻq, faqat chizma uchun */ pod?: { f0: number; f1: number; ring: XY[]; layout: Layout }[] }
+export interface SecPlan { /** 24.12: 9* ball zonasi — toʻr tekshiruvi (T4c, T7) 3.1-jadvalning 9* ustunidan; tekshiruv oqimi hujjatni koʻrmaydi */ z9?: true; /** 23.12: terr — terrasa emas, tom ostidagi past joy */ terrPast?: true; /** 19.12: DBN toʻplami (boshqalarida maydon yoʻq) */ ns?: 'UA'; bid: string; ring: XY[]; layout: Layout; /** 05.11: konstruktiv toʻr (seysmik boʻlmalar, oʻqlar) — barcha qavatlar uchun bitta */ grid?: StructGrid; /** qoʻlda tahrir: qoʻllandi yoki bino oʻzgargani uchun eskirdi; binokor — reja Binokorda oʻzgartirilgan (core/bkreja.ts) */ edited?: 'ok' | 'eskirgan' | 'binokor'; /** tahrirdan oldingi (generatsiya qilingan) reja */ genPlan?: RulePlan; /** turar joy qavatlari [f0, f1) — bino pastidan */ f0: number; f1: number; z0: number; /** seksiya yarim chuqurligi, m (kvartira maydoni taxmini uchun) */ halfDepth: number; /** hovli markazi (variantlar uchun); pogʻonali binoda yadro tomoni almashgan boʻlsa — oʻsha tomondagi nuqta */ court?: XY | null; /** pogʻona qavati (atFloor beradi) — yerdan kirish talabi tekshirilmaydi */ pog?: true; /** eng pastki turar qavat (yoki atFloor bergan pogʻona qavati) atrofidagi terrasa — pastdagi qavat konturi */ terr?: XY[]; /** 22.12: pogʻonali bino — yuqori qavatlarning oʻz rejalari (core/stepplan.ts); layout — f1 gacha emas, birinchi pogʻonagacha amal qiladi (atFloor, floorParts) */ up?: UpPlan[]; /** 22.12: konturi asosiy rejanikidan boshqa noturar qavatlar (keng savdo qavati, konsol ostidagi 1-qavat) — kvartirasi yoʻq, faqat chizma uchun */ pod?: { f0: number; f1: number; ring: XY[]; layout: Layout }[] }
 export interface UpPlan { f0: number; f1: number; ring: XY[]; layout: Layout; grid?: StructGrid; halfDepth: number; note: StepNote; /** pastki pogʻona tomi — terrasa (tom ichidagi qavatda yoʻq) */ terr?: XY[]; /** 23.12: tom ichidagi qavat — shifti past, kvartiraga kirmaydigan joy (core/tomqavat) */ past?: { parts: XY[][]; m2: number; /** tom ostidagi toʻliq kontur */ full: XY[] } }
 /** Qavat oraliqlari boʻyicha rejalar: pogʻonasiz binoda — bitta (oʻzi). Kvartira sanogʻi, insolyatsiya va shaxmatka shundan yuradi */
 export function floorParts(pl: SecPlan): SecPlan[] {
@@ -239,7 +240,7 @@ export function planApartments(doc: Project): SecPlan[] {
 /** Bitta binoning rejasi: hamma seksiyaning hisobi tayyor boʻlsa — oʻshandan, aks holda faqat shu binoniki hisoblanadi (butun loyihani asosiy oqimda kutish 10 s gacha) */
 export function binoRejasi(doc: Project, bid: string): SecPlan | null {
   const mix = doc.settings.aptMix; if (!missingSecs(doc, mix).length) return planApartments(doc).find(p => p.bid === bid) ?? null;
-  return withPN(projNorm(doc), () => { const { all, planOne, keyOf } = planCtx(doc, mix), i = all.findIndex(x => x.b.id === bid); return i >= 0 && keyOf(i) != null ? planOne(all[i]) : null; });
+  return inDoc(doc, () => { const { all, planOne, keyOf } = planCtx(doc, mix), i = all.findIndex(x => x.b.id === bid); return i >= 0 && keyOf(i) != null ? planOne(all[i]) : null; });
 }
 /** Turar joy seksiyalari rejasi (uylar, taunhauslar va stilobat — kvartirali emas) */
 function planApartmentsRaw(doc: Project): SecPlan[] { const g = planSteps(doc); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
@@ -363,6 +364,7 @@ function planCtx(doc: PlanDoc, mix: number[]) {
     const halfDepth = Math.max(4, Math.min(9, sectionDepth(sr, layout.mods) / 2));
     // 05.11: konstruktiv toʻr — hujjat sozlamalari (tizim, seysmiklik) va shu seksiya rejasidan (yadro, kvartira devorlari — langarlar)
     const grid = layout.plan ? structGrid(sr, layout.plan, gOpts) : undefined;
+    if (grid && pnStar() && gOpts.seismic >= 9) grid.notes.push(NOTE_9S);   // tekshiruv kesh kaliti ham shu bilan 9 balli toʻrdan farqlanadi
     // 05.11: fasad modullari toʻrning barcha oʻqlari (raqamli va harfli) fasadni kesgan joylarda boʻlinadi — deraza hech qachon oʻq ustida emas (T2)
     let gl: [XY, XY][] | undefined;
     if (grid && layout.plan && layout.plan.axisLines?.length) {
@@ -405,7 +407,7 @@ function planCtx(doc: PlanDoc, mix: number[]) {
       pod = others.filter(t => t.f0 < b.nonRes).map(t => { const f1 = Math.min(t.f1, b.nonRes), w = lowerPlan(main, S0, stepRing(to(t.ring), R0, S0)); return { f0: t.f0, f1, ring: back(w.ring), layout: { mods: asl(modsAt(w.ring, nbAt(t.f0, f1), real(w.plan.axisLines))), apts: [], plan: xformPlan(w.plan, F.back) } }; });
     }
     const below = pod?.length ? pod[pod.length - 1].ring : null, terr = below && Math.abs(signedArea(below)) < 2.2 * Math.abs(signedArea(sr)) ? below : null;   // keng stilobat tomi chizmani maydalashtirmasin
-    return layout.apts.length ? { ...(up?.length ? { up } : {}), ...(pod?.length ? { pod } : {}), ...(terr ? { terr } : {}), ...(pnUA() ? { ns: 'UA' as const } : {}), bid: b.id, ring: sr, layout, ...(grid ? { grid } : {}), f0: b.nonRes, f1: b.floors, z0, halfDepth, court: side, ...(edited ? { edited } : {}), ...(genPlan ? { genPlan } : {}) } : null;
+    return layout.apts.length ? { ...(up?.length ? { up } : {}), ...(pod?.length ? { pod } : {}), ...(terr ? { terr } : {}), ...(pnUA() ? { ns: 'UA' as const } : {}), ...(pnStar() ? { z9: true as const } : {}), bid: b.id, ring: sr, layout, ...(grid ? { grid } : {}), f0: b.nonRes, f1: b.floors, z0, halfDepth, court: side, ...(edited ? { edited } : {}), ...(genPlan ? { genPlan } : {}) } : null;
   };
   // kalit: umumiy qism (joy, sozlamalar, miks, hovli nuqtasi) + binoning oʻzi + chegaraviy toʻrtburchagi NB m gacha yaqin qoʻshnilar
   // (berk devor namunasi fasaddan 0,8 m tashqarida olinadi — uzoqroq bino taʼsir qilmaydi; konsolli bino oyoq izidan chiqqanicha uzoqroqdan)
@@ -451,9 +453,11 @@ function secOpts(S: PlanS, b: PlanB, r0: XY[]): SecOpts {
 }
 /** saqlangan zina-lift yadrosi amal qiladigan shartlar: qavatlar, balandlik, yashovchilar, konstruktiv tizim, seysmiklik — lift soni, seksiya uzunligi va toʻr shulardan */
 const coreKey = (S: PlanS, { mix: _m, popPerFloor: _p, ...so }: SecOpts): string => hash2(JSON.stringify([so, ...(['netToGross', 'm2PerPerson', 'aptNet', 'construct', 'seismic'] as const).map(k => S[k] ?? null)]) + pnKey());
+/** Reja hisobi hujjat sharoitida: meʼyorlar toʻplami va 9* ball zonasi (24.12, core/seiszona) — yordamchi oqimlarda ham shu yerdan */
+const inDoc = <T>(doc: PlanDoc, fn: () => T): T => inZone(doc, () => withPN(projNorm(doc), fn));
 /** Qoʻlda tahrir yozuvi: kvartiralar, xonalar va ular chizilgan zina-lift yadrosi. Yadro mahalliy metrda (markazi bilan): lng/lat orqali oʻtgandagi nanometrlik farq
  *  toʻr oʻqini 15 sm ga surib yuborardi (60 m li T) */
-export const planEditOf = (doc: PlanDoc, b: PlanB, pl: RulePlan): PlanEdit => withPN(projNorm(doc), () => {
+export const planEditOf = (doc: PlanDoc, b: PlanB, pl: RulePlan): PlanEdit => inDoc(doc, () => {
   const fr = frame(doc.origin), { apts, rooms, ...core } = pl;
   return { key: planKey(doc, b), apts: apts.map(a => ({ ring: a.ring.map(fr.toGeo), rooms: a.rooms, ...(a.inner ? { inner: a.inner } : {}) })), rooms: rooms.map(q => ({ ring: q.ring.map(fr.toGeo), kind: q.kind })),
     core: { k: coreKey(doc.settings, secOpts(doc.settings, b, lowRing(b, b.footprint.map(fr.toLocal)).r0)), o: [doc.origin[0], doc.origin[1]], plan: structuredClone(core) as unknown as Record<string, unknown> } };
@@ -461,10 +465,10 @@ export const planEditOf = (doc: PlanDoc, b: PlanB, pl: RulePlan): PlanEdit => wi
 /** reja varianti: sec — butun seksiya shu variant bilan (derazalar, oʻqlar, yuqori pogʻonalar) */
 export interface SecVariant extends PlanVariant { sec: SecPlan }
 /** Seksiya reja variantlari — maqsad miksga (want) yaqinlari, n tagacha */
-export const sectionVariants = (doc: PlanDoc, pl: SecPlan, want: number[], size: AptSize, n = 4): SecVariant[] => withPN(projNorm(doc), () => {
+export const sectionVariants = (doc: PlanDoc, pl: SecPlan, want: number[], size: AptSize, n = 4): SecVariant[] => inDoc(doc, () => {
   const c = planCtx(doc, doc.settings.aptMix), s = c.all.find(x => x.b.id === pl.bid); return s ? c.variantsOf(s, pl, want, size, n) : [];
 });
-const planWithMix = (doc: PlanDoc, mix: number[]): SecPlan[] => withPN(projNorm(doc), () => planWithMix0(doc, mix));
+const planWithMix = (doc: PlanDoc, mix: number[]): SecPlan[] => inDoc(doc, () => planWithMix0(doc, mix));
 function planWithMix0(doc: PlanDoc, mix: number[]): SecPlan[] {
   const { all, planOne, keyOf } = planCtx(doc, mix), out: SecPlan[] = [];
   aptCache.passes++; cacheCap = Math.max(400, all.length * 3 + 64);
@@ -487,14 +491,14 @@ function planWithMix0(doc: PlanDoc, mix: number[]): SecPlan[] {
   return out;
 }
 /** 10.12 (sovuq hisob parallel): shu miks bilan keshda yoʻq seksiyalar — `all` dagi tartib raqamlari (planSecs ga beriladi) */
-export const missingSecs = (doc: PlanDoc, mix: number[]): number[] => withPN(projNorm(doc), () => missingSecs0(doc, mix));
+export const missingSecs = (doc: PlanDoc, mix: number[]): number[] => inDoc(doc, () => missingSecs0(doc, mix));
 function missingSecs0(doc: PlanDoc, mix: number[]): number[] {
   const { all, keyOf } = planCtx(doc, mix), out: number[] = [];
   all.forEach((_s, si) => { const k = keyOf(si); if (k != null && !SEC_CACHE.has(k)) out.push(si); });
   return out;
 }
 /** koʻrsatilgan seksiyalar rejasi — [kalit, reja], binoma-bino keshga yozmasdan (yordamchi oqim: natija egasiga joʻnatiladi va u yerda seedSecPlans) */
-export const planSecs = (doc: PlanDoc, mix: number[], idxs: number[]): [string, SecPlan | null][] => withPN(projNorm(doc), () => planSecs0(doc, mix, idxs));
+export const planSecs = (doc: PlanDoc, mix: number[], idxs: number[]): [string, SecPlan | null][] => inDoc(doc, () => planSecs0(doc, mix, idxs));
 function planSecs0(doc: PlanDoc, mix: number[], idxs: number[]): [string, SecPlan | null][] {
   const { all, planOne, keyOf } = planCtx(doc, mix), out: [string, SecPlan | null][] = [];
   for (const si of idxs) { const k = si >= 0 && si < all.length ? keyOf(si) : null; if (k != null) out.push([k, planOne(all[si])]); }

@@ -1,3 +1,5 @@
+import { pnStar } from './plannorm';
+
 /**
  * 06.11 (c62, egasi: «bogʻchada boʻsh yer gʻalati turibdi; qoida qanday — bino qancha qismni egallaydi, qavatliligi qanday»):
  * MTM uchastkasi tarkibi. Meʼyor (asl matn): 543-band — uchastka 40 / 35 m² oʻringa; 5-ilova (5-ustun) — bino 33 m² oʻringa;
@@ -27,7 +29,7 @@ export const mtmGroups = (cap: number): number => Math.max(1, Math.ceil(cap / MT
  * 11.11 (c75, egasi: «maktab — bino boʻlmasa sigʻim 0; bino hajmi umumiy sigʻimdan normaga koʻra»): maktab binosi hajmi.
  * Meʼyor (asl matn): ShNQ 2.07.01-23 (joriy tahrir), 5-ilova, 5-ustun — umumiy oʻrta taʼlim tashkiloti binosining hisobiy maydoni
  * 24,0 m² 1 oʻringa (NORMA); 549-band, 41-jadval — uchastka 20 / 15 / 10 m² oʻquvchiga (40–660 / 661–989 / > 989; NORMA);
- * QMQ 2.01.03-19, 3.1-jadval 2-izoh — 8 va 9 ballda maktab ≤ 3 qavat, 9 balldan yuqori — ≤ 2 (NORMA). Seysmikligi 8 balldan past
+ * QMQ 2.01.03-19, 3.1-jadval 2-izoh — 8 va 9 ballda maktab ≤ 3 qavat, 9 balldan yuqori — ≤ 2, 9* zonada — 1 (NORMA). Seysmikligi 8 balldan past
  * hududda qavatlilik normada yoʻq (ShNQ 2.08.02-23 da maktab qavatliligi berilmagan) — 3 qavat (ANDOZA).
  */
 export const SCHOOL_M2 = 24;
@@ -42,6 +44,6 @@ export interface SchoolVolume { cap: number; gfa: number; floors: number; footpr
 /** Sigʻim → bino umumiy maydoni (5-ilova), qavatlar (QMQ 2.01.03-19 yoki ANDOZA), bino dogʻi, kerakli uchastka (41-jadval) */
 export function schoolVolume(cap: number, ball: number, floors?: number, ua = false): SchoolVolume {
   // Ukraina: ДБН В.2.2-3:2018, п. 6.9 — 3 qavat
-  const lim = ua ? 3 : ball > 9 ? 2 : ball >= 8 ? 3 : null, f = Math.max(1, Math.min(floors ?? SCHOOL_FLOORS, lim ?? 4)), gfa = Math.max(0, cap) * SCHOOL_M2, per = schoolPlotPer(cap, ua);
+  const lim = ua ? 3 : ball >= 9 && pnStar() ? 1 : ball > 9 ? 2 : ball >= 8 ? 3 : null, f = Math.max(1, Math.min(floors ?? SCHOOL_FLOORS, lim ?? 4)), gfa = Math.max(0, cap) * SCHOOL_M2, per = schoolPlotPer(cap, ua);
   return { cap, gfa, floors: f, footprint: gfa / f, plot: Math.max(0, cap) * per, per, floorsFlag: lim != null ? 'NORMA' : 'ANDOZA' };
 }

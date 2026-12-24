@@ -18,5 +18,13 @@ export let TALL_H = 28;
 onPN(ua => { TALL_H = ua ? 26.5 : 28; });
 /** Baland deb hisoblanadimi: ShNQ — 28 m va undan baland; DBN — 26,5 m dan baland */
 export const isTall = (topZ: number): boolean => cur === 'UA' ? topZ > 26.5 + 1e-6 : topZ >= 28 - 1e-6;
-/** Kesh kalitiga qoʻshimcha: UA dan boshqasida boʻsh — eski kalitlar oʻzgarmaydi */
-export const pnKey = (): string => (cur === 'UA' ? '|UA' : '');
+/**
+ * 24.12.2026: 9* ball zonasi (QMQ 2.01.03-19, 1.1-band; core/seiszona). Hujjatda ball 9 boʻlib turadi, 3.1-jadvalda esa 9* — alohida ustun.
+ * Toʻplam kabi har funksiyaga parametr qilib uzatilmaydi: faol loyihada Store qoʻyadi (seiszona.syncZone), alohida hisobda — inZone(doc, fn):
+ * kvartira rejasi, meʼyor qoidalari, normfix, sahna. Qoʻyilmasa — oddiy 9 ball.
+ */
+let star = false;
+export const pnStar = (): boolean => star;
+export const setStar = (v: boolean): void => { star = v; };
+/** Kesh kalitiga qoʻshimcha: UA va 9* dan boshqasida boʻsh — eski kalitlar oʻzgarmaydi */
+export const pnKey = (): string => (cur === 'UA' ? '|UA' : star ? '|9*' : '');
