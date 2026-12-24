@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { zamonaviy, type Yangi } from './uch/transport';
+import { buildDaraxt, type DaraxtTur } from './uch/daraxt';
 import { buildOdam, type OdamKind } from './uch/odam';
 import { buildMebel, tabloYangila, type MebelKind } from './uch/mebel';
 
@@ -84,12 +85,8 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
   // yaqin bino kesilgan: tepasida kesim belgisi (qora chiziq)
   if ((nearRight ? sec.bR : sec.bL) > 0) { const x0 = nearRight ? rl + SB : xL; box(BD, 0.04, LG, x0, 4.2, 0, maket ? '#dcd8cf' : '#d4cec2', { cast: false, edges: false }); for (let z = 0.6; z < LG; z += 1.2) box(0.05, 0.01, 1.6, x0 + 0.5 + (z * 2.7) % (BD - 1), 4.245, z, maket ? '#c4beb3' : '#b3ab9d', { cast: false, edges: false }); }
   // ---- obyektlar
-  const tree = (x: number, z: number, y: number, s: number, kind: number): void => {
-    const g = new THREE.Group(); g.position.set(x, y, z); root.add(g);
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * s, 0.16 * s, 2.6 * s, 6), M(maket ? '#cfc8bb' : '#7a6a58')); tr.position.y = 1.3 * s; tr.castShadow = true; g.add(tr);
-    const cg = kind === 2 ? new THREE.ConeGeometry(1.1 * s, 5 * s, 7) : new THREE.IcosahedronGeometry((kind ? 1.8 : 2.1) * s, 1);
-    const cr = new THREE.Mesh(cg, M(maket ? '#c9d3bd' : ['#8fae74', '#9cb87f', '#7fa267'][Math.floor(R() * 3)])); cr.position.y = (kind === 2 ? 4.6 : 4.2) * s; cr.scale.set(1, kind === 2 ? 1 : 0.9, 1); cr.castShadow = true; cr.receiveShadow = true; g.add(cr);
-  };
+  /** Daraxt: turi — Akso qoidasi bilan (keng zonada bulut, ajratuvchida terak, torida tuxum) */
+  const tree = (x: number, z: number, y: number, hm: number, tur: DaraxtTur, tus: number): void => { const g = buildDaraxt(tur, hm, tus, maket); g.position.set(x, y, z); root.add(g); };
   /** Koʻcha mebeli. face: +1 — old tomoni +X ga, −1 — −X ga */
   const meb = (kind: MebelKind, x: number, z: number, y: number, face: number): void => {
     const g = buildMebel(kind); g.position.set(x, y, z); g.rotation.y = face * Math.PI / 2;
@@ -113,8 +110,8 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
     const ob = orta(i); if (ob) { meb(ob[0], cx, LG / 2, 0, ob[1]); kutish([['kutayotgan', 9, 0.45, 0.3], ['ayol', 5.5, 0.3, 1.2], ['kutayotgan', 1.5, 0.5, -0.3], ['talaba', -4, 0.35, -1.2], ['kutayotgan', -8, 0.5, 0.4], ['aravacha', -11, 0.3, 0.2]], cx, LG / 2, 0.3, ob[1]); OT.forEach((o, k) => { for (const q of [x0 + 0.1, x1 - 0.5]) box(0.4, 0.014, 4, q, 0.005, o - 2, '#ead3a0', { cast: false, edges: false }); meb('svetofor', left ? x0 + 0.3 : x1 - 0.3, o + (k ? -2.5 : 2.5), 0, left ? -1 : 1); }); return; }
     /** zonaning a–b boʻlagida rejaga qoʻyilgan element bormi — mashina va daraxt ustiga tushmasin */
     const band = (a: number, b: number): boolean => (sec.PL ?? []).some(p => p.z === i && p.y < b && p.y + p.l > a) || (t === 'park' && ((!!f.parklet && a < 18.7 && b > 13.3) || (!!f.bekat && a < 36.5 && b > 31.5)));
-    if ((t === 'yash' || t === 'med') && f.daraxt) for (let z = 3; z < LG; z += 9) if (!otish(z, 3.4) && !band(z - 1, z + 2)) tree(cx + (R() - 0.5) * 0.4, z + R(), h, w >= 2.9 ? 1 : 0.85, t === 'med' && w < 2.5 ? 2 : (z % 2 ? 1 : 0));
-    if (t === 'park' && f.mashina) for (let z = 1.5; z < LG - 5; z += 6.2) { if (band(z, z + 4.8)) continue; if (f.dchontak && Math.abs(z - 20) < 3) { meb('panjara', cx, z + 2.5, 0, 1); tree(cx, z + 2.5, 0, 0.8, 0); continue; } veh(R() < 0.45 ? 'krossover' : 'sedan', cx, z + 2.4, !left); }
+    if ((t === 'yash' || t === 'med') && f.daraxt) for (let z = 3; z < LG; z += 9) if (!otish(z, 3.4) && !band(z - 1, z + 2)) { const j = (z - 3) / 9; tree(cx, z + R(), h, w >= 2.9 ? 7.2 : 8, w >= 2.9 ? (j % 2 ? 'T_bulut2' : 'T_bulut') : t === 'med' ? 'T_terak' : 'T_tuxum', i + j); }
+    if (t === 'park' && f.mashina) for (let z = 1.5; z < LG - 5; z += 6.2) { if (band(z, z + 4.8)) continue; if (f.dchontak && Math.abs(z - 20) < 3) { meb('panjara', cx, z + 2.5, 0, 1); tree(cx, z + 2.5, 0, 6.4, 'T_tuxum', i); continue; } veh(R() < 0.45 ? 'krossover' : 'sedan', cx, z + 2.4, !left); }
     if (t === 'qat' && f.mashina !== false) { const n = [[12.4, 0], [33, 1]]; n.forEach(([z, s]) => { if ((i + s) % 2) return; veh(s ? 'krossover' : 'sedan', cx, z, !left); }); if (i % 2 === 1) veh('avtobus12', cx, 22, !left); }
     if (t === 'bus' && f.avtobus !== false) { if (brt(i)) veh('avtobus18', cx, LG / 2, !left); else veh('avtobus12', cx, 18, !left); }
     if (t === 'tram' && f.tramvay !== false) veh('tramvay', cx, 20, !left);
@@ -144,7 +141,7 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
     if (f.bekat && t === 'bus') { const nb = els[left ? i - 1 : i + 1], katta = !!nb && nb[1] >= 3.4, o = katta ? 2.3 : 1.15, bx = left ? x0 - o : x1 + o, by = nb ? ZH[nb[0]] ?? 0 : 0.15; meb(katta ? 'iqlim' : 'bekat', bx, 30, by, yol); if (katta) kutish([['otirgan_ayol', 2.45, -0.74, 0], ['otirgan', 0.4, -0.74, 0], ['aravacha', -2.2, -0.2, 0.2], ['kutayotgan', -0.7, 0.75, 0.6], ['kutayotgan', 3.9, 0.95, 1.1]], bx, 30, by, yol); }   // joy yetsa — issiqqa moslangan bekat
     (sec.PL ?? []).forEach(p => {
       if (p.z !== i || p.y + p.l / 2 > LG) return; const z = p.y + p.l / 2, fc = t === 'front' ? yol : -yol, qator = (kind: MebelKind, step: number, face: number): void => { const n = Math.max(1, Math.floor(p.l / step)); for (let k = 0; k < n; k++) meb(kind, cx, z + (k - (n - 1) / 2) * step, h, face); };
-      if (p.t === 'orindiq') qator('skameyka', 2, fc); else if (p.t === 'axlat') meb('urna', cx, z, h, fc); else if (p.t === 'gul') meb('vazon', cx, z, h, fc); else if (p.t === 'velopark') qator('velo', 0.9, 0); else if (p.t === 'bekat') meb('bekat', cx, z, Math.max(h, 0.15), yol); else if (p.t === 'parklet') qator('parklet', 5, fc); else if (p.t === 'kiosk') meb('kiosk', cx, z, h, fc); else if (p.t === 'samokat') qator('samokat', 3, fc); else if (p.t === 'terrasa') qator('kafe', 2.6, 1); else if (p.t === 'daraxt') { meb('panjara', cx, z, h, 1); tree(cx, z, h, 0.9, 0); }
+      if (p.t === 'orindiq') qator('skameyka', 2, fc); else if (p.t === 'axlat') meb('urna', cx, z, h, fc); else if (p.t === 'gul') meb('vazon', cx, z, h, fc); else if (p.t === 'velopark') qator('velo', 0.9, 0); else if (p.t === 'bekat') meb('bekat', cx, z, Math.max(h, 0.15), yol); else if (p.t === 'parklet') qator('parklet', 5, fc); else if (p.t === 'kiosk') meb('kiosk', cx, z, h, fc); else if (p.t === 'samokat') qator('samokat', 3, fc); else if (p.t === 'terrasa') qator('kafe', 2.6, 1); else if (p.t === 'daraxt') { meb('panjara', cx, z, h, 1); tree(cx, z, h, 8, 'T_bulut', i); }
     });
   });
   const target = new THREE.Vector3(rl / 2, layered ? -1 : 2, LG / 2);

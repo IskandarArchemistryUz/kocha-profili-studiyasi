@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildAxo, axoLG, AXO_GAP, type AxoSection, type AxoStyle } from './axo3d';
+import { daraxtBur } from './uch/daraxt';
 import { tr, getLang } from '../i18n';
 
 export interface AxoInput extends AxoSection { gfx: number; q: boolean; names: string[]; onQ?: () => void }
@@ -112,7 +113,7 @@ function kamera(S: Sahna, W: number, H: number): THREE.OrthographicCamera {
 function render(r: THREE.WebGLRenderer, S: Sahna, W: number, H: number, pr: number): THREE.OrthographicCamera {
   const cam = kamera(S, W, H); S.scene.environment = S.muhit ? muhit(r) : null; S.scene.environmentIntensity = 0.35;   // oyna va boʻyoqda aks
   r.toneMappingExposure = S.exp; if (r.getPixelRatio() !== pr) r.setPixelRatio(pr); const o = r.getSize(new THREE.Vector2()); if (o.x !== W || o.y !== H) r.setSize(W, H, false);
-  r.render(S.scene, cam); return cam;
+  daraxtBur(S.scene, kor.az, kor.el); r.render(S.scene, cam); return cam;
 }
 
 function draw(inp: AxoInput): void {
