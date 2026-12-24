@@ -1,6 +1,6 @@
 /* 24.12 (egasi: «mana bu referensdagi binoni toʻligʻicha planlari bilan hammasini yasasa boʻladigan qilish kerak. Yaʼni binokorda bu narsani qila olishimiz kerak»;
    buyruq satridagi rasmi: «binoni modern uslubida yasa» → «topilmadi»). Qabul testi: tayyor uch qismli minora bitta bosishda ochiladi, uni oddiy binodan qoʻlda ham yasasa boʻladi,
-   har qismning oʻz rejasi bor, uslub esa oddiy gapda aytiladi. Master rejaga oʻsha oʻlchamda qaytishi — binokor_almashuv.spec.ts da. */
+   har qismning oʻz rejasi bor, uslub esa oddiy gapda aytiladi. Master rejaga oʻsha oʻlchamda qaytishi — mr_binokor_almashuv.spec.ts da. */
 import { test, expect as kutish, type Page } from './fx';
 
 test.describe.configure({ timeout: 180_000 });   // GitHub da 3D ni protsessor chizadi

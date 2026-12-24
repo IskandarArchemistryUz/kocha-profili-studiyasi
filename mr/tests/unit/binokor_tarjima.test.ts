@@ -1,6 +1,6 @@
 /**
  * Binokor inglizcha va ruscha sahifada ham xuddi oʻzbekchadagidek ishlashi: misol buyruqlar tushuniladi, katalog sahifa tilidagi nom bilan topiladi,
- * har sozlamaning nomi va qiymati tarjima qilingan. Sahifadagi har yozuvni brauzer sinovi (e2e/binokor.spec.ts) kezib tekshiradi.
+ * har sozlamaning nomi va qiymati tarjima qilingan. Sahifadagi har yozuvni brauzer sinovi (e2e/lugat_binokor.spec.ts) kezib tekshiradi.
  */
 import { describe, expect, it } from 'vitest';
 // @ts-ignore
