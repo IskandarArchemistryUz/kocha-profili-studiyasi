@@ -1,0 +1,46 @@
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { buildAxo, axoLG, ortaTur, type AxoSection } from '../../src/kochasoz/axo3d';
+import { MEBEL, buildMebel, type MebelKind } from '../../src/kochasoz/uch/mebel';
+import { ODAM, buildOdam, type OdamKind } from '../../src/kochasoz/uch/odam';
+
+/** Koʻchasoz «3D» koʻrinishi — qabul testi (24.12.2026, egasi soʻrovi: bekat, oʻtish joyi, skameyka, odamlar) */
+const sahna = (els: AxoSection['els']): THREE.Scene => buildAxo({ els, rl: els.reduce((a, e) => a + e[1], 0), bL: 0, bR: 0 }, 'rangli').scene;
+const nomlar = (s: THREE.Scene, k: 'mebel' | 'odam'): string[] => { const o: string[] = []; s.traverse(e => { if (e.userData[k]) o.push(String(e.userData[k])); }); return o; };
+const BRT: AxoSection['els'] = [['piy', 3], ['yash', 2, { daraxt: true, orin: true }], ['qat', 3.5], ['med', 4, { bekat: true }], ['bus', 3.75], ['bus', 3.75], ['med', 4, { bekat: true }], ['qat', 3.5], ['piy', 3]];
+
+describe('Koʻchasoz 3D', () => {
+  it('oʻrtadagi bekat: BRT ≥ 4 m, tramvay ≥ 3 m; sigʻmasa yoki yonida transport boʻlmasa — yoʻq', () => {
+    expect(ortaTur(BRT, 3)).toEqual(['brt', 1]); expect(ortaTur(BRT, 6)).toEqual(['brt', -1]);
+    expect(ortaTur([['med', 3, { bekat: true }], ['tram', 3.5]], 0)).toEqual(['trambekat', 1]);
+    expect(ortaTur([['med', 3.5, { bekat: true }], ['bus', 3.75]], 0)).toBeNull();
+    expect(ortaTur([['med', 5, { bekat: true }], ['qat', 3.5]], 0)).toBeNull(); expect(ortaTur([['med', 5], ['bus', 3.75]], 0)).toBeNull();
+  });
+  it('oʻrtadagi bekatga ikki uchidan piyoda oʻtish joyi bor: uchastka uzayadi, svetoforlar qoʻyiladi', () => {
+    expect(axoLG(BRT)).toBe(52); expect(axoLG([['piy', 3], ['qat', 3.5]])).toBe(40);
+    const m = nomlar(sahna(BRT), 'mebel'); expect(m.filter(x => x === 'brt')).toHaveLength(2); expect(m.filter(x => x === 'svetofor').length).toBeGreaterThanOrEqual(4);
+  });
+  it('yoʻl chetidagi bekat: yoʻlak ≥ 3,4 m boʻlsa — issiq iqlim uchun pavilyon, aks holda ixcham pavilyon', () => {
+    expect(nomlar(sahna([['piy', 4], ['bus', 3.75, { bekat: true }], ['qat', 3.5], ['piy', 3]]), 'mebel')).toContain('iqlim');
+    const m = nomlar(sahna([['piy', 2.5], ['bus', 3.75, { bekat: true }], ['qat', 3.5], ['piy', 3]]), 'mebel'); expect(m).toContain('bekat'); expect(m).not.toContain('iqlim');
+  });
+  it('grafika oʻchirilsa, odam, velosipedchi va transport chizilmaydi', () => {
+    const E = (v: boolean): AxoSection['els'] => [['piy', 3, { odam: v }], ['velo', 2, { velochi: v }], ['qat', 3.5, { mashina: v }], ['bus', 3.75, { avtobus: v }]];
+    expect(nomlar(sahna(E(true)), 'odam').length).toBeGreaterThan(5); expect(nomlar(sahna(E(false)), 'odam')).toHaveLength(0);
+  });
+  it('parklet avtoturargoh oʻrniga qoʻyiladi: 3D da bor va ustiga mashina tushmaydi', () => {
+    const els: AxoSection['els'] = [['piy', 3], ['park', 2.5, { mashina: true }], ['qat', 3.5, { mashina: false }], ['piy', 3]], S = buildAxo({ els, rl: 12, bL: 0, bR: 0, PL: [{ t: 'parklet', z: 1, y: 15, l: 6 }] }, 'rangli').scene; S.updateMatrixWorld(true);
+    expect(nomlar(S, 'mebel')).toContain('parklet');
+    const kuz: number[] = []; S.traverse(e => { if (e.name === 'shina') kuz.push(new THREE.Box3().setFromObject(e).getCenter(new THREE.Vector3()).z); });
+    expect(kuz.length).toBeGreaterThan(2); expect(kuz.every(z => z < 13 || z > 23)).toBe(true);
+  });
+  it('bekat tablosi va kozirogi osti piyoda boshidan baland; old tomonda (yon devorlar orasida) toʻsiq yoʻq', () => {
+    const g = buildMebel('iqlim'), v = new THREE.Vector3(); let past = 9; g.updateMatrixWorld(true);
+    g.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); if (Math.abs(v.x) < 3.2 && v.z > 0.2 && v.z < 1.7 && v.y > 0.05) past = Math.min(past, v.y); } });
+    expect(past).toBeGreaterThanOrEqual(2.2);
+  });
+  it('har model quriladi, NaN yoʻq, yerdan pastga tushmaydi', () => {
+    const ko = (g: THREE.Object3D): void => { const b = new THREE.Box3().setFromObject(g); expect(Number.isFinite(b.min.y + b.max.y + b.min.x + b.max.z)).toBe(true); expect(b.min.y).toBeGreaterThan(-0.06); };
+    (Object.keys(MEBEL) as MebelKind[]).forEach(k => ko(buildMebel(k))); (Object.keys(ODAM) as OdamKind[]).forEach(k => { for (let v = 0; v < 6; v++) ko(buildOdam(k, v)); });
+  });
+});

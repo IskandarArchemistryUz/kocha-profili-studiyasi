@@ -1,16 +1,27 @@
 /**
  * Koʻchasoz B — aksonometriya 3D (prototip, 26.10.2026): kesim maʼlumotidan (els, rl, bL, bR, U) uch oʻlchamli koʻcha boʻlagi.
- * Ortografik kamera, oʻzimizning transport modellari (scene/vehicles.ts). Uslublar: 'maket' (oq maket), 'rangli' (zona ranglari + kontur), 'qatlam' (yer osti ajratilgan).
+ * Ortografik kamera, transport, mebel va odamlar — uch/ papkasidagi modellar. Uslublar: 'maket' (oq maket), 'rangli' (zona ranglari + kontur), 'qatlam' (yer osti ajratilgan).
  */
 import * as THREE from 'three';
-import { buildVehicle } from '../scene/vehicles';
+import { zamonaviy, type Yangi } from './uch/transport';
+import { buildOdam, type OdamKind } from './uch/odam';
+import { buildMebel, tabloYangila, type MebelKind } from './uch/mebel';
 
 export type AxoStyle = 'maket' | 'rangli' | 'qatlam';
 export interface AxoUtil { k: string; x: number; d: number; c?: string; dia?: number; lbl?: string }
-export interface AxoSection { els: [string, number, Record<string, unknown>?][]; rl: number; bL: number; bR: number; U?: AxoUtil[] }
+export interface AxoSection { els: [string, number, Record<string, unknown>?][]; rl: number; bL: number; bR: number; U?: AxoUtil[]; /** rejaga qoʻyilgan elementlar: tur, zona, boshlanishi va uzunligi (m) */ PL?: { t: string; z: number; y: number; l: number }[] }
 
-const SB = 1.5, BD = 12, LG = 40, DEP = 4.2;
-export const AXO_LG = LG, AXO_GAP = 5;
+const SB = 1.5, BD = 12, LG0 = 40, DEP = 4.2;
+export const AXO_GAP = 5;
+/** Ajratuvchi zonadagi bekat turi va qaysi tomonga qaragani: platforma sigʻsa (avtobus ≥ 4 m, tramvay ≥ 3 m) va yonida oʻsha transport boʻlagi boʻlsa */
+export function ortaTur(els: AxoSection['els'], i: number): ['brt' | 'trambekat', -1 | 1] | null {
+  const e = els[i]; if (e?.[0] !== 'med' || !(e[2] as Record<string, unknown> | undefined)?.bekat) return null;
+  for (const s of [1, -1] as const) { const n = els[i + s]?.[0]; if (n === 'bus' && e[1] >= 4) return ['brt', s]; if (n === 'tram' && e[1] >= 3) return ['trambekat', s]; }
+  return null;
+}
+const ortaBor = (els: AxoSection['els']): boolean => els.some((_, i) => !!ortaTur(els, i));
+/** Uchastka uzunligi: oʻrtadagi bekat boʻlsa — platforma va ikki uchidagi piyoda oʻtish joyi sigʻadigan 52 m */
+export const axoLG = (els: AxoSection['els']): number => ortaBor(els) ? 52 : LG0;
 const ZH: Record<string, number> = { front: .15, piy: .15, mebel: .15, yash: .15, velo: .08, park: 0, qat: 0, bus: 0, tram: .02, med: .15, ariq: 0, kanal: 0 };
 const ZC: Record<string, string> = { front: '#efe6d4', piy: '#e9e4da', mebel: '#ddd5c5', yash: '#c9dcb6', velo: '#d98a78', park: '#d4d6da', qat: '#c9cbd0', bus: '#93a9d8', tram: '#e3d8c4', med: '#cfe0bf', ariq: '#bcd9ea', kanal: '#bcd6e6' };
 const UCOL: Record<string, string> = { V: '#3b82c4', K: '#8a6a4a', G: '#e0b020', E: '#d0453a', T: '#c2703a', A: '#6b7a8a', D: '#5aa0a0' };
@@ -19,6 +30,8 @@ function rng(seed: number): () => number { let s = seed >>> 0 || 1; return () =>
 
 export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { scene: THREE.Scene; target: THREE.Vector3; span: number } {
   const scene = new THREE.Scene(), root = new THREE.Group(); scene.add(root);
+  const LG = axoLG(sec.els), OB = ortaBor(sec.els), OT = [4, LG - 4]; tabloYangila();   // OT — platformaga oʻtish joylari (eni 4 m)
+  const otish = (z: number, r = 2.6): boolean => OB && OT.some(o => Math.abs(z - o) < r);
   const maket = style === 'maket', layered = style === 'qatlam', R = rng(7);
   const mats = new Map<string, THREE.MeshStandardMaterial>();
   const M = (c: string, o: Partial<THREE.MeshStandardMaterialParameters> = {}): THREE.MeshStandardMaterial => { const k = c + JSON.stringify(o); let m = mats.get(k); if (!m) { m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0, flatShading: true, ...o }); mats.set(k, m); } return m; };
@@ -42,8 +55,8 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
   // ---- yer usti: qizil chiziq oraligʻidan tashqari tasma va bino oldi
   box(SB, 0.15, LG, -SB, 0, 0, '#e8e4dc'); box(SB, 0.15, LG, rl, 0, 0, '#e8e4dc');
   els.forEach((e, i) => {
-    const [t, w] = e, [x0, x1] = zx[i], h = ZH[t] ?? 0;
-    box(w, Math.max(0.02, h), LG, x0, h > 0.03 ? 0 : -0.02 + 0.02, 0, ZC[t] ?? '#ddd', { cast: false });
+    const [t, w] = e, [x0, x1] = zx[i], bk = t === 'med' && !!(e[2] as Record<string, unknown> | undefined)?.bekat, h = bk ? 0 : ZH[t] ?? 0;   // platformali oraliq — maysa emas
+    box(w, Math.max(0.02, h), LG, x0, h > 0.03 ? 0 : -0.02 + 0.02, 0, bk ? '#e3dfd6' : ZC[t] ?? '#ddd', { cast: false });
     const nx = els[i + 1];
     if (t === 'qat' && nx && nx[0] === 'qat') for (let z = 2; z < LG; z += 6) box(0.12, 0.012, 3, x1 - 0.06, 0.021, z, '#ffffff', { cast: false, edges: false });
     if ((t === 'qat' || t === 'bus') && els.some(q => q[2] && (q[2] as Record<string, unknown>).zebra)) for (let zz = x0 + 0.3; zz < x1 - 0.3; zz += 1.0) box(0.5, 0.012, 4, zz, 0.021, 5, '#ffffff', { cast: false, edges: false });
@@ -77,39 +90,62 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
     const cg = kind === 2 ? new THREE.ConeGeometry(1.1 * s, 5 * s, 7) : new THREE.IcosahedronGeometry((kind ? 1.8 : 2.1) * s, 1);
     const cr = new THREE.Mesh(cg, M(maket ? '#c9d3bd' : ['#8fae74', '#9cb87f', '#7fa267'][Math.floor(R() * 3)])); cr.position.y = (kind === 2 ? 4.6 : 4.2) * s; cr.scale.set(1, kind === 2 ? 1 : 0.9, 1); cr.castShadow = true; cr.receiveShadow = true; g.add(cr);
   };
-  const lamp = (x: number, z: number, y: number, dir: number): void => {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 8, 6), M(maket ? '#bdb8ae' : '#4a4844')); pole.position.set(x, y + 4, z); pole.castShadow = true; root.add(pole);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.08), pole.material); arm.position.set(x + dir * 0.8, y + 7.9, z); root.add(arm);
-    const hd = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.3), M(maket ? '#ffffff' : '#f3dc94', { emissive: new THREE.Color(maket ? '#000' : '#f3dc94'), emissiveIntensity: 0.3 })); hd.position.set(x + dir * 1.5, y + 7.85, z); root.add(hd);
+  /** Koʻcha mebeli. face: +1 — old tomoni +X ga, −1 — −X ga */
+  const meb = (kind: MebelKind, x: number, z: number, y: number, face: number): void => {
+    const g = buildMebel(kind); g.position.set(x, y, z); g.rotation.y = face * Math.PI / 2;
+    if (maket) g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.Material).name !== 'shisha') m.material = M('#f4f2ee'); }); root.add(g);
   };
-  const person = (x: number, z: number, y: number): void => {
-    const c = maket ? '#d9d5cd' : ['#d06a4e', '#4f6d9a', '#e0b35a', '#6c8f6a', '#8d7aa8', '#3d3d3d'][Math.floor(R() * 6)];
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 1.25, 6), M(c)); b.position.set(x, y + 0.62 + 0.0, z); b.castShadow = true; root.add(b);
-    const hd = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), M(maket ? '#e6e2da' : '#e8c9a8')); hd.position.set(x, y + 1.42, z); hd.castShadow = true; root.add(hd);
-  };
-  const umbrella = (x: number, z: number, y: number): void => {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 5), M('#8a857b')); p.position.set(x, y + 1.2, z); root.add(p);
-    const c = new THREE.Mesh(new THREE.ConeGeometry(1.3, 0.5, 8), M(maket ? '#f6f4ef' : '#f0ead8')); c.position.set(x, y + 2.45, z); c.castShadow = true; root.add(c);
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 8), M('#ffffff')); t.position.set(x, y + 0.75, z); t.castShadow = true; root.add(t);
-  };
-  const bench = (x: number, z: number, y: number): void => { box(0.5, 0.45, 1.8, x - 0.25, y, z - 0.9, '#c9b796'); };
-  const veh = (kind: Parameters<typeof buildVehicle>[0], x: number, z: number, back: boolean, color?: string): void => {
-    const v = buildVehicle(kind, { color: maket ? '#f1efea' : color }); v.position.set(x, 0, z); if (back) v.rotation.y = Math.PI;
-    v.traverse(o => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; if (maket) { const mm = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; (o as THREE.Mesh).material = M(mm.name === 'oyna' ? '#d8d6d0' : mm.name === 'shina' ? '#9a968e' : '#f4f2ee'); } } });
+  /** Odam yoki velosipedchi; rot — Y atrofida burilish (0 — +Z tomonga qaragan) */
+  const odam = (kind: OdamKind, x: number, z: number, y: number, rot: number, v = Math.floor(R() * 6)): void => { const g = buildOdam(kind, v, maket); g.position.set(x, y, z); g.rotation.y = rot; root.add(g); };
+  const YURAR: OdamKind[] = ['erkak', 'ayol', 'talaba', 'kolyaska', 'erkak', 'keksa', 'ayol', 'talaba', 'aravacha'];
+  /** Bekat atrofidagi odamlar: bekatning oʻz koordinatasida (lx — boʻylama, lz — yoʻlga), face — meb() dagi yoʻnalish */
+  const kutish = (l: [OdamKind, number, number, number][], x: number, z: number, y: number, face: number): void => l.forEach(([k, lx, lz, a], n) => odam(k, x + face * lz, z - face * lx, y, face * Math.PI / 2 + a, n + 1));
+  const veh = (kind: Yangi, x: number, z: number, back: boolean): void => {
+    const v = zamonaviy(kind); v.position.set(x, 0, z); if (back) v.rotation.y = Math.PI;
+    v.traverse(o => { if ((o as THREE.Mesh).isMesh && o.name !== 'kontur') { if (maket) { const mm = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; (o as THREE.Mesh).material = M(mm.name === 'oyna' ? '#d8d6d0' : mm.name === 'shina' ? '#9a968e' : '#f4f2ee'); } } });
     root.add(v);
   };
-  const carCols = ['#c9ccd1', '#8b97a5', '#e9e7e2', '#5f6b78', '#b8433a', '#3b4a5c'];
+  /** Oʻrtadagi bekat: ajratuvchi zonada, yonidagi avtobus yoki tramvay boʻlagiga qaragan (−1/+1 — qoʻshni tomoni) */
+  const orta = (i: number): ['brt' | 'trambekat', -1 | 1] | null => ortaTur(els, i);
+  const brt = (i: number): boolean => [i - 1, i + 1].some(j => ortaTur(els, j)?.[0] === 'brt');
   els.forEach((e, i) => {
     const [t, w] = e, f = (e[2] ?? {}) as Record<string, boolean>, [x0, x1] = zx[i], cx = (x0 + x1) / 2, h = ZH[t] ?? 0, left = cx < rl / 2;
-    if ((t === 'yash' || t === 'med') && f.daraxt) for (let z = 3; z < LG; z += 9) tree(cx + (R() - 0.5) * 0.4, z + R(), h, w >= 2.9 ? 1 : 0.85, t === 'med' && w < 2.5 ? 2 : (z % 2 ? 1 : 0));
-    if (t === 'park' && f.mashina) for (let z = 1.5; z < LG - 5; z += 6.2) { if (f.dchontak && Math.abs(z - 20) < 3) { tree(cx, z + 2.5, 0, 0.8, 0); continue; } veh('sedan', cx, z + 2.4, !left, carCols[Math.floor(R() * carCols.length)]); }
-    if (t === 'qat') { const n = [[9, 0], [28, 1]]; n.forEach(([z, s]) => { if ((i + s) % 2) return; veh('sedan', cx, z, !left, carCols[Math.floor(R() * carCols.length)]); }); if (i % 2 === 1) veh('avtobus12', cx, 22, !left); }
-    if (t === 'bus') veh('avtobus12', cx, 18, !left);
-    if (t === 'tram') veh('tramvay', cx, 20, !left);
-    if ((t === 'mebel' || t === 'med') && f.fonar) for (let z = 4; z < LG; z += 12) lamp(cx, z, h, left ? 1 : -1);
-    if (t === 'piy') for (let j = 0; j < 7; j++) person(x0 + 0.5 + R() * (w - 1), 2 + j * 5.4 + R() * 2, h);
-    if (t === 'front' && f.kafe) for (let z = 4; z < LG; z += 9) umbrella(cx, z, h);
-    if ((t === 'yash' || t === 'front') && f.orin) [11, 29].forEach(z => bench(cx + (left ? 0.9 : -0.9), z, h));
+    const ob = orta(i); if (ob) { meb(ob[0], cx, LG / 2, 0, ob[1]); kutish([['kutayotgan', 9, 0.45, 0.3], ['ayol', 5.5, 0.3, 1.2], ['kutayotgan', 1.5, 0.5, -0.3], ['talaba', -4, 0.35, -1.2], ['kutayotgan', -8, 0.5, 0.4], ['aravacha', -11, 0.3, 0.2]], cx, LG / 2, 0.3, ob[1]); OT.forEach((o, k) => { for (const q of [x0 + 0.1, x1 - 0.5]) box(0.4, 0.014, 4, q, 0.005, o - 2, '#ead3a0', { cast: false, edges: false }); meb('svetofor', left ? x0 + 0.3 : x1 - 0.3, o + (k ? -2.5 : 2.5), 0, left ? -1 : 1); }); return; }
+    /** zonaning a–b boʻlagida rejaga qoʻyilgan element bormi — mashina va daraxt ustiga tushmasin */
+    const band = (a: number, b: number): boolean => (sec.PL ?? []).some(p => p.z === i && p.y < b && p.y + p.l > a) || (t === 'park' && ((!!f.parklet && a < 18.7 && b > 13.3) || (!!f.bekat && a < 36.5 && b > 31.5)));
+    if ((t === 'yash' || t === 'med') && f.daraxt) for (let z = 3; z < LG; z += 9) if (!otish(z, 3.4) && !band(z - 1, z + 2)) tree(cx + (R() - 0.5) * 0.4, z + R(), h, w >= 2.9 ? 1 : 0.85, t === 'med' && w < 2.5 ? 2 : (z % 2 ? 1 : 0));
+    if (t === 'park' && f.mashina) for (let z = 1.5; z < LG - 5; z += 6.2) { if (band(z, z + 4.8)) continue; if (f.dchontak && Math.abs(z - 20) < 3) { meb('panjara', cx, z + 2.5, 0, 1); tree(cx, z + 2.5, 0, 0.8, 0); continue; } veh(R() < 0.45 ? 'krossover' : 'sedan', cx, z + 2.4, !left); }
+    if (t === 'qat' && f.mashina !== false) { const n = [[12.4, 0], [33, 1]]; n.forEach(([z, s]) => { if ((i + s) % 2) return; veh(s ? 'krossover' : 'sedan', cx, z, !left); }); if (i % 2 === 1) veh('avtobus12', cx, 22, !left); }
+    if (t === 'bus' && f.avtobus !== false) { if (brt(i)) veh('avtobus18', cx, LG / 2, !left); else veh('avtobus12', cx, 18, !left); }
+    if (t === 'tram' && f.tramvay !== false) veh('tramvay', cx, 20, !left);
+    const yol = left ? 1 : -1;   // qatnov qismi qaysi tomonda
+    if (OB) OT.forEach((o, k) => {   // platformaga oʻtish: zebra, gazonda yoʻlka, taktil, svetofor
+      if (t === 'qat' || t === 'bus' || t === 'park') for (let q = x0 + 0.25; q < x1 - 0.4; q += 0.9) box(0.45, 0.012, 4, q, 0.021, o - 2, '#ffffff', { cast: false, edges: false });
+      if (t === 'tram') { box(w, 0.03, 4, x0, 0.03, o - 2, '#dcd8cf', { cast: false }); for (let q = x0 + 0.25; q < x1 - 0.4; q += 0.9) box(0.45, 0.008, 4, q, 0.062, o - 2, '#ffffff', { cast: false, edges: false }); }
+      if (t === 'yash' || t === 'mebel') box(w, 0.02, 4.4, x0, h, o - 2.2, '#dcd8cf', { cast: false });
+      const rd = ['qat', 'bus', 'tram', 'park'], near = els[i + (left ? 1 : -1)]?.[0]; if (!rd.includes(t) && t !== 'med' && rd.includes(near ?? '')) { const xe = left ? x1 : x0, s = left ? -1 : 1; box(0.4, 0.014, 4, left ? xe - 0.75 : xe + 0.35, h + (t === 'yash' ? 0.02 : 0), o - 2, '#ead3a0', { cast: false, edges: false }); meb('svetofor', xe + s * 0.35, o + (k ? -2.4 : 2.4), h, yol); }
+    });
+    if ((t === 'mebel' || t === 'med') && f.fonar) for (let z = 7; z < LG; z += 24) meb(t === 'med' ? 'fonar2' : 'fonar1', cx, z, h, yol);   // qadam 20–25 m (dizayn kod, 2-jild, 3.1.2)
+    if (t === 'piy' && f.odam !== false) {
+      const nb = els[left ? i + 1 : i - 1], bk = nb?.[0] === 'bus' && !!(nb[2] as Record<string, unknown> | undefined)?.bekat && w >= 3.4;
+      for (let j = 0, n = Math.floor(LG / 5.4); j < n; j++) {   // oʻng tomondan yurish: yoʻnalish yoʻlakdagi oʻrniga bogʻliq
+        const k = YURAR[(j * 2 + i) % YURAR.length], z = 2 + j * 5.4 + R() * 2, u = R(), en = bk && Math.abs(z - 30) < 5.2 ? Math.max(0.8, w - 4) : w, x = left ? x0 + 0.5 + u * (en - 1) : x1 - 0.5 - u * (en - 1), rot = ((x - x0) / w < 0.5 ? 0 : Math.PI) + (R() - 0.5) * 0.25;
+        odam(k, x, z, h, rot); if (k === 'ayol' && j % 3 === 1 && en > 2) odam('bola', x + (x - x0 > w / 2 ? -0.55 : 0.55), z + 0.1, h, rot);
+      }
+    }
+    if (t === 'velo' && f.velochi !== false) { const V: OdamKind[] = ['velosipedchi_ayol', 'kuryer', 'velosipedchi']; for (let j = 0; j < 3; j++) odam(V[(j + (left ? 0 : 1)) % 3], w >= 2.4 ? cx + (left ? 1 : -1) * w / 4 : cx, 6 + j * 12.5 + R() * 3, h, left ? 0 : Math.PI); if (w >= 2.4) odam('velosipedchi', cx - (left ? 1 : -1) * w / 4, 14 + R() * 4, h, left ? Math.PI : 0); }
+    if (t === 'front' && f.kafe) for (let z = 4; z < LG; z += 9) meb('kafe', cx, z, h, 1);
+    if ((t === 'yash' || t === 'front') && f.orin) [7.5, 25.5].map(z => OB ? z + 9 : z).forEach(z => { const fc = t === 'front' ? yol : -yol; if (t === 'yash') { const pw = Math.min(w, w / 2 + 0.42); box(pw, 0.02, 2.9, left ? x0 : x1 - pw, h, z - 1.05, '#dcd8cf', { cast: false }); }   // qoplama faqat skameyka ostida, yoʻlakka tutash; qolgani gazon
+      meb('skameyka', cx, z, h, fc); kutish(z < 20 ? [['otirgan', -0.4, -0.08, 0], ['otirgan_ayol', 0.32, -0.08, 0]] : [['otirgan', 0.35, -0.08, 0]], cx, z, h, fc); meb('urna', cx, z + 1.45, h, fc); });
+    if ((t === 'yash' || t === 'front') && f.velot) for (let k = 0; k < 4; k++) meb('velo', cx, 20 + k * 0.9, h, 0);
+    if (t === 'front' && f.gul) for (let z = 2; z < LG; z += 9) meb('vazon', cx, z - 0.2, h, yol);
+    if (f.parklet && t === 'park') meb('parklet', cx, 16, 0, -yol);
+    if (f.bekat && t === 'park') meb('bekat', cx, 34, 0.15, yol);
+    if (f.bekat && t === 'bus') { const nb = els[left ? i - 1 : i + 1], katta = !!nb && nb[1] >= 3.4, o = katta ? 2.3 : 1.15, bx = left ? x0 - o : x1 + o, by = nb ? ZH[nb[0]] ?? 0 : 0.15; meb(katta ? 'iqlim' : 'bekat', bx, 30, by, yol); if (katta) kutish([['otirgan_ayol', 2.45, -0.74, 0], ['otirgan', 0.4, -0.74, 0], ['aravacha', -2.2, -0.2, 0.2], ['kutayotgan', -0.7, 0.75, 0.6], ['kutayotgan', 3.9, 0.95, 1.1]], bx, 30, by, yol); }   // joy yetsa — issiqqa moslangan bekat
+    (sec.PL ?? []).forEach(p => {
+      if (p.z !== i || p.y + p.l / 2 > LG) return; const z = p.y + p.l / 2, fc = t === 'front' ? yol : -yol, qator = (kind: MebelKind, step: number, face: number): void => { const n = Math.max(1, Math.floor(p.l / step)); for (let k = 0; k < n; k++) meb(kind, cx, z + (k - (n - 1) / 2) * step, h, face); };
+      if (p.t === 'orindiq') qator('skameyka', 2, fc); else if (p.t === 'axlat') meb('urna', cx, z, h, fc); else if (p.t === 'gul') meb('vazon', cx, z, h, fc); else if (p.t === 'velopark') qator('velo', 0.9, 0); else if (p.t === 'bekat') meb('bekat', cx, z, Math.max(h, 0.15), yol); else if (p.t === 'parklet') qator('parklet', 5, fc); else if (p.t === 'kiosk') meb('kiosk', cx, z, h, fc); else if (p.t === 'samokat') qator('samokat', 3, fc); else if (p.t === 'terrasa') qator('kafe', 2.6, 1); else if (p.t === 'daraxt') { meb('panjara', cx, z, h, 1); tree(cx, z, h, 0.9, 0); }
+    });
   });
   const target = new THREE.Vector3(rl / 2, layered ? -1 : 2, LG / 2);
   return { scene, target, span: xR - xL };
