@@ -41,5 +41,5 @@ for (const [k, L] of [['nusxa', ['Copy', 'Please copy this', 'copy it']], ['qoy'
 /* oxirida «yubor» deyilsa */
 for (const [t, m] of [['Derazalarni balkon qil, yubor', 'Derazalarni balkon qil'], ['Derazalarni balkon qil. Yuboring.', 'Derazalarni balkon qil'], ['Сделай балконы, отправь', 'Сделай балконы'], ['Derazalarni balkon qil', null], ['yubor', ''], ['Add two floors, send', 'Add two floors']]) { const r = J(`BYR.yubor(${js(t)})`); ok(`yubor: ${js(t)}`, r === m, r); }
 /* boʻsh qator bosilganda chiqadigan misollar: har biri yo buyruq, yo katalogdagi joy */
-const M = J('BYR.MISOL'); ok('misollar bor', M && M.length >= 3, M); for (const t of M || []) { const r = J(`(() => { const b = BYR.oqi(${js(t)}, { nQ: 9 }), k = KTB.qidir(${js(t)}, 1)[0]; return b ? b.id : k && (k.b || k.j) ? 'katalog' : null; })()`); ok(`misol: ${t}`, r && r !== 'yoq', r); }
+const M = J('BYR.MISOL'); ok('misollar bor', M && M.length >= 3, M); for (const t of M || []) { const r = J(`(() => { const b = BYR.oqi(${js(t)}, { nQ: 9 }) || UG.oqi(${js(t)}), k = KTB.qidir(${js(t)}, 1)[0]; return b ? b.id : k && (k.b || k.j) ? 'katalog' : null; })()`); ok(`misol: ${t}`, r && r !== 'yoq' && r !== 'chala', r); }
 };

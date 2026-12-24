@@ -77,6 +77,16 @@ describe('Binokor tarjimoni', () => {
     const E = och({ ...L, '#-oraliq': ['Bay #', 'Пролёт #'] }, 'en'), R = och({ '#-qavat': ['Floor #', '#-й этаж'], '#-oraliq': ['Bay #', 'Пролёт #'], 'Devor': ['Wall', 'Стена'], 'Uslub': ['Style', 'Стиль'] }, 'ru');
     expect(R.t('1-qavat, 3-oraliq: devor')).toBe('1-й этаж, пролёт 3: стена'); expect(E.t('Deraza, 2-qavat, 3-oraliq')).toBe('Window, floor 2, bay 3'); expect(R.t('Devor. 3-oraliq')).toBe('Стена. Пролёт 3'); expect(R.t('3-oraliq')).toBe('Пролёт 3');
   });
+  it('qavatlar roʻyxati («2, 5–9-qavat») bitta nom: oxirgisi «va» bilan ulanadi, gap boshida bosh harf', () => {
+    const N: Record<string, [string, string]> = { ...L, '#-oraliq': ['Bay #', 'Пролёт #'], '#…-qavat': ['Floors #…', '#-й… этажи'], '#…-oraliq': ['Bays #…', 'Пролёты #…'], '#…-qavat rejasi': ['Floors #… plan', 'План #-го… этажей'], '{}: {} surildi': ['{}: {k} moved', '{}: {k}, сдвинуто'], '{}, {}: {} tor': ['{}, {}: {k} is narrow', '{}, {}: {k}, узко'], 'Kesim #–#': ['Section #–#', 'Разрез #–#'] };
+    const E = och(N, 'en'), R = och(N, 'ru');
+    for (const [s, e, r] of [['5–9-qavat', 'Floors 5–9', '5–9-й этажи'], ['2, 3-qavat', 'Floors 2 and 3', '2-й и 3-й этажи'], ['2, 5–9-qavat', 'Floors 2 and 5–9', '2-й и 5–9-й этажи'], ['1, 3, 5–9, 12-qavat', 'Floors 1, 3, 5–9 and 12', '1-й, 3-й, 5–9-й и 12-й этажи'],
+      ['3-qavat', 'Floor 3', '3 этаж'], ['Deraza, 2, 5–9-qavat', 'Window, floors 2 and 5–9', 'Окно, 2-й и 5–9-й этажи'], ['2, 5–9-qavat, 1, 3-oraliq: deraza surildi', 'Floors 2 and 5–9, bays 1 and 3: window moved', '2-й и 5–9-й этажи, пролёты 1 и 3: окно, сдвинуто'],
+      ['2, 5–9-qavat, balkon: deraza tor', 'Floors 2 and 5–9, balcony: window is narrow', '2-й и 5–9-й этажи, балкон: окно, узко'], ['2, 5–9-qavat rejasi', 'Floors 2 and 5–9 plan', 'План 2-го и 5–9-го этажей'], ['Balkon (1–4-qavat)', 'Balcony (floors 1–4)', 'Балкон (1–4-й этажи)'], ['Kesim 1–1', 'Section 1–1', 'Разрез 1–1']] as const) {
+      expect(E.t(s)).toBe(e); expect(R.t(s)).toBe(r);
+    }
+    expect([...E.yoqlar, ...R.yoqlar]).toEqual([]);
+  });
   it('uzun ruscha soʻz boʻgʻin orasidan boʻlinadi, qisqasi va inglizchasi oʻzgarmaydi', () => {
     const R = och(L, 'ru'), E = och(L, 'en'), k = (x: string) => R.bogin(x).replace(/\u00ad/g, '-');
     expect(k('Четырёхскатная')).toBe('Че-ты-рёх-скат-ная'); expect(k('Стеклофибробетон')).toBe('Стек-ло-фиб-ро-бе-тон'); expect(k('Горизонтальная лента')).toBe('Го-ри-зон-таль-ная лента'); expect(k('Окно')).toBe('Окно');
@@ -101,5 +111,9 @@ describe('Fasad tizimi lugʻati', () => {
     expect(Object.keys(L).length).toBeGreaterThan(700); expect(S.length).toBeGreaterThan(700);
     const E = och(L, 'en'), R = och(L, 'ru'); expect(S.filter(([u, e, r]) => E.t(u) !== e || R.t(u) !== r).map(([u, e, r]) => [u, E.t(u) === e ? '' : E.t(u), R.t(u) === r ? '' : R.t(u)])).toEqual([]);
     expect([...E.yoqlar, ...R.yoqlar]).toEqual([]);
+  });
+  it('qavat va oraliqlar roʻyxati lugʻatda #… bilan yozilgan: «#–#-qavat» yoki «#, #-qavat» kaliti hech qachon topilmaydi', () => {
+    const K = ['fasad-lugat', 'lugat'].flatMap(f => [...ol(`../../public/binokor/${f}.js`).matchAll(/^\s*"([^"\n]+)":\[/gm)].map(m => m[1])); expect(K.length).toBeGreaterThan(2500);
+    expect(K.filter(k => /#(?:–|, )#-(?:qavat|oraliq)(?:lar)?(?!\p{L})/u.test(k))).toEqual([]);
   });
 });

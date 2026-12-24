@@ -202,7 +202,7 @@ test('bosh sahifa (22.12): hero va 13 qadam — bitta jonli vektor chizma, faqat
 });
 
 /* Binokor filmi boʻlimidagi yozuvlar: oʻzbekcha asl matn (index.html) — tarjimasi 7 ta json lugʻatda ham boʻlishi shart */
-const FILM_YOZUV = ['Binokor’ni ochish', 'Filmni koʻrish', 'Binokor haqida bir daqiqalik film', 'Bepul', 'AI agent va uch qismli fasad hozircha sinovda'];
+const FILM_YOZUV = ['Binokor’ni ochish', 'Filmni koʻrish', 'Binokor haqida bir daqiqalik film', 'Bepul', 'AI agent hozircha sinovda'];
 
 test('bosh sahifa (24.12): Binokor filmi — faqat bosilganda yuklanadi, tovushi bilan ijro etiladi, tugagach muqovasi qaytadi', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
@@ -215,6 +215,8 @@ test('bosh sahifa (24.12): Binokor filmi — faqat bosilganda yuklanadi, tovushi
   await k.scrollIntoViewIfNeeded();
   await expect(b.locator('h2')).toHaveText('Binokor.');
   await expect(b.locator('a.cta')).toHaveAttribute('href', 'app/binokor.html');
+  // filmda koʻrinib, saytda hali yoʻq narsa ochiq aytiladi: uch qismli fasad saytda, sinovda faqat AI agent qoldi
+  await expect(b.locator('.rmod span')).toHaveText(['Bepul', 'AI agent hozircha sinovda']);
   // film ham, muqovasi ham repoda bor; bosilmaguncha film soʻralmaydi
   for (const a of ['data-src', 'poster']) expect(existsSync(join(ROOT, (await v.getAttribute(a))!)), a).toBe(true);
   await expect(k).toBeVisible(); await page.waitForTimeout(600); expect(sorov).toBe(0);
@@ -235,6 +237,7 @@ test('bosh sahifa (24.12): Binokor filmi — faqat bosilganda yuklanadi, tovushi
   await expect(b.locator('h2')).toHaveText('Building Designer.');
   await expect(b.locator('a.cta')).toHaveText('Open Building Designer');
   await expect(b.locator('.fkadr button span')).toHaveText('Watch the film');
+  await expect(b.locator('.rmod span')).toHaveText(['Free', 'AI agent: still in testing']);
   for (const l of ['az', 'es', 'fr', 'kk', 'pt', 'tr', 'uk']) {
     const t = JSON.parse(readFileSync(join(ROOT, `js/i18n/${l}.json`), 'utf8')).t as Record<string, string>;
     for (const y of FILM_YOZUV) expect(t[y], `${l}: ${y}`).toBeTruthy();

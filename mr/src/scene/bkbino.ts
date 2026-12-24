@@ -83,7 +83,7 @@ export function bkBino(R: BkRom, y: BkYengil, q: BkQur): THREE.Object3D[] {
       if (!ost) aylana(o.Q, YER, s ? TK : p(0.6, 0.6), I); else for (const e of bolaklar(o.Q, ost.Q)) if (!e.umumiy) seg(e.a, z0, e.b, z0, s ? TK : p(0.75, 0.6), I);
     }
   });
-  for (const e of T.qutilar) { aylana(e.ring, e.z, p(0.55, 0.52)); e.ring.forEach(a => seg(a, T.z, a, e.z, p(0.55, 0.52))); }
+  if (!toliq) for (const e of T.qutilar) { aylana(e.ring, e.z, p(0.55, 0.52)); e.ring.forEach(a => seg(a, T.z, a, e.z, p(0.55, 0.52))); }   // toʻliq koʻrinishda tomdagi daraxt va soyabonning oʻzi bor, qutisi emas
   if ('f' in y.r) {   // qiya tom: qirralar yuzalarning oʻzidan; fronton kabi tik yuzalar qoʻshilmaydi, ular pastdagi devorning davomi
     const L: number[] = []; for (const [, ...f] of y.r.f) { const V: V3[] = [], U: P2[] = []; for (let i = 0; i < f.length; i += 3) { V.push(W(f[i] * 10, f[i + 2] * 10, f[i + 1] * 10)); U.push([f[i], f[i + 1]]); } if (Math.abs(yuza2(U)) < 1000) continue; V.slice(2).forEach((_, i) => L.push(...V[0], ...V[i + 1], ...V[i + 2])); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); const e = new THREE.EdgesGeometry(g, 12), v = e.attributes.position.array; ink.pairs(v, p(0.9, 0.85, 0.05)); if (q.sel) kok.pairs(v, TK); g.dispose(); e.dispose();

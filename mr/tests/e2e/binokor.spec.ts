@@ -1,28 +1,13 @@
 /* Yangi Binokor (public/binokor.html): hammaga ochiq va tekin.
    Loyihalar roʻyxati, yozma va ovozli buyruq, saqlash, varaq va PDF, uch til, uch oʻlchamdagi ekran, eski (toʻliq muharrir) loyihalari. */
 import { readFile } from 'node:fs/promises';
-import { test, expect as kutish, type Page } from './fx';
+import { test, type Page } from './fx';
+import { VAQT, baland, begona, bino, expect, xatolar, yangi, yoz } from './binokor_fx';
 
-/* CI da 3D sahnani protsessor chizadi va boshqa xizmatlarning ogʻir sinovlari bilan yonma-yon yuradi: sahifa bir necha baravar sekin
-   ochiladi va javob beradi. Shuning uchun bu faylda kutish vaqtlari keng; tekshiriladigan narsa oʻzgarmaydi */
-test.describe.configure({ timeout: 180_000 });
-const expect = kutish.configure({ timeout: 30_000 });
-
-interface Bino { S: { v: number }; n: number; nom: string; tab: string }
+test.describe.configure({ timeout: VAQT });
 declare const BINOKOR: { holat(): unknown; ekran(): { tab: string; bolim: string; sel: unknown }; buyruq(b: unknown): void; qabul(t: { S: unknown; matnlar: string[] }): void };
-declare const BP: { nQ(S: unknown): number; apply(S: unknown, op: unknown): unknown };
-declare const VR: { loyihasi(S: unknown): string };
 declare const TIL: { til: string; yoqlar: Set<string> };
-
-const bino = (page: Page): Promise<Bino> => page.evaluate(() => { const S = BINOKOR.holat() as Bino['S']; return { S, n: BP.nQ(S), nom: VR.loyihasi(S), tab: BINOKOR.ekran().tab }; });
-const begona = (page: Page) => page.addInitScript(() => localStorage.setItem('kps_owner', '0'));
-const xatolar = (page: Page) => { const L: string[] = []; page.on('pageerror', e => L.push(String(e.message))); return L; };
-async function yangi(page: Page): Promise<string> {
-  await page.goto('./binokor.html'); await page.click('#bkpNamuna'); await page.waitForURL(/binokor\.html\?p=s_[a-z0-9]+&bosh=namuna$/);   // tayyor bino bilan; boʻsh loyiha binokor_bosh.spec.ts da
-  await page.waitForFunction(() => typeof BINOKOR !== 'undefined' && !!BINOKOR.holat()); await expect(page.locator('#uch')).toBeVisible();
-  return new URL(page.url()).searchParams.get('p')!;
-}
-const yoz = async (page: Page, t: string) => { await page.locator('#soz').fill(t); await page.locator('#soz').press('Enter'); };
+declare const OQ: { yasa(o: unknown): unknown };
 
 test('Binokor hammaga ochiq: loyihalar sahifasi, yangi loyiha va bino', async ({ page }) => {
   await begona(page); const X = xatolar(page);
@@ -217,33 +202,48 @@ test('Inglizcha sahifada ham topilgan boshqaruv belgilanadi, raqam yozilganda fo
   await yoz(page, 'Bino'); const q = page.locator('#panel .qadam input').first(); await q.focus(); const oldin = await q.inputValue();
   await page.keyboard.press('ArrowUp'); await expect.poll(() => page.locator('#panel .qadam input').first().inputValue()).not.toBe(oldin);
   expect(await page.evaluate(() => document.activeElement === document.querySelector('#panel .qadam input'))).toBe(true);
+  // bitta kamchilik birlikda yoziladi: zinasiz boʻsh binoda undan boshqa kamchilik yoʻq
+  await page.evaluate(() => BINOKOR.qabul({ S: OQ.yasa({ x: [6000, 6000, 6000], y: [6000, 6000], qavat: 5 }), matnlar: ['Yangi loyiha'] }));
+  await expect(page.locator('#ogohB')).toHaveText('1 issue');
   expect(await page.evaluate(() => [...TIL.yoqlar])).toEqual([]);
 });
 
-/* Fasad tizimi yozuvlari quyidagi umumiy sinovda chiqmaydi: tizim qoʻllangan, bir qismi oldinga chiqqan, bir qavati boshqa balandlikdagi
-   bino. Faqat shu yozuvlar chiqadigan boʻlimlar ochiladi: hamma boʻlimni yurib chiqish CI da daqiqalab choʻziladi */
-for (const til of ['en', 'ru']) test(`Fasad tizimi qoʻllangan binoda hamma yozuv tarjima qilingan: ${til}`, async ({ page }) => {
-  await page.addInitScript(l => { localStorage.setItem('mr-lang', l); localStorage.setItem('kps_lang', l); }, til);
-  await yangi(page);
-  await page.evaluate(() => { let S = BINOKOR.holat(); for (const op of [{ a: 'chiqiq', f: 'K', o: [1, 2], d: 1500 }, { a: 'balandlik', q: [3, 3], h: 3200 }]) S = BP.apply(S, op); BINOKOR.qabul({ S, matnlar: ['sinov'] }); });
-  const fasad = async (tur: string) => { await page.click('.kor [data-v="3d"]'); await page.click('#bolimlar [data-v=fasad]'); await page.click(`#panel [data-amal=ich][data-v=${tur}]`); await page.locator('#panel .panja button').nth(1).click(); };
-  const och = async (...L: string[]) => { for (const v of L) { await page.click(`#bolimlar [data-v=${v}]`); await page.waitForTimeout(120); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); } };
-  await fasad('modul'); await och('deraza', 'balkon', 'bino', 'element');
-  await page.click('#bolimlar [data-v=konstr]'); await page.click('#panel [data-amal=fasadTugun]'); for (const t of await page.locator('#oyna [data-amal=tugBet]').all()) await t.click(); await page.keyboard.press('Escape');
-  await fasad('uslub'); await och('deraza', 'balkon', 'qoplama');
-  expect(await page.evaluate(() => [...TIL.yoqlar].sort())).toEqual([]);
+/* 24.12.2026: qismli fasad. Bino qismlarga boʻlinadi, har qismning oʻz karkasi bor (binokor/karkas.js) */
+interface Qismli { uf: { qism: ({ t: string; qadam?: number } | null)[] } | null; qism: number[] }
+const qismli = (page: Page): Promise<Qismli> => page.evaluate(() => { const S = BINOKOR.holat() as { uf?: Qismli['uf']; qism?: number[] }; return { uf: S.uf || null, qism: S.qism || [] }; });
+
+test('Qismli fasad: qidiruvdan ochiladi, bir bosishda uch qismga boʻlinadi, har qism tugmalar bilan sozlanadi', async ({ page }) => {
+  await begona(page); const X = xatolar(page); await yangi(page); await baland(page);
+  await page.click('#bosh [data-amal=katalog]'); await page.fill('#ktS', 'qismli fasad'); await page.locator('#panel button', { hasText: 'Qismli fasad' }).first().click();
+  await page.locator('#panel .panja.bitta .plitka').click();
+  await expect.poll(async () => (await qismli(page)).qism).toEqual([5, 10]);
+  expect((await qismli(page)).uf!.qism.map(k => k!.t)).toEqual(['ramka', 'katak', 'bukla']);
+  await expect(page.locator('#panel .qismlar button')).toHaveText([/10–15-qavat.*Buklangan karkas/, /5–9-qavat.*Chuqur katak/, /1–4-qavat.*Gʻisht ramka/]);
+
+  const qator = (yozuv: string) => page.locator('#panel .qadam', { hasText: yozuv });
+  await page.locator('#panel .qismlar button', { hasText: '5–9-qavat' }).click();
+  await qator('Katak eni').locator('[data-amal=kop]').click(); await expect.poll(async () => (await qismli(page)).uf!.qism[1]!.qadam).toBe(3000);
+  await qator('Boshlanadigan qavati').locator('[data-amal=kop]').click(); await expect.poll(async () => (await qismli(page)).qism).toEqual([6, 10]);
+  await qator('Tugaydigan qavati').locator('input').fill('11'); await page.keyboard.press('Enter'); await expect.poll(async () => (await qismli(page)).qism).toEqual([6, 12]);
+  await page.locator('#panel button', { hasText: 'Ikkiga boʻlish' }).click(); await expect(page.locator('#panel .qismlar button')).toHaveCount(4);
+  await page.locator('#panel button', { hasText: 'Olib tashlash' }).click(); await expect(page.locator('#panel .qismlar button')).toHaveCount(3);
+  await page.locator('#panel button', { hasText: 'Oddiy fasadga qaytish' }).click(); await expect.poll(async () => (await qismli(page)).uf).toBeNull();
+  await expect(page.locator('#panel .panja.bitta .plitka')).toBeVisible();
+  expect(X).toEqual([]);
 });
 
-/* Sahifadagi hamma yozuv lugʻatdan oʻtadi: tarjimasi topilmagan boʻlak qolsa, TIL.yoqlar da turadi */
-for (const til of ['en', 'ru']) test(`Hamma yozuv tarjima qilingan: ${til}`, async ({ page }) => {
-  test.setTimeout(240_000);
-  await page.addInitScript(l => { localStorage.setItem('mr-lang', l); localStorage.setItem('kps_lang', l); }, til);
-  await yangi(page); expect(await page.evaluate(() => TIL.til)).toBe(til);
-  const bos = async (s: string) => { for (const e of await page.locator(s).elementHandles()) await e.evaluate(x => (x as HTMLElement).click()).catch(() => null); };
-  for (const v of ['3d', 'reja', 'kesim']) { await page.click(`.kor [data-v="${v}"]`); await page.waitForTimeout(300);
-    const L = await page.locator('#bolimlar button').evaluateAll(B => B.map(b => [(b as HTMLElement).dataset.v, (b as HTMLElement).dataset.ich || '']));
-    for (const [b, ich] of L) { if ((await bino(page)).tab !== v) await page.click(`.kor [data-v="${v}"]`); await page.locator(`#bolimlar [data-v="${b}"]${ich ? `[data-ich="${ich}"]` : ''}`).first().click(); await page.waitForTimeout(120); await bos('#panel [data-amal=tanoch]'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); } }
-  await page.click('.kor [data-v=varaq]'); await expect(page.locator('#varaqQogoz .kutish')).toHaveCount(0, { timeout: 90_000 });
-  await page.click('.kor [data-v="3d"]'); await page.click('[data-amal=katalog]'); await page.waitForTimeout(200); await page.click('.loy'); await page.keyboard.press('Escape'); await page.click('.um-btn');
-  expect(await page.evaluate(() => [...TIL.yoqlar].sort())).toEqual([]);
+test('Qismli fasadda binoning oʻzi bosilsa, shu qavat qaysi qismda boʻlsa, oʻsha qism ochiladi: balkon bosilsa ham', async ({ page }) => {
+  await begona(page); await yangi(page); await baland(page);
+  await page.click('#bolimlar [data-v=fasad]'); await page.click('#panel [data-amal=ich][data-v=uslub]'); await page.locator('#panel .panja.bitta .plitka').click();
+  await expect(page.locator('#panel .qismlar button')).toHaveCount(3); await page.waitForTimeout(1500);
+  const bosildi = new Set<string>();
+  for (const y of [250, 315, 445, 510, 640]) for (const x of [600, 660]) {   // 575 da terrasa: u «Hajm»ni ochadi
+    await page.mouse.click(x, y);
+    const e = await page.evaluate(() => { const E = BINOKOR.ekran() as unknown as { bolim: string; sel: { q: number } | null }; return { bolim: E.bolim, q: E.sel && E.sel.q }; });
+    if (!e.q) continue;
+    expect(e.bolim).toBe('fasad');
+    const matn = e.q >= 10 ? '10–15-qavat' : e.q >= 5 ? '5–9-qavat' : '1–4-qavat'; bosildi.add(matn);
+    await expect(page.locator('#panel .qismlar [aria-pressed=true]')).toContainText(matn);
+  }
+  expect(bosildi.size).toBe(3);
 });

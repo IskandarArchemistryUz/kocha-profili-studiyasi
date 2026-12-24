@@ -5,8 +5,8 @@
 self.window = self;
 importScripts(
   '../binokor-yadro.js?v=66fa4766', '../binokor-korinish.js?v=ae8423fb',
-  './namuna.js?v=a76ac850', './material.js?v=21679d6c', './modul.js?v=2053fa3c', './katalog.js?v=a5bb1b28', './zina.js?v=1baf5e6b', './mebel.js?v=7b2e2b44', './jihoz.js?v=96f5f8a4', './joylash.js?v=229ad636', './tomlar.js?v=9a0d494b', './chekin.js?v=51dbabd4', './oqlar.js?v=4513f44e', './model.js?v=7fdcde4a', './tarkib.js?v=8afeae3d', './qobiq.js?v=374fb319',
-  './fasad-ulagich.js?v=12a667f7', './fasadulash.js?v=bf127ba1', './kesim.js?v=fa25fba9', './chizma.js?v=6d52de3e', './olcham.js?v=1228d9ef', './kesimchizma.js?v=cd3ef2f6', './kesimoyna.js?v=4462b3ad', './ichkari.js?v=458f6044', './ushla.js?v=5f4537bb', './katalogbor.js?v=84663230', './panel.js?v=9751fd93', './varaq.js?v=4153a4b5', './nusxa.js?v=359ebee7', './blok.js?v=ad4a1e7e', './mrulash.js?v=9316a5c7',
+  './namuna.js?v=a76ac850', './material.js?v=74a2a909', './modul.js?v=2053fa3c', './katalog.js?v=a5bb1b28', './zina.js?v=c7045561', './mebel.js?v=53234ddf', './jihoz.js?v=bc413918', './joylash.js?v=ba3f6aa8', './tomlar.js?v=9a0d494b', './chekin.js?v=29e2e12c', './oqlar.js?v=964aa16c', './qism.js?v=e74275d1', './model.js?v=5952fa77', './tarkib.js?v=e08bd6c5', './qobiq.js?v=110cbfe0', './karkas.js?v=c308ed0a',
+  './fasad-ulagich.js?v=12a667f7', './fasadulash.js?v=01492675', './kesim.js?v=fa25fba9', './chizma.js?v=f115390d', './olcham.js?v=d8f65e33', './kesimchizma.js?v=ac130f52', './kesimoyna.js?v=cde9ae87', './ichkari.js?v=458f6044', './ushla.js?v=7adc369f', './katalogbor.js?v=492cc8ab', './panel.js?v=82912854', './varaq.js?v=a8b222c7', './nusxa.js?v=359ebee7', './blok.js?v=bb37a45d', './mrulash.js?v=e0bd61e0',
   './earcut.js?v=c32f1f27', './toliq.js?v=24724013');
 self.onmessage = e => { const { k, m, chek } = e.data; let iz = '', G = null;
   try { const d = JSON.parse(m); iz = MRU.izi(d.S); const S = iz === k ? BL.sogmi(d.S) : null; if (S) G = TLQ.guruhlar(S, chek); } catch (x) { console.warn('Binoning toʻliq koʻrinishi tuzilmadi:', x); }

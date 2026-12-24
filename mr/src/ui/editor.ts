@@ -185,7 +185,7 @@ import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort
 import type { Command } from '../core/commands';
 import { pushEdge, binoMaydoni } from '../core/tiers';
 import { bkQabul, bkTosiq, type BkNatija } from '../core/binokor';   // 24.12: bino Binokorda tahrirlanib qaytadi
-import { bkShakl, bkXonadon } from '../core/bkshakl';
+import { bkQulf, bkShakl, bkXonadon } from '../core/bkshakl';
 import { binokordanmi, binokordanOl, binokorgaYoz, qaytdiMatni, yuborilgani } from './binokorga';
 import { dropWing, endIssues, fitEnds } from '../core/fitends';
 import { groupRoofs } from '../core/tomguruh';
@@ -415,7 +415,7 @@ export class Editor {
   constructor(host: HTMLElement, doc: Project, private onExit: () => void) {
     doc = openBase(doc);   // 09.12: eskizlar — loyiha asosiy eskizda ochiladi
     setCite(projNorm(doc));   // 19.12: Ukraina toʻplamida Oʻzbekiston hujjatiga havola chiqmaydi
-    this.store = new Store(doc); this.prevDoc = doc;
+    this.store = new Store(doc); this.prevDoc = doc; this.store.tosildi = () => toast(tr('Bino qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun qulfni oching.'));
     this.syncSeismic();   // 14.11: xorijiy loyihada seysmiklik sukuti — 6
     this.step = STEPS.find(s => s.id === (doc.site ? 'hajm' : 'uchastka'))!;
     // kirish talab qilinsa: sessiya aniqlanguncha 3-qadamdan keyingisi ochilmaydi (Uchastka koʻrsatiladi)
@@ -979,6 +979,8 @@ export class Editor {
   private bkNega(b: Building): string | null { return bkTosiq(b.footprint.map(frame(this.store.doc.origin).toLocal), b); }
   /** Bino hozir Binokordagi koʻrinishida turibdimi. Master rejada oʻlchami oʻzgarsa yoʻq: qayta ochib qaytarilguncha oddiy koʻrinishda chiziladi */
   private bkli(b: Building): boolean { return !!b.bk && !!bkShakl(b, b.footprint.map(frame(this.store.doc.origin).toLocal)); }
+  /** Binokordan qaytgan bino qulflangan: oʻlchami, shakli va qavatlari qulf ochilmaguncha oʻzgarmaydi, surish va burish ochiq */
+  private qulfli(b: Building): boolean { return !!b.bk && bkQulf(b, b.footprint.map(frame(this.store.doc.origin).toLocal)); }
   private openBinokor(id: string, from?: Element | null): void {
     const doc = this.store.doc, i = doc.buildings.findIndex(x => x.id === id), b = doc.buildings[i]; if (!b) return; const nega = this.bkNega(b), nom = `B-${i + 1}`; if (nega) { toast(tr(nega)); return; }
     let p: string | null = null; try { p = binokorgaYoz(doc, b, nom); } catch (e) { console.error(e); toast(tr('Bino Binokorga oʻtmadi: brauzer xotirasi toʻlgan')); return; }
@@ -1712,7 +1714,7 @@ export class Editor {
           h('div', { class: 'msec', 'aria-hidden': 'true', html: `<svg viewBox="0 0 64 ${H}" width="40" height="${H * 40 / 64}" preserveAspectRatio="none">${sec}<path d="M0 ${H - 1}H64" stroke="currentColor" stroke-width="2"/></svg>` })),
         h('span', { class: 't-small', id: 'bldEditHint' }, tr('Xaritada: tom ustidagi toʻq sariq tutqich — qavatlar; burchak tutqichlari — oyoq izi.')),
         h('div', { class: 'glabel' }, h('span', {}, tr('Sichqoncha bilan'))),
-        h('span', { class: 't-small', id: 'dragHint' }, tr(this.dragMode === 'yoq' ? 'Tahrir qulflangan — sahnadagi asboblar panelida qulfni oching.' : 'Devorni torting — devor parallel suriladi, oʻlcham yozuvda koʻrinadi; tortish paytida yoki keyin raqam yozib Enter — aniq oʻlcham. Tomni torting — bino siljiydi va 1,5 m ichida qoʻshni bino devoriga yopishadi (Alt — yopishmasdan). Burchak nuqtasi — shaklni oʻzgartiradi; Alt + oʻrtadagi nuqta — yangi burchak.')),
+        h('span', { class: 't-small', id: 'dragHint' }, tr(this.qulfli(b) ? 'Bino qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun qulfni oching.' : this.dragMode === 'yoq' ? 'Tahrir qulflangan — sahnadagi asboblar panelida qulfni oching.' : 'Devorni torting — devor parallel suriladi, oʻlcham yozuvda koʻrinadi; tortish paytida yoki keyin raqam yozib Enter — aniq oʻlcham. Tomni torting — bino siljiydi va 1,5 m ichida qoʻshni bino devoriga yopishadi (Alt — yopishmasdan). Burchak nuqtasi — shaklni oʻzgartiradi; Alt + oʻrtadagi nuqta — yangi burchak.')),
         ...this.toretsPanel(doc, b, r, upd),
         h('div', { class: 'glabel' }, h('span', {}, tr('Natija'))),
         h('div', { class: 'row2' },
@@ -1785,11 +1787,13 @@ export class Editor {
     const curB = () => this.store.doc.buildings.find(q => q.id === b.id) ?? b;
     const dup = () => { const id = uid('b_'); this.run(() => { this.store.dispatch({ type: 'addBuilding', id, footprint: r.map(p => fr.toGeo([p[0] + 8, p[1] - 8])), floors: b.floors, nonRes: b.nonRes, use: b.use }); const { id: _i, footprint: _f, gen: _g, ...rest } = b; void _i; void _f; void _g; this.store.dispatch({ type: 'updateBuilding', id, patch: rest }); }); this.sel = id; this.scene.select(id); this.renderAll(); };
     const ib = (label: string, d: string, fn: () => void, id = '', cls = '') => h('button', { class: `rb ${cls}`, 'aria-label': tr(label), title: tr(label), ...(id ? { id } : {}), onclick: fn }, svgIcon(`<path d="${d}"/>`));
-    const lockV = `${b.floors}|${this.dragMode === 'yoq' ? 1 : 0}`;
+    const bkq = this.bkli(b), yopiq = this.dragMode === 'yoq' || this.qulfli(b), lockV = `${b.floors}|${yopiq ? 1 : 0}|${bkq ? 1 : 0}`;   // Binokordan qaytgan binoda qulf binoning oʻzida saqlanadi
+    const qulfNomi = tr(bkq ? (yopiq ? 'Qulfni ochish: oʻlchami va qavatlarini oʻzgartirish' : 'Qulflash: oʻlchami va qavatlari oʻzgarmaydi') : yopiq ? 'Sichqoncha bilan tahrirni ochish' : 'Sichqoncha bilan tahrirni qulflash');
+    const qulfla = () => { const x = this.store.doc.buildings.find(q => q.id === b.id); if (bkq && x?.bk) { const { och: _o, ...k } = x.bk; void _o; this.dragMode = 'auto'; upd({ bk: yopiq ? { ...k, och: 1 } : k }); toast(tr(yopiq ? 'Qulf ochildi. Oʻlchami oʻzgarsa, Binokorda yasalgan koʻrinishi yashirinadi.' : 'Bino qulflandi.')); } else this.dragMode = yopiq ? 'auto' : 'yoq'; this.renderInspector(); this.syncHandles(); };
     if (!el || el.dataset.bid !== b.id || el.dataset.v !== lockV) {
       el?.remove();
       el = h('div', { class: 'btools glassbar', role: 'toolbar', 'aria-label': tr('Bino amallari'), 'data-bid': b.id, 'data-v': lockV },
-        h('button', { class: 'rb', id: 'iLock', 'aria-pressed': this.dragMode === 'yoq', 'aria-label': tr(this.dragMode === 'yoq' ? 'Sichqoncha bilan tahrirni ochish' : 'Sichqoncha bilan tahrirni qulflash'), title: tr(this.dragMode === 'yoq' ? 'Sichqoncha bilan tahrirni ochish' : 'Sichqoncha bilan tahrirni qulflash'), onclick: () => { this.dragMode = this.dragMode === 'yoq' ? 'auto' : 'yoq'; this.renderInspector(); this.syncHandles(); } }, svgIcon(this.dragMode === 'yoq' ? '<path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/>' : '<path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 7.5-2"/>')),
+        h('button', { class: 'rb', id: 'iLock', 'aria-pressed': yopiq, 'aria-label': qulfNomi, title: qulfNomi, onclick: qulfla }, svgIcon(yopiq ? '<path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/>' : '<path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 7.5-2"/>')),
         h('span', { class: 'sepv' }),
         ib('Gʻarbga 1 m', 'M19 12H5M11 6l-6 6 6 6', () => moveBy(-1, 0)), ib('Shimolga 1 m', 'M12 19V5M6 11l6-6 6 6', () => moveBy(0, 1)),
         ib('Janubga 1 m', 'M12 5v14M6 13l6 6 6-6', () => moveBy(0, -1)), ib('Sharqqa 1 m', 'M5 12h14M13 6l6 6-6 6', () => moveBy(1, 0)),
@@ -4434,7 +4438,7 @@ export class Editor {
       let want: Set<string>;
       if (ids) { want = new Set(ids(cur)); if (!want.size) { left = false; break; } }
       else { const r = this.evalRule(rid, cur, d0); if (!r || r.status !== 'fail') { left = false; break; } want = new Set(r.where?.bids ?? []); }
-      const cand = bs.filter(b => want.has(b.id) && b.gen?.kind !== 'stilobat' && b.floors - 1 >= Math.min(f0.get(b.id) ?? b.floors, 3) && b.floors - 1 > (b.nonRes ?? 0));
+      const cand = bs.filter(b => want.has(b.id) && b.gen?.kind !== 'stilobat' && b.floors - 1 >= Math.min(f0.get(b.id) ?? b.floors, 3) && b.floors - 1 > (b.nonRes ?? 0) && !this.qulfli(b));
       if (!cand.length) break;
       const top = cand.reduce((a, b) => (bLevels(cur.settings, b).top > bLevels(cur.settings, a).top ? b : a));
       bs = bs.map(b => (b.id === top.id ? { ...b, floors: b.floors - 1 } : b));
@@ -5663,7 +5667,7 @@ export class Editor {
       const g = this.garageOf(this.mlGrp(this.selBlock)); if (!g || !g.entries?.length) return null;
       return { id: `ent-${g.id}`, pts: g.entries.map(e => fr.toLocal(e.at)), closed: false, min: 1, points: true, apply: (pts, key) => this.run(() => this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { entries: g.entries!.map((e, k) => pts[k] ? { ...e, at: fr.toGeo(pts[k]) } : e).filter((_, k) => k < pts.length) } }, key)) };
     }
-    if (st === 'hajm' && this.sel && this.dragMode !== 'yoq') { const b = doc.buildings.find(x => x.id === this.sel); if (!b) return null;
+    if (st === 'hajm' && this.sel && this.dragMode !== 'yoq') { const b = doc.buildings.find(x => x.id === this.sel); if (!b || this.qulfli(b)) return null;
       const r = b.footprint.map(fr.toLocal), LV = bLevels(doc.settings, b), base = Math.min(...r.map(p => this.scene.H(p[0], p[1]))) + LV.z0;
       const c: XY = [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
       return { id: b.id, pts: r, closed: true, min: 3, floor: { c, z: base + LV.h + 1.5, bid: b.id }, apply: (pts, key) => this.run(() => this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { footprint: pts.map(fr.toGeo) } }, key)) }; }
@@ -8540,7 +8544,7 @@ export class Editor {
       const hit = this.scene.pickBuildingHit(e.clientX, e.clientY), g0 = this.scene.pick(e.clientX, e.clientY);
       if (!hit || hit.id !== this.sel || !g0 || (this.dragMode === 'floor' && !hit.wall)) return;
       // avto: devor — itarish, tom — siljitish
-      const mode: 'push' | 'move' | 'floor' = this.dragMode === 'floor' ? 'floor' : hit.wall ? 'push' : 'move';
+      const mode: 'push' | 'move' | 'floor' = this.dragMode === 'floor' ? 'floor' : hit.wall && !this.qulfli(this.store.doc.buildings.find(x => x.id === this.sel)!) ? 'push' : 'move';   // qulflangan bino devoridan ushlansa ham siljiydi
       const doc = this.store.doc, fr = frame(doc.origin), b = doc.buildings.find(x => x.id === this.sel)!, r0 = b.footprint.map(fr.toLocal), n = r0.length;
       let floor = 0;
       if (this.dragMode === 'floor') {

@@ -70,6 +70,10 @@ describe('Binokor loyihalari', () => {
   it('avval ochilib, oʻzgartirilmagan loyiha (rasmi bor, holati yoʻq) kartasidagi namunaviy bino bilan ochiladi, boʻsh emas', () => {
     const R = { 'svcp:bk': [yozuv(A, 'Bir', 1, 3), yozuv(B, 'Ikki', 2, 3)], [`svcthumb@${A}`]: 'data:image/jpeg;base64,x' }; expect(och(`?p=${A}`, R).LY.namuna).toBe(true); expect(och(`?p=${B}`, R).LY.namuna).toBe(false);
   });
+  it('manzilda «minora» boʻlsa, loyiha uch qismli minora bilan boshlanadi', () => {
+    const R = { 'svcp:bk': [yozuv(A, 'Bir', 1, 3)] }, qara = (q: string) => { const { namuna, minora } = och(q, R).LY; return { namuna, minora }; };
+    expect(qara(`?p=${A}&bosh=minora`)).toEqual({ namuna: false, minora: true }); expect(qara(`?p=${A}&bosh=namuna`)).toEqual({ namuna: true, minora: false }); expect(qara(`?p=${A}`)).toEqual({ namuna: false, minora: false });
+  });
   it('taklif qilinadigan nom roʻyxatdagisini takrorlamaydi', () => {
     const { LY } = och('', { 'svcp:bk': [yozuv(A, 'Yangi loyiha 2', 1, 3), yozuv(B, 'Uy', 2, 3)] }); expect(LY.yangiNom()).toBe('Yangi loyiha 3');
   });

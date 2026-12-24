@@ -1,1 +1,0 @@
-export{n as ksTelefon}from"./telefon-B5IYyQKV.js";

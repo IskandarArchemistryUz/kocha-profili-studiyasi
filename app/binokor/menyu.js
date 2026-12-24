@@ -8,9 +8,8 @@ const OTM = (() => {
   const turi = (S, c) => { const J = BP.joy(S, c.f, c.q, c.o); return BP.katak(J.S, J.I, c.q, J.b).k; }, bitta = c => ({ f: c.f, q: [c.q, c.q], o: [c.o, c.o] }), sina = f => { try { return f(); } catch (e) { return null; } };
 
   /* ---------- qayerga: bitta katakdan butun qavat, ustun, fasad, bino yoki oʻxshashlariga ---------- */
-  const tartib = q => q === 1 ? [1, 1] : [2, null]; // 1-qavat alohida: uning oraliqlari ham, vazifasi ham boshqa
-  function joylar(S, { f, q, o }, v) { const Q = tartib(q), F = k => ({ f: k, q: Q, o: null }), boshqa = Object.keys(S.fas).filter(k => k !== f);
-    if (v === 'qavat') return { f, q: [q, q], o: null }; if (v === 'ustun') return { f, q: Q, o: [o, o] }; if (v === 'fasad') return F(f); if (v === 'bino') return Object.assign(F(f), { L: boshqa.map(F) });
+  function joylar(S, { f, q, o }, v) { const Q = q === 1 ? [1, 1] : [2, null], F = k => ({ f: k, q: Q, o: null }), boshqa = Object.keys(S.fas).filter(k => k !== f);
+    if (v === 'qavat') return { f, q: [q, q], o: null }; if (v === 'ustun') return { f, q: QM.oraliq(S, q), o: [o, o] }; /* 1-qavat va oʻz rejasi bor qism alohida: oraliqlari boshqa */ if (v === 'fasad') return F(f); if (v === 'bino') return Object.assign(F(f), { L: boshqa.map(F) });
     const iz = c => sina(() => js(BP.nusxaOl(S, bitta(c)).C, (k, v) => QOPLAMA.includes(k) ? undefined : v)), a = iz({ f, q, o }), R = NX.toplash(NX.kataklar(S, Object.assign(F(f), { L: boshqa.map(F) })).filter(c => iz(c) === a)), i = R.findIndex(r => NX.ichidami(r, { f, q, o })); return i < 0 ? bitta({ f, q, o }) : Object.assign({}, R[i], R.length > 1 ? { L: R.filter((r, k) => k !== i) } : {}); }
   const tarqat = (S, c, v) => Object.assign({ a: 'nusxa', x: BP.nusxaOl(S, bitta(c)) }, joylar(S, c, v)); // shu joy qanday boʻlsa, qolganlari ham shunday boʻladi
   /* asliga: faqat shu joyga (yoki ayrim qavatlarga) berilgan qoidalar olib tashlanganda qolgan koʻrinish, yaʼni fasadning umumiy qoidasi. Umumiydan farqi yoʻq joy roʻyxatga kirmaydi */
@@ -31,7 +30,7 @@ const OTM = (() => {
     return { nom: el || (C.length === 1 ? NOM[k] : `${C.length} ta ${k ? NOM[k].toLowerCase() : 'joy'}`), joy: M.L ? F.map((f, i) => i ? FN[f].toLowerCase() : FN[f]).join(', ') : joyMatn(S, M),
       G: [uf ? [qator('fasadi', 'Fasadni oʻzgartirish'), bir && UF.tugunBor(S, bir) && qator('tugun', 'Tuguni va montaji')] : nusxalar(S, M, z),
         [el ? OCHIR('Elementni olib tashlash', z) : L.length > 1 && tanlov('Turi', 'tur', L.map(([t, nom]) => [t, nom, t === k ? { on: true } : null])), bir && !uf && tanlov('Qoʻllash', 'tarqat', [...W, ['bino', 'Bino']].map(w => w && [w[0], w[1] + 'ga', kor(w[0])])), bir && !uf && tanlov('Belgilash', 'belgila', [...W, ['oxshash', 'Oʻxshashlari']].map(w => w && [w[0], w[1] + 'ni', kor(w[0])])), z.teg && !uf && qator('kop', 'Yana joy qoʻshish')],
-        [past && !el && (C.every(c => BP.chiqiq(S, c.f, c.o)) ? qator('chiqqan', 'Chiqqan qismni sozlash') : qator('oldinga', 'Oldinga chiqarish')), ozgargan && qator('asl', 'Asliga qaytarish')]] }; }
+        [past && !el && (C.every(c => BP.chiqiq(S, c.f, c.o)) ? qator('chiqqan', 'Chiqqan qismni sozlash') : !(UF.karkasmi(S) && KF.qoplaydi(S, 1)) && qator('oldinga', 'Oldinga chiqarish')), ozgargan && qator('asl', 'Asliga qaytarish')]] }; }
 
   const MENYU = {
     katak: joyM,

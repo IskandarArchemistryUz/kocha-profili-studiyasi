@@ -53,6 +53,6 @@ const BYR = (() => {
   function oqi(gap, z = {}) { const s = yum(gap); if (!s) return null; for (const [r, f] of TAYYOR) { const m = r.exec(s); if (!m) continue; const b = f(...m.slice(1)); if (b.q !== undefined && z.nQ && (b.q < 1 || b.q > z.nQ)) return { id: 'yoq', matn: `Bunday qavat yoʻq: bino ${z.nQ} qavatli` }; return JSON.parse(JSON.stringify(b)); } return null; }
   // gap oxirida «yubor» deyilsa, topshiriq tugma bosilmay joʻnatiladi: undan oldingi qismi qaytadi
   const YUBOR = /(?:^|[\s,.;:!?]+)(?:yubor(?:ing)?|jo[ʻʼ‘’'`´]?nat(?:ing)?|юбор(?:инг)?|жўнат(?:инг)?|отправь(?:те)?|отправляй|send)[\s,.;:!?]*$/i, yubor = gap => YUBOR.test(gap) ? String(gap).replace(YUBOR, '').trim() : null;
-  const MISOL = ['Qavat qoʻsh', '3-qavatni belgila', 'Hovli tomondan koʻrsat', 'Shisha toʻsiqli balkon']; // boʻsh qator bosilganda chiqadi: uchtasi buyruq, oxirgisi katalogdan qidiruv
+  const MISOL = ['Qavat qoʻsh', '3-qavatni belgila', 'Binoni zamonaviy uslubda yasa', 'Hovli tomondan koʻrsat', 'Shisha toʻsiqli balkon']; // boʻsh qator bosilganda chiqadi: uchtasi buyruq, oxirgisi katalogdan qidiruv
   return { oqi, yubor, yum, MISOL };
 })();

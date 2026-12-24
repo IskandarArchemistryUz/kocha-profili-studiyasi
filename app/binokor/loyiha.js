@@ -26,6 +26,6 @@ const LY = (() => {
   const rasm = u => /^data:image\/(jpeg|webp|png);base64,/.test(u) && u.length < 9e4 && X.yoz(kalit(RASM), u), yozuvi = { ol: k => X.och(kalit(k)), yoz: (k, v) => X.yoz(kalit(k), JSON.stringify(v)), mrga: (p, k, v) => X.yoz(`${k}@${p}`, JSON.stringify(v)) }; // mrga — Master reja loyihasining yozuvi
 
   const toza = !!id && X.ol(kalit(HOLAT)) === null; // hali biror marta saqlanmagan loyiha
-  const namuna = new URLSearchParams(location.search).get('bosh') === 'namuna' || toza && !!X.ol(kalit(RASM)); // namunaviy binodan boshlansin. Rasmi bor, holati yoʻq — avval namuna bilan ochilib, oʻzgartirilmagan loyiha
-  return { id, boshqada, toza, namuna, royxat, manzil, yangiNom, yarat, nomla, ochir, och, chetga, saqla, rasm, yozuvi, egasi, SAHIFA, TOLIQ };
+  const boshi = new URLSearchParams(location.search).get('bosh'), minora = boshi === 'minora', namuna = boshi === 'namuna' || toza && !minora && !!X.ol(kalit(RASM)); // namunaviy binodan boshlansin. Rasmi bor, holati yoʻq — avval namuna bilan ochilib, oʻzgartirilmagan loyiha
+  return { id, boshqada, toza, namuna, minora, royxat, manzil, yangiNom, yarat, nomla, ochir, och, chetga, saqla, rasm, yozuvi, egasi, SAHIFA, TOLIQ };
 })();

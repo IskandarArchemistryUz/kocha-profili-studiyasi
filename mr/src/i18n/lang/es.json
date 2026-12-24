@@ -12545,5 +12545,12 @@
 "Terrasali va qiya kesilgan bino hali Binokorda ochilmaydi": "Los edificios escalonados o inclinados todavía no se abren en el Diseñador de edificios",
 "Oʻlchami oʻzgargani uchun Binokorda yasalgan fasadi hozircha koʻrinmaydi. Kompyuterda Binokorda ochib qaytarilsa, yangi oʻlchamga moslashadi.": "El tamaño ha cambiado, por eso la fachada hecha en el Diseñador de edificios no se muestra por ahora. Abre el edificio allí en un ordenador y devuélvelo: la fachada se ajustará al nuevo tamaño.",
 "Sudrab aylantiring, gʻildirak bilan yaqinlashtiring": "Arrastra para girar, rueda para acercar",
-"Bekat (BRT yoki tramvay)": "Parada (BRT o tranvía)"
+"Bekat (BRT yoki tramvay)": "Parada (BRT o tranvía)",
+"Bino qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun qulfni oching.": "El edificio está bloqueado: su tamaño, forma y plantas no cambian. Desbloquéalo para modificarlos.",
+"Qulfni ochish: oʻlchami va qavatlarini oʻzgartirish": "Desbloquear para cambiar tamaño y plantas",
+"Qulflash: oʻlchami va qavatlari oʻzgarmaydi": "Bloquear tamaño y plantas",
+"Qulf ochildi. Oʻlchami oʻzgarsa, Binokorda yasalgan koʻrinishi yashirinadi.": "Desbloqueado. Si cambia el tamaño, se ocultará el aspecto hecho en el Diseñador de edificios.",
+"Bino qulflandi.": "Edificio bloqueado.",
+"${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": "${a} está bloqueado: su tamaño, forma y plantas no cambian. Para modificarlos, selecciona el edificio y desbloquéalo.",
+"${a} qulflangan, unga tegilmadi.": "${a} está bloqueado y no se ha modificado."
 }

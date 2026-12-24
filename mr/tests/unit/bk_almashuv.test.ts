@@ -85,3 +85,21 @@ describe('Master reja ↔ Binokor: qavat rejasi', () => {
     const N = JSON.parse(JSON.stringify(bol.N)); for (const buz of [(j: any) => { j.a[0][0] = 1.5; }, (j: any) => { j.a[0].push(3); }, (j: any) => { j.z[0][3] = j.z[0][1] - 5; }, (j: any) => { j.y = []; }, (j: any) => { j.o = 'x'; }]) { const M = JSON.parse(JSON.stringify(N)); buz(M.j); expect(bkNatija(M)!.j).toBeUndefined(); }
   });
 });
+
+describe('Master rejadagi seksiya Binokorda: zina va liftlar', () => {
+  const fr = frame(doc0.origin), b37 = doc0.buildings.find(b => b.id === 'b_3f53a08d7e8e')!, r0 = b37.footprint.map(fr.toLocal);
+  /** B-37 oʻrnida L × B metrli, n qavatli toʻrtburchak seksiya */
+  const seksiya = (L: number, B: number, n: number): { doc: Project; b: Building } => {
+    const u = (i: number): [number, number, number] => { const x = r0[i][0] - r0[0][0], y = r0[i][1] - r0[0][1], l = Math.hypot(x, y); return [x / l, y / l, l]; }, [ax, ay, al] = u(1), [bx, by, bl] = u(3), [p, q] = al >= bl ? [L, B] : [B, L];
+    const b = { ...b37, floors: n, footprint: [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]): LngLat => fr.toGeo([r0[0][0] + ax * p * i + bx * q * j, r0[0][1] + ay * p * i + by * q * j])) } as Building; return { doc: { ...doc0, buildings: doc0.buildings.map(x => (x.id === b.id ? b : x)) }, b };
+  };
+  const yadro = (L: number, B: number, n: number): { ustma: string[]; ogoh: string[]; soni: number; qoshni: number } => {
+    const { doc, b } = seksiya(L, B, n), p = bkPaket(doc, b, binoRejasi(doc, b.id)!, 'B-37', 1)!;
+    return JSON.parse(J(`(() => { const S = MRU.yasa(${JSON.stringify(p)}), Z = ZN.yad(S), lift = Z.filter(z => ZN.lift(z)), ustma = Z.flatMap((a, i) => Z.slice(i + 1).filter(c => ZN.ustma(ZN.quti(S, a), ZN.quti(S, c))).map(c => a.id + a.t + '×' + c.id + c.t)), X = BP.expand(S);
+      return JSON.stringify({ ustma, soni: lift.length, qoshni: lift.length < 2 ? 0 : Math.hypot(lift[0].x - lift[1].x, lift[0].y - lift[1].y), ogoh: BP.tekshir(S, X, analyze(X)).map(z => z.m || z.matn || JSON.stringify(z)).filter(m => /lift/i.test(m)) }); })()`));
+  };
+  it('oddiy enli seksiyada (15 m) liftlar Master rejadagi oʻrnida turadi', () => { const y = yadro(34.5, 15, 7); expect(y).toMatchObject({ ustma: [], ogoh: [], soni: 2 }); expect(y.qoshni).toBeLessThan(2300); });
+  it('ensiz seksiyada liftlar zina, devor va eshik ustiga tushmaydi: shu yoʻlakda yaqin boʻsh joyga qoʻyiladi', () => {
+    for (const [L, B, n] of [[22, 12.4, 7], [22, 12.4, 15], [28, 13, 9]] as [number, number, number][]) { const y = yadro(L, B, n); expect({ L, B, n, ...y, qoshni: 0 }).toEqual({ L, B, n, ustma: [], ogoh: [], soni: 2, qoshni: 0 }); }
+  }, 60_000);
+});

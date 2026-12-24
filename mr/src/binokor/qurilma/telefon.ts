@@ -25,7 +25,7 @@ export async function binTelefon(root: HTMLElement): Promise<{ dispose(): void }
   const ust = h('header', { class: 'tel-ust' }, ib(IK.chap, tr('Orqaga'), chiqish, { id: 'binOrqa' }), h('div', { class: 'tel-nom', id: 'binNom' }, nm, nk), qb, ib(IK.nuqta, tr('Yana'), () => menyu(), { id: 'binMenyu' }));
   const tson = h('span', { class: 'tel-son', hidden: true }), past = h('nav', { class: 'tel-past', 'aria-label': tr('Boʻlimlar') }, ...([['bino', 'Bino', IK.bino], ['xona', 'Xonalar', IK.xona], ['tek', 'Tekshiruv', IK.tek], ['buy', 'Buyruq', IK.buyruq]] as [Bolim, string, string][]).map(([k, t, ik]) => h('button', { type: 'button', 'data-b': k, 'aria-current': 'false', onclick: () => tanla(k) }, h('span', { class: 'ik' }, svgIcon(ik), k === 'tek' ? tson : null), h('span', {}, tr(t)))));
   const nish = h('div', { class: 'tel-nishonlar' }); el.append(nish, pan, ust, past, kut);
-  let m: Model | null = null, s: Sahna | null = null, bol: Bolim = 'bino', karta: (() => void) | null = null, kNom = '', T: { S: Holat } | null = null, xp: { yoz(): void } | null = null, tk = 'me', ochildi = false, ts = 0; const X: XonaH = { uy: 0, xona: null, dev: null };
+  let m: Model | null = null, s: Sahna | null = null, bol: Bolim = 'bino', karta: (() => void) | null = null, kNom = '', T: { S: Holat } | null = null, xp: { yoz(): void } | null = null, tk = 'me', ochildi = false, ts = 0; const X: XonaH = { q: 2, uy: 0, xona: null, dev: null };
 
   /* ---------- varaqlar: karta (ustki) va boʻlim varagʻi ---------- */
   const us = varaq(el, 0, (b, q) => { if (q && b <= 47 && karta) yopq(); }), vr = varaq(el, PAST, (b, q) => { if (q && b < 80 && (bol === 'tek' || bol === 'buy')) tanla('bino'); }); us.el.classList.add('usta'); us.el.hidden = vr.el.hidden = true;
@@ -61,8 +61,8 @@ export async function binTelefon(root: HTMLElement): Promise<{ dispose(): void }
   let DJ: ReturnType<Model['jonli']> | null = null, dv = 0, dy = false; const dst = h('i', { class: 'bkdst', hidden: true, html: '' }, svgIcon('<path d="M7 9.5h10M7 14.5h10M9 6l3-3 3 3M9 18l3 3 3-3"/>')); el.append(dst);
   function dastakQoy(): void { const p = bol === 'xona' ? s?.dastakJoy() : null; dst.hidden = !p || !!karta; if (p) dst.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) rotate(${dy ? 90 : 0}deg)`; }
   const dastak = {
-    bos: (p: Nq): boolean => { const d = s?.dastakJoy(); if (!d || !X.dev || Math.hypot(p.x - d[0], p.y - d[1]) > 30) return false; const r = m!.reja(2).xona.find(x => x.n === X.xona)!; dv = r.net; DJ = m!.jonli(v => xonaOp(X, v)); return true; },
-    sur: ([x, y]: [number, number]): void => { const r = m!.reja(2).xona, a = r.find(q => q.n === X.xona)!, z = r.find(q => q.n === m!.boshqa(a.n, X.dev!)); if (!z) return; const yot = Math.abs(a.y - z.y) > Math.abs(a.x - z.x), uz = yot ? Math.max(...a.p.map(p => p.x)) - Math.min(...a.p.map(p => p.x)) : Math.max(...a.p.map(p => p.y)) - Math.min(...a.p.map(p => p.y)); dv += (yot ? y * Math.sign(z.y - a.y) : x * Math.sign(z.x - a.x)) * uz / 1e6; DJ!.qoy(Math.round(dv * 2) / 2); xp?.yoz(); },
+    bos: (p: Nq): boolean => { const d = s?.dastakJoy(); if (!d || !X.dev || Math.hypot(p.x - d[0], p.y - d[1]) > 30) return false; const r = m!.reja(X.q).xona.find(x => x.n === X.xona)!; dv = r.net; DJ = m!.jonli(v => xonaOp(m!, X, v)); return true; },
+    sur: ([x, y]: [number, number]): void => { const r = m!.reja(X.q).xona, a = r.find(q => q.n === X.xona)!, z = r.find(q => q.n === m!.boshqa(a.n, X.dev!, X.q)); if (!z) return; const yot = Math.abs(a.y - z.y) > Math.abs(a.x - z.x), uz = yot ? Math.max(...a.p.map(p => p.x)) - Math.min(...a.p.map(p => p.x)) : Math.max(...a.p.map(p => p.y)) - Math.min(...a.p.map(p => p.y)); dv += (yot ? y * Math.sign(z.y - a.y) : x * Math.sign(z.x - a.x)) * uz / 1e6; DJ!.qoy(Math.round(dv * 2) / 2); xp?.yoz(); },
     qoy: (): void => { DJ?.tugadi(); DJ = null; xonaKor(); },
   };
 
@@ -73,7 +73,7 @@ export async function binTelefon(root: HTMLElement): Promise<{ dispose(): void }
     varaqO([h('div', { class: 'tel-sr' }, h('h2', {}, tr('Tekshiruv')), mrLoyiha() ? sg : null), ...(tk === 'me' ? L.map(t => tekQator(t, () => tekOch(t))) : Z.I.sabab() ? [Z.I.tosiq()] : Z.hammasi().length ? Z.hammasi().map(z => h('button', { type: 'button', class: 'tel-qt', onclick: () => izohOch(z.q.c.cid) }, h('span', { class: 'm' }, h('b', {}, z.q.c.body), h('small', {}, tf('${n}-qavat', { n: z.j.q }))), z.q.c.resolved ? svgIcon(IK.ok) : null)) : [h('p', { class: 'tel-nt' }, tr('Hali izoh yoʻq. Fasaddagi katakni bosib turing.'))])], [.46, .86]); s!.cam.q = 0; lf.qoy(0); s!.burchak(34, 560); s!.joyla();
   }
   function tekOch(t: Tek): void {
-    if (t.id === 'xona' && t.ok === false && t.xona != null) { X.xona = t.xona; X.uy = Math.max(0, m!.reja(2).xona.find(r => r.n === t.xona)?.u ?? 0); tanla('xona'); return; }
+    if (t.id === 'xona' && t.ok === false && t.xona != null) { X.xona = t.xona; s!.cam.q = t.q ?? 2; X.uy = Math.max(0, m!.reja(t.q ?? 2).xona.find(r => r.n === t.xona)?.u ?? 0); tanla('xona'); return; }
     const J = tekJoy(t, m!.sonlar().n); och(tekP(t, { tuzat: () => { const x = m!.amal([t.tuz!]); if (x) toast(x); else { yopq(); toast(tr('Deraza kengaydi')); } } }), 'tek', () => { if (bol === 'tek') tekKor(); }); s!.cam.f = J[0]?.f === 'H' ? 'H' : 'K'; s!.burchak(14, 600); s!.belgi(J); el.classList.toggle('mosemas', t.ok === false);
   }
   const Z = binIzoh(() => { if (ochildi) { pinlar(); if (bol === 'tek' && tk === 'iz' && !karta) tekKor(); } }); let N: { j: Joy; el: HTMLElement }[] = [];
