@@ -25,7 +25,7 @@ import { buildContext, buildingMeshes, houseRoofRise, satTint, type ContextScene
 import { applyVisibility, buildUserLayer, geomKey, paintUserLayer, type UL3D } from './userlayers3d';
 import type { ULFeature, UserLayerMeta } from '../core/userlayers';
 import { endShapes } from '../core/streetends';
-import { projectStreetsGeo, CURB_R, CURB_R_RECON, clipLineToRings } from './streets3d';
+import { projectStreetsGeo, CURB_R, CURB_R_RECON, clipLineToRings, tashqiYollar } from './streets3d';
 import { siteMask, outsideAs, siteFogUniforms, withSiteFog } from './siteFade';
 import { fogField, insideRings } from './fog';
 import { CC } from './context3d';
@@ -2194,7 +2194,7 @@ export class Scene3D {
       for (const [k, o] of ord) {
         const arr = sg.layers[k]; if (!arr?.length) continue;
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
-        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: (st === 'arctic' ? PART_ARC : st === 'minimal' ? PART_MIN : this.album ? PART_ALB : PART_COL)[k], depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 - o * 0.1, polygonOffsetUnits: -3 - o * 0.1 })); m.renderOrder = o; m.frustumCulled = false; this.world.add(fz(m, k));
+        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: (st === 'arctic' ? PART_ARC : st === 'minimal' ? PART_MIN : this.album ? PART_ALB : PART_COL)[k], depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 - o * 0.1, polygonOffsetUnits: -3 - o * 0.1 })); m.renderOrder = o; m.frustumCulled = false; m.userData.kochaQatlam = k; this.world.add(fz(m, k));
       }
       // berk koʻcha burilish joylari va chorraha aylanmalari (57, 27-band): uchta tekis shakl — yengil
       { const pal = (st === 'arctic' ? PART_ARC : st === 'minimal' ? PART_MIN : this.album ? PART_ALB : PART_COL);
@@ -3614,7 +3614,7 @@ export class Scene3D {
     return out;
   }
 
-  rakursKadrlari(ratio = 16 / 9, qosh = false): { cam: RkCam; img: string }[] { return this.solid(() => this.rakursKadrlari0(ratio, qosh)); }
+  rakursKadrlari(ratio = 16 / 9, qosh = false): { cam: RkCam; img: string }[] { return this.solid(() => this.rakursKadrlari0(ratio, qosh), true); }   // 24.12: toʻplamda ham «Fasad va tom» material rangi (joriy kadrdagi kabi)
   private rakursKadrlari0(ratio: number, qosh: boolean): { cam: RkCam; img: string }[] {
     const d = this.lastDoc; if (!d) return [];
     const fr = frame(d.origin), fl = new Map(d.buildings.map(b => [b.id, b]));
@@ -3740,11 +3740,11 @@ export class Scene3D {
   private renderKadr0(ratio: number, kirish: boolean): { img: string; bor: Set<string> } {
     this.stopLong();   // albom surati olinayotgan boʻlsa — avval sahna oʻz holatiga qaytadi
     const live = this.liveSh, qosh = this.tozaYer(); this.setLiveShadows(true); if (this.shCatch) this.shCatch.position.y = -0.45;   // soya ushlagich yerga yaqin: past kamerada soya siljimasin
-    const t = tozala(this.scene, kirish); if (qosh.userData.suv) t.bor.add('suv'); if (qosh.children.length) t.bor.add('yashil');
-    this.scene.add(qosh);
+    const kocha = this.tozaKocha(), t = tozala(this.scene, kirish); if (qosh.userData.suv) t.bor.add('suv'); if (qosh.children.length) t.bor.add('yashil');
+    const yuz = tozala(qosh); this.scene.add(qosh);
     try { return { img: this.snapshot(ratio), bor: t.bor }; }
     finally {
-      this.scene.remove(qosh); qosh.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose(); });
+      yuz.qaytar(); kocha(); this.scene.remove(qosh); qosh.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose(); });
       t.qaytar(); if (this.shCatch) this.shCatch.position.y = 0; this.setLiveShadows(live);
     }
   }
@@ -3779,6 +3779,19 @@ export class Scene3D {
     const yaqin = (this.bundle?.osm.buildings ?? []).filter(b => !yoq.has(b.id)).map(b => ({ rings: b.rings.map(r => r.map(fr.toLocal)), h: b.h })).filter(b => Math.hypot(b.rings[0][0][0] - cx, b.rings[0][0][1] - cy) < Math.hypot(w, h) / 2 + 350);
     return { bino: this.prisms(d, this.ctx?.blds ?? []).slice(d.buildings.length), prizma: this.prisms(d, yaqin) };
   }
+  /**
+   * 24.12 (egasi: «yoʻllar soxta»): hudud ichida saqlanishi ham, oʻchirilishi ham belgilanmagan mavjud (OSM) yoʻl loyiha koʻchasini kesib, asfaltni
+   * uzib qoʻyardi. Kadrda koʻchalar mavjud yoʻllarga faqat hudud tashqarisida ulanadi; loyiha koʻchasi uchi tushgan yoʻl qoladi. Qaytaradi: avvalgi holat
+   */
+  private tozaKocha(): () => void {
+    const d = this.lastDoc, sk = this.streetGeoKey; if (!d?.site || !d.streets.length || !sk || !this.ctx?.roads.length) return () => {};
+    const fr = frame(d.origin), site = d.site.rings.map(r => r.map(fr.toLocal)), yo = tashqiYollar(this.ctx.roads, site, d.streets.map(s => s.axis.map(fr.toLocal)));
+    if (!yo) return () => {};
+    const sg = projectStreetsGeo(d.streets.map(st => ({ id: st.id, axis: st.axis.map(fr.toLocal), parts: profileById(st.profile).parts })), this.H, yo, { curbR: sk.curbR }), undo: (() => void)[] = [];
+    this.world.traverse(o => { const k = o.userData.kochaQatlam as string | undefined, m = o as THREE.Mesh; if (!k) return;
+      const g0 = m.geometry, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sg.layers[k] ?? [], 3)); m.geometry = g; undo.push(() => { m.geometry = g0; g.dispose(); }); });
+    return () => undo.forEach(f => f());
+  }
   /** Toza kadr yeri: [0] uchastka ichi (maysa), [1…] ochiq suv — hovli qoplamasi ustida, koʻcha ostida (koʻcha ostidan quvur bilan oʻtadi) */
   private tozaYer(): THREE.Group {
     const G = new THREE.Group(), d = this.lastDoc; if (!d?.site) return G;
@@ -3786,7 +3799,7 @@ export class Scene3D {
     const yuza = (r: XY[][], c: number, lift: number, order: number) => {
       const sh = new THREE.Shape(v2(r[0])); r.slice(1).forEach(q => sh.holes.push(new THREE.Path(v2(q))));
       const m = new THREE.Mesh(drape(new THREE.ShapeGeometry(sh), this.H, lift, this.ctx ? 8 : 60), new THREE.MeshBasicMaterial({ color: c, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-      m.renderOrder = order; m.frustumCulled = false; G.add(m);
+      m.renderOrder = order; m.frustumCulled = false; m.userData.part = c === TOZA.suv.c ? 'suv' : 'yashil'; G.add(m);
     };
     const site = d.site.rings.map(r => r.map(fr.toLocal)); yuza(site, TOZA.yashil.c, 0.05, 0.5);   // atrofdagi (OSM) qatlamlar ostida: saqlanadigan mavjud yoʻllar koʻrinib tursin
     G.userData.suv = false;
