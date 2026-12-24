@@ -6,7 +6,7 @@ import { readFileSync } from 'fs';
 test.describe.configure({ timeout: 180_000 });
 const expect = kutish.configure({ timeout: 45_000 }), ETALON = new URL('../fixtures/etalon/etalon-yt.archemistry.json', import.meta.url);
 declare const BINOKOR: { holat(): unknown; qabul(t: { S: unknown; matnlar: string[] }): void };
-declare const BP: { nQ(S: unknown): number; apply(S: unknown, op: unknown): unknown };
+declare const BP: { nQ(S: unknown): number; apply(S: unknown, op: unknown): unknown; bino(S: unknown): { xl: number; xr: number; yl: number; yh: number } };
 
 const xatolar = (page: Page): string[] => { const e: string[] = []; page.on('pageerror', x => e.push(String(x))); return e; };
 async function och(page: Page): Promise<string> {
@@ -39,6 +39,15 @@ test('Bino bosib turiladi, Binokorda tahrirlanadi va Master rejaga oʻz fasadi, 
   await expect(page.locator('[data-view=axo]')).toHaveAttribute('aria-pressed', 'true');   // qaytganda kamera oldingi joyida, tugmasi ham shuni koʻrsatadi
   // qaytish bitta amal: bekor qilinsa, bino avvalgi holiga keladi
   await page.click('#oqBekor'); await expect.poll(() => binosi(page, id)).toEqual({ qavat: n0, bk: false }); await expect.poll(() => aniq(page)).toBe(0); expect(X).toEqual([]);
+});
+
+/* 24.12 (egasi: «binokordagi rasm seksiyasi ancha tor, lekin master rejaga oʻtgandan keyin u juda uzun seksiya boʻlib qolyapti») — uch qismli minora oʻsha seksiyaning oʻz oʻlchamida yasaladi va qaytadi */
+test('Seksiya Binokorda uch qismli minoraga aylanadi va Master rejaga oʻsha oʻlchamda qaytadi', async ({ page }) => {
+  const X = xatolar(page); await och(page); const id = 'b_3f53a08d7e8e'; await page.click('[data-view=axo]'); await page.waitForTimeout(900); await ushla(page, id); await page.click('#oqXizmat'); await page.waitForURL(/binokor\.html\?p=s_/);
+  const qaytar = page.locator('#blokB [data-amal=mrQaytar]'); await expect(qaytar).toBeVisible(); const olcham = () => page.evaluate(() => { const B = BP.bino(BINOKOR.holat()); return [B.xr - B.xl + 400, B.yh - B.yl + 400]; }), o = await olcham(); expect(o).toEqual([34500, 15000]);
+  await page.evaluate(() => { let S = BINOKOR.holat(); for (const op of [{ a: 'qavat', n: 15 }, { a: 'chekin', t: 'uch' }, { a: 'fasadT', r: { uslub: 'karkas', qism: [{ t: 'ramka' }, { t: 'katak' }, { t: 'bukla' }] } }]) S = BP.apply(S, op); BINOKOR.qabul({ S, matnlar: ['minora'] }); }); expect(await olcham()).toEqual(o);
+  await qaytar.click(); await page.waitForFunction(() => (window as any).__mr?.last, null, { timeout: 90_000 }); await expect.poll(() => binosi(page, id)).toEqual({ qavat: 15, bk: true });
+  expect(await page.evaluate(id => { const k = (window as any).__mr.store.doc.buildings.find((x: any) => x.id === id).bk; return [k.L, k.B]; }, id)).toEqual(o); await expect.poll(() => aniq(page), { timeout: 90_000 }).toBeGreaterThan(0); expect(X).toEqual([]);
 });
 
 for (const [nom, viewport] of [['telefon', { width: 390, height: 844 }], ['planshet', { width: 1180, height: 820 }]] as const) test.describe(nom, () => {
