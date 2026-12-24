@@ -10,7 +10,7 @@ const OQ = (() => {
   const KAM = 900, ENG = 15000, BINO = [3000, 90000], TASHQI = /^[TF]400$/, USTUN = 200; // oʻqlar orasi va binoning chegarasi (mm), ustun yarmi
   const clone = o => JSON.parse(JSON.stringify(o)), yax = (v, q = 10) => Math.round(v / q) * q, m = v => BP.mtr(v);
   const bor = S => !!(S && S.oq), joy = (S, t) => S.oq[t].map(o => o[1]), nom = (S, t, i) => t === 'x' ? String(i + 1) : LETTERS[S.oq.y.length - 1 - i]; // harflar pastdan tepaga, raqamlar chapdan oʻngga
-  const royxat = S => ['x', 'y'].flatMap(t => S.oq[t].map(([id, v], i) => ({ id, t, i, v, name: nom(S, t, i), fam: t, p: t === 'x' ? { x: v, y: 0 } : { x: 0, y: v }, d: t === 'x' ? { x: 0, y: 1 } : { x: 1, y: 0 } })));
+  const royxat = S => { const B = (S.asl || S).qj ? BP.bino(S.asl || S) : null, ichida = (t, v) => !B || v > (t === 'x' ? B.xl : B.yl) - 1 && v < (t === 'x' ? B.xr : B.yh) + 1; return ['x', 'y'].flatMap(t => S.oq[t].map(([id, v], i) => ({ id, t, i, v, name: nom(S, t, i), fam: t, p: t === 'x' ? { x: v, y: 0 } : { x: 0, y: v }, d: t === 'x' ? { x: 0, y: 1 } : { x: 1, y: 0 } })).filter(z => ichida(t, z.v))); }; // oʻz rejasi bor qismda faqat uning konturidan oʻtadigan oʻqlar
 
   /* ================= boʻsh loyiha ================= */
   const TOMON = [['K', 'Koʻcha'], ['H', 'Hovli'], ['O', 'Oʻng yon'], ['C', 'Chap yon']];
