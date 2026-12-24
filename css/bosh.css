@@ -63,6 +63,18 @@
 .st .xk b{margin-top:14px;font-size:18px}
 .st .xk b svg{width:18px;height:18px;margin-left:auto;fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:translateX(-10px);transition:opacity .2s,transform .45s cubic-bezier(.16,1,.3,1)}
 .st .xk:hover b svg,.st .xk:focus-visible b svg{opacity:1;transform:none}
+/* binokor filmi: muqova ustida bitta tugma — butun kadr bosiladi; bosilgach brauzerning oʻz boshqaruvi */
+.film .fkadr{position:relative;margin-top:28px;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:#f2f1ee}
+.film video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.film .fkadr button{position:absolute;inset:0;padding:0;border:0;background:none;cursor:pointer}
+.film .fkadr b{position:absolute;left:24px;bottom:24px;display:flex;align-items:center;gap:10px;height:56px;padding:0 22px 0 18px;border-radius:999px;background:#141414;color:#fff;font-size:16px;line-height:1;font-weight:600;transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.film .fkadr svg{width:24px;height:24px;fill:currentColor}
+.film .fkadr i{font:500 12.5px/1 'IBM Plex Mono',monospace;color:#b9b7b1}
+.film .fkadr button:hover b{transform:scale(1.05)}
+.film .fkadr button:focus-visible{outline:none}.film .fkadr button:focus-visible b{outline:2px solid #141414;outline-offset:4px}
+@media (max-width:900px){.film .fkadr b{left:12px;bottom:12px;height:44px;padding:0 16px 0 12px;gap:8px;font-size:14.5px}.film .fkadr svg{width:20px;height:20px}}
+@media (max-width:600px){.film .fkadr i{display:none}}
+@media (prefers-reduced-motion:reduce){.film .fkadr b{transition:none}}
 /* render */
 .st .lavha{padding-top:120px}
 .ren .rbosh{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
@@ -71,8 +83,8 @@
 .ren .rtabs button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
 .ren .rmix{gap:20px;margin-top:28px}.ren .rvid.an{margin-top:20px}
 .ren .cmp,.ren .rvid{border-radius:16px}
-.ren .rost{display:flex;align-items:center;justify-content:space-between;gap:20px 32px;flex-wrap:wrap;margin-top:24px}.ren .rost .cta{margin:0}
-.ren .rmod{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0;font:500 12.5px/1 'IBM Plex Mono',monospace;color:var(--mut)}
+.ren .rost,.film .rost{display:flex;align-items:center;justify-content:space-between;gap:20px 32px;flex-wrap:wrap;margin-top:24px}.ren .rost .cta,.film .rost .cta{margin:0}
+.ren .rmod,.film .rmod{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0;font:500 12.5px/1 'IBM Plex Mono',monospace;color:var(--mut)}
 /* fayllar */
 .fayl .fg{grid-template-columns:repeat(7,1fr);gap:0;margin-top:34px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
 .fayl .fc{gap:20px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:22px;background:none}

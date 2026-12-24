@@ -201,6 +201,60 @@ test('bosh sahifa (22.12): hero va 13 qadam — bitta jonli vektor chizma, faqat
   expect(errs).toEqual([]);
 });
 
+/* Binokor filmi boʻlimidagi yozuvlar: oʻzbekcha asl matn (index.html) — tarjimasi 7 ta json lugʻatda ham boʻlishi shart */
+const FILM_YOZUV = ['Binokor’ni ochish', 'Filmni koʻrish', 'Binokor haqida bir daqiqalik film', 'Bepul', 'AI agent va uch qismli fasad hozircha sinovda'];
+
+test('bosh sahifa (24.12): Binokor filmi — faqat bosilganda yuklanadi, tovushi bilan ijro etiladi, tugagach muqovasi qaytadi', async ({ page }) => {
+  const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
+  await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
+  // 60 soniyalik film oʻrniga 3 soniyalik kichik video: sinov tez tugaydi va brauzerda H.264 boʻlishi shart emas
+  let sorov = 0;
+  await page.route(/binokor-film\.mp4/, r => { sorov++; return r.fulfill({ contentType: 'video/webm', body: readFileSync(join(process.cwd(), 'tests/e2e/film-3s.webm')) }); });
+  await page.goto(`http://127.0.0.1:${PORT}/index.html`);
+  const b = page.locator('section.film'), v = b.locator('video'), k = b.getByRole('button', { name: /Filmni koʻrish|Watch the film/ });
+  await k.scrollIntoViewIfNeeded();
+  await expect(b.locator('h2')).toHaveText('Binokor.');
+  await expect(b.locator('a.cta')).toHaveAttribute('href', 'app/binokor.html');
+  // film ham, muqovasi ham repoda bor; bosilmaguncha film soʻralmaydi
+  for (const a of ['data-src', 'poster']) expect(existsSync(join(ROOT, (await v.getAttribute(a))!)), a).toBe(true);
+  await expect(k).toBeVisible(); await page.waitForTimeout(600); expect(sorov).toBe(0);
+  // bosildi: tugma yoʻqoladi, tovush oʻchirilmagan, brauzerning oʻz boshqaruvi chiqadi
+  await k.click();
+  await expect.poll(() => v.evaluate((e: HTMLVideoElement) => e.currentTime)).toBeGreaterThan(.2);
+  await expect(k).toBeHidden(); expect(sorov).toBeGreaterThan(0);
+  expect(await v.evaluate((e: HTMLVideoElement) => [e.muted, e.controls])).toEqual([false, true]);
+  // tugadi: muqova va tugma qaytadi, qayta koʻrish mumkin
+  await expect(k).toBeVisible();
+  expect(await v.evaluate((e: HTMLVideoElement) => [e.currentTime, e.controls])).toEqual([0, false]);
+  // iPhone da `document.fullscreenElement` yoʻq, video oʻzining webkit… usuli bilan toʻliq ekranga chiqadi: film tugasa, sahifaga oʻzi qaytadi
+  await v.evaluate((e: HTMLVideoElement) => { Object.assign(e, { webkitExitFullscreen: () => { document.body.dataset.chiqdi = '1'; } }); Object.defineProperty(e, 'webkitDisplayingFullscreen', { value: true }); });
+  await k.click(); await expect.poll(() => v.evaluate((e: HTMLVideoElement) => e.currentTime)).toBeGreaterThan(.2);
+  await expect(k).toBeVisible(); await expect(page.locator('body')).toHaveAttribute('data-chiqdi', '1');
+  // tarjima: inglizcha — bosh lugʻatda, qolgan 7 til — json fayllarda
+  await page.click('#langBtn'); await page.click('#langMenu [data-lang=en]');
+  await expect(b.locator('h2')).toHaveText('Building Designer.');
+  await expect(b.locator('a.cta')).toHaveText('Open Building Designer');
+  await expect(b.locator('.fkadr button span')).toHaveText('Watch the film');
+  for (const l of ['az', 'es', 'fr', 'kk', 'pt', 'tr', 'uk']) {
+    const t = JSON.parse(readFileSync(join(ROOT, `js/i18n/${l}.json`), 'utf8')).t as Record<string, string>;
+    for (const y of FILM_YOZUV) expect(t[y], `${l}: ${y}`).toBeTruthy();
+  }
+  expect(errs).toEqual([]);
+});
+
+test('bosh sahifa (24.12): Binokor filmi yuklanmasa muqova va tugma joyida qoladi, telefonda kadr ekranga sigʻadi', async ({ page }) => {
+  await page.route(/fonts\.g|goatcounter|gc\.zgo|binokor-film\.mp4/, r => r.abort());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`http://127.0.0.1:${PORT}/index.html`);
+  const b = page.locator('section.film'), k = b.locator('.fkadr button');
+  await k.scrollIntoViewIfNeeded(); await k.click();
+  await expect(k).toBeVisible();
+  expect(await b.locator('video').evaluate((e: HTMLVideoElement) => e.controls)).toBe(false);
+  const g = await b.locator('.fkadr').evaluate(e => { const r = e.getBoundingClientRect(); return { l: r.left, r: innerWidth - r.right, nisbat: r.width / r.height, sahifa: document.documentElement.scrollWidth }; });
+  expect(g.l).toBeGreaterThanOrEqual(16); expect(g.r).toBeGreaterThanOrEqual(16);
+  expect(Math.abs(g.nisbat - 16 / 9)).toBeLessThan(.03); expect(g.sahifa).toBeLessThanOrEqual(390);
+});
+
 test('bosh sahifa (07.12, 22.12): keng ekranda hero sahifa ustunida, chizma ham shu ustunda, menyu ochilsa hero yashirinadi', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
