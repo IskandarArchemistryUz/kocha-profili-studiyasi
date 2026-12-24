@@ -39,6 +39,13 @@ const LSH = (() => {
     ['L1', 'L2'].forEach(l => { const uch = (f, n, p) => { const i = M.el.findIndex(e => e.id === S.fas[f].walls[l]); if (i >= 0) M.el[i] = Object.assign({}, M.el[i], { [n]: freeAt(...p) }); }; if (k.t === 'O') { uch('H', 'b', [B.xr, B.yl]); uch('O', 'a', [B.xr, B.yl]); } else { uch('H', 'a', [B.xl, B.yl]); uch('C', 'b', [B.xl, B.yl]); } });
     return OQ.birla(Object.assign({}, S, { M, fas })); }
 
+  /* Ikki qanot toʻrtburchak loyiha boʻlib: [{ S, F }], F — qanot fasadi → binoning fasadi. Koʻcha qanoti binoning butun uzunligi boʻylab, hovli qanoti butun chuqurligi boʻylab ketadi.
+     Fasad konstruktori faqat toʻrt tomonli binoni biladi, shuning uchun u har qanotni alohida quradi, choki esa qirqimda yoʻqoladi (UF.tashqi) */
+  function qanotlar(S) { const k = kesik(S), B = BP.bino(S), O = k.t === 'O', yasa = (uchlar, F, ol) => { const fas = {}, M = Object.assign({}, S.M, { el: S.M.el.slice() }); Object.keys(F).forEach(f => { fas[f] = S.fas[F[f]]; });
+      const ich = new Set(ol.flatMap(f => Object.values(S.fas[f].walls))); M.el = M.el.filter(e => !ich.has(e.id) && !ich.has(e.host)); uchlar.forEach(([f, n, p]) => Object.values(S.fas[f].walls).forEach(id => { const i = M.el.findIndex(e => e.id === id); if (i >= 0) M.el[i] = Object.assign({}, M.el[i], { [n]: freeAt(...p) }); })); return { S: Object.assign({}, S, { M, fas }), F }; };
+    return O ? [yasa([['I', 'a', [B.xl, k.y]], ['C', 'b', [B.xl, k.y]]], { K: 'K', O: 'O', H: 'I', C: 'C' }, ['H', 'J']), yasa([['K', 'a', [k.x, B.yh]], ['J', 'b', [k.x, B.yh]]], { K: 'K', O: 'J', H: 'H', C: 'C' }, ['O', 'I'])]
+      : [yasa([['I', 'b', [B.xr, k.y]], ['O', 'a', [B.xr, k.y]]], { K: 'K', O: 'O', H: 'I', C: 'C' }, ['H', 'J']), yasa([['K', 'b', [k.x, B.yh]], ['J', 'a', [k.x, B.yh]]], { K: 'K', O: 'O', H: 'H', C: 'J' }, ['C', 'I'])]; }
+
   const AMAL = /^burchak-?$/, apply = (S, op) => op.a === 'burchak-' ? toldir(S) : kes(S, op);
   const HALI = 'L shaklli binoda pogʻona, qism va karkas fasad hali ishlamaydi: avval toʻrtburchakka qaytaring';
   function tekshir(T, S) { const k = T !== S && kesik(T); if (k && (T.chek || T.qism || T.uf && T.uf.uslub === 'karkas')) throw new Error(HALI); if (k && (!S || S.M !== T.M)) rad(BP.bino(T), k); return T; } // oʻq yoki devor surilganda ham qanotlar yoʻqolib ketmaydi
@@ -68,5 +75,5 @@ const LSH = (() => {
   const jonli = u => u.H || [], toliq = (S, f) => { const k = kesik(S); return !k || f === 'K' || f === (k.t === 'O' ? 'C' : 'O'); }; // tomon binoning butun boʻyini egallaydimi
 
   const qarash = (S, f) => f === 'I' ? 'H' : f === 'J' ? S && (kesik(S) || {}).t === 'C' ? 'C' : 'O' : f; // ichki tomonga qaysi tomondan qaraladi
-  return { qarash, jonli, toliq, tashda, tomoni, tomi, jarlik, tomCheti, frontonlar, bor, kesik, tartib, ichida, yotiq, apply, tekshir, soz, AMAL, QANOT, KESIK };
+  return { qanotlar, qarash, jonli, toliq, tashda, tomoni, tomi, jarlik, tomCheti, frontonlar, bor, kesik, tartib, ichida, yotiq, apply, tekshir, soz, AMAL, QANOT, KESIK };
 })();

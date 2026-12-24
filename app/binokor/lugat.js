@@ -2576,6 +2576,7 @@ window.BINOKOR_LUGAT = {
   // Oʻqlar, rejada devor va eshik chizish, Master reja bilan almashinuv (24.12.2026)
   "Oʻqlar":["Grid lines","Оси"],
   // L shaklli bino (burchak.js)
+  "L shaklli":["L-shaped","Г-образное"],
   "Toʻrtburchak":["Rectangle","Прямоугольник"],
   "Chapi ochiq":["Open on the left","Открыт слева"],
   "Oʻngi ochiq":["Open on the right","Открыт справа"],

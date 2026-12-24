@@ -41,9 +41,19 @@ for (const L of ['L1', 'L2']) { j(`var K1 = KN.sinch(BP.apply(${L}, { a: 'kon', 
   ok(`${L}: toʻsinlar hovli ustidan oʻtmaydi`, j(`K1.B.length > 0 && K1.B.every(b => LSH.ichida(${L}, (b.a.x + b.b.x) / 2, (b.a.y + b.b.y) / 2))`)); }
 
 /* ---------- fasad ---------- */
+/* konstruktor fasadi (qovurgʻa, toʻlqin …) faqat toʻrt tomonni biladi: u ham L konturi boʻylab ketishi kerak */
+j(`var kon = (S, modul, forma) => BP.apply(S, { a: 'fasadT', r: { modul: { tur: modul }, forma: { tur: forma } } });
+var devori = S => { const B = BP.bino(S), k = LSH.kesik(S), O = k.t === 'O', s = O ? 1 : -1, n = {}, Y = { K: [2, B.yh + 200], H: [2, B.yl - 200], I: [2, k.y - 200], O: [0, B.xr + 200], C: [0, B.xl - 200], J: [0, k.x + 200 * s] }; let ichida = 0;
+  UF.tashqi(S).forEach(g => { for (let i = 0; i < g.pos.length; i += 9) { const m = [0, 1, 2].map(a => (g.pos[i + a] + g.pos[i + 3 + a] + g.pos[i + 6 + a]) / 3 * 1000); if (m[1] < 9000) continue; const [x, , y] = m; if ((x - k.x) * s > 1700 && y < k.y - 1700) ichida++;
+    Object.keys(Y).forEach(f => { const [a, v] = Y[f], u = a ? x : y, [p, q] = f === 'I' ? [k.x, O ? B.xr : B.xl] : f === 'J' ? [B.yl, k.y] : f === 'H' ? [k.x, O ? B.xl : B.xr] : f === (O ? 'O' : 'C') ? [k.y, B.yh] : a ? [B.xl, B.xr] : [B.yl, B.yh], w = (u - p) / (q - p); if (Math.abs(m[a] - v) < 700 && w > 0 && w < 1) { const c = f + Math.floor(w * 4); n[c] = (n[c] || 0) + 1; } }); } });
+  return { ichida, bosh: Object.keys(Y).flatMap(f => [0, 1, 2, 3].map(i => f + i)).filter(c => !n[c]) }; };`);
+for (const L of ['L1', 'L2']) for (const [m, f] of [['qovurga', 'tolqin'], ['gisht', 'tekis'], ['ravoq', 'tekis']]) {
+  ok(`${L}, ${m}: olti tomonning hammasida devor bor, kesilgan joy boʻsh`, j(`kor(devori(kon(${L}, '${m}', '${f}')))`) === '{"ichida":0,"bosh":[]}', j(`kor(devori(kon(${L}, '${m}', '${f}')))`));
+  ok(`${L}, ${m}: har tomonda konstruktor oynasi oʻz oraligʻida`, j(`var U = kon(${L}, '${m}', '${f}'); kor(QB.fasadlar(U).filter(f => { const I = QB.info(U, f, 4); return !I.bays.some(b => { const w = UF.oynalar(U, I, 4, b)[0]; return w && w.t0 >= b.x0 - 1 && w.t1 <= b.x1 + 1; }); }))`) === '[]', j(`kor(QB.fasadlar(U).map(f => { const I = QB.info(U, f, 4); return f + I.bays.map(b => UF.oynalar(U, I, 4, b).length).join(''); }))`)); }
 ok('hamma fasadda oyna bor', j(`QB.fasadlar(L1).every(f => QB.kataklar(L1, f, 3).length > 0)`), j(`kor(QB.fasadlar(L1).map(f => QB.kataklar(L1, f, 3).length))`));
 ok('ichki burchak tomonga ham bezak tushadi', j(`Q(L1, { a: 'katak', f: 'I', q: [2, 3], o: 2, k: 'balkon' }).fas.I.q.length`) > j(`L1.fas.I.q.length`));
 ok('uslub hamma tomonga qoʻllanadi', j(`var U = BP.apply(L1, { a: 'fasad', id: KTL.FASAD[1].id }); kor(['K', 'I', 'J'].map(f => U.fas[f].x.length > 0))`) === '[true,true,true]', j(`kor(['K','I','J'].map(f => U.fas[f].x.length))`));
+ok('tomdagi gumbaz qirqilmaydi, ikki marta ham chiqmaydi', j(`var U = BP.apply(L1, { a: 'fasadT', r: { uslub: 'temuriy' } }), G = UF.tashqi(U).find(g => g.rol === 'zar'), X = []; for (let i = 0; i < G.pos.length; i += 3) if (G.pos[i + 1] > 22.5) X.push(G.pos[i]); [X.length / 3, X.every(x => x > 5 && x < 31)].join()`) === '160,true', j(`[X.length / 3, Math.min(...X), Math.max(...X)].join()`));
 ok('hajmi hisoblanadi', j(`BP.expand(L1, {}).el.length`) > 100);
 ok('yengil shakli olti burchakli', j(`BL.yengil(L1).k[0].length`) === 12, j(`kor(BL.yengil(L1).k)`));
 };
