@@ -27,3 +27,8 @@ test('Joyshunos planshetda: kalka va A3 varaq, toʻliq koʻrinishdan qaytish', a
   const y = page.waitForEvent('download'); await T(page, '#joyVaraqUl').tap(); expect((await y).suggestedFilename()).toMatch(/\.png$/); await T(page, '[data-m=varaq]').tap(); await expect(T(page, '[data-q]')).toHaveCount(9);
   await T(page, '#joyMenyu').tap(); await T(page, '#joyToliq').tap(); await expect(page.locator('#joyQayt')).toBeVisible({ timeout: 40_000 }); await page.locator('#joyQayt').tap(); await expect(page.locator('.joypl')).toBeVisible({ timeout: 40_000 }); expect(errs).toEqual([]);
 });
+
+test('Joyshunos planshetda: yozuvlar Labning oʻz shriftida', async ({ page }) => {
+  await soxta(page); await och(page, '.joypl', false);
+  await expect(page.locator('.joypl button').first()).toHaveCSS('font-family', /^Archivo/);
+});
