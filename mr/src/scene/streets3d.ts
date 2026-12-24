@@ -5,6 +5,7 @@
  */
 import type { XY } from '../core/geo';
 import type { HeightFn } from './context3d';
+import { insideRings } from './fog';
 
 export interface StreetIn { pts: XY[]; cls: string; w: number; lanes?: number; oneway?: boolean }
 
@@ -550,6 +551,23 @@ function redChains(list: ProjStreet[]): { s: ProjStreet; mem: Set<ProjStreet> }[
     out.push({ s: { ...s0, axis: ax }, mem });
   }
   return out;
+}
+
+/**
+ * Mavjud yoʻllarning hudud tashqarisidagi qismi (toza kadr uchun): hudud ichidagi boʻlagi olib tashlanadi. Loyiha koʻchasi uchi hudud ichida
+ * shu yoʻlga tushsa (saqlanadigan yoʻlga ulanish) — yoʻl butun qoladi. Oʻzgarish boʻlmasa — null
+ */
+export function tashqiYollar(roads: StreetIn[], site: XY[][], axes: XY[][]): StreetIn[] | null {
+  const uch = axes.filter(a => a.length).flatMap(a => [a[0], a[a.length - 1]]).filter(p => insideRings(p, site)); let ozg = false;
+  const out = roads.flatMap(r => {
+    const P: XY[] = [r.pts[0]];
+    for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); for (let k = 1; k <= n; k++) P.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+    const ich = P.map(p => insideRings(p, site)); if (!ich.includes(true) || uch.some(p => lineDist(p, r.pts) < 1)) return [r];
+    ozg = true; const q: StreetIn[] = []; let cur: XY[] = [];
+    P.forEach((p, i) => { if (!ich[i]) cur.push(p); if ((ich[i] || i === P.length - 1) && cur.length) { if (cur.length > 1) q.push({ ...r, pts: cur }); cur = []; } });
+    return q;
+  });
+  return ozg ? out : null;
 }
 
 export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetIn[] = [], opt: { curbR?: number } = {}): ProjStreetGeo {
