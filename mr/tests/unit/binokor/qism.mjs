@@ -129,6 +129,9 @@ j(`var ZB = [['ikki', 2000, 2500], ['lift', 4400, 1650], ['lift', 2000, 8000]].r
 ok('zina va lift turgan tomon ichkariga olinmaydi', j(`ZU.yad.length === 3 && ZU.yad.every(y => y.x < 6000) && CK.chuq(ZU, 5).C === 0 && CK.chuq(ZU, 5).O >= 4500`) === true, j(`JSON.stringify(ZB.yad) + ' ' + CH0(ZU)`));
 ok('yuk koʻtaruvchi devorli bino avval karkasga oʻtadi', j(`(() => { const S = Q(V0, { a: 'kon', tz: 'devor' }), T = Q(S, { a: 'chekin', t: 'uch' }); return !QM.karkasli(S) && QM.karkasli(T) && CK.chuq(T, 10).K === -800; })()`) === true);
 rad('4 qavatli binoga sigʻmaydi', `Q(OQ.yasa({ x: [6000, 6000], y: [6000, 6000], qavat: 4, h1: 3600, h: 3150 }), { a: 'chekin', t: 'uch' })`, /5 qavat/);
+j(`var P0 = OQ.yasa({ x: [6000, 6000, 6000], y: [6000, 6000], qavat: 15, h1: 3600, h: 3000 }), P1 = Q(P0, { a: 'chekin', t: 'uch' }), SHIFT = S => CK.tekshir(S).filter(o => o.tuzat).length;`);
+ok('terrasa ostidagi qavat oʻzi koʻtariladi, shift pasayib qolmaydi', j(`SHIFT(P1) === 0 && P1.M.levels[3].h > 3000 && P1.M.levels[2].h === 3000`) === true, j(`kor([SHIFT(P1), P1.M.levels.map(l => l.h)])`));
+ok('shakl olib tashlansa, koʻtarilgan qavat oldingi balandligiga qaytadi', j(`Q(P1, { a: 'chekin-' }).M.levels[3].h`) === 3000, j(`kor(Q(P1, { a: 'chekin-' }).M.levels.map(l => l.h))`));
 ok('yozuvi', j(`BP.soz(V0, { a: 'chekin', t: 'uch' }, V1)`) === 'Shakli: uch qismli', j(`BP.soz(V0, { a: 'chekin', t: 'uch' }, V1)`));
 ok('toʻgʻri qutiga qaytadi', j(`CH0(Q(V1, { a: 'chekin-' }))`) === '0 0 0 0 | 0 0 0 0 | 0 0 0 0' && j(`QM.tekismi(Q(V1, { a: 'chekin-' })) && !QM.tekismi(V1) && QM.tekismi(V0)`) === true, j(`CH0(Q(V1, { a: 'chekin-' }))`));
 j(`var TO = (S, i, f) => QM.tomonlar(S, i).find(t => t.f === f), YZ = (S, i, f, v) => { const R = TO(S, i, f).R, t = R.T[0]; return Q(S, Object.assign({}, t.op, { [t.m]: t.k * v + t.c })); };`);
