@@ -51,6 +51,20 @@ for (const til of ['en', 'ru']) describe(`Binokor tarjimada: ${til}`, () => {
       soz(op(S0, { a: 'chiqiq', f: 'K', o: [1, 1], d: 3000 }), FK(['ramka'])); soz(op(S0, { a: 'chekin', t: 'burchak' }), FK(['ramka'])); return [n, [...TIL.yoqlar]]; })()`);
     expect(soni).toBeGreaterThan(300); expect(yoq).toEqual([]);
   });
+  it('bino qismlari: «Hajm» va «Reja» yozuvlari, tarix soʻzlari va rad javoblari tarjima qilingan', () => {
+    const [soni, yoq] = J(`(() => { TIL.yoqlar.clear(); let n = 0; const t = s => { n++; TIL.t(s); }, op = (S, ...L) => L.reduce((A, o) => BP.apply(A, o), S), Q = (...q) => ({ a: 'qism', q }), hj = (f, q, d, z) => Object.assign({ a: 'chekin', f, q, d }, z);
+      const och = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), sahifa = h => h.replace(/<[^>]*>/g, '\\n').split('\\n').concat([...h.matchAll(/(?:aria-label|title)="([^"]*)"/g)].map(m => m[1])).map(s => och(s).trim()).filter(s => /[a-z]/i.test(s)).forEach(t);
+      const V = qavat => OQ.yasa({ x: [6000, 6000, 6000], y: [6000, 6000], qavat, h1: 3600, h: 3150 }), S0 = V(15), S1 = op(S0, { a: 'chekin', t: 'uch' }), S2 = op(S1, { a: 'fasadT', r: { uslub: 'karkas', qism: [{ t: 'ramka' }, { t: 'katak' }, { t: 'bukla' }] } }), S3 = op(V(7), { a: 'chekin', t: 'uch' }), S4 = op(S1, hj('K', 13, 1600)), S5 = op(S1, Q(4, 7, 10, 13)), D = op(S0, { a: 'kon', tz: 'devor' });
+      const E = o => Object.assign({ bolim: 'hajm', ich: {}, tab: '3d', f: 'K', q: 3, sel: null }, o), N = { f: 'K', q: [2, null], o: null, m: '', qamrov: 'fasad', kop: true }, chiz = (S, o, z) => sahifa(PN.chiz(Object.assign({ S, E: E(o), N, c: null, x: BP.BOSH, chegara: [0, 0], hajm: 0, ogoh: BP.ogohlar ? BP.ogohlar(S) : [] }, z)));
+      for (const S of [S0, S1, S2, S3, S4, S5, D]) { [0, 1, 2, 3].forEach(i => chiz(S, { ich: { qism: i } })); t(PN.qiymat('hajm', S, {})); chiz(S, { bolim: 'oqlar', tab: 'reja' }); const sel = { t: 'katak', f: 'K', q: 14, o: 1, q1: 14, o1: 1 }; chiz(S, { sel, f: 'K', q: 14 }, { N: { f: 'K', q: [14, 14], o: [1, 1], m: '', qamrov: 'joy', kop: false } }); }
+      const soz = (S, o) => { let T; try { T = BP.apply(S, o); t(BP.soz(S, o, T)); } catch (e) { t(e.message); } return T; };
+      [[], [1], [6], [16], [3, 5, 7, 9, 11], [6, 11], [5]].forEach(q => { soz(S0, Q(...q)); soz(S1, Q(...q)); soz(S1, Object.assign(Q(...q), { tekis: 1 })); }); for (const S of [S0, S1, S3, S5, D, V(4)]) { ['uch', 'penthaus', 'pogona'].forEach(k => soz(S, { a: 'chekin', t: k })); soz(S, { a: 'chekin-' }); soz(S, { a: 'chekin-', f: 'K' }); }
+      for (const S of [S1, S2, S5, D]) for (const f of ['K', 'H', 'O', 'C']) for (const q of [1, 5, 10, 12]) for (const d of [-900, -400, -1800, -2400, 0, 300, 1200, 2600, 9000]) soz(S, hj(f, q, d)); soz(S0, hj('K', 1, -1500)); soz(S0, hj('K', 5, -800)); ['terrassa', 'yashil', 'tom', 'x'].forEach(ust => soz(S1, { a: 'chekin', q: 5, d: { C: 2400 }, ust }));
+      for (const S of [op(S0, Q(5, 10)), S1]) for (const j of [1, 2, 3, 4]) for (const oz of [1, 0]) soz(S, { a: 'qismR', j, oz }); const R = op(S0, Q(5, 10), { a: 'qismR', j: 2, oz: 1 }); [{ a: 'devor+', p: [6000, 0], r: [6000, 12000], l: 'L2', qism: 2 }, { a: 'zina+', t: 'lift', x: 3000, y: 3000, r: 0, qism: 2 }, { a: 'devor+', p: [6000, 0], r: [6000, 12000], l: 'L2', qism: 7 }].forEach(o => soz(R, o));
+      for (const S of [S1, S2, S3]) [1, 2, 3].forEach(j => US.qismUsh(S, j).forEach(d => { t(d.yorliq || '0'); [-3000, -900, -300, 0, 300, 900, 3000, 40000].forEach(k => t(d.hisob(k, { px: 20 }).matn)); })); QM.tomonlar(S1, 3).concat(QM.tomonlar(S1, 2), QM.tomonlar(S1, 1)).forEach(z => t(z.R.n));
+      return [n, [...TIL.yoqlar]]; })()`);
+    expect(soni).toBeGreaterThan(600); expect(yoq).toEqual([]);
+  });
 });
 
 describe('Binokor oʻzbekchada', () => {
