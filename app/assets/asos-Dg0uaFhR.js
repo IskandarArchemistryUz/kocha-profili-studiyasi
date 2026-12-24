@@ -1,0 +1,1 @@
+var e=``+new URL(`ds2-AMV0kEDj.css`,import.meta.url).href,t=()=>new Promise(t=>{let n=document.createElement(`link`);n.rel=`stylesheet`,n.href=e,n.onload=n.onerror=()=>t(),document.head.append(n)});export{t};

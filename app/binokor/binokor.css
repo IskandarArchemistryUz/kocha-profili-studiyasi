@@ -52,8 +52,8 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 .um-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .um-pop{position:fixed;z-index:27;width:264px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;padding:14px 16px 12px;border-radius:var(--rt);background:var(--oq);box-shadow:0 0 0 1px var(--chiz2);font-size:13.5px}
 .um-pop h2{font-size:13px;font-weight:500;color:var(--yozuv)}.um-pop .sozlar{flex-wrap:nowrap;margin:5px -9px 13px}.um-pop .sozlar button{flex:1}
-.um-pop>a{display:block;margin:0 -8px;padding:9px 8px;border-radius:8px;border-top:0;color:inherit;font-weight:600;text-decoration:none}.um-pop>a small{display:block;font-size:12px;font-weight:400;color:var(--yozuv)}
-@media(hover:hover){.um-pop>a:hover{background:var(--tola)}}
+.um-pop>a,.um-tel{display:block;margin:0 -8px;padding:9px 8px;border-radius:8px;border-top:0;color:inherit;font-weight:600;text-decoration:none}.um-pop>a small{display:block;font-size:12px;font-weight:400;color:var(--yozuv)}
+@media(hover:hover){.um-pop>a:hover,.um-tel:hover{background:var(--tola)}}
 
 /* ================= umumiy qismlar ================= */
 .izoh{display:none;font-size:13px;line-height:1.42;color:var(--yozuv);text-wrap:pretty}

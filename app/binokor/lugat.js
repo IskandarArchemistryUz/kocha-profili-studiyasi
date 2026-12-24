@@ -1771,6 +1771,7 @@ window.BINOKOR_LUGAT = {
   "Devor, plita, karkas va poydevorni oʻzgartirish":["Change walls, slabs, frame and foundation","Изменить стены, плиты, каркас и фундамент"],
   "Plita, pol":["Slab, floor","Плита, пол"],
   "Tizim":["System","Система"],
+  "Telefon va planshet koʻrinishi":["Phone and tablet view","Вид для телефона и планшета"],
   "Yana # ta ogohlantirish":["# more warnings","Ещё предупреждений: #"],
   "{}. {} devor, {} # sm":["{}. {}, {} # cm","{}. {}, {} # см"],
   "Asosi":["Base","Основание"],
