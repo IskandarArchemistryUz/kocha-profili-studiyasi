@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto';
 const UMUMIY = ['kolba.js', 'harakat.js', 'sodda.js'], YADRO = ['binokor-yadro.js', 'binokor-korinish.js'];
 const TOLIQ = ['binokor-ikon.js', ...YADRO, 'binokor-ifc-gl.js', 'binokor-muharrir.js', 'binokor-param.js',
   'binokor-i18n.js', 'binokor-lab.js', 'binokor-ai.js', 'binokor-loyiha.js', 'binokor-safe.js'];
-const YANGI = [...YADRO, ...['fasad-lugat', 'lugat', 'til', 'loyiha', 'namuna', 'material', 'modul', 'katalog', 'zina', 'mebel', 'jihoz', 'joylash', 'tomlar', 'chekin', 'oqlar', 'qism', 'model',
+const YANGI = [...YADRO, ...['fasad-lugat', 'lugat', 'til', 'loyiha', 'namuna', 'minora', 'material', 'modul', 'katalog', 'zina', 'mebel', 'jihoz', 'joylash', 'tomlar', 'chekin', 'oqlar', 'qism', 'model',
   'tarkib', 'qobiq', 'karkas', 'fasad-ulagich', 'fasadulash', 'kesim', 'uch', 'chizma', 'olcham', 'kesimchizma', 'kesimoyna', 'ichkari', 'ushla', 'katalogbor', 'panel',
   'varaq', 'pdf', 'tekis', 'nusxa', 'blok', 'mrulash', 'menyu', 'korinish', 'buyruq', 'uslubgap', 'yaqin'].map(n => `binokor/${n}.js`),
   'nutq/nutq.js', 'ovoz-manba.js', ...['ovoz', 'blokoyna', 'app', 'satr', 'sozlama', 'royxat'].map(n => `binokor/${n}.js`)];   // 24.12: oʻzbekcha nutq sahifaning oʻzida taniladi (nutq/)
@@ -49,7 +49,7 @@ describe('Yangi Binokor sahifasi', () => {
   /** Master reja sahnasi uchun binoni alohida oqim hisoblaydi (binokor/ishchi.js). Yangi modul faqat sahifaga qoʻshilsa, Binokorda chiqadi, Master rejada chiqmaydi */
   it('alohida oqim oʻsha modullarni oʻsha tartibda va oʻsha belgi bilan oladi', () => {
     const L = [...fs.readFileSync('public/binokor/ishchi.js', 'utf8').matchAll(/'(\.\.?\/[a-z-]+\.js)\?v=([0-9a-f]{8})'/g)].map((m: RegExpMatchArray) => [m[1].replace('../', '').replace('./', 'binokor/'), m[2]]), ozi = ['binokor/earcut.js', 'binokor/toliq.js'];
-    const kerakmas = ['fasad-lugat', 'lugat', 'til', 'loyiha', 'uch', 'pdf', 'tekis', 'menyu', 'korinish', 'buyruq', 'uslubgap', 'yaqin', 'ovoz', 'blokoyna', 'app', 'satr', 'sozlama', 'royxat'].map(n => `binokor/${n}.js`).concat('nutq/nutq.js', 'ovoz-manba.js');   // oyna, yozuv va boshqaruv: hisobga taʼsir qilmaydi
+    const kerakmas = ['fasad-lugat', 'lugat', 'til', 'loyiha', 'minora', 'uch', 'pdf', 'tekis', 'menyu', 'korinish', 'buyruq', 'uslubgap', 'yaqin', 'ovoz', 'blokoyna', 'app', 'satr', 'sozlama', 'royxat'].map(n => `binokor/${n}.js`).concat('nutq/nutq.js', 'ovoz-manba.js');   // oyna, yozuv va boshqaruv: hisobga taʼsir qilmaydi
     expect(L.map(x => x[0])).toEqual([...YANGI.filter(f => !kerakmas.includes(f)), ...ozi]); for (const [f, v] of L) { expect(v, f).toBe(belgi(f)); if (!ozi.includes(f)) expect(html(), f).toContain(`./${f}?v=${v}"`); }
     expect(fs.readFileSync('src/scene/bktoliq.ts', 'utf8')).toContain(`ishchi.js?v=${belgi('binokor/ishchi.js')}`);
   });

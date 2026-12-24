@@ -2814,5 +2814,7 @@ window.BINOKOR_LUGAT = {
   "ustida oddiy tom":["plain roof on top","сверху обычная крыша"],
   "{} yoki {}":["{} or {}","{} или {}"],
   "Namuna binodan boshlash":["Start from a sample building","Начать с готового здания"],
+  "Uch qismli minora":["Three-tier tower","Трёхъярусная башня"],
+  "Uch qismli minoradan boshlash":["Start from a three-tier tower","Начать с трёхъярусной башни"],
   "Devorni oʻchirish":["Delete wall","Удалить стену"],
 };
