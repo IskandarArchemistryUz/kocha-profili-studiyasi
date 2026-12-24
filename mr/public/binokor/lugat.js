@@ -2799,6 +2799,8 @@ window.BINOKOR_LUGAT = {
   "Qismli shakl uchun bino kamida # qavatli boʻlsin":["A tiered shape needs at least # floors","Для ярусной формы нужно не меньше # этажей"],
   "Tepa qism bu shaklga pastlik qiladi: unda # qavat bor":["The top tier is too short for this shape: it has # floors","Верхний ярус слишком низкий для этой формы: в нём # эт."],
   "Zina va lift joylashuvi bu shaklga yoʻl bermaydi":["The stairs and lifts do not allow this shape","Расположение лестниц и лифтов не позволяет сделать эту форму"],
+  "Bu tomonga qoʻshni seksiya tegib turadi: qavat u yoqqa chiqmaydi":["A neighbouring section adjoins this side, so floors cannot extend that way","С этой стороны примыкает соседняя секция, поэтому этажи туда не выступают"],
+  "Ikki yonida ham qoʻshni seksiya tegib turadi: bu shakl 9 qavatdan boshlab chiqadi":["Neighbouring sections adjoin both sides, so this shape works from 9 floors up","С обеих сторон примыкают соседние секции, поэтому эта форма возможна с 9 этажей"],
   "Zina yoki lift shu tomonda turibdi, u hamma qavatda joyida qoladi":["A stair or lift stands on this side, it stays in place on every floor","С этой стороны стоит лестница или лифт, на всех этажах они остаются на месте"],
   "Zina va lift hamma qavatda bir joyda turadi: ularni surish uchun umumiy rejaga oʻting":["Stairs and lifts stand in the same place on every floor: open the shared plan to move them","Лестницы и лифты на всех этажах стоят на одном месте: чтобы сдвинуть их, откройте общий план"],
   "{}: {} bu rejada xonaga sigʻmaydi":["{}: {k} does not fit in a room on this plan","{}: {k} не помещается в комнату на этом плане"],

@@ -8,7 +8,8 @@ window.OVZ = (() => {
   let A = null, L = []; // A — satr: { soz, yoz(matn), tugma, maslahat, buyruq(gap) → bajarildimi, yubor(), xabar(gap), holat(tinglayaptimi) }, L — nutq manbalari, eng maʼquli birinchi
   let hol = 'jim', N = null, asos0 = '', asos = '', aniq = '', taxmin = '', ish = 0, nav = 0, soz0 = ''; // hol: jim | yoqilyapti | tinglayapti | tugayapti; N — hozirgi manba; ish — shu safar bajarilgan oddiy buyruqlar, nav — nechanchi bosish
   let yuk = null, belgi = '', soat = 0, nafas = 0; // yuk — modelning yuklanishi [oldi, jami], belgi — hozirgina bajarilgan buyruq, nafas — manbadan oxirgi xabar kelgan vaqt
-  const manbalar = () => { L = OVM.usullar(TILI, { jonli: true }); A.tugma.hidden = !L.length; }, qosh = OVM.qosh, bor = t => t && BYR.oqi(t, { nQ: BP.nQ(BINOKOR.holat()) });
+  const manbalar = () => { L = OVM.usullar(TILI, { jonli: true }); A.tugma.hidden = !L.length; }, qosh = OVM.qosh, uslub = t => typeof UG === 'undefined' ? null : UG.oqi(t);
+  const bor = t => { if (!t) return null; const b = BYR.oqi(t, { nQ: BP.nQ(BINOKOR.holat()) }), u = b ? null : uslub(t); return b || (u && u.id === 'uslub' && !u.kor ? u : null); }; // buyruq soʻzi aytilmagan uslub gapning davomini kutadi: «binoni zamonaviy uslubda … yasa»
 
   /* ---------- satrdagi matn ---------- */
   const chiz = () => { A.yoz(qosh(asos, qosh(aniq, taxmin)).slice(0, A.soz.maxLength)); A.soz.scrollTop = A.soz.scrollHeight; if (A.soz.value) A.maslahat.hidden = true; }, eshitadi = () => hol === 'tinglayapti' || hol === 'tugayapti';
@@ -21,7 +22,7 @@ window.OVZ = (() => {
     if (!eshitadi()) return; taxmin = ''; aniq = qosh(aniq, t); const g = qosh(asos, aniq), y = BYR.yubor(g); if (y !== null) { asos = y; aniq = ''; chiz(); tugat(); return; }
     if (bajar(g)) asos0 = asos = aniq = ''; else if (bajar(t) || bajar(yaqin(t)) || bajar(yaqin(aniq))) aniq = ''; chiz(); }
   /** Yuborishdan oldin: buyruq ham, katalogdagi nom ham boʻlmagan gap eng yaqin buyruqqa almashadi */
-  const tuzat = t => bor(t) || KTB.qidir(t, 1).length ? t : yaqin(t) || t;
+  const tuzat = t => { const u = uslub(t), chala = !!u && u.id === 'chala'; return bor(t) || u && !chala || !chala && KTB.qidir(t, 1).length ? t : yaqin(t) || t; };
 
   function holatga(h) { hol = h; const on = h === 'yoqilyapti' || h === 'tinglayapti'; if (h === 'jim') { yuk = null; belgi = ''; clearTimeout(soat); } A.tugma.setAttribute('aria-pressed', on); A.soz.readOnly = h !== 'jim'; nomla(); izohla(); if (h !== 'tinglayapti') A.maslahat.hidden = true; A.holat(h !== 'jim'); }
   function nomla() { const nom = hol === 'jim' ? 'Gapirib aytish' : hol === 'tugayapti' && yuk ? 'Bekor qilish' : hol === 'tugayapti' ? 'Gapirib aytish' : 'Tugatib yuborish'; A.tugma.setAttribute('aria-label', nom); A.tugma.title = nom; }

@@ -5,8 +5,8 @@
 self.window = self;
 importScripts(
   '../binokor-yadro.js?v=66fa4766', '../binokor-korinish.js?v=ae8423fb',
-  './namuna.js?v=a76ac850', './material.js?v=74a2a909', './modul.js?v=2053fa3c', './katalog.js?v=a5bb1b28', './zina.js?v=0af574d1', './mebel.js?v=7b2e2b44', './jihoz.js?v=76a672aa', './joylash.js?v=ba3f6aa8', './tomlar.js?v=9a0d494b', './chekin.js?v=43b17a5e', './oqlar.js?v=964aa16c', './qism.js?v=e9781b62', './model.js?v=28cd4230', './tarkib.js?v=e08bd6c5', './qobiq.js?v=086598e5', './karkas.js?v=0e26cd93',
-  './fasad-ulagich.js?v=12a667f7', './fasadulash.js?v=01492675', './kesim.js?v=fa25fba9', './chizma.js?v=f115390d', './olcham.js?v=47fa8bdf', './kesimchizma.js?v=ac130f52', './kesimoyna.js?v=e2bc8bee', './ichkari.js?v=458f6044', './ushla.js?v=7adc369f', './katalogbor.js?v=b65d999e', './panel.js?v=bc75f7ba', './varaq.js?v=a8b222c7', './nusxa.js?v=359ebee7', './blok.js?v=bb37a45d', './mrulash.js?v=87440292',
+  './namuna.js?v=a76ac850', './material.js?v=74a2a909', './modul.js?v=2053fa3c', './katalog.js?v=a5bb1b28', './zina.js?v=e21b17fb', './mebel.js?v=7b2e2b44', './jihoz.js?v=76a672aa', './joylash.js?v=ba3f6aa8', './tomlar.js?v=9a0d494b', './chekin.js?v=29e2e12c', './oqlar.js?v=964aa16c', './qism.js?v=bcb049f6', './model.js?v=555f235b', './tarkib.js?v=e08bd6c5', './qobiq.js?v=110cbfe0', './karkas.js?v=c308ed0a',
+  './fasad-ulagich.js?v=12a667f7', './fasadulash.js?v=01492675', './kesim.js?v=fa25fba9', './chizma.js?v=f115390d', './olcham.js?v=bdea25e5', './kesimchizma.js?v=ac130f52', './kesimoyna.js?v=cde9ae87', './ichkari.js?v=458f6044', './ushla.js?v=7adc369f', './katalogbor.js?v=b65d999e', './panel.js?v=e9c049bb', './varaq.js?v=a8b222c7', './nusxa.js?v=359ebee7', './blok.js?v=bb37a45d', './mrulash.js?v=e0bd61e0',
   './earcut.js?v=c32f1f27', './toliq.js?v=24724013');
 self.onmessage = e => { const { k, m, chek } = e.data; let iz = '', G = null;
   try { const d = JSON.parse(m); iz = MRU.izi(d.S); const S = iz === k ? BL.sogmi(d.S) : null; if (S) G = TLQ.guruhlar(S, chek); } catch (x) { console.warn('Binoning toʻliq koʻrinishi tuzilmadi:', x); }
