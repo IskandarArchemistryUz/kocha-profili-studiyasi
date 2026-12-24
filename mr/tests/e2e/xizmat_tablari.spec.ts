@@ -48,3 +48,22 @@ test('xizmat tablari: «Koʻcha» — Koʻchasoz shu loyihada; «Bogʻ» — Bog
   await page.click('#svcTab-chz');
   await expect(page.locator('#chStGo')).toBeVisible({ timeout: 20_000 });   // Chizmadon oynasi (boshlash ekrani)
 });
+
+/** 24.12.2026 (egasi, surat): belgi ustiga borganda chiqadigan nom sarlavha chetida kesilib, oʻrnida boʻsh qora boʻlak qolardi */
+test('xizmat tablari: belgi ustiga borganda nomi toʻliq koʻrinadi, sarlavha uni kesmaydi', async ({ page }) => {
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
+  for (const width of [1910, 1440, 1100]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.locator('#svcTabs')).toBeVisible();
+    await page.hover('#svcTab-joy');
+    await expect.poll(() => page.locator('#svcTab-joy').evaluate(e => getComputedStyle(e, '::after').opacity)).toBe('1');
+    // nomni kesadigan ota element yoʻq: pastga chiqqan qismi ham koʻrinadi
+    expect(await page.locator('#svcTab-joy').evaluate(e => {
+      const past = e.getBoundingClientRect().bottom - 8 + parseFloat(getComputedStyle(e, '::after').height), kes: string[] = [];
+      for (let p = e.parentElement; p && p !== document.documentElement; p = p.parentElement) if (getComputedStyle(p).overflowY !== 'visible' && p.getBoundingClientRect().bottom < past) kes.push(p.className || p.id);
+      return kes;
+    }), `${width} px`).toEqual([]);
+    // sarlavha baribir yon tomonga chiqib ketmaydi
+    expect(await page.evaluate(() => { const t = document.querySelector('.top') as HTMLElement; return t.scrollWidth - t.clientWidth; })).toBeLessThanOrEqual(1);
+  }
+});

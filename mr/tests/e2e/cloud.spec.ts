@@ -71,3 +71,20 @@ test('Bulut: brauzerdagi loyihani tanlab koʻchirish, keyin «boshqa qurilmada»
   await expect(p2.locator('.save')).toContainText('bulutda', { timeout: 20_000 });
   await ctx2.close();
 });
+
+/** 24.12.2026 (egasi): oʻrnatilgan ilovaning boshlash ekranida loyiha belgilanardi, lekin koʻchirish tugmasi yoʻq edi */
+test('Bulut: desktop boshlash ekranida belgilangan loyiha koʻchiriladi', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__ARCHEMISTRY_DESKTOP__ = { version: '0.1.0' }; });
+  const store = { rows: new Map<string, Row>(), blobs: new Map<string, Buffer>() };
+  await mock(page, store);
+  await page.goto('./#/yangi'); await page.waitForURL(/#\/p\/p_/);
+  const pid = page.url().split('#/p/')[1];
+  await page.goto('./#/');
+  const card = page.locator(`#launcher [data-pid="${pid}"]`), tugma = page.locator('#launcher #cloudMove');
+  await expect(card).toBeVisible(); await expect(tugma).toBeHidden();   // hech narsa belgilanmagan
+  await card.locator('label.ck').click();
+  await expect(tugma).toBeVisible(); await expect(tugma).toContainText('(1)');
+  await tugma.click();
+  await expect(card.locator('[data-cloud=on]')).toBeVisible({ timeout: 20_000 });
+  expect(store.rows.has(pid)).toBe(true); await expect(tugma).toHaveCount(0);
+});
