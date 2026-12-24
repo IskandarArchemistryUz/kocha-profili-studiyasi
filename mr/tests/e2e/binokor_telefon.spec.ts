@@ -43,3 +43,9 @@ test('Binokor telefonda: yozuvlar Labning oʻz shriftida', async ({ page }) => {
   await och(page, '.bktl');
   await expect(page.locator('.bktl button').first()).toHaveCSS('font-family', /^Archivo/);
 });
+
+test('Binokor telefonda: xonadon tugmalari bitta qatorda', async ({ page }) => {
+  await och(page, '.bktl'); await T(page, '[data-b=xona]').tap(); const b = T(page, '.bkx .tel-seg button'); await expect(b.first()).toBeVisible();
+  const qator = await b.evaluateAll(l => l.map(e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(q => Math.round(q.top))).size; }));
+  expect(qator).toEqual(qator.map(() => 1)); expect(await yomon(page, '.bktl')).toEqual([]);
+});
