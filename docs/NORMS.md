@@ -37,6 +37,7 @@ Mos kelmadi. 1- va 2-farq alohida PR da tuzatiladi (#1179), qolganlari egasi qar
 | 4 | Toʻldiruvchili karkas: «е» va «ж» qatorlari har xil (8 ball: 24 (7) va 21 (6)) | «е/ж» deb yozilgan, balandlik «е» dan | Izoh notoʻgʻri, «ж» uchun chegara yuqori |
 | 5 | 9-izoh: balandlik va qavatdan hal qiluvchisi — qavatlar soni | Ikkalasidan biri oshsa «mos emas» | Baland qavatli binoda ortiqcha «mos emas» |
 | 6 | ShNQ 2.01.06-25 faqat 70 m dan baland binoga tegishli (2-bob). Undan pastda 3.1-jadval chegarasi faqat maxsus texnik shartlar bilan oʻzgaradi (5-izoh) | Jadval chegarasidan baland har qanday monolit bino 100 m gacha shu ShNQ ga yuboriladi | 9 ballda 50–70 m li bino «koʻrib chiqish» oladi, lekin izohda notoʻgʻri hujjat koʻrsatiladi |
+| 7 | Ravoq cheklangan: bogʻlamli karkas (1.2.2 б) 12 / 9 / 7,5 / 6 / 6 m (7 / 8 / 9 / >9 / 9* ball). Monolit devorda >9 va 9* ballda ravoq 7 va 5 m, qadam 4,2 va 3,6 m (2 а); ravoq 9 va 7,2 m, qadam 6,6 va 6,0 m (2 б) | Faqat karkas ramalari qadami tekshiriladi (`axes.ts`, T5) | Keng ravoqli reja yoki 9* da 3,6 m dan keng qadam ogohlantirishsiz oʻtadi |
 
 Matn yetishmaydi: ShNQ 2.01.02-04 ning 6.19¹-bandi (buyruq 01/2-11, 18.03.2026) va 3.8-bandining yangi tahriri (01/2-19, 12.05.2026) kutubxonaga qoʻshilmagan. 2004-yil matni skanerlangan, imlo xatolari bor.
 
@@ -67,5 +68,5 @@ Matn yetishmaydi: ShNQ 2.01.02-04 ning 6.19¹-bandi (buyruq 01/2-11, 18.03.2026)
 - Insolyatsiya bilan masofani qisqartirish rasmiy hisob talab qilsa, Lab hisobi uning oʻrnini bosmaydi.
 
 ## 7. Egasi hal qiladigan savollar
-- [ ] 3-boʻlimdagi 3–6-farqlar tuzatilsinmi? Qabul testi oldin koʻrsatiladi (`CLAUDE.md` §8).
+- [ ] 3-boʻlimdagi 3–7-farqlar tuzatilsinmi? Qabul testi oldin koʻrsatiladi (`CLAUDE.md` §8).
 - [ ] VM 981 oʻrniga qaysi hujjat amal qiladi? Suv xoʻjaligi vazirligidan soʻrash kerak.
