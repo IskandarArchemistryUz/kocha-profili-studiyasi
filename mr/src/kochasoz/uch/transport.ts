@@ -13,7 +13,7 @@ export const TOSHKENT = { kuzov: '#e9edf2', chiziq: '#86b898', tom: '#f1f3f6' };
 const RANG: Record<string, [string, number, number, string?, number?]> = {   // rang, gʻadir-budurlik, metall, nur, kuchi
   kuzov: [TOSHKENT.kuzov, 0.85, 0, TOSHKENT.kuzov, 0.14], chiziq: [TOSHKENT.chiziq, 0.8, 0], tom: [TOSHKENT.tom, 0.85, 0, TOSHKENT.tom, 0.12], oyna: ['#a6b0bc', 0.35, 0.05], ich: ['#8d98a4', 0.6, 0], oychok: ['#cfd5dc', 0.7, 0], rama: ['#c3cad2', 0.7, 0], qora: ['#a3abb7', 0.8, 0], chok: ['#bfc6d0', 0.8, 0], choq: ['#b5bcc6', 0.8, 0],
   plastik: ['#a3abb7', 0.85, 0], soya: ['#6f7883', 1, 0], shina: ['#868f9a', 0.92, 0], disk: ['#e3e8ee', 0.7, 0], disk_ich: ['#b4bcc6', 0.7, 0], garmon: ['#b5bcc6', 0.9, 0],
-  chiroq: ['#ffffff', 0.4, 0, '#fffaf0', 0.35], korpus: ['#96a0ac', 0.6, 0], orqa: ['#d09a94', 0.6, 0, '#d09a94', 0.1], sariq: ['#e6cfa2', 0.6, 0, '#e6cfa2', 0.1], tablo: ['#fff1cf', 0.6, 0, '#fff1cf', 0.4], raqam: ['#fbfbf9', 0.7, 0], kulrang: ['#cdd3da', 0.8, 0],
+  chiroq: ['#ffffff', 0.4, 0, '#fffaf0', 0.35], korpus: ['#96a0ac', 0.6, 0], orqa: ['#d09a94', 0.6, 0, '#d09a94', 0.1], sariq: ['#e6cfa2', 0.6, 0, '#e6cfa2', 0.1], tablo: ['#fff1cf', 0.6, 0, '#fff1cf', 0.4], raqam: ['#fbfbf9', 0.7, 0], kulrang: ['#cdd3da', 0.8, 0], taksi: ['#e9c15f', 0.6, 0, '#e9c15f', 0.2],
 };
 const KON = '#434d58', TASHQI = ['kuzov', 'oyna', 'tom', 'chiziq', 'shina', 'garmon', 'qora'];
 const mats = new Map<string, THREE.MeshStandardMaterial>();
@@ -266,8 +266,28 @@ const KROSS: Avto = { L: 4.55, W: 1.87, wb: 2.72, fo: 0.88, r: 0.37, y0: 0.22, u
   yel: [[-2.275, 0.94], [-1.5, 1.03], [0, 0.99], [1.4, 0.96], [2.0, 0.89], [2.275, 0.79]],
   dlo: [[-1.78, 1.24], [-1.55, 1.085], [0.72, 1.03], [0.88, 1.05], [0.36, 1.43], [0.1, 1.535], [-0.9, 1.545], [-1.5, 1.475]], old: [1.0, 0.27], orqa: [-2.16, -1.72] };
 
-export type Yangi = 'avtobus12' | 'avtobus18' | 'tramvay' | 'sedan' | 'krossover';
-const QUR: Record<Yangi, () => Geos> = { avtobus12: bus12, avtobus18: bus18, tramvay, sedan: () => yengil(SEDAN), krossover: () => yengil(KROSS) };
+/** Yetkazib berish furgoni 5,6 m — yuk tushirish joyi uchun */
+function furgon(): Geos {
+  const G: Geos = new Map(), L = 5.6, W = 1.98, H = 2.42, h = L / 2, r = 0.34, fa = h - 0.92, ra = fa - 3.3, y0 = 0.24;
+  const q = uzunKuzov({ L, W, y0, H, ys: [0.42, 0.7, 1.0, 1.22, 1.6, 2.0, 2.2], ich: y => y > 1.05 ? (y - 1.05) * 0.075 : 0, tomR: 0.16, tomIch: 0.2,
+    old: { len: 0.38, n: 3, ta: 2.5, prof: curve([[0.24, 0.05], [0.6, 0], [0.92, 0.06], [1.08, 0.3], [1.22, 0.62], [1.6, 0.92], [2.0, 1.22], [2.42, 1.55]]) }, orqa: { len: 0.12, n: 5, ta: 1, prof: curve([[0.24, 0.02], [0.6, 0], [2.4, 0.05]]) }, arka: [ra, fa].map(z => ({ z, r: r + 0.05, y: r })) });
+  for (const v of YON) {
+    q.cut(v, [[-h, 0.2], [h, 0.2], [h, 0.4], [-h, 0.4]], 'plastik', ['kuzov']);
+    q.cut(v, round([[0.62, 1.2], [1.98, 1.2], [1.42, 1.95], [0.62, 1.98]], 0.06, 2), 'oyna', ['kuzov'], 0.2);
+    for (const z of [0.52, -0.72]) q.cut(v, rect(z - 0.008, 0.42, z + 0.008, 2.1), 'chok', ['kuzov']); q.cut(v, rect(-2.5, 1.34, 0.5, 1.352), 'chok', ['kuzov']); q.cut(v, rect(0.68, 1.02, 0.86, 1.06), 'qora', ['kuzov']); q.cut(v, rect(-0.64, 1.02, -0.46, 1.06), 'qora', ['kuzov']);
+  }
+  q.cut('old', round([[-0.86, 1.2], [0.86, 1.2], [0.74, 1.98], [-0.74, 1.98]], 0.09, 3), 'oyna', ['kuzov'], 0.2); for (const s of [-1, 1]) q.cut('old', round([[s * 0.55, 0.78], [s * 0.93, 0.8], [s * 0.93, 0.98], [s * 0.6, 0.93]], 0.03, 2), 'chiroq', ['kuzov'], 0.1);
+  q.cut('old', round([[-0.5, 0.5], [0.5, 0.5], [0.46, 0.76], [-0.46, 0.76]], 0.04, 2), 'qora', ['kuzov'], 0.1); q.cut('old', rect(-0.9, 0.2, 0.9, 0.42), 'plastik', ['kuzov']);
+  q.cut('orqa', rect(-0.008, 0.45, 0.008, 2.15), 'chok', ['kuzov']); for (const s of [-1, 1]) { q.cut('orqa', rect(Math.min(s * 0.84, s * 0.95), 1.0, Math.max(s * 0.84, s * 0.95), 1.5, 0.03, 1), 'orqa', ['kuzov'], 0.1); q.cut('orqa', round([[s * 0.12, 1.42], [s * 0.72, 1.42], [s * 0.7, 1.95], [s * 0.12, 1.95]], 0.05, 2), 'oyna', ['kuzov'], 0.1); } q.cut('orqa', rect(-0.9, 0.2, 0.9, 0.42), 'plastik', ['kuzov']);
+  shell(G, q); for (const z of [ra, fa]) { oyiq(G, W, z, r, r + 0.05, y0, 0.4); for (const s of [-1, 1] as const) gildirak(G, s * (W / 2 - 0.03), z, s, r, 0.22, 'yuk'); }
+  put(G, 'plastik', box(W - 0.3, 0.04, L - 0.6, 0, y0 + 0.03, 0)); for (const s of [-1, 1]) put(G, 'qora', rbox(0.17, 0.26, 0.12, s * (W / 2 + 0.05), 1.32, 1.66, 0.04));
+  return G;
+}
+/** Taksi: sedan, tomida belgisi bilan */
+function taksi(): Geos { const G = yengil(SEDAN); put(G, 'taksi', rbox(0.56, 0.13, 0.2, 0, 1.53, -0.25, 0.03)); put(G, 'qora', box(0.62, 0.02, 0.22, 0, 1.462, -0.25)); return G; }
+
+export type Yangi = 'avtobus12' | 'avtobus18' | 'tramvay' | 'sedan' | 'krossover' | 'furgon' | 'taksi';
+const QUR: Record<Yangi, () => Geos> = { avtobus12: bus12, avtobus18: bus18, tramvay, sedan: () => yengil(SEDAN), krossover: () => yengil(KROSS), furgon, taksi };
 const kesh = new Map<Yangi, Map<string, THREE.BufferGeometry>>();
 /** Kontur: tashqi yuzalar normal boʻylab 2 sm kengaytirilib, faqat orqa yuzlari chiziladi */
 function kontur(G: Geos, w = 0.02): THREE.BufferGeometry {

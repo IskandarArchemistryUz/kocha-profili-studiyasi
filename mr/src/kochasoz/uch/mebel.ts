@@ -5,11 +5,12 @@
  * Oʻqlar: uzunlik X boʻylab, old tomon +Z, +Y tepaga; nol nuqta — yer sathida, markazda. Fonarda yoʻl tomoni +Z.
  */
 import * as THREE from 'three';
+import { tr } from '../../i18n';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export type MebelKind = 'fonar1' | 'fonar2' | 'fonarp' | 'skameyka' | 'skameyka_s' | 'urna' | 'bekat' | 'velo' | 'bollard' | 'vazon' | 'panjara' | 'kafe' | 'brt' | 'trambekat'
-  | 'iqlim' | 'svetofor' | 'belgi' | 'stela' | 'favvoracha' | 'zaryad' | 'tosiq' | 'kiosk' | 'urna3' | 'vazon_d' | 'samokat' | 'pergola' | 'velonaves' | 'parklet';
+  | 'iqlim' | 'svetofor' | 'belgi' | 'stela' | 'favvoracha' | 'zaryad' | 'tosiq' | 'kiosk' | 'urna3' | 'vazon_d' | 'samokat' | 'pergola' | 'velonaves' | 'parklet' | 'shpalera' | 'buta' | 'pavilyon' | 'peshtaxta' | 'yuk' | 'taksibelgi';
 export const MEBEL: Record<MebelKind, { name: string; w: number; d: number; h: number; dk: string }> = {
   fonar1: { name: 'Yoʻl fonari, bir shoxli', w: 0.3, d: 1.9, h: 8, dk: 'О2.2' }, fonar2: { name: 'Yoʻl fonari, ikki shoxli', w: 0.3, d: 3.8, h: 10, dk: 'О1.2' }, fonarp: { name: 'Piyoda fonari', w: 0.5, d: 0.5, h: 4, dk: 'О4.1' },
   skameyka: { name: 'Skameyka, suyanchiqli', w: 1.8, d: 0.6, h: 0.84, dk: 'С2' }, skameyka_s: { name: 'Skameyka, suyanchiqsiz', w: 1.8, d: 0.5, h: 0.43, dk: 'С4' }, urna: { name: 'Urna', w: 0.4, d: 0.4, h: 0.6, dk: 'У1.1' },
@@ -26,8 +27,11 @@ export const MEBEL: Record<MebelKind, { name: string; w: number; d: number; h: n
   kiosk: { name: 'Kiosk', w: 3, d: 2.5, h: 3, dk: '' }, urna3: { name: 'Saralash urnasi', w: 1.2, d: 0.4, h: 1, dk: 'У5.3' }, vazon_d: { name: 'Vazon, doira', w: 1.3, d: 1.3, h: 0.75, dk: 'И4.1' },
   samokat: { name: 'Samokat turargohi', w: 3, d: 1.5, h: 1.15, dk: '' }, pergola: { name: 'Pergola', w: 3.5, d: 2.9, h: 3.09, dk: 'ПВ5.1' }, velonaves: { name: 'Velo turargoh, tomli', w: 4, d: 2, h: 2.75, dk: 'В3.1' },
   parklet: { name: 'Parklet', w: 5, d: 2.1, h: 2.5, dk: '' },   // avtoturargoh oʻrnida; old tomoni (+Z) — yoʻlak
+  shpalera: { name: 'Shpalera (2 m boʻlak)', w: 2, d: 0.55, h: 1.75, dk: '' }, buta: { name: 'Buta', w: 1.1, d: 1.0, h: 0.8, dk: '' },
+  pavilyon: { name: 'Savdo pavilyoni', w: 6.4, d: 3.2, h: 3.4, dk: 'P2.3 4.4.3' }, peshtaxta: { name: 'Ochiq savdo peshtaxtasi', w: 2, d: 1.2, h: 2.6, dk: 'P2.3 4.4.5' },
+  yuk: { name: 'Yuk tushirish joyi belgisi', w: 7.6, d: 2.2, h: 0.02, dk: '' }, taksibelgi: { name: 'Taksi joyi belgisi', w: 5.8, d: 2.2, h: 0.02, dk: '' },
 };
-const RANG: Record<string, [string, number, number]> = { metall: ['#6b757b', 0.5, 0.15], yogoch: ['#d3b688', 0.75, 0], beton: ['#dedbd5', 0.9, 0], mato: ['#f5f3ec', 0.9, 0], nur: ['#fff3d2', 0.4, 0], shisha: ['#b4c6cf', 0.08, 0.1], tuproq: ['#93806f', 1, 0], barg: ['#93ad86', 0.9, 0], barg2: ['#a9c09b', 0.9, 0], ekran: ['#eef1f1', 0.4, 0], ichi: ['#565f65', 0.9, 0], plita: ['#e3dfd6', 0.95, 0], taktil: ['#ead3a0', 0.9, 0], yashil: ['#7db58f', 0.6, 0], oq: ['#f2f1ec', 0.55, 0], kok: ['#7d9cc0', 0.6, 0], dk: ['#4f8f97', 0.6, 0], qizil: ['#cf8a80', 0.6, 0], tiniq: ['#c3d2d8', 0.05, 0.1], panel: ['#66768a', 0.35, 0.1], suv: ['#a9cbd8', 0.15, 0.1] };
+const RANG: Record<string, [string, number, number]> = { metall: ['#6b757b', 0.5, 0.15], yogoch: ['#d3b688', 0.75, 0], beton: ['#dedbd5', 0.9, 0], mato: ['#f5f3ec', 0.9, 0], nur: ['#fff3d2', 0.4, 0], shisha: ['#b4c6cf', 0.08, 0.1], tuproq: ['#93806f', 1, 0], barg: ['#93ad86', 0.9, 0], barg2: ['#a9c09b', 0.9, 0], ekran: ['#eef1f1', 0.4, 0], ichi: ['#565f65', 0.9, 0], plita: ['#e3dfd6', 0.95, 0], taktil: ['#ead3a0', 0.9, 0], yashil: ['#7db58f', 0.6, 0], oq: ['#f2f1ec', 0.55, 0], kok: ['#7d9cc0', 0.6, 0], dk: ['#4f8f97', 0.6, 0], qizil: ['#cf8a80', 0.6, 0], tiniq: ['#c3d2d8', 0.05, 0.1], panel: ['#66768a', 0.35, 0.1], sariq: ['#dcb65f', 0.85, 0], suv: ['#a9cbd8', 0.15, 0.1] };
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 const mat = (n: string): THREE.MeshStandardMaterial => { let m = mats.get(n); if (!m) { const [c, r, me] = RANG[n]; m = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: me }); m.name = n; if (n === 'nur') { m.emissive.set('#ffe9b8'); m.emissiveIntensity = 0.5; } if (n === 'shisha' || n === 'tiniq') { m.transparent = true; m.opacity = n === 'tiniq' ? 0.16 : 0.38; m.side = THREE.DoubleSide; m.depthWrite = false; } if (n === 'mato') m.side = THREE.DoubleSide; mats.set(n, m); } return m; };
 
@@ -83,6 +87,16 @@ function orindiq(q: Q, w: number, cx: number, cy: number, cz: number, back = tru
 }
 const barglar = (q: Q, x0: number, x1: number, y: number, dz: number, n: number): void => { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = i * 2.399, l = 0.3 + 0.16 * Math.abs(Math.sin(i * 1.7)), g = new THREE.ConeGeometry(0.026, l, 4, 1, true); g.translate(0, l / 2, 0); g.rotateZ(0.42 * Math.sin(a)); g.rotateX(0.42 * Math.cos(a * 1.3)); q.add(i % 3 ? 'barg' : 'barg2', g, [x0 + (x1 - x0) * t, y, dz * Math.sin(a)]); } };
 
+/** Barg sirti: nuqtalar notekis suriladi, yuzalar qirrali qoladi */
+function barq(g: THREE.BufferGeometry, k: number): THREE.BufferGeometry {
+  const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = (a: number): number => Math.sin(x * 23.1 + a) * Math.cos(y * 19.7 + a * 1.7) + 0.7 * Math.sin(z * 27.3 + x * 11 + a * 2.3); P.setXYZ(i, x + k * 0.5 * n(1), y + k * 0.6 * n(2.4), z + k * n(4.1)); }
+  const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); return f;
+}
+/** Yoʻl belgisi chizigʻi: joy konturi, qiya — ichida qiya chiziqlar (yuk tushirish). Boshidagi yozuv — buildMebel da */
+function belgi(q: Q, w: number, d: number, qiya: boolean): void {
+  for (const s of [-1, 1]) q.box('sariq', w, 0.012, 0.1, 0, 0.012, s * (d / 2 - 0.05)).box('sariq', 0.1, 0.012, d, s * (w / 2 - 0.05), 0.012, 0);
+  if (qiya) for (let x = -w / 2 + 0.5; x < w / 2 - d + 0.3; x += 0.8) { if (x < -w / 2 + 1.0) continue; q.bar('sariq', [x, 0.012, -d / 2 + 0.1], [x + d - 0.2, 0.012, d / 2 - 0.1], 0.07, 0.012); }
+}
 /** Osma tablo korpusi: yoʻlakka koʻndalang (piyoda yurib kelayotganda oʻqiydi), ekranlari ikki yuzda — TABLO */
 function osma(q: Q, x: number, yTom: number, z: number, h = 0.34): void { q.box('ichi', 0.09, h, 1.24, x, yTom - 0.03 - h / 2, z, 0.015); for (const k of [-1, 1]) q.box('metall', 0.03, 0.08, 0.03, x, yTom + 0.02, z + k * 0.45); }
 /** Oʻrta platforma: +Z — chiqish (transport) tomoni, −Z — qatnov tomoni, panjara bilan toʻsilgan */
@@ -199,6 +213,20 @@ Object.assign(QUR, {
     orindiq(q, 1.8, -1.05, y, zb + 0.5); orindiq(q, 1.8, 1.05, y, zb + 0.5);
     for (const x of [-1.05, 1.05]) q.lathe('metall', [[0.2, y], [0.2, y + 0.015], [0.03, y + 0.03], [0.03, y + 0.7]], 14, [x, 0, 0.12]).lathe('yogoch', [[0.001, y + 0.7], [0.32, y + 0.7], [0.32, y + 0.73], [0.001, y + 0.73]], 22, [x, 0, 0.12]);
     q.lathe('metall', [[0.24, y], [0.24, y + 0.05], [0.022, y + 0.06], [0.022, 2.5]], 12, [0, 0, 0.1]).lathe('mato', [[1.25, 2.12], [0.62, 2.33], [0.02, 2.48]], 8, [0, 0, 0.1]); },
+  shpalera: (q: Q) => { q.box('beton', 2, 0.45, 0.55, 0, 0.225, 0, 0.015).box('tuproq', 1.9, 0.02, 0.45, 0, 0.445, 0); for (const x of [-0.88, 0, 0.88]) q.box('metall', 0.04, 1.3, 0.04, x, 1.05, 0); for (const y of [0.62, 0.98, 1.34, 1.68]) q.box('metall', 1.8, 0.025, 0.025, 0, y, 0);   // tutqich ustida oʻrmalovchi oʻsimlik
+    q.add('barg', barq(new THREE.BoxGeometry(1.96, 1.22, 0.36, 22, 14, 4), 0.045), [0, 1.08, 0]); q.add('barg2', barq(new THREE.BoxGeometry(1.9, 0.1, 0.32, 22, 1, 4), 0.05), [0, 1.7, 0]); },
+  buta: (q: Q) => [[0, 0.36, 0, 0.42, 0], [0.32, 0.27, 0.12, 0.3, 1], [-0.3, 0.29, -0.08, 0.32, 1], [0.05, 0.25, 0.3, 0.27, 0], [-0.08, 0.24, -0.32, 0.26, 0]].forEach(([x, y, z, r, k]) => { const g = new THREE.IcosahedronGeometry(r, 2); g.scale(1, 0.92, 1); q.add(k ? 'barg2' : 'barg', barq(g, 0.035), [x, y, z]); }),
+  pavilyon: (q: Q) => { const w = 6.4, d = 3.2, H = 3.2; q.box('metall', w, 0.12, d, 0, 0.06, 0).box('metall', w + 0.4, 0.2, d + 0.5, 0, H + 0.1, 0.05, 0.03).box('nur', w - 0.6, 0.012, 0.05, 0, H - 0.01, d / 2 - 0.3);
+    for (const x of [-1, -1 / 3, 1 / 3, 1]) q.box('metall', 0.09, H, 0.09, x * (w / 2 - 0.05), H / 2, d / 2 - 0.05); for (const x of [-1, 1]) q.box('metall', 0.09, H, 0.09, x * (w / 2 - 0.05), H / 2, -d / 2 + 0.05);
+    for (let i = 0; i < 46; i++) q.box('yogoch', 0.11, H - 0.15, 0.03, -w / 2 + 0.13 + i * (w - 0.26) / 45, H / 2 + 0.04, -d / 2 + 0.04); for (const s of [-1, 1]) { for (let i = 0; i < 12; i++) q.box('yogoch', 0.03, H - 0.15, 0.11, s * (w / 2 - 0.03), H / 2 + 0.04, -d / 2 + 0.13 + i * 0.14); q.box('shisha', 0.014, H - 0.75, d / 2 - 0.1, s * (w / 2 - 0.05), 1.55, d / 4); }
+    for (const c of [-1, 1]) q.box('shisha', w / 3 - 0.14, H - 0.75, 0.014, c * w / 3 * 0.985, 1.55, d / 2 - 0.05).box('metall', w / 3 - 0.12, 0.05, 0.05, c * w / 3 * 0.985, 0.2, d / 2 - 0.05);   // ikki yonda vitrina, oʻrtada eshik
+    for (const s of [-1, 1]) q.box('shisha', 0.94, 2.3, 0.014, s * 0.49, 1.29, d / 2 - 0.05).box('metall', 0.03, 0.9, 0.05, s * 0.09, 1.2, d / 2 - 0.01); q.box('metall', w / 3, 0.06, 0.06, 0, 2.48, d / 2 - 0.05).box('dk', w - 0.2, 0.42, 0.05, 0, H - 0.24, d / 2 - 0.02);
+    for (const x of [-2.1, 2.1]) { q.box('yogoch', 1.7, 0.9, 0.45, x, 0.57, 0.5, 0.01); for (const y of [1.1, 1.6, 2.1]) q.box('yogoch', 1.8, 0.03, 0.32, x, y, -d / 2 + 0.28); for (let i = 0; i < 15; i++) q.box(['kok', 'oq', 'yashil', 'dk'][i % 4], 0.2, 0.26, 0.18, x - 0.72 + (i % 5) * 0.36, 1.245 + Math.floor(i / 5) * 0.5, -d / 2 + 0.28); }
+    const m = new THREE.BoxGeometry(w - 0.4, 0.03, 0.9); m.rotateX(0.16); q.add('mato', m, [0, 2.72, d / 2 + 0.4]); },
+  peshtaxta: (q: Q) => { const w = 2, d = 1.2; for (const x of [-1, 1]) for (const z of [-1, 1]) q.box('metall', 0.05, z > 0 ? 2.35 : 2.55, 0.05, x * (w / 2 - 0.05), z > 0 ? 1.175 : 1.275, z * (d / 2 - 0.05)); q.box('yogoch', w - 0.06, 0.62, 0.03, 0, 0.42, d / 2 - 0.16);
+    for (const [y, z] of [[0.82, 0.32], [1.0, -0.06], [1.18, -0.4]]) { q.box('yogoch', w - 0.12, 0.03, 0.36, 0, y, z); for (let i = 0; i < 5; i++) { const x = -0.74 + i * 0.37, c = ['qizil', 'yashil', 'taktil', 'barg2', 'qizil', 'barg', 'taktil'][(i + Math.round(y * 10)) % 7]; q.box('yogoch', 0.33, 0.1, 0.32, x, y + 0.06, z, 0.008); for (let k = 0; k < 6; k++) q.add(c, new THREE.IcosahedronGeometry(0.055, 1), [x - 0.1 + (k % 3) * 0.1, y + 0.13, z - 0.06 + Math.floor(k / 3) * 0.12]); } }   // meva-sabzavot yashiklari
+    for (let i = 0; i < 8; i++) { const g = new THREE.BoxGeometry((w + 0.24) / 8, 0.025, d + 0.5); g.rotateX(0.14); q.add(i % 2 ? 'mato' : 'yashil', g, [-(w + 0.24) / 2 + (i + 0.5) * (w + 0.24) / 8, 2.5, 0.08]); } },
+  yuk: (q: Q) => belgi(q, 7.6, 2.2, true), taksibelgi: (q: Q) => belgi(q, 5.8, 2.2, false),
 });
 /** Osma tablo ekranlari: [x, y markaz, z] — ikki yuzli, X oʻqiga tik */
 const TABLO: Partial<Record<MebelKind, P3[]>> = { iqlim: [[-3.46, 2.42, 0.55], [3.46, 2.42, 0.55]], brt: [[-4.75, 3.1, 0.25], [4.75, 3.1, 0.25]], trambekat: [[-5.5, 2.7, 0.25], [5.5, 2.7, 0.25]] };
@@ -218,11 +246,19 @@ function nomMat(matn = 'Bekat nomi'): THREE.MeshStandardMaterial | null {
   g.fillStyle = '#6fa883'; g.fillRect(0, 0, 1200, 120); g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(24, 22, 76, 76, 12); g.fill(); g.fillStyle = '#6fa883'; g.font = '700 60px Archivo, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('A', 62, 63); g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.font = '700 62px Archivo, Arial, sans-serif'; g.fillText(matn, 128, 63);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; nm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }); nm.name = 'nom'; return nm;
 }
+/** Yerdagi yozuv */
+const yoz = new Map<string, THREE.MeshStandardMaterial>();
+function yozuv(matn: string): THREE.MeshStandardMaterial | null {
+  let m = yoz.get(matn); if (m || typeof document === 'undefined') return m ?? null; const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); if (!g) return null;
+  g.fillStyle = '#c99a35'; g.font = '700 170px Archivo, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(matn, 256, 136, 500); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  m = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.9 }); m.name = 'yozuv'; yoz.set(matn, m); return m;
+}
 const kesh = new Map<MebelKind, Map<string, THREE.BufferGeometry>>();
 export function buildMebel(kind: MebelKind): THREE.Group {
   let g = kesh.get(kind); if (!g) { const q = new Q(); QUR[kind](q); g = new Map([...q.g].map(([m, a]) => [m, mergeVertices(mergeGeometries(a), 1e-4)] as const)); kesh.set(kind, g); }
   const o = new THREE.Group(); o.name = MEBEL[kind].name; o.userData.mebel = kind; g.forEach((geo, m) => { const e = new THREE.Mesh(geo, mat(m)); e.name = m; e.castShadow = m !== 'shisha' && m !== 'tiniq'; e.receiveShadow = true; o.add(e); });
   const tb = TABLO[kind]; if (tb) { if (!ek) tabloYangila(); if (ek) for (const [x, y, z] of tb) for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.307), ek.m); e.name = 'tablo'; e.position.set(x + s * 0.047, y, z); e.rotation.y = s * Math.PI / 2; o.add(e); } }
+  if (kind === 'yuk') { const m = yozuv(tr('YUK')); if (m) { const e = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), m); e.name = 'yozuv'; e.rotation.x = -Math.PI / 2; e.rotation.z = Math.PI / 2; e.position.set(-3.3, 0.024, 0); o.add(e); } }
   if (kind === 'iqlim') { const m = nomMat(); if (m) { const e = new THREE.Mesh(new THREE.PlaneGeometry(2.48, 0.248), m); e.name = 'nom'; e.position.set(1.95, 2.5, 1.6385); o.add(e); } }
   return o;
 }
