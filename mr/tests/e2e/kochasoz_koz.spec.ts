@@ -1,7 +1,8 @@
-import { test, expect } from './fx';
+import { test, expect as kut } from './fx';
+const expect = kut.configure({ timeout: 45_000 });   // CI da videokarta yoʻq — sahna sekin chiziladi
 /** Koʻchasoz B · Koʻz balandligi (25.12, egasi soʻradi): piyoda, bola, velosipedchi, haydovchi koʻrinishlari — modellar bilan; yurish, qarash, «Chizma» uslubi */
 test('B · Koʻz balandligi: toʻrt kuzatuvchi, yurish va qaytish', async ({ page }) => {
-  test.setTimeout(120_000); await page.setViewportSize({ width: 1440, height: 900 });
+  test.setTimeout(240_000); await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => localStorage.setItem('mr-lang', 'uz')); await page.goto('./kochasoz.html?asosiy=1&beta=0#/b');
   const tg = (t: string) => page.locator('.ws-b main .seg button', { hasText: t }), w = page.locator('[data-axo3d]'), cap = w.locator('.cap');
   await tg('Koʻz balandligi').click(); await expect(w).toHaveAttribute('data-tayyor', '1', { timeout: 30_000 }); await expect(cap).toContainText('Piyoda koʻzi · 1,6 m'); await expect(w.locator('.qb')).toBeHidden();

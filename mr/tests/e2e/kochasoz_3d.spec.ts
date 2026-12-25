@@ -1,4 +1,5 @@
-import { test, expect } from './fx';
+import { test, expect as kut } from './fx';
+const expect = kut.configure({ timeout: 45_000 });   // CI da videokarta yoʻq — sahna sekin chiziladi
 
 /** Koʻchasoz B · Aksonometriya (25.12: alohida «3D» yoʻq, modellar shu yerda): aylantirish, masshtab, yer osti qatlami, «Chizma» uslubi, PNG */
 type P = import('@playwright/test').Page;
@@ -14,6 +15,7 @@ const och = async (page: P, lang = 'uz') => {
 const rasm = (page: P) => page.evaluate(() => (document.querySelector('[data-axo3d] canvas') as HTMLCanvasElement).toDataURL('image/png').length);
 
 test('B · Aksonometriya: chiziladi, aylanadi, yaqinlashadi; «Chizma» va Rejada olib tashlanadi', async ({ page }) => {
+  test.setTimeout(240_000);
   await och(page);
   const w = page.locator('[data-axo3d]'), cv = w.locator('canvas');
   await expect(w.locator('.cap')).toContainText('Aksonometriya');
@@ -30,6 +32,7 @@ test('B · Aksonometriya: chiziladi, aylanadi, yaqinlashadi; «Chizma» va Rejad
 });
 
 test('B · Aksonometriya: PNG eksport va ruscha', async ({ page }) => {
+  test.setTimeout(240_000);
   await och(page, 'ru');
   await expect(page.locator('[data-axo3d] .cap')).toContainText('Перетащите');
   await page.locator('[data-ksexp]').click();

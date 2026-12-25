@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { buildAxo, axoLG, ortaTur, type AxoSection } from '../../src/kochasoz/axo3d';
+import { otishQamrov, buildAxo, axoLG, ortaTur, type AxoSection } from '../../src/kochasoz/axo3d';
 import { konturQur } from '../../src/kochasoz/uch/kontur';
 import { kozBosh, kozJoy, kozKadr, kozQur, KOZ } from '../../src/kochasoz/uch/koz';
 import { MEBEL, buildMebel, type MebelKind } from '../../src/kochasoz/uch/mebel';
@@ -60,6 +60,18 @@ describe('Koʻchasoz 3D', () => {
     let sh = 0; S.traverse(o => { if (o.name === 'shaffof') sh++; }); expect(sh).toBe(0);
     const b = new THREE.Box3().setFromObject(S); expect(b.min.z).toBeLessThan(-70); expect(b.max.z).toBeGreaterThan(110);
     for (const k of [3, 4, 5, 6] as const) { const j = kozJoy(sec, k); cam.position.set(j.x, j.y + KOZ[k].m, kozBosh(K, j.x)); kozKadr(K, cam); for (const n of K.narsa) if (n.o.visible && n.tur !== 'daraxt') expect(n.b.containsPoint(cam.position)).toBe(false); }
+  });
+  it('oʻtish joyi trotuardan trotuargacha uzluksiz: gazon yoʻq, bordyur zinasi yoʻq, ustida mashina va daraxt turmaydi', () => {
+    const G: AxoSection['els'][] = [
+      [['front', 3], ['piy', 3], ['yash', 3, { daraxt: true, orin: true, buta: true }], ['mebel', 0.6, { fonar: true }], ['park', 2.5, { mashina: true }], ['qat', 3.5, { zebra: true }], ['med', 4, { daraxt: true, fonar: true }], ['qat', 3.5, { zebra: true }], ['park', 2.5, { mashina: true }], ['mebel', 0.6], ['yash', 3, { daraxt: true }], ['piy', 3]],
+      [['piy', 3], ['velo', 1.8], ['yash', 2, { daraxt: true }], ['bus', 3.75], ['qat', 3.25, { zebra: true }], ['tram', 6], ['qat', 3.25, { zebra: true }], ['velo', 1.8], ['piy', 3]], [['piy', 3], ['qat', 3.5, { zebra: true }], ['qat', 3.5], ['piy', 3]]];
+    for (const els of G) {
+      const rl = els.reduce((a, e) => a + e[1], 0), S = buildAxo({ els, rl, bL: 0, bR: 0 }, 'rangli').scene, q = otishQamrov(els)!, yer: THREE.Object3D[] = [], ustida: string[] = []; S.updateMatrixWorld(true);
+      S.children[0].children.forEach(o => { const u = o.userData; if (u.mebel || u.odam || u.transport || u.daraxt) { const b = new THREE.Box3().setFromObject(o); if (!u.odam && (u.daraxt ? o.position.z > 1.5 && o.position.z < 5.5 : b.max.z > 1.6 && b.min.z < 5.4) && b.max.x > 6 && b.min.x < rl - 3) ustida.push(String(u.mebel ?? u.transport ?? 'daraxt')); } else if ((o as THREE.Mesh).isMesh) yer.push(o); });
+      expect(ustida).toEqual([]);
+      const x0 = els.slice(0, q.a + 1).reduce((a, e) => a + e[1], 0) - 1, x1 = els.slice(0, q.b).reduce((a, e) => a + e[1], 0) + 1, R = new THREE.Raycaster(); let old: number | null = null;
+      for (let x = x0; x <= x1; x += 0.1) { R.set(new THREE.Vector3(x + 0.003, 5, 3.52), new THREE.Vector3(0, -1, 0)); const h = R.intersectObjects(yer, false)[0], c = '#' + ((h.object as THREE.Mesh).material as THREE.MeshStandardMaterial).color.getHexString(); expect(c, `x=${x.toFixed(1)}`).not.toBe('#a5cc80'); if (old !== null) expect(Math.abs(h.point.y - old), `x=${x.toFixed(1)}`).toBeLessThan(0.075); old = h.point.y; }
+    }
   });
   it('bekat tablosi va kozirogi osti piyoda boshidan baland; old tomonda (yon devorlar orasida) toʻsiq yoʻq', () => {
     const g = buildMebel('iqlim'), v = new THREE.Vector3(); let past = 9; g.updateMatrixWorld(true);
