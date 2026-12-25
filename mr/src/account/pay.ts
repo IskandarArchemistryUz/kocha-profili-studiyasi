@@ -415,8 +415,8 @@ export async function siteGate(pid: string, ha: number): Promise<boolean> {
 }
 
 /** Tugma izohi uchun: eksport turi narxi (tanga, uchastka koeffitsienti bilan); egasi / hisob oʻchiq yoki narxlar hali yoʻq — null */
-/** E3 (11.11): soʻmdagi taxmin — 10 talik toʻplam narxi boʻyicha (39 000 / 10; ANDOZA) */
-export const UZS_PER_COIN = 3900;
+/** E3 (11.11): soʻmdagi taxmin — 10 talik toʻplam narxi boʻyicha (59 000 / 10, 18.12; server/src/prices.js PACKS p10) */
+export const UZS_PER_COIN = 5900;
 /** E3: tugma yorligʻi — faqat tanga («PDF · 5 tanga»), soʻmdagi taxmin — title (kursor ustiga kelganda). Narx nomaʼlum / egasi — asl yorliq */
 export function coinLabel(base: string, id: string): { text: string; title: string | null } {
   const n = itemPrice(id); if (n == null || !n) return { text: base, title: null };
