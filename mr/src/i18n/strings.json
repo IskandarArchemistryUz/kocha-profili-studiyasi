@@ -12556,6 +12556,8 @@
 "Qulf ochildi. Oʻlchami oʻzgarsa, Binokorda yasalgan koʻrinishi yashirinadi.": ["","Unlocked. If the size changes, the look made in Building Designer will be hidden.","Замок снят. Если изменить размер, вид из Конструктора зданий скроется."],
 "Bino qulflandi.": ["","Building locked.","Здание заблокировано."],
 "${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": ["","${a} is locked: its size, shape and floors stay the same. To change them, select the building and unlock it.","${a}: здание заблокировано, размер, форма и этажи не меняются. Чтобы изменить, выберите здание и снимите замок."],
-"${a} qulflangan, unga tegilmadi.": ["","${a} is locked and was left unchanged.","${a}: заблокировано, не изменено."]
+"${a} qulflangan, unga tegilmadi.": ["","${a} is locked and was left unchanged.","${a}: заблокировано, не изменено."],
+"Oq tuman masofasi": ["","Fog distance","Расстояние тумана"],
+"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": ["","Surroundings fade fully into the background at this distance from the site boundary","На этом расстоянии от границы участка окружение полностью растворяется в фоне"]
 }
 }

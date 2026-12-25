@@ -12555,5 +12555,7 @@
 "Qulf ochildi. Oʻlchami oʻzgarsa, Binokorda yasalgan koʻrinishi yashirinadi.": "Kilit açıldı. Boyut değişirse Bina Tasarımcısı'nda yapılan görünüm gizlenir.",
 "Bino qulflandi.": "Bina kilitlendi.",
 "${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": "${a} kilitli: boyutu, biçimi ve katları değişmez. Değiştirmek için binayı seçip kilidini açın.",
-"${a} qulflangan, unga tegilmadi.": "${a} kilitli, değiştirilmedi."
+"${a} qulflangan, unga tegilmadi.": "${a} kilitli, değiştirilmedi.",
+"Oq tuman masofasi": "Sis mesafesi",
+"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "Parsel sınırından bu mesafede çevre tamamen arka plana karışır"
 }

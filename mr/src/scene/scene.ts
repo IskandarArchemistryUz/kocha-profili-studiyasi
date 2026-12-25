@@ -27,7 +27,7 @@ import type { ULFeature, UserLayerMeta } from '../core/userlayers';
 import { endShapes } from '../core/streetends';
 import { projectStreetsGeo, CURB_R, CURB_R_RECON, clipLineToRings, tashqiYollar } from './streets3d';
 import { siteMask, outsideAs, siteFogUniforms, withSiteFog } from './siteFade';
-import { fogField, insideRings } from './fog';
+import { fogField, fogLimit, fogRange, FOG_R, insideRings } from './fog';
 import { CC } from './context3d';
 import { computePlan, interiorPoint, corridor, offsetLine } from '../core/plan';
 import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
@@ -2892,7 +2892,7 @@ export class Scene3D {
     });
     // 08.12: niqobli tuman — atrof, uzoq binolar va yer uslub foniga singadi (maydon — syncFog)
     for (const root of [...roots, this.ground]) root.traverse(o => { if ((o as THREE.Sprite).isSprite) return; const mm = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if (mm) for (const m of Array.isArray(mm) ? mm : [mm]) withSiteFog(m, this.fogU, o === this.ground || o.name === 'relyef'); });
-    this.fogU.sfgC.value.setHex(L ? hexN(L.bg) : 0xffffff); this.fogU.sfgM.value.w = L && this.fogF ? L.fog : 0; this.syncBaseVis();
+    this.fogU.sfgC.value.setHex(L ? hexN(L.bg) : 0xffffff); this.fogU.sfgM.value.w = L && this.fogF ? L.fog : 0; this.fogShape(); this.syncBaseVis();
     this.scene.background = new THREE.Color(L ? hexN(L.bg) : this.dark ? DARK.bg : GP ? GP.bg : S ? (this.gsc ? 0xffffff : S.bg) : 0xf4f3f1);   // c74: shablonda atrof oq; 11.11 — shablon fonining yer rangi
     (this.ground.material as THREE.MeshLambertMaterial).color.setHex(this.groundHex());
     for (const g of this.grid) { const gm = (g as THREE.LineSegments).material as THREE.LineBasicMaterial; gm.visible = !L?.fine; gm.color.setHex(L?.dark ? hexN(L.ctx.side) : L ? 0xffffff : this.dark ? DARK.gridTint : 0xffffff); }
@@ -2908,16 +2908,28 @@ export class Scene3D {
     const d = this.sun.position.clone().sub(this.sun.target.position).normalize(), E = (this.hemi?.intensity ?? 0) + this.sun.intensity * Math.max(0, d.y);
     this.fogU.sfgG.value = E > 0.05 && !this.lk?.dark ? Math.min(2, Math.PI / E) : 1;   // Studiya (qorongʻi) — qoplanmaydi: yorugʻlashtirsa jigarrang halqa chiqardi
   }
+  /** 25.12 (egasi): tuman masofasi, m — faqat uniform: maydon, geometriya va soya qayta hisoblanmaydi, bitta kadr chiziladi */
+  private fogR: number = FOG_R.def;
+  setFogRange(m: number): void { const v = fogRange(m); if (v === this.fogR) return; this.fogR = v; this.fogShape(); this.invalidate(); }
+  /** Siljitkichning eng uzoq qiymati (yuklangan atrof chetigacha) */
+  fogMax(doc: Project): number {
+    const c = doc.context, L = frame(doc.origin).toLocal;
+    return fogLimit(doc.site?.rings.map(q => q.map(L)), c.loaded ? c.radius : 0, c.area?.map(L));
+  }
+  private fogShape(): void {
+    const d = this.lastDoc, sat = this.ctx ? this.ctxSat : !!d && sceneBase(d.gstyle, d.context) === 'sputnik';
+    this.fogU.sfgK.value.set(Math.min(this.fogR, d ? this.fogMax(d) : FOG_R.max), sat ? 1 : 0);
+  }
   private syncFog(doc: Project): void {
     const key = doc.site ? JSON.stringify([doc.origin, doc.site.rings]) : '';
     if (key !== this.fogKey) {
       this.fogKey = key; const fr = frame(doc.origin), F = doc.site ? fogField(doc.site.rings.map(r => r.map(fr.toLocal))) : null;
       this.fogF = !!F;
-      if (F) { const t = new THREE.DataTexture(F.data, F.n, F.n, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; this.fogU.sfgT.value.dispose(); this.fogU.sfgT.value = t; this.fogU.sfgM.value.set(F.minX, F.minY, F.cell * F.n, 0); }
+      if (F) { const t = new THREE.DataTexture(Uint16Array.from(F.data, v => THREE.DataUtils.toHalfFloat(v)), F.n, F.n, THREE.RedFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; this.fogU.sfgT.value.dispose(); this.fogU.sfgT.value = t; this.fogU.sfgM.value.set(F.minX, F.minY, F.cell * F.n, 0); }
     }
     // loyiha koʻchalarining uchastkadan tashqari qismi (atrof yoʻli rangida) — atrof bilan birga tumanga
     this.world.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && !Array.isArray(m) && m.userData?.siteOut != null) withSiteFog(m, this.fogU); });
-    const L = this.lk; this.fogU.sfgC.value.setHex(L ? hexN(L.bg) : 0xffffff); this.fogU.sfgM.value.w = L && this.fogF ? L.fog : 0;
+    const L = this.lk; this.fogU.sfgC.value.setHex(L ? hexN(L.bg) : 0xffffff); this.fogU.sfgM.value.w = L && this.fogF ? L.fog : 0; this.fogShape();
   }
   /** 31.10 (egasi: «tungi rejimda sahna foni yorugʻ qolyapti»): sahna foni, yer va toʻr — tungi rejimda qorongʻi; loyiha ranglari oʻzgarmaydi */
   private dark = false;

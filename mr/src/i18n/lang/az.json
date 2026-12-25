@@ -12555,5 +12555,7 @@
 "Qulf ochildi. Oʻlchami oʻzgarsa, Binokorda yasalgan koʻrinishi yashirinadi.": "Kilid açıldı. Ölçü dəyişsə, Bina konstruktorunda hazırlanan görünüş gizlənəcək.",
 "Bino qulflandi.": "Bina kilidləndi.",
 "${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": "${a} kilidlidir: ölçüsü, forması və mərtəbələri dəyişmir. Dəyişmək üçün binanı seçib kilidini açın.",
-"${a} qulflangan, unga tegilmadi.": "${a} kilidlidir, ona toxunulmadı."
+"${a} qulflangan, unga tegilmadi.": "${a} kilidlidir, ona toxunulmadı.",
+"Oq tuman masofasi": "Dumanın məsafəsi",
+"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "Sahə sərhədindən bu məsafədə ətraf tamamilə fona qarışır"
 }
