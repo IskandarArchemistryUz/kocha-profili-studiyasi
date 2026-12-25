@@ -12,6 +12,7 @@
 import polygonClipping, { type MultiPolygon, type Polygon } from 'polygon-clipping';
 import { bLevels } from './levels';
 import type { Building, Garage, LngLat, Project, Ring } from './doc';
+import { bkBuk, bkDunyo, bkShakl } from './bkshakl';
 import { frame, area, signedArea, type XY } from './geo';
 import { Bins, cen } from './parkgeo';
 import { ringDist } from './mlpark';
@@ -1128,6 +1129,11 @@ export function roundRing(r: XY[], rc: number, rr: number): XY[] {
 /** Chaikin silliqlash (yopiq halqa) — egri yoʻlaklar uchun */
 const chaikin = (r: XY[], it = 2): XY[] => { let q = r; for (let k = 0; k < it; k++) { const o: XY[] = []; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } q = o; } return q; };
 
+/** Binokordan qaytgan egri bino: hamma tomoni kalta boʻlaklardan iborat, uzun devori yoʻq. Yoysimon binoda podyezd hovli tomonning oʻrtasida, halqada tashqi aylanada */
+function egriEshik(b: Building, r: XY[]): Entry | null {
+  const s = b.bk?.egri && bkShakl(b, r); if (!s) return null; const L = s.R.L * 1000, B = s.R.B * 1000, e = b.bk!.egri!, { buk } = bkBuk(L, B, e), tashqi = e.t === 'halqa', P = (d: number): XY => { const q = buk(L / 2, tashqi ? B + d : -d); return bkDunyo(s.R, q[0] + b.bk!.x, q[1] + b.bk!.y0); }, p = P(1500), i = P(0), l = Math.hypot(i[0] - p[0], i[1] - p[1]) || 1;
+  return { kind: 'podyezd', p, d: [(i[0] - p[0]) / l, (i[1] - p[1]) / l] };
+}
 /**
  * Hovliga kirishlar (eskiz): 1) arka — oʻtish markazi, yoʻnalish oʻtish boʻylab; 2) binolar oraligʻi — kvartal chetiga yaqin,
  * eni ≥ 3,5 m (ShNQ 2.07.01-23, 667-band: yongʻin mashinasi yoʻlagi eni ≥ 3,5 m) boʻshliq; 3) podyezd — har turar joy seksiyasining
@@ -1166,7 +1172,7 @@ export function entriesOf(outer: XY[], own: Own[], arches: Own[]): Entry[] {
   // 3) podyezdlar: turar joy seksiyasining hovli tomonidagi eng uzun devori oʻrtasi (1,5 m tashqarida)
   for (const x of res) {
     if (!useDef(x.b.use).res) continue;
-    const r = x.r; let best: { m: XY; n: XY; L: number; s: number } | null = null;
+    const r = x.r, egri = egriEshik(x.b, r); if (egri) { out.push(egri); continue; } let best: { m: XY; n: XY; L: number; s: number } | null = null;
     const ccw = signedArea(r) > 0;
     for (let i = 0; i < r.length; i++) {
       const a = r[i], b = r[(i + 1) % r.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 6) continue;

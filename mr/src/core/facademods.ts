@@ -55,7 +55,7 @@ export function facadeMods(ring: XY[], blindAt: (p: XY) => boolean, modW: number
     for (let k = 0; k + 1 < cuts.length; k++) {
       const t0 = cuts[k], t1 = cuts[k + 1], w = t1 - t0;
       const ma: XY = [a[0] + ux * t0, a[1] + uy * t0], mb: XY = [a[0] + ux * t1, a[1] + uy * t1], mid: XY = [(ma[0] + mb[0]) / 2, (ma[1] + mb[1]) / 2];
-      mods.push({ a: ma, b: mb, p: [mid[0] + n[0] * 0.3, mid[1] + n[1] * 0.3], az: az(n), blind: blindAt([mid[0] + n[0] * 0.8, mid[1] + n[1] * 0.8]) || w < (lines ? 1.2 : 2.4), ...(lines && ts.length ? { grid: true as const } : {}) });   // toʻr oraliqlarida: ≥ 1,2 m — kichik deraza
+      mods.push({ a: sg < 0 ? mb : ma, b: sg < 0 ? ma : mb, /* a dan b ga yurganda bino doim chapda: xonadon derazasi shu tomondan qidiriladi (winsIn) */ p: [mid[0] + n[0] * 0.3, mid[1] + n[1] * 0.3], az: az(n), blind: blindAt([mid[0] + n[0] * 0.8, mid[1] + n[1] * 0.8]) || w < (lines ? 1.2 : 2.4), ...(lines && ts.length ? { grid: true as const } : {}) });   // toʻr oraliqlarida: ≥ 1,2 m — kichik deraza
     }
   }
   return mods;

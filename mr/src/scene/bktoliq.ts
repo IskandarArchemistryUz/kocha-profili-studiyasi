@@ -11,8 +11,8 @@ export interface Toliq { L: ToliqQism[]; /** uchburchaklar soni */ n: number }
 interface Javob { k: string; iz: string; G: { t: ToliqQism['t']; c: string; P: Float32Array; N: Float32Array; K?: Uint8Array }[] | null }
 
 /** bitta binoda koʻpi bilan shuncha uchburchak; undan ogʻiri yengil shaklda qoladi */
-const CHEK = 150_000;
-const ISHCHI = './binokor/ishchi.js?v=5bf41daf';   // belgini scripts/binokor-belgi.mjs qoʻyadi
+const CHEK = 250_000;
+const ISHCHI = './binokor/ishchi.js?v=a0f8fa9f';   // belgini scripts/binokor-belgi.mjs qoʻyadi
 /** kalit — toʻliq loyihaning xeshi (`Bk.iz`): bekor qilinsa yoki bir xil bino koʻchirilsa, tayyori topiladi */
 const tayyor = new Map<string, Toliq>(), kutgan = new Map<string, Map<string, () => void>>(), sinalgan = new Map<string, string>(), NECHTA = 24;
 let oqim: Worker | null = null, yoq = false;
