@@ -11,6 +11,7 @@ import { registerData } from './data/routes.js';
 import { ownerStats, grantCoins, ownerUser, ownerReveal, geoOf } from './owner.js';
 import { listNotices, markSeen, giftSignupAll } from './notices.js';
 import { parseBatch, insertEvents, eventStats } from './events.js';
+import { loyihaYoz, sarfYoz, hududHisobi } from './hudud.js';
 import { makePrivate, parseBbox, PrivateError } from './private.js';
 import { registerAgent } from './agent.js';
 import { registerRender } from './render/routes.js';
@@ -176,6 +177,23 @@ export async function buildApp({ db, pepper, secret, send, google = null, google
     reply.header('cache-control', 'no-store');
     return eventStats(db, now ? now() : new Date());
   });
+  // Foydalanish xaritasi: yangi loyiha hududi. Hisob soʻralmaydi va yozilmaydi (sessiya faqat egasini chiqarib tashlash uchun); javob har doim 204
+  app.post('/hudud', { logLevel: 'warn' }, async (req, reply) => {
+    if (limited('h:' + req.ip, 20)) return reply.code(204).send();
+    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
+    let u = null;
+    try { u = await auth.userByToken(req.cookies[COOKIE]); } catch { /* sessiyasiz ham sanaladi */ }
+    if (!(u && isOwner(u))) await xaritaga(req, () => loyihaYoz(db, b?.h, b?.oy, now ? now() : new Date()));
+    return reply.code(204).send();
+  });
+  /** Statistika yozilmay qolsa ham toʻlov va yuklash toʻxtamaydi */
+  const xaritaga = (req, yoz) => yoz().catch((e) => req.log.warn({ err: e.message }, 'foydalanish xaritasi yozilmadi'));
+  app.get('/owner/hudud', async (req, reply) => {
+    const u = await requireUser(req, reply); if (!u) return;
+    if (!isOwner(u)) return reply.code(403).send({ error: 'forbidden', message: 'faqat egasi uchun' });
+    reply.header('cache-control', 'no-store');
+    return hududHisobi(db, now ? now() : new Date());
+  });
   // Pochtani ochib koʻrsatish: roʻyxat sukut boʻyicha yashirin, «Koʻrsatish» bosilganda shu id lar uchun toʻliq pochta/telefon
   app.post('/owner/reveal', async (req, reply) => {
     const u = await requireUser(req, reply); if (!u) return;
@@ -250,8 +268,11 @@ export async function buildApp({ db, pepper, secret, send, google = null, google
   app.post('/export/ticket', async (req, reply) => {
     const u = await requireUser(req, reply); if (!u) return;
     if (payLimited(u, reply)) return;
-    const { items, areaHa, stateHash, project } = req.body ?? {};
-    return wallet.exportTicket(u.id, { items, areaHa, stateHash, project, owner: isOwner(u) });
+    const { items, areaHa, stateHash, project, hudud } = req.body ?? {};
+    const r = await wallet.exportTicket(u.id, { items, areaHa, stateHash, project, owner: isOwner(u) });
+    const nima = [...new Set(items)].sort().join('+');
+    await xaritaga(req, () => sarfYoz(db, hudud, nima, r, now ? now() : new Date(), nima !== 'mr.site'));
+    return r;
   });
 
   app.post('/export/verify', async (req, reply) => {
@@ -263,14 +284,18 @@ export async function buildApp({ db, pepper, secret, send, google = null, google
   app.post('/trial', async (req, reply) => {
     const u = await requireUser(req, reply); if (!u) return;
     if (payLimited(u, reply)) return;
-    return wallet.useTrial(u.id, req.body?.kind, req.body?.ref, req.body?.project, req.body?.areaHa, isOwner(u));
+    const r = await wallet.useTrial(u.id, req.body?.kind, req.body?.ref, req.body?.project, req.body?.areaHa, isOwner(u));
+    await xaritaga(req, () => sarfYoz(db, req.body?.hudud, req.body?.kind, r, now ? now() : new Date()));
+    return r;
   });
 
   // 09.12: atrof hududi (toʻrtburchak / doira) — maydon boʻyicha tanga, bir hudud uchun bir marta
   app.post('/ctx/area', async (req, reply) => {
     const u = await requireUser(req, reply); if (!u) return;
     if (payLimited(u, reply)) return;
-    return wallet.useCtxArea(u.id, req.body?.areaHa, req.body?.ref, req.body?.project, isOwner(u));
+    const r = await wallet.useCtxArea(u.id, req.body?.areaHa, req.body?.ref, req.body?.project, isOwner(u));
+    await xaritaga(req, () => sarfYoz(db, req.body?.hudud, 'ctx', r, now ? now() : new Date()));
+    return r;
   });
 
   app.post('/project/info', async (req, reply) => {

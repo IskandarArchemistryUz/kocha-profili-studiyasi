@@ -155,6 +155,7 @@ import { hromadaBox } from './uaaholiui';
 import { inToshkentShahar } from '../core/toshkentshahar';
 import { inYangiToshkent } from '../core/yangitoshkent';
 import { loadGeo, resolve, placeName } from '../chizmadon/location';
+import { hududKuzat } from '../core/hudud';
 import { schoolVolume } from '../core/mtmrule';
 import { SOCIAL, MOD_BW, MTM, mtmGroups, isSocial, socialDemand, plotCapacity, socialPlan, type SocialUse, type Module } from '../core/social';
 import { analyze, boundaryPts, svcDef, SERVICES, SERVICES_UA, uaSvcRule, LOW_DENSITY_R, LOW_DENSITY_R_UA, walkNet, type Demand, type Net, type Svc, type SvcResult } from '../core/services';
@@ -8239,6 +8240,7 @@ export class Editor {
     this.gpSiteSync();
     this.schedulePlanChecks();
     setExportArea(c.d.siteHa ?? 0); setExportProject(this.store.doc.id);   // narx × k = √(ga/3), loyiha shifti
+    hududKuzat(this.store.doc, id => { if (this.store.doc.id === id) this.store.amend({ type: 'hududSanaldi' }); });   // foydalanish xaritasi
     const d = c.d, dens = abroadRules(c.results.filter(r => r.id === 'density-84'), this.normSet(), this.store.doc.settings.normOn)[0];
     const k = (label: string, v: string, s?: string, id?: string, x = false, x2 = false) => h('div', { class: `kpi${x ? ' x' : ''}${x2 ? ' x2' : ''}${v === '—' ? ' bosh' : ''}`, 'data-s': s, id }, h('b', {}, v), h('span', {}, tr(label)));
     const open = !this.el.drawer.hidden;

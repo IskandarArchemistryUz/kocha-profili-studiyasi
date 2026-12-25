@@ -320,6 +320,8 @@ function label(x: HistItem): [string, string] {
   const what = String(x.ref ?? '').split('@')[0], parts = what.split('+').map(s => tr(ITEM_NAME[s] ?? '')).filter(Boolean);
   return [tr(REASON[x.reason] ?? x.reason), parts.join(' + ')];
 }
+/** Narx roʻyxatidagi id (yoki «mr.dxf+mr.tik») → oʻqiladigan nom; foydalanish xaritasi uchun (hudud-panel.ts) */
+export const nimaNomi = (id: string): string => id.split('+').map(s => (s === 'mr.site' ? tr('Katta uchastkani ochish') : s === 'render' ? 'Render' : ITEM_NAME[s] ? tr(ITEM_NAME[s]) : REASON[s] ? tr(REASON[s]) : s)).join(' + ');
 export async function coinsDialog(): Promise<void> {
   if (!await ensureLogin(undefined, 'Tangalaringizni koʻrish uchun kiring.')) return;
   const me = await check(true); await Promise.all([loadProject(), loadPrices()]);

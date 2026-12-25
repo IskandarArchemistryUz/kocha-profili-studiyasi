@@ -355,6 +355,8 @@ export interface Project {
   userLayers?: UserLayerMeta[];
   /** 04.12 (sinov 17-band): uchastka bosh reja zonalarida — qisqa xulosa (core/gpsite); bosh reja qatlamidan hisoblanadi */
   gpSite?: GpSite;
+  /** 25.12: foydalanish xaritasida bir marta sanaldi (core/hudud.ts); boshqa qurilmada qayta sanalmasin */
+  hududSanaldi?: true;
   /** 09.12 (egasi): eskizlar — bitta uchastkada bir nechta bosh reja varianti (core/eskiz.ts). Faol eskiz maʼlumoti hujjatning oʻzida, qolganlari `data` da */
   eskizlar?: EskizEntry[];
   eskizActive?: string;
@@ -610,6 +612,7 @@ export function migrate(raw: unknown): Project {
     ...(d.svc === 'chz' ? { svc: 'chz' as const } : {}),
     ...(() => { const ul = cleanUserLayers(d.userLayers); return ul.length ? { userLayers: ul } : {}; })(),
     ...(() => { const g = cleanGpSite(d.gpSite); return g ? { gpSite: g } : {}; })(),
+    ...(d.hududSanaldi === true ? { hududSanaldi: true as const } : {}),
     ...(() => { const n = cleanNbrs(d.nbrs); return n.length ? { nbrs: n } : {}; })(),
     ...cleanEskizlar(d),
     ...(() => { const t = cleanTopo(d.topo); return t ? { topo: t } : {}; })(),

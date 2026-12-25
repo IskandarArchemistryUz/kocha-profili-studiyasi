@@ -450,3 +450,15 @@ CREATE TABLE IF NOT EXISTS speech_days (
   n          INT NOT NULL DEFAULT 0,
   PRIMARY KEY (day, user_id)
 );
+
+-- 25.12.2026: foydalanish xaritasi (hudud.js) — oy va hudud nomi boʻyicha jami. Hisob, loyiha raqami, koordinata va aniq vaqt ATAYLAB yoʻq.
+-- tur: loyiha | tanga | fayl; nima — prices.js dagi id (loyihada boʻsh)
+CREATE TABLE IF NOT EXISTS hudud_oy (
+  oy     TEXT NOT NULL,
+  hudud  TEXT NOT NULL,
+  tur    TEXT NOT NULL CHECK (tur IN ('loyiha', 'tanga', 'fayl')),
+  nima   TEXT NOT NULL DEFAULT '',
+  soni   INT NOT NULL DEFAULT 0,
+  tanga  INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (oy, hudud, tur, nima)
+);

@@ -256,6 +256,8 @@ export async function ownerPage(root: HTMLElement): Promise<void> {
     h('h1', { class: 't-display' }, tr('Egasi paneli')), upd, body));
   const use = h('div', { class: 'own-body' });
   body.after(use);
+  const xarita = h('section', { class: 'own-sec hx', id: 'ownHudud', hidden: true });
+  body.before(xarita);
   const grant = grantForm(() => void load());
   let last: OwnerStats | null = null;
   const toggle = h('button', { class: 'btn btn-ghost btn-sm', id: 'ownReveal', type: 'button', 'aria-pressed': 'false', onclick: () => void flip() }) as HTMLButtonElement;
@@ -280,6 +282,7 @@ export async function ownerPage(root: HTMLElement): Promise<void> {
       if (!me?.owner) { body.replaceChildren(h('p', { class: 't-small own-empty', id: 'ownDenied' }, tr('Bu sahifa faqat sayt egasi uchun.'))); return; }
       // foydalanish boʻlimi — alohida soʻrov (ogʻirroq); xato boʻlsa asosiy panel baribir chiqadi
       void ownerUsage().then((x) => use.replaceChildren(usage(x))).catch((e) => use.replaceChildren(h('p', { class: 't-small own-empty' }, (e as Error).message)));
+      void import('./hudud-panel').then((m) => m.hududPanel(xarita)).catch((e) => { xarita.hidden = false; xarita.replaceChildren(h('p', { class: 't-small own-empty' }, (e as Error).message)); });
       const s = await ownerStats();
       if (shown) await fetchContacts(s);
       last = s;

@@ -62,6 +62,8 @@ export type Command =
   | { type: 'setSiteEdges'; kind: 'kocha' | 'qoshni' }
   /** 04.12: uchastka × bosh reja zonalari xulosasi (core/gpsite) — store.amend bilan, tarixga yozilmaydi */
   | { type: 'setGpSite'; gp: GpSite | null }
+  /** 25.12: loyiha foydalanish xaritasida sanaldi (core/hudud) — store.amend bilan, tarixga yozilmaydi */
+  | { type: 'hududSanaldi' }
   /** 08.12: toposyomka tavsifi (null — olib tashlash) */
   | { type: 'setTopo'; topo: TopoMeta | null }
   /** 11.12: s'yomkani joyiga qoʻyish (siljish + burilish); null — asl joyiga */
@@ -129,6 +131,7 @@ export function label(c: Command): string {
     case 'removeLimit': return tr('Cheklov olib tashlandi');
     case 'setSiteEdges': return tr('Uchastka chetlari');
     case 'setGpSite': return tr('Shahar bosh rejasi');
+    case 'hududSanaldi': return '';
     case 'setTopo': return tr('Toposyomka');
     case 'setTopoFit': return tr('Toposyomka joyi');
     case 'putPad': case 'removePad': return tr('Maydoncha');
@@ -282,6 +285,7 @@ function apply0(doc: Project, c: Command, now: Date): Project {
     case 'setKeep': { d.keep = [...new Set(c.keep)]; const prev = { ...doc.keepAt, ...c.at }, at: Record<string, LngLat> = {}; for (const k of d.keep) if (prev[k]) at[k] = prev[k]; if (Object.keys(at).length) d.keepAt = at; else delete d.keepAt;
       const pr = { ...doc.keepRings, ...c.rings }, rg: Record<string, Ring> = {}; for (const k of d.keep) if (pr[k]) rg[k] = pr[k]; if (Object.keys(rg).length) d.keepRings = rg; else delete d.keepRings; return d; }
     case 'setSiteEdges': d.siteEdges = c.kind; return d;
+    case 'hududSanaldi': d.hududSanaldi = true; return d;
     case 'setGpSite': { if (c.gp) d.gpSite = c.gp; else delete d.gpSite; return d; }
     case 'setTopo': { const t = c.topo ? cleanTopo(c.topo) : null; if (t) d.topo = t; else delete d.topo; return d; }
     case 'setTopoFit': { if (!d.topo) return d; const f = c.fit ? cleanFit(c.fit) : null; const { fit: _f, ...rest } = d.topo; d.topo = f ? { ...rest, fit: f } : rest; return d; }

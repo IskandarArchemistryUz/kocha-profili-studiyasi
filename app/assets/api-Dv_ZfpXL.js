@@ -1,0 +1,1 @@
+export{l as toUpload}from"./api-DIa1odSE.js";
