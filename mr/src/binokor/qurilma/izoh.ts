@@ -8,7 +8,7 @@ import type { Joy } from './model';
 export const mrLoyiha = (): string | null => { const p = ctxProject(); return p && !p.startsWith('s_') ? p : null; };
 export interface BinIzoh { I: Izohlar; /** izoh yoziladigan katak */ joyi(j: Joy): void; hammasi(): { q: HIzoh; j: Joy }[]; ochiq(): { q: HIzoh; j: Joy }[] }
 export const IZOH_SOZ = { soz: ['Deraza kattaroq boʻlsin', 'Balkon kerakmi?', 'Qoplamani almashtiring'], savol: 'Nima oʻzgarsin?' };
-export const katakdan = (unit?: string): Joy | null => { const r = /^Binokor ([KHOC])\.(\d+)\.(\d+)$/.exec(unit ?? ''); return r ? { f: r[1], q: +r[2], o: +r[3] } : null; };
+export const katakdan = (unit?: string): Joy | null => { const r = /^Binokor ([KHOCIJQR])\.(\d+)\.(\d+)$/.exec(unit ?? ''); return r ? { f: r[1], q: +r[2], o: +r[3] } : null; };
 export function binIzoh(ozgardi: () => void): BinIzoh {
   const p = mrLoyiha(), O: LngLat = [69.28, 41.31]; let nom = 'Binokor';
   const I = izohlar({ site: () => ({ origin: O, name: nom, boundary: [[-10, -10], [10, -10], [10, 10], [-10, 10]] }), loyiha: () => (p ? { id: p, origin: O } : null), chiqish: () => { location.href = p ? projectHref(p) : './binokor.html'; } }, ozgardi);

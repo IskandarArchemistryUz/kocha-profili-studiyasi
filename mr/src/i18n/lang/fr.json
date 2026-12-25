@@ -12538,6 +12538,8 @@
 "Reja Binokorda oʻzgartirilgan": "Plan modifié dans le Concepteur de bâtiments",
 "Binokorda yasalgan ${n} ta bino oʻz koʻrinishida qoladi": "Les bâtiments faits dans le Concepteur de bâtiments gardent leur aspect : ${n}",
 "Bu L shaklli binoning qanoti Binokor uchun juda ensiz": "L'aile de ce bâtiment en L est trop étroite pour le Concepteur de bâtiments",
+"Bu binoning qiya burchagi Binokor uchun juda kichik": "L'angle biais de ce bâtiment est trop petit pour le Concepteur de bâtiments",
+"Bu qiyshiq bino Binokor uchun juda ensiz": "Ce bâtiment en biais est trop étroit pour le Concepteur de bâtiments",
 "Bu shakldagi bino hali Binokorda ochilmaydi": "Un bâtiment de cette forme ne s'ouvre pas encore dans le Concepteur de bâtiments",
 "Ombor va zallar hali Binokorda ochilmaydi": "Les entrepôts et les halles ne s'ouvrent pas encore dans le Concepteur de bâtiments",
 "Past qavatli uylar hali Binokorda ochilmaydi": "Les maisons basses ne s'ouvrent pas encore dans le Concepteur de bâtiments",

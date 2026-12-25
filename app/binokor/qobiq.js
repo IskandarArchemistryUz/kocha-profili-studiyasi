@@ -9,7 +9,7 @@ const QB = (() => {
   const QT = BP.QT, YER = 450, PLITA = 180, TARTIB = ['K', 'O', 'H', 'C'], TOSIQ = BP.TOSIQ;
   const PLITA_C = '#e4e0d7', POL_C = '#d5cfc4', SOKOL_C = '#a9a39a', OQ = '#efebe3';
   const KT = new WeakMap(), kesh = (S, k, f) => { let m = KT.get(S); if (!m) KT.set(S, m = new Map()); if (!m.has(k)) m.set(k, f()); return m.get(k); };
-  const info = (S, f, q) => { const Q = BP.qS(S, q); return kesh(Q, 'I' + f + (q > 1 ? 2 : 1), () => BP.fasInfo(Q, f, q > 1 ? 'L2' : 'L1')); }, fasadlar = S => LSH.tartib(S);
+  const info = (S, f, q) => { const Q = BP.qS(S, q); return kesh(Q, 'I' + f + (q > 1 ? 2 : 1), () => BP.fasInfo(Q, f, q > 1 ? 'L2' : 'L1')); }, fasadlar = S => QSH.bor(S) ? QSH.tartib(S) : LSH.tartib(S);
   const sath = (S, q) => kesh(S, 'z', () => { const R = [0]; S.M.levels.forEach(l => R.push(R[R.length - 1] + l.h)); return R; })[q - 1], tepaZ = S => sath(S, BP.nQ(S) + 1); // q-qavat poli va bino tepasi, ±0 dan
   const dun = (I, t, v) => BP.devorda(I, t, v), nuq = (g, s, k = QT) => [g.A[0] + g.d[0] * s + g.n[0] * k, g.A[1] + g.d[1] * s + g.n[1] * k];
   const romC = k => BP.ROM[k].c, yax = v => Math.round(v * 10) / 10;

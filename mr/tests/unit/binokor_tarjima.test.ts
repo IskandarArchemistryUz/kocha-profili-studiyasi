@@ -139,6 +139,16 @@ for (const til of ['en', 'ru']) describe(`Binokor tarjimada: ${til}`, () => {
       return [n, [...TIL.yoqlar]]; })()`);
     expect(soni).toBeGreaterThan(600); expect(yoq).toEqual([]);
   });
+  it('yon uchi qiya kesilgan bino: panel, tarix soʻzlari va rad javoblari tarjima qilingan', () => {
+    const [soni, yoq] = J(`(() => { TIL.yoqlar.clear(); let n = 0; const t = s => { n++; TIL.t(s); }, V = () => OQ.yasa({ x: [6000, 6000, 6000, 6000, 6000], y: [6000, 6000], qavat: 5, h1: 3600, h: 3150 });
+      const och = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), sahifa = h => h.replace(/<[^>]*>/g, '\\n').split('\\n').concat([...h.matchAll(/(?:aria-label|title)="([^"]*)"/g)].map(m => m[1])).map(s => och(s).trim()).filter(s => /[a-z]/i.test(s)).forEach(t);
+      const chiz = (S, o, z) => sahifa(PN.chiz(Object.assign({ S, E: Object.assign({ bolim: 'hajm', ich: {}, tab: '3d', f: 'K', q: 3, sel: null }, o), N: { f: 'K', q: [2, null], o: null, m: '', qamrov: 'fasad', kop: true }, c: null, x: BP.BOSH, chegara: [0, 0], hajm: 0, ogoh: (X => BP.tekshir(S, X, analyze(X)))(BP.expand(S)) }, z)));
+      const S0 = V(), A = BP.apply(S0, { a: 'qiya', t: 'KO', x: 6000, y: 5000 }), B = BP.apply(BP.apply(S0, { a: 'qiya', t: 'KO', x: 6000 }), { a: 'qiya', t: 'HC', x: 5000 }), L = BP.apply(S0, { a: 'burchak', t: 'O' });
+      for (const S of [A, B]) { chiz(S); chiz(S, { bolim: 'oqlar', tab: 'reja' }); t(PN.qiymat('hajm', S, {})); Object.values(S.fas).forEach(F => t(F.nom)); for (const f of QB.fasadlar(S)) chiz(S, { sel: { t: 'katak', f, q: 3, o: 1, q1: 3, o1: 1 }, f }, { N: { f, q: [3, 3], o: [1, 1], m: '', qamrov: 'joy', kop: false } }); }
+      const soz = (S, o) => { let T; try { T = BP.apply(S, o); t(BP.soz(S, o, T)); } catch (e) { t(e.message); } }; for (const S of [S0, A, B, L, BP.apply(S0, { a: 'chekin', t: 'pogona' }), BP.sample()]) for (const k of ['KO', 'HO', 'KC', 'HC']) for (const [x, y] of [[4000, 4000], [500, 500], [1200, 1200], [29000, null], ['a', 1], [6000, null], [20000, 5000]]) soz(S, { a: 'qiya', t: k, x, ...(y ? { y } : {}) });
+      soz(A, { a: 'qiya-' }); soz(A, { a: 'chekin', t: 'pogona' }); soz(A, { a: 'qism', q: [3] }); soz(A, { a: 'fasadT', r: { uslub: 'karkas', qism: [{ t: 'ramka' }] } }); return [n, [...TIL.yoqlar]]; })()`);
+    expect(soni).toBeGreaterThan(300); expect(yoq).toEqual([]);
+  });
 });
 
 describe('Binokor oʻzbekchada', () => {

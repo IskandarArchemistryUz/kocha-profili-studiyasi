@@ -46,7 +46,7 @@ const LSH = (() => {
     return O ? [yasa([['I', 'a', [B.xl, k.y]], ['C', 'b', [B.xl, k.y]]], { K: 'K', O: 'O', H: 'I', C: 'C' }, ['H', 'J']), yasa([['K', 'a', [k.x, B.yh]], ['J', 'b', [k.x, B.yh]]], { K: 'K', O: 'J', H: 'H', C: 'C' }, ['O', 'I'])]
       : [yasa([['I', 'b', [B.xr, k.y]], ['O', 'a', [B.xr, k.y]]], { K: 'K', O: 'O', H: 'I', C: 'C' }, ['H', 'J']), yasa([['K', 'b', [k.x, B.yh]], ['J', 'a', [k.x, B.yh]]], { K: 'K', O: 'O', H: 'H', C: 'J' }, ['C', 'I'])]; }
 
-  const AMAL = /^burchak-?$/, apply = (S, op) => op.a === 'burchak-' ? toldir(S) : kes(S, op);
+  const AMAL = /^burchak-?$/, apply = (S, op) => op.a === 'burchak-' ? toldir(S) : kes(QSH.bor(S) ? QSH.apply(S, { a: 'qiya-' }) : S, op);
   const HALI = 'L shaklli binoda pogʻona, qism va karkas fasad hali ishlamaydi: avval toʻrtburchakka qaytaring';
   function tekshir(T, S) { const k = T !== S && kesik(T); if (k && (T.chek || T.qism || T.uf && T.uf.uslub === 'karkas')) throw new Error(HALI); if (k && (!S || S.M !== T.M)) rad(BP.bino(T), k); return T; } // oʻq yoki devor surilganda ham qanotlar yoʻqolib ketmaydi
   function soz(S, op) { return op.a === 'burchak-' ? 'Bino yana toʻrtburchak boʻldi' : bor(S) ? 'Ichki burchak surildi' : `${YON[op.t === 'C' ? 'C' : 'O']} burchak kesildi, bino L shaklida`; }
@@ -75,5 +75,5 @@ const LSH = (() => {
   const jonli = u => u.H || [], toliq = (S, f) => { const k = kesik(S); return !k || f === 'K' || f === (k.t === 'O' ? 'C' : 'O'); }; // tomon binoning butun boʻyini egallaydimi
 
   const qarash = (S, f) => f === 'I' ? 'H' : f === 'J' ? S && (kesik(S) || {}).t === 'C' ? 'C' : 'O' : f; // ichki tomonga qaysi tomondan qaraladi
-  return { qanotlar, qarash, jonli, toliq, tashda, tomoni, tomi, jarlik, tomCheti, frontonlar, bor, kesik, tartib, ichida, yotiq, apply, tekshir, soz, AMAL, QANOT, KESIK };
+  return { qanotlar, qarash, jonli, toliq, tashda, tomoni, tomi, jarlik, tomCheti, frontonlar, bor, kesik, tartib, ichida, yotiq, apply, tekshir, soz, AMAL, HALI, QANOT, KESIK };
 })();
