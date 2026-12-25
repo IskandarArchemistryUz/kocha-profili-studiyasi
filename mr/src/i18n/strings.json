@@ -12554,6 +12554,8 @@
 "Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": ["","Surroundings fade fully into the background at this distance from the site boundary","На этом расстоянии от границы участка окружение полностью растворяется в фоне"],
 "3D sahna ochilmadi": ["","The 3D scene did not open","3D-сцена не открылась"],
 "Brauzer videokartadan foydalana olmadi. Loyihangizga tegilmadi, u joyida.": ["","The browser could not use the graphics card. Your project is safe and unchanged.","Браузер не смог использовать видеокарту. Ваш проект на месте, в нём ничего не изменилось."],
-"Qayta urinib koʻring. Yordam bermasa, ortiqcha oynalarni yoping va brauzerni qayta ishga tushiring, keyin brauzer sozlamalarida «Apparat tezlatish» yoqilganini tekshiring.": ["","Try again. If that does not help, close extra tabs and restart the browser, then check that “Hardware acceleration” is on in the browser settings.","Попробуйте ещё раз. Если не поможет, закройте лишние вкладки и перезапустите браузер, затем проверьте, что в его настройках включено «Аппаратное ускорение»."]
+"Qayta urinib koʻring. Yordam bermasa, ortiqcha oynalarni yoping va brauzerni qayta ishga tushiring, keyin brauzer sozlamalarida «Apparat tezlatish» yoqilganini tekshiring.": ["","Try again. If that does not help, close extra tabs and restart the browser, then check that “Hardware acceleration” is on in the browser settings.","Попробуйте ещё раз. Если не поможет, закройте лишние вкладки и перезапустите браузер, затем проверьте, что в его настройках включено «Аппаратное ускорение»."],
+"Boshlangʻich joyga": ["","Back to the starting point","В начальную точку"],
+"Sudrab atrofga qarang, gʻildirak bilan koʻcha boʻylab yuring": ["","Drag to look around, scroll to walk along the street","Перетащите, чтобы осмотреться; колесо — движение вдоль улицы"]
 }
 }

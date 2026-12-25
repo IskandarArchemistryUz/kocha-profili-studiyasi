@@ -65,7 +65,7 @@ const READY_MODES = new Set(['A', 'B', 'C']);
 /* 14.11 (Iskandar, «qani?»): A Tarmoq — xaritada chizish (studiya: koʻcha chizish, sathlar, harakatni sinash, funksional rejim) */
 const BETA_MODES = new Set(['A', 'C']);
 const HIDDEN_MODES = new Set(['E']);
-const READY_VIEWS = new Set([0, 1, 2, 7]);   // B: Kesim, Reja, Aksonometriya; 7 — «3D» (24.12)
+const READY_VIEWS = new Set([0, 1, 2, 3, 4, 5, 6]);   // B: Kesim, Reja, Aksonometriya, koʻz balandligidan (3 piyoda, 4 bola, 5 velosipedchi, 6 haydovchi) (saqlangan 7 — 24.12 dagi alohida «3D» — aksonometriyaga oʻtadi)
 const ready = (id: BoardId) => BETA || READY_BOARDS.has(id);
 const SOON = () => tr('Tez orada');
 /** Shablon qiymatlari: tayyor boʻlmagan rejim tugmalariga belgi, B koʻrinishlaridan faqat tayyorlari */
@@ -235,7 +235,7 @@ async function show(): Promise<void> {
   }
   if (id === 'varaq') inst.state = { ...inst.state, sel: -1, selU: -1 };
   if (EMBED) inst.state = { ...inst.state, view: 0 };   // MR oynasi — Kesim koʻrinishidan
-  if (id === 'b' && !BETA && !READY_VIEWS.has(inst.state.view as number)) inst.state = { ...inst.state, view: 0 };
+  if (id === 'b' && !BETA && !READY_VIEWS.has(inst.state.view as number)) inst.state = { ...inst.state, view: inst.state.view === 7 ? 2 : 0 };
   let t: ReturnType<typeof setTimeout> | undefined;
   inst.__changed = () => { clearTimeout(t); t = setTimeout(() => persist(id, inst), 200); };
   stage.dataset.board = id;
@@ -484,7 +484,7 @@ async function varaqToRender(svg: SVGSVGElement, name: string): Promise<void> {
 }
 
 /* ---------- 16.12: zona pasporti (zonamap.ts) — Render «zonalar» referensi va zona tekshiruvi ---------- */
-const VIEW_N = ['kesim', 'reja', 'aksonometriya', 'piyoda koʻzi', 'bola koʻzi', 'velosipedchi koʻzi', 'haydovchi koʻzi', '3D koʻrinish'];
+const VIEW_N = ['kesim', 'reja', 'aksonometriya', 'piyoda koʻzi', 'bola koʻzi', 'velosipedchi koʻzi', 'haydovchi koʻzi'];
 const viewName = (st: { tplName?: string; view?: number }): string => `${tr('Koʻchasoz')} — ${st.tplName || tr('Koʻcha')} · ${tr(VIEW_N[st.view ?? 0] ?? 'kesim')}`;
 /** Chizmadon uchun: UI va tanlov belgilari olinadi, yozuvlar qoladi */
 const chzSvg = (svg: SVGSVGElement): SVGSVGElement => { const c = cleanSvg(svg); c.removeAttribute('style'); c.querySelectorAll('[data-zn]').forEach(e => e.removeAttribute('data-zn')); return c; };

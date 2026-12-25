@@ -17,7 +17,7 @@ test('B: kanal zonasi — qoʻshish, belgilar, uch koʻrinish', async ({ page })
   await expect(svgText(page)).toContainText('KN');               // kesim kodi
   await page.evaluate(() => (window as any).__ks.m.inst.setState({ view: 1 }));
   await expect(svgText(page)).toContainText('Kanal');
-  await page.evaluate(() => (window as any).__ks.m.inst.setState({ view: 2 }));
+  await page.evaluate(() => (window as any).__ks.m.inst.setState({ view: 2, axoCh: true }));
   await expect(svgText(page)).toContainText('Aksonometriya');
   // qiya qirgʻoq
   const rp = page.locator('.ws-b aside.panel').last();
