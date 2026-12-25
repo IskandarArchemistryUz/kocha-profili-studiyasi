@@ -56,7 +56,7 @@ test('saytda: Kesim (Kesim, Reja, Aksonometriya koʻrinishlari), Chorraha (beta)
   // 14.11: Tarmoq — xaritada chizish (studiya), «beta»
   await expect(page.locator('.ws-b .mtab', { hasText: 'Tarmoq' })).toContainText('beta');
   await expect(page.locator('.ws-b .mtab', { hasText: 'Mikromodel' })).toHaveCount(0);       // butunlay yashirin
-  await expect(page.locator('.ws-b main .seg').first().locator('button')).toHaveText(['Kesim', 'Reja', 'Aksonometriya', '3D']);
+  await expect(page.locator('.ws-b main .seg').first().locator('button')).toHaveText(['Kesim', 'Reja', 'Aksonometriya', 'Koʻz balandligi']);
   await expect(page.locator('#ksGrafika')).toHaveCount(0);
   await expect(page.locator('#ksVaraq')).toBeVisible();
   // zona chegarasini pastki qatorda sudrash: qoʻshni zona hisobidan, umumiy kenglik oʻzgarmaydi

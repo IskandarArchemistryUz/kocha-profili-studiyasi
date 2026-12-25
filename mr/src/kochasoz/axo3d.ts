@@ -21,26 +21,37 @@ export function ortaTur(els: AxoSection['els'], i: number): ['brt' | 'trambekat'
   return null;
 }
 const ortaBor = (els: AxoSection['els']): boolean => els.some((_, i) => !!ortaTur(els, i));
+const YOL = new Set(['qat', 'bus', 'park', 'tram']);
+/** Oʻtish joyi qamrovi — rejadagi qoida (boards/b.ts, zSpanOf): chapdagi oxirgi trotuardan oʻngdagi birinchi trotuargacha uzluksiz. fr, lr — birinchi va oxirgi qatnov zonasi */
+export function otishQamrov(els: AxoSection['els']): { a: number; b: number; fr: number; lr: number } | null {
+  if (!ortaBor(els) && !els.some(e => (e[2] as Record<string, unknown> | undefined)?.zebra)) return null;
+  const fr = els.findIndex(e => YOL.has(e[0])); if (fr < 0) return null; let lr = fr; els.forEach((e, i) => { if (YOL.has(e[0])) lr = i; });
+  let a = -1, b = els.length; for (let i = fr - 1; i >= 0; i--) if (els[i][0] === 'piy') { a = i; break; } for (let i = lr + 1; i < els.length; i++) if (els[i][0] === 'piy') { b = i; break; }
+  return { a, b, fr, lr };
+}
 /** Uchastka uzunligi: oʻrtadagi bekat boʻlsa — platforma va ikki uchidagi piyoda oʻtish joyi sigʻadigan 52 m */
 export const axoLG = (els: AxoSection['els']): number => ortaBor(els) ? 52 : LG0;
-const ZH: Record<string, number> = { front: .15, piy: .15, mebel: .15, yash: .15, velo: .08, park: 0, qat: 0, bus: 0, tram: .02, med: .15, ariq: 0, kanal: 0 };
-const ZC: Record<string, string> = { front: '#efe6d4', piy: '#e9e4da', mebel: '#ddd5c5', yash: '#c9dcb6', velo: '#d98a78', park: '#d4d6da', qat: '#c9cbd0', bus: '#93a9d8', tram: '#e3d8c4', med: '#cfe0bf', ariq: '#bcd9ea', kanal: '#bcd6e6' };
+export const ZH: Record<string, number> = { front: .15, piy: .15, mebel: .15, yash: .15, velo: .08, park: 0, qat: 0, bus: 0, tram: .02, med: .15, ariq: 0, kanal: 0 };
+/** Zona ranglari — bir-biridan aniq ajralsin: gazon yashil, qatnov kulrang, piyoda iliq och, fasad oldi sargʻish, velo gʻishtrang, avtobus koʻkimtir */
+const ZC: Record<string, string> = { front: '#ecd09a', piy: '#ecdccb', mebel: '#c4ab88', yash: '#a5cc80', velo: '#d67a62', park: '#b4bbc9', qat: '#9299a8', bus: '#7d95d2', tram: '#cdb48c', med: '#a5cc80', ariq: '#8fc4e4', kanal: '#8fc4e4' };
 const UCOL: Record<string, string> = { V: '#3b82c4', K: '#8a6a4a', G: '#e0b020', E: '#d0453a', T: '#c2703a', A: '#6b7a8a', D: '#5aa0a0' };
 
 function rng(seed: number): () => number { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
-export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { scene: THREE.Scene; target: THREE.Vector3; span: number } {
+export function buildAxo(sec: AxoSection, style: AxoStyle, /** qaysi yon kuzatuvchiga yaqin (oʻsha bino shaffof); null — koʻcha ichidan: ikkala bino yaxlit, yer osti yoʻq */ nearRight: boolean | null = true): { scene: THREE.Scene; target: THREE.Vector3; span: number } {
   const scene = new THREE.Scene(), root = new THREE.Group(); scene.add(root);
-  const LG = axoLG(sec.els), OB = ortaBor(sec.els), OT = [4, LG - 4]; tabloYangila();   // OT — platformaga oʻtish joylari (eni 4 m)
-  const otish = (z: number, r = 2.6): boolean => OB && OT.some(o => Math.abs(z - o) < r);
+  const LG = axoLG(sec.els), OB = ortaBor(sec.els), OT = [4, LG - 4], ZQ = otishQamrov(sec.els), O = OB ? OT : ZQ ? [3.5] : []; tabloYangila();   // OT — platformaga oʻtish joylari (eni 4 m); O — hamma oʻtish joylari, oddiysi rejadagidek 1,5–5,5 m da
+  const otish = (z: number, r = 2.6): boolean => O.some(o => Math.abs(z - o) < r);
   const maket = style === 'maket', layered = style === 'qatlam', R = rng(7);
   const mats = new Map<string, THREE.MeshStandardMaterial>();
   const M = (c: string, o: Partial<THREE.MeshStandardMaterialParameters> = {}): THREE.MeshStandardMaterial => { const k = c + JSON.stringify(o); let m = mats.get(k); if (!m) { m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0, flatShading: true, ...o }); mats.set(k, m); } return m; };
   const clay = (c: string): string => maket ? new THREE.Color(c).lerp(new THREE.Color('#f4f2ee'), 0.55).getStyle() : c;
   const edge = new THREE.LineBasicMaterial({ color: maket ? '#9c978d' : '#34322e', transparent: true, opacity: maket ? 0.55 : 0.8 });
+  /** Koʻcha ichidan: uchastka takrorlanadi — ulangan joyidagi (z = 0 va LG) koʻndalang chiziqlar olinadi */
+  const choksiz = (g: THREE.BufferGeometry, z: number): void => { const p = g.getAttribute('position').array, q: number[] = [], ch = (v: number): boolean => Math.abs(v + z) < 0.05 || Math.abs(v + z - LG) < 0.05; for (let i = 0; i < p.length; i += 6) if (!(ch(p[i + 2]) && ch(p[i + 5]) && Math.abs(p[i + 2] - p[i + 5]) < 0.1)) q.push(...p.slice(i, i + 6)); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); };
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, opt: { cast?: boolean; recv?: boolean; edges?: boolean; parent?: THREE.Object3D } = {}): THREE.Mesh => {
     const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = opt.cast ?? true; me.receiveShadow = opt.recv ?? true; (opt.parent ?? root).add(me);
-    if (opt.edges ?? true) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), edge); me.add(e); }
+    if (opt.edges ?? true) { const eg = new THREE.EdgesGeometry(geo, 30); if (nearRight === null) choksiz(eg, z); me.add(new THREE.LineSegments(eg, edge)); }
     return me;
   };
   const box = (w: number, h: number, l: number, x: number, y: number, z: number, c: string, opt: Parameters<typeof add>[5] = {}): THREE.Mesh => add(new THREE.BoxGeometry(w, h, l), M(clay(c)), x + w / 2, y + h / 2, z + l / 2, opt);
@@ -48,7 +59,7 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
   const els = sec.els, rl = sec.rl; const zx: [number, number][] = []; let acc = 0; els.forEach(e => { zx.push([acc, acc + e[1]]); acc += e[1]; });
   const xL = -SB - BD, xR = rl + SB + BD;
   // ---- yer osti (kesilgan blok)
-  const under = new THREE.Group(); root.add(under); if (layered) under.position.y = -AXO_GAP;
+  const under = new THREE.Group(); root.add(under); if (nearRight === null) under.visible = false; if (layered) under.position.y = -AXO_GAP;
   add(new THREE.BoxGeometry(xR - xL, DEP, LG), M(maket ? '#e9e4da' : '#e6d9c1'), (xL + xR) / 2, -DEP / 2, LG / 2, { parent: under, cast: false, edges: true });
   // tuproq qatlamlari (old yuzada chiziqlar)
   for (let d = 0.6; d < DEP; d += 0.9) add(new THREE.BoxGeometry(xR - xL, 0.02, 0.02), M(maket ? '#d6d0c4' : '#cbbb9f'), (xL + xR) / 2, -d, -0.01, { parent: under, cast: false, edges: false });
@@ -57,33 +68,51 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
   box(SB, 0.15, LG, -SB, 0, 0, '#e8e4dc'); box(SB, 0.15, LG, rl, 0, 0, '#e8e4dc');
   els.forEach((e, i) => {
     const [t, w] = e, [x0, x1] = zx[i], bk = t === 'med' && !!(e[2] as Record<string, unknown> | undefined)?.bekat, h = bk ? 0 : ZH[t] ?? 0;   // platformali oraliq — maysa emas
-    box(w, Math.max(0.02, h), LG, x0, h > 0.03 ? 0 : -0.02 + 0.02, 0, bk ? '#e3dfd6' : ZC[t] ?? '#ddd', { cast: false });
+    const rang = bk ? '#e3dfd6' : ZC[t] ?? '#ddd', H = Math.max(0.02, h);
+    // oʻtish joyi: orolcha yoʻl sathida, trotuar cheti 1:10 pandus bilan tushadi; gazon va jihoz tasmasi yoʻlak qoplamasi bilan kesiladi
+    const ich = !!ZQ && i > ZQ.a && i < ZQ.b, orol = !!ZQ && i > ZQ.fr && i < ZQ.lr, chap = !!ZQ && i < ZQ.fr, d = (x: number): number => chap ? zx[ZQ!.fr][0] - x : x - zx[ZQ!.lr][1], yq = (x: number): number => orol ? 0.02 : Math.min(H, 0.02 + Math.max(0, d(x)) * 0.1);
+    const kes = !!ZQ && !bk && !YOL.has(t) && (ich || ((i === ZQ.a || i === ZQ.b) && Math.min(d(x0), d(x1)) < 1.29));
+    if (!kes) box(w, H, LG, x0, 0, 0, rang, { cast: false });
+    else {
+      let z0 = 0; for (const o of [...O, LG + 2]) { if (o - 2 > z0) box(w, H, o - 2 - z0, x0, 0, z0, rang, { cast: false }); z0 = o + 2; }
+      const xb = chap ? zx[ZQ!.fr][0] - (H - 0.02) * 10 : zx[ZQ!.lr][1] + (H - 0.02) * 10, X = [x0, ...(!orol && xb > x0 + 0.01 && xb < x1 - 0.01 ? [xb] : []), x1], sh = new THREE.Shape([new THREE.Vector2(x1, 0), ...[...X].reverse().map(x => new THREE.Vector2(x, yq(x))), new THREE.Vector2(x0, 0)].reverse());
+      for (const o of O) {
+        const m = add(new THREE.ExtrudeGeometry(sh, { depth: 4, bevelEnabled: false }), M(clay(['yash', 'med', 'mebel', 'ariq', 'kanal'].includes(t) ? ZC.piy : rang)), 0, 0, o - 2, { cast: false }); m.name = 'otish';
+        if (t === 'velo') for (let q = x0 + 0.25; q < x1 - 0.4; q += 0.9) box(0.45, 0.012, 4, q, yq(q + 0.22) + 0.004, o - 2, '#ffffff', { cast: false, edges: false });
+        if (orol && w >= 2 && t !== 'velo') for (const q of [x0 + 0.15, x1 - 0.55]) box(0.4, 0.014, 4, q, 0.02, o - 2, '#ead3a0', { cast: false, edges: false });
+        const tx = chap ? zx[ZQ!.fr][0] - 1.55 : zx[ZQ!.lr][1] + 1.55; if (!orol && t !== 'velo' && tx >= x0 && tx < x1) box(0.4, 0.014, 4, tx - 0.2, yq(tx), o - 2, '#ead3a0', { cast: false, edges: false });   // taktil — pandus boshida
+      }
+    }
+    if (ich && (t === 'qat' || t === 'bus' || t === 'park')) for (const o of O) for (let q = x0 + 0.25; q < x1 - 0.4; q += 0.9) box(0.45, 0.012, 4, q, 0.021, o - 2, '#ffffff', { cast: false, edges: false });
     const nx = els[i + 1];
-    if (t === 'qat' && nx && nx[0] === 'qat') for (let z = 2; z < LG; z += 6) box(0.12, 0.012, 3, x1 - 0.06, 0.021, z, '#ffffff', { cast: false, edges: false });
-    if ((t === 'qat' || t === 'bus') && els.some(q => q[2] && (q[2] as Record<string, unknown>).zebra)) for (let zz = x0 + 0.3; zz < x1 - 0.3; zz += 1.0) box(0.5, 0.012, 4, zz, 0.021, 5, '#ffffff', { cast: false, edges: false });
+    if (t === 'qat' && nx && nx[0] === 'qat') for (let z = 2; z < LG; z += 6) if (!otish(z + 1.5, 3.6)) box(0.12, 0.012, 3, x1 - 0.06, 0.021, z, '#ffffff', { cast: false, edges: false });
     if (t === 'tram') [0.27, 0.73].forEach(f => box(0.08, 0.04, LG, x0 + (x1 - x0) * f - 0.04, h, 0, '#6d6a64', { cast: false, edges: false }));
   });
   // ---- binolar: chap — baland, oʻng — bL/bR qavat
-  const bld = (x0: number, floors0: number, side: -1 | 1, near: boolean): void => {
-    const floors = near ? 1 : floors0, H = near ? 4.2 : floors * 3.2, g = new THREE.Group(); root.add(g);
-    const facadeX = side < 0 ? x0 + BD : x0;
-    const ghost = !near && layered && floors > 2;
-    const bodyMat = ghost ? new THREE.MeshStandardMaterial({ color: '#f2f0eb', transparent: true, opacity: 0.35, flatShading: true, depthWrite: false }) : M(maket ? '#f7f6f3' : '#efede8');
-    const hb = ghost ? 2 * 3.2 : H;
-    add(new THREE.BoxGeometry(BD, hb, LG), M(maket ? '#f7f6f3' : '#efede8'), x0 + BD / 2, hb / 2, LG / 2, { parent: g, edges: true });
-    if (ghost) add(new THREE.BoxGeometry(BD, H - hb, LG), bodyMat, x0 + BD / 2, hb + (H - hb) / 2, LG / 2, { parent: g, cast: false, edges: true });
-    // birinchi qavat vitrinasi va derazalar (koʻcha fasadi)
-    const fx = facadeX - side * 0.03;
-    const glass = M(maket ? '#dedcd6' : '#b9c7d2', { roughness: 0.3 });
-    for (let z = 1.2; z < LG - 1; z += 4.4) {
-      add(new THREE.BoxGeometry(0.06, 2.6, 3.4), glass, fx, 0.3 + 1.3, z + 1.7, { parent: g, cast: false, edges: false });
-      for (let f = 1; f < (ghost ? 2 : floors); f++) add(new THREE.BoxGeometry(0.06, 1.5, 1.6), glass, fx, f * 3.2 + 0.9 + 0.75, z + 0.4 + 0.8, { parent: g, cast: false, edges: false }), add(new THREE.BoxGeometry(0.06, 1.5, 1.6), glass, fx, f * 3.2 + 0.9 + 0.75, z + 2.4 + 0.8, { parent: g, cast: false, edges: false });
+  // yaqin bino shaffof: toʻliq balandlikda, qirralari uzuq chiziq — ortidagi koʻcha koʻrinib turadi (egasi, 25.12)
+  const uzuq = new THREE.LineDashedMaterial({ color: maket ? '#a5a096' : '#77736b', dashSize: 1.1, gapSize: 0.7 }), uzuq2 = new THREE.LineDashedMaterial({ color: maket ? '#cfcac0' : '#b4afa5', dashSize: 0.7, gapSize: 0.7 });
+  const bld = (x0: number, floors: number, side: -1 | 1, near: boolean): void => {
+    const H = floors * 3.2, g = new THREE.Group(), xc = x0 + BD / 2; root.add(g);
+    if (near) {
+      box(BD, 0.02, LG, x0, 0, 0, '#efece5', { cast: false, parent: g });
+      const parda = add(new THREE.BoxGeometry(BD, H, LG), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.16, depthWrite: false }), xc, H / 2, LG / 2, { parent: g, cast: false, recv: false, edges: false }); parda.name = 'shaffof';
+      const L = (p: number[], m: THREE.LineDashedMaterial): void => { const q = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)), m); q.computeLineDistances(); g.add(q); };
+      const X = [x0, x0 + BD], K: number[] = []; for (const y of [0.03, H]) { for (const x of X) K.push(x, y, 0, x, y, LG); for (const z of [0, LG]) K.push(X[0], y, z, X[1], y, z); } for (const x of X) for (const z of [0, LG]) K.push(x, 0, z, x, H, z); L(K, uzuq);
+      const Q: number[] = []; for (let f = 1; f < floors; f++) for (const x of X) Q.push(x, f * 3.2, 0, x, f * 3.2, LG); if (Q.length) L(Q, uzuq2); return;
     }
-    for (let f = 1; f < (ghost ? 3 : floors); f++) add(new THREE.BoxGeometry(BD + 0.06, 0.12, LG + 0.06), M(maket ? '#e7e4de' : '#dcd8d0'), x0 + BD / 2, f * 3.2, LG / 2, { parent: g, cast: false, edges: false });
+    const facadeX = side < 0 ? x0 + BD : x0, ghost = layered && floors > 2, hb = ghost ? 2 * 3.2 : H;
+    const bodyMat = ghost ? new THREE.MeshStandardMaterial({ color: '#f2f0eb', transparent: true, opacity: 0.35, flatShading: true, depthWrite: false }) : M(maket ? '#f7f6f3' : '#efede8');
+    add(new THREE.BoxGeometry(BD, hb, LG), M(maket ? '#f7f6f3' : '#efede8'), xc, hb / 2, LG / 2, { parent: g, edges: true });
+    if (ghost) add(new THREE.BoxGeometry(BD, H - hb, LG), bodyMat, xc, hb + (H - hb) / 2, LG / 2, { parent: g, cast: false, edges: true });
+    // birinchi qavat vitrinasi va derazalar (koʻcha fasadi) — uchastka uzunligiga teng taqsimlanadi
+    const fx = facadeX - side * 0.03, glass = M(maket ? '#dedcd6' : '#a9bccb', { roughness: 0.3 }), n = Math.floor((LG - 1) / 4.4), z0 = (LG - n * 4.4 + 0.6) / 2;
+    for (let k = 0; k < n; k++) { const z = z0 + k * 4.4;
+      add(new THREE.BoxGeometry(0.06, 2.6, 3.4), glass, fx, 1.6, z + 1.9, { parent: g, cast: false, edges: false });
+      for (let f = 1; f < (ghost ? 2 : floors); f++) for (const d of [1, 2.8]) add(new THREE.BoxGeometry(0.06, 1.5, 1.4), glass, fx, f * 3.2 + 1.65, z + d, { parent: g, cast: false, edges: false });
+    }
+    for (let f = 1; f < (ghost ? 3 : floors); f++) add(new THREE.BoxGeometry(BD + 0.06, 0.12, LG + 0.06), M(maket ? '#e7e4de' : '#dcd8d0'), xc, f * 3.2, LG / 2, { parent: g, cast: false, edges: false });
   };
-  if (sec.bL > 0) bld(xL, Math.min(sec.bL, 6), -1, !nearRight); if (sec.bR > 0) bld(rl + SB, Math.min(sec.bR, 6), 1, nearRight);
-  // yaqin bino kesilgan: tepasida kesim belgisi (qora chiziq)
-  if ((nearRight ? sec.bR : sec.bL) > 0) { const x0 = nearRight ? rl + SB : xL; box(BD, 0.04, LG, x0, 4.2, 0, maket ? '#dcd8cf' : '#d4cec2', { cast: false, edges: false }); for (let z = 0.6; z < LG; z += 1.2) box(0.05, 0.01, 1.6, x0 + 0.5 + (z * 2.7) % (BD - 1), 4.245, z, maket ? '#c4beb3' : '#b3ab9d', { cast: false, edges: false }); }
+  if (sec.bL > 0) bld(xL, Math.min(sec.bL, 6), -1, nearRight === false); if (sec.bR > 0) bld(rl + SB, Math.min(sec.bR, 6), 1, nearRight === true);
   // ---- obyektlar
   /** Daraxt: turi — Akso qoidasi bilan (keng zonada bulut, ajratuvchida terak, torida tuxum) */
   const tree = (x: number, z: number, y: number, hm: number, tur: DaraxtTur, tus: number): void => { const g = buildDaraxt(tur, hm, tus, maket); g.position.set(x, y, z); root.add(g); };
@@ -111,16 +140,14 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
     /** zonaning a–b boʻlagida rejaga qoʻyilgan element bormi — mashina va daraxt ustiga tushmasin */
     const band = (a: number, b: number): boolean => (sec.PL ?? []).some(p => p.z === i && p.y < b && p.y + p.l > a) || (t === 'park' && ((!!f.parklet && a < 18.7 && b > 13.3) || (!!f.bekat && a < 36.5 && b > 31.5)));
     if ((t === 'yash' || t === 'med') && f.daraxt) for (let z = 3; z < LG; z += 9) if (!otish(z, 3.4) && !band(z - 1, z + 2)) { const j = (z - 3) / 9; tree(cx, z + R(), h, w >= 2.9 ? 7.2 : 8, w >= 2.9 ? (j % 2 ? 'T_bulut2' : 'T_bulut') : t === 'med' ? 'T_terak' : 'T_tuxum', i + j); }
-    if (t === 'park' && f.mashina) for (let z = 1.5; z < LG - 5; z += 6.2) { if (band(z, z + 4.8)) continue; if (f.dchontak && Math.abs(z - 20) < 3) { meb('panjara', cx, z + 2.5, 0, 1); tree(cx, z + 2.5, 0, 6.4, 'T_tuxum', i); continue; } veh(R() < 0.45 ? 'krossover' : 'sedan', cx, z + 2.4, !left); }
+    if (t === 'park' && f.mashina) for (let z = 1.5; z < LG - 5; z += 6.2) { if (band(z, z + 4.8) || O.some(o => z + 4.8 > o - (left ? 7 : 2) && z < o + (left ? 2 : 7))) continue; if (f.dchontak && Math.abs(z - 20) < 3) { meb('panjara', cx, z + 2.5, 0, 1); tree(cx, z + 2.5, 0, 6.4, 'T_tuxum', i); continue; } veh(R() < 0.45 ? 'krossover' : 'sedan', cx, z + 2.4, !left); }
     if (t === 'qat' && f.mashina !== false) { const n = [[12.4, 0], [33, 1]]; n.forEach(([z, s]) => { if ((i + s) % 2) return; veh(s ? 'krossover' : 'sedan', cx, z, !left); }); if (i % 2 === 1) veh('avtobus12', cx, 22, !left); }
     if (t === 'bus' && f.avtobus !== false) { if (brt(i)) veh('avtobus18', cx, LG / 2, !left); else veh('avtobus12', cx, 18, !left); }
     if (t === 'tram' && f.tramvay !== false) veh('tramvay', cx, 20, !left);
     const yol = left ? 1 : -1;   // qatnov qismi qaysi tomonda
-    if (OB) OT.forEach((o, k) => {   // platformaga oʻtish: zebra, gazonda yoʻlka, taktil, svetofor
-      if (t === 'qat' || t === 'bus' || t === 'park') for (let q = x0 + 0.25; q < x1 - 0.4; q += 0.9) box(0.45, 0.012, 4, q, 0.021, o - 2, '#ffffff', { cast: false, edges: false });
+    if (ZQ && i >= ZQ.a && i <= ZQ.b) O.forEach((o, k) => {   // tramvay yoʻlidan oʻtish; platforma oldida svetofor
       if (t === 'tram') { box(w, 0.03, 4, x0, 0.03, o - 2, '#dcd8cf', { cast: false }); for (let q = x0 + 0.25; q < x1 - 0.4; q += 0.9) box(0.45, 0.008, 4, q, 0.062, o - 2, '#ffffff', { cast: false, edges: false }); }
-      if (t === 'yash' || t === 'mebel') box(w, 0.02, 4.4, x0, h, o - 2.2, '#dcd8cf', { cast: false });
-      const rd = ['qat', 'bus', 'tram', 'park'], near = els[i + (left ? 1 : -1)]?.[0]; if (!rd.includes(t) && t !== 'med' && rd.includes(near ?? '')) { const xe = left ? x1 : x0, s = left ? -1 : 1; box(0.4, 0.014, 4, left ? xe - 0.75 : xe + 0.35, h + (t === 'yash' ? 0.02 : 0), o - 2, '#ead3a0', { cast: false, edges: false }); meb('svetofor', xe + s * 0.35, o + (k ? -2.4 : 2.4), h, yol); }
+      if (!OB) return; const rd = ['qat', 'bus', 'tram', 'park'], near = els[i + (left ? 1 : -1)]?.[0]; if (!rd.includes(t) && t !== 'med' && rd.includes(near ?? '')) { const xe = left ? x1 : x0, s = left ? -1 : 1; meb('svetofor', xe + s * 0.35, o + (k ? -2.4 : 2.4), h, yol); }
     });
     if (t === 'yash' && f.buta) for (let z = 1.5; z < LG - 1; z += 1.5) if (!otish(z, 3) && !band(z - 0.8, z + 0.8) && !(f.orin && [7.5, 25.5].some(q => Math.abs(z - (OB ? q + 9 : q) - 0.4) < 2.3)) && !(f.velot && z > 19 && z < 24)) meb('buta', cx + (Math.round(z * 2) % 2 ? 0.25 : -0.25) * Math.min(1, w / 2), z, h, Math.round(z) % 2);
     if (t === 'mebel' && f.belgi) for (const z of [10, 31]) meb('belgi', cx, z, h, 0);
@@ -132,7 +159,7 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
         odam(k, x, z, h, rot); if (k === 'ayol' && j % 3 === 1 && en > 2) odam('bola', x + (x - x0 > w / 2 ? -0.55 : 0.55), z + 0.1, h, rot);
       }
     }
-    if (t === 'velo' && f.velochi !== false) { const V: OdamKind[] = ['velosipedchi_ayol', 'kuryer', 'velosipedchi']; for (let j = 0; j < 3; j++) odam(V[(j + (left ? 0 : 1)) % 3], w >= 2.4 ? cx + (left ? 1 : -1) * w / 4 : cx, 6 + j * 12.5 + R() * 3, h, left ? 0 : Math.PI); if (w >= 2.4) odam('velosipedchi', cx - (left ? 1 : -1) * w / 4, 14 + R() * 4, h, left ? Math.PI : 0); }
+    if (t === 'velo' && f.velochi !== false) { const V: OdamKind[] = ['velosipedchi_ayol', 'kuryer', 'velosipedchi']; for (let j = 0; j < 3; j++) odam(V[(j + (left ? 0 : 1)) % 3], w >= 2.4 ? cx + (left ? 1 : -1) * w / 4 : cx, (O.length ? 7.5 : 6) + j * 12.5 + R() * 3, h, left ? 0 : Math.PI); if (w >= 2.4) odam('velosipedchi', cx - (left ? 1 : -1) * w / 4, 14 + R() * 4, h, left ? Math.PI : 0); }
     if (t === 'front' && f.kafe) for (let z = 4; z < LG; z += 9) meb('kafe', cx, z, h, 1);
     if ((t === 'yash' || t === 'front') && f.orin) [7.5, 25.5].map(z => OB ? z + 9 : z).forEach(z => { const fc = t === 'front' ? yol : -yol; if (t === 'yash') { const pw = Math.min(w, w / 2 + 0.42); box(pw, 0.02, 2.9, left ? x0 : x1 - pw, h, z - 1.05, '#dcd8cf', { cast: false }); }   // qoplama faqat skameyka ostida, yoʻlakka tutash; qolgani gazon
       meb('skameyka', cx, z, h, fc); kutish(z < 20 ? [['otirgan', -0.4, -0.08, 0], ['otirgan_ayol', 0.32, -0.08, 0]] : [['otirgan', 0.35, -0.08, 0]], cx, z, h, fc); meb('urna', cx, z + 1.45, h, fc); });

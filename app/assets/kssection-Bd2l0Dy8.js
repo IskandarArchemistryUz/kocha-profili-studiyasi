@@ -1,0 +1,1 @@
+export{r as ksSectionSvg}from"./kssection-weTx4Wwd.js";
