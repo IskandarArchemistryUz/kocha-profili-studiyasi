@@ -34,7 +34,7 @@ test('B: aksonometriyada oʻng bino shaffof (punktir), tungi rejim', async ({ pa
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('./kochasoz.html?asosiy=1&beta=0#/b');
   await expect(page.locator('.ws-b')).toBeVisible();
-  await page.evaluate(() => (window as any).__ks.m.inst.setState({ view: 2 }));
+  await page.evaluate(() => (window as any).__ks.m.inst.setState({ view: 2, axoCh: true }));
   await expect.poll(() => page.evaluate(() => Array.from(document.querySelectorAll('.ws-b svg[role=img] path')).filter(p => (p.getAttribute('stroke-dasharray') || '').trim() === '4 3').length)).toBeGreaterThanOrEqual(12);
 });
 
@@ -43,7 +43,7 @@ test('B: aksonometriya — mashinalar oʻtish joyiga chiqmaydi', async ({ page }
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('./kochasoz.html?asosiy=1&beta=0#/b');
   await expect(page.locator('.ws-b')).toBeVisible();
-  await page.evaluate(() => { const I = (window as any).__ks.m.inst, T = I.state.TPL.find((x: any) => x[0] === 'Tuman koʻchasi'); I.setState({ els: T[2], rl: 35.2, view: 2 }); });
+  await page.evaluate(() => { const I = (window as any).__ks.m.inst, T = I.state.TPL.find((x: any) => x[0] === 'Tuman koʻchasi'); I.setState({ els: T[2], rl: 35.2, view: 2, axoCh: true }); });
   // har bir mashina/avtobus boʻylama oraligʻi (data-bk = tur@boshi-oxiri) oʻtish joyi (2,5–6,5 m) bilan kesishmaydi
   const q = () => page.evaluate(() => Array.from(new Set(Array.from(document.querySelectorAll('.ws-b svg[role=img] path[data-ly=KS_TRANSPORT]')).map(p => p.getAttribute('data-bk') || ''))).filter(Boolean));
   await expect.poll(async () => (await q()).length).toBeGreaterThan(2);
@@ -56,7 +56,7 @@ test('B: aksonometriya — rejadagi elementlar (parklet, taksi, yuk…) chizilad
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('./kochasoz.html?asosiy=1&beta=0#/b');
   await expect(page.locator('.ws-b')).toBeVisible();
-  await page.evaluate(() => { const I = (window as any).__ks.m.inst, T = I.state.TPL.find((x: any) => x[0] === 'Tuman koʻchasi'); I.setState({ els: T[2], rl: 35.2, view: 2, PL: T[5] }); });
+  await page.evaluate(() => { const I = (window as any).__ks.m.inst, T = I.state.TPL.find((x: any) => x[0] === 'Tuman koʻchasi'); I.setState({ els: T[2], rl: 35.2, view: 2, axoCh: true, PL: T[5] }); });
   await expect(page.locator('.ws-b svg[role=img] text', { hasText: 'TAKSI' })).toHaveCount(1);
   await expect(page.locator('.ws-b svg[role=img] text', { hasText: 'YUK' })).toHaveCount(1);
   // elementsiz — yozuvlar yoʻq
@@ -69,7 +69,7 @@ test('B: aksonometriya — chap/oʻng chet turi (bogʻ, suv, qiyalik, ochiq) chi
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('./kochasoz.html?asosiy=1&beta=0#/b');
   await expect(page.locator('.ws-b')).toBeVisible();
-  await page.evaluate(() => (window as any).__ks.m.inst.setState({ view: 2, eL: 'bino', eR: 'bino' }));
+  await page.evaluate(() => (window as any).__ks.m.inst.setState({ view: 2, axoCh: true, eL: 'bino', eR: 'bino' }));
   const dashed = () => page.evaluate(() => Array.from(document.querySelectorAll('.ws-b svg[role=img] path')).filter(p => (p.getAttribute('stroke-dasharray') || '').trim() === '4 3').length);
   await expect.poll(dashed).toBeGreaterThanOrEqual(12);   // shaffof oʻng bino
   await page.click('[data-ksg=chetlar]');
