@@ -62,7 +62,7 @@ const KO = (() => {
 
   /* ================= bino ustidagi kesim tekisligi ================= */
   const tekislik = (S, k) => { const E = KS.kesik(S, k), a = E.u0 - 700, b = E.u1 + 700, z = E.tepa + 700, D = (u, h) => { const p = KS.dunyo(k, u, 0); return [p.x, h, p.y]; }; return [D(a, -450), D(b, -450), D(b, z), D(a, z)]; }; // toʻrt burchagi, dunyo koordinatasida
-  const fasadda = (k, f) => (k.p === 'x') === (f === 'K' || f === 'H'); // shu fasadda chiziq boʻlib koʻrinadimi
+  const fasadda = (k, f) => (k.p === 'x') === LSH.yotiq(f); // shu fasadda chiziq boʻlib koʻrinadimi
   function nurda(S, k, { O, D }) { // koʻrsatkich nuri kesim yuzini qayerda kesadi: { u, z }
     const i = k.p === 'x' ? 0 : 2; if (Math.abs(D[i]) < 1e-5) return null; const s = (k.v - O[i]) / D[i]; if (s <= 0) return null; const p = { x: O[0] + D[0] * s, y: O[2] + D[2] * s }; return { u: KS.oz(k, p).u, z: O[1] + D[1] * s }; }
   return { nomi, tana, matn, joyR, chek, boshi, sigdir, tanlangan, shakllari, haqida, rejada, xarita, poyRasm, tekislik, fasadda, nurda, enlik: enlik && esc ? enlik : null };

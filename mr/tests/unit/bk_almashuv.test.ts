@@ -63,16 +63,16 @@ describe('Master reja ↔ Binokor: qavat rejasi', () => {
     const fr = frame(doc0.origin), r = bol.b2.footprint.map(fr.toLocal), keng = { ...bol.b2, footprint: r.map((q): LngLat => fr.toGeo([q[0] * 1.2, q[1]])) }; expect(bkShakl(keng, keng.footprint.map(fr.toLocal))).toBeNull();
     expect(binoRejasi({ ...bol.d2, buildings: bol.d2.buildings.map(x => (x.id === keng.id ? keng : x)) }, keng.id)?.edited).toBeUndefined();
   });
-  it('namuna loyihadagi hamma toʻgʻri burchakli binoda reja oʻzidek qaytadi: xonadonlar, yuzalar, zina va liftlar, tekshiruvlar', () => {
+  it('namuna loyihadagi hamma toʻgʻri burchakli va L shaklli binoda reja oʻzidek qaytadi: xonadonlar, yuzalar, zina va liftlar, tekshiruvlar', () => {
     const X: string[] = []; let soni = 0; const xato = (pl: SecPlan) => planChecks(pl.layout.plan!, 18, pl.layout.mods).filter(c => c.ok === false).map(c => c.id).sort().join(' ');
     doc0.buildings.forEach((b, i) => {
       const pl = binoRejasi(doc0, b.id), p = pl && bkPaket(doc0, b, pl, `B-${i + 1}`, 1); if (!pl || !p?.q) return; soni++;
       const N = bkNatija(binokorda({ ...p, rj: 1 }, ''))!, b2 = { ...b, ...bkQabul(doc0, b, N)! } as Building, P2 = binoRejasi({ ...doc0, buildings: doc0.buildings.map(x => (x.id === b.id ? b2 : x)) }, b.id)!, A = kv(pl), B = kv(P2), farq = (nom: string, a: unknown, z: unknown) => { if (String(a) !== String(z)) X.push(`B-${i + 1} ${nom}: ${a} → ${z}`); };
       farq('manba', 'binokor', P2.edited); farq('xonadon', A.length, B.length); farq('xonalar', A.map(a => a.rooms).sort(), B.map(a => a.rooms).sort()); farq('zina', pl.layout.plan!.stairs.length, P2.layout.plan!.stairs.length); farq('lift', pl.layout.plan!.lifts.length, P2.layout.plan!.lifts.length);
-      farq('seksiya', pl.layout.plan!.sections.length, P2.layout.plan!.sections.length); farq('tekshiruv', xato(pl), xato(P2)); if (Math.abs(jami(P2) - area(P2.ring)) > 1) X.push(`B-${i + 1} yuza ${jami(P2).toFixed(1)} / ${area(P2.ring).toFixed(1)}`);
+      farq('seksiya', pl.layout.plan!.sections.length, P2.layout.plan!.sections.length); farq('tekshiruv', xato(pl), xato(P2)); const S = p.lsh ? (p.L * p.B - (p.lsh.t === 'O' ? p.L - p.lsh.x : p.lsh.x) * p.lsh.y) / 1e6 : area(P2.ring); /* L shaklida Binokor oʻlchami: oyoq izi namunada bir necha sm qiyshiq */ if (Math.abs(jami(P2) - S) > 1) X.push(`B-${i + 1} yuza ${jami(P2).toFixed(1)} / ${S.toFixed(1)}`);
       const uz = A.map(a => Math.min(...B.map(q => Math.hypot(orta(q.ring)[0] - orta(a.ring)[0], orta(q.ring)[1] - orta(a.ring)[1]) + Math.abs(area(q.ring) - area(a.ring)) / 10))); if (Math.max(...uz) > 0.6) X.push(`B-${i + 1} xonadon joyi ${Math.max(...uz).toFixed(2)}`);
     });
-    expect(X).toEqual([]); expect(soni).toBeGreaterThan(20);
+    expect(X).toEqual([]); expect(soni).toBeGreaterThan(30);
   }, 60000);
   it('Master rejada oʻlchami koʻp oʻzgarsa, reja qaytadan olinadi, fasad, tom va qoplamasi esa saqlanadi', () => {
     const f = (dL: number) => JSON.parse(J(`(() => { const p = ${JSON.stringify(bol.p)}; let S = BP.apply(BP.apply(MRU.yasa(p), { a: 'deraza', w: 1200 }), { a: 'xos', f: 'K', q: [1, null], o: null, p: { mat: 'tosh' } }); S = BP.apply(S, { a: 'fasadT', r: { modul: { tur: 'qovurga', p: { qadam: 700 } }, forma: { tur: 'tolqin' }, rang: { tur: 'oq' } } }); S = BP.apply(S, { a: 'tom', t: 'tolqin' });

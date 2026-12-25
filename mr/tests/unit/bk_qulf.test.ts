@@ -19,7 +19,7 @@ import type { AmalX, Qulf } from '../../src/agent/buyruq/tur';
 const etalon: Project = importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-yt.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
 const y = { v: 1, q: [[1, 400, 0, 0, 0, 0, 0], [6, 300, 0, 0, 0, 0, 4]], k: [[0, 0, 3000, 0, 3000, 1500]], t: [[]], b: [[]], p: [], c: ['#cccccc'], r: { p: 60, o: 2200, c: 0, e: [] }, s: { um: 3000, xon: 24, savdo: 0 } };
 const b0 = etalon.buildings.find(b => bkPaket(etalon, b, null, 'B', 1))!, p = bkPaket(etalon, b0, null, 'B', 1)!;
-const N = bkNatija({ v: 1, id: p.id, p: p.p, b: p.b, y, i: p.i, dir: p.dir, L: p.L, B: p.B, x: 0, y0: 0, dx: 0, dy: 0, h1: 4000, h: 3000, iz: 'abc.1', t: 2 })!;
+const N = bkNatija({ v: 1, id: p.id, p: p.p, b: p.b, y, i: p.i, dir: p.dir, L: p.L, B: p.B, lsh: p.lsh, x: 0, y0: 0, dx: 0, dy: 0, h1: 4000, h: 3000, iz: 'abc.1', t: 2 })!;
 const D = apply(etalon, { type: 'updateBuilding', id: b0.id, patch: bkQabul(etalon, b0, N)! });
 const fr = frame(D.origin), ol = (d: Project): Building => d.buildings.find(b => b.id === b0.id)!, loc = (b: Building): XY[] => b.footprint.map(fr.toLocal), upd = (d: Project, patch: Partial<Building>) => apply(d, { type: 'updateBuilding', id: b0.id, patch });
 const choz = (b: Building, k: number) => loc(b).map((q, _i, r): XY => [r[0][0] + (q[0] - r[0][0]) * k, r[0][1] + (q[1] - r[0][1]) * k]).map(fr.toGeo);
@@ -40,7 +40,7 @@ describe('Binokordan qaytgan bino qulflangan', () => {
     const yana = bkQabul(och, b, { ...N, t: 3 })!; expect((yana.bk as Bk).och).toBeUndefined();
   });
   it('Binokordan yangi oʻlcham bilan qaytsa, qulf toʻsmaydi', () => { const q = bkQabul(D, ol(D), { ...N, L: N.L + 3000, t: 3 })!, t = ol(upd(D, q)); expect(t.bk!.L).toBe(N.L + 3000); expect(korinadi(t)).toBe(true); });
-  it('qulfning ochiqligi loyihada saqlanadi', () => { const k = ol(D).bk!; expect(bkTozala({ ...k, och: 1 }, 4)!.och).toBe(1); expect('och' in bkTozala(k, 4)!).toBe(false); });
+  it('qulfning ochiqligi loyihada saqlanadi', () => { const k = ol(D).bk!; expect(bkTozala({ ...k, och: 1 }, ol(D).footprint.length)!.och).toBe(1); expect('och' in bkTozala(k, ol(D).footprint.length)!).toBe(false); });
 });
 
 describe('Qulflangan bino: tarix va buyruq', () => {
