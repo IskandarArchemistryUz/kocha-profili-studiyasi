@@ -15,6 +15,7 @@ import type { XY } from '../core/geo';
 import type { HeightFn } from './context3d';
 import { axoBasis, type AxoKadr } from '../core/axokadr';
 import { SITE_CUT, withSiteFog, type SiteFogU } from './siteFade';
+import { FOG } from './fog';
 
 export interface MaketScene {
   R: THREE.WebGLRenderer; scene: THREE.Scene; world: THREE.Group; ctx: THREE.Group | null; far: THREE.Object3D[]; hide: THREE.Object3D[];
@@ -99,6 +100,7 @@ export function* maketGen(S: MaketScene, K: AxoKadr, o: MaketOpts): Generator<vo
     /* 2) uchastkadan tashqarisi */
     { const v = SITE_CUT.value; SITE_CUT.value = o.ctx ? 0 : 1; undo.push(() => { SITE_CUT.value = v; }); }
     { const f = S.fog.sfgM.value.w, c = S.fog.sfgC.value.getHex(); S.fog.sfgM.value.w = o.ctx && S.fog.sfgM.value.z > 1 ? 0.9 : 0; S.fog.sfgC.value.setHex(0xffffff); undo.push(() => { S.fog.sfgM.value.w = f; S.fog.sfgC.value.setHex(c); }); }
+    { const k = S.fog.sfgK.value, x = k.x, y = k.y; k.set(FOG.far, 0); undo.push(() => { k.set(x, y); }); }   // albom surati siljitkichga bogʻliq emas
     /* 3) ranglar: daraxt — ochroq, soyasi yumshoq; qirralar — ingichka kulrang */
     for (const x of S.world.children) {
       if (!x.visible) continue;

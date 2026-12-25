@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { XY } from '../../src/core/geo';
-import { FOG, fogAt, fogField, fogSample, insideRings, distToRings } from '../../src/scene/fog';
+import { FOG, FOG_R, fogAt, fogDist, fogField, fogLimit, fogRange, fogSample, insideRings, distToRings } from '../../src/scene/fog';
 import { STYLES2, STYLE2, STYLE_DEFAULT, STYLE_V, migrateStyle, startStyle, luminance, LOOK_BASE, BASE_BG, tone, toneBld, zoneHex, meaningful, mixHex, hexN } from '../../src/scene/styles2';
 import { STYLES } from '../../src/scene/styles';
 
@@ -44,6 +44,30 @@ describe('niqobli tuman — maydon', () => {
   it('bo‘sh uchastka — maydon yo‘q', () => {
     expect(fogField(null)).toBeNull();
     expect(fogField([[[0, 0], [1, 1]]])).toBeNull();
+  });
+});
+
+describe('tuman masofasi — siljitkich (egasi 25.12)', () => {
+  const site: XY[][] = [[[-100, -100], [100, -100], [100, 100], [-100, 100]]];
+  it('uzoqlashtirilsa atrof ochiladi, yaqinlashtirilsa yopiladi; tanlangan masofada — toʻliq fon', () => {
+    for (const soft of [false, true]) for (const R of [100, 350, 1000]) {
+      expect(fogAt(R, 1, R, soft)).toBeCloseTo(1, 6); expect(fogAt(0, 1, R, soft)).toBe(0);
+      for (let d = 10, p = 0; d <= R; d += 10) { const f = fogAt(d, 1, R, soft); expect(f).toBeGreaterThanOrEqual(p - 1e-12); p = f; }
+    }
+    for (const d of [60, 150, 300]) { expect(fogAt(d, 1, 700)).toBeLessThan(fogAt(d, 1, 350)); expect(fogAt(d, 1, 200)).toBeGreaterThan(fogAt(d, 1, 350)); }
+  });
+  it('sunʼiy yoʻldosh fonida keskin yoy yoʻq: 10 m da ulush 6 % dan koʻp oʻzgarmaydi', () => {
+    for (let d = 0; d < 350; d += 10) expect(fogAt(d + 10, 1, 350, true) - fogAt(d, 1, 350, true)).toBeLessThan(0.06);
+  });
+  it('maydon masofani saqlaydi: ichkarida 0, chegaradan 50 va 900 m da — oʻsha masofa', () => {
+    const F = fogField(site)!;
+    expect(fogDist(F, [0, 0])).toBe(0); expect(Math.abs(fogDist(F, [150, 0]) - 50)).toBeLessThan(5); expect(Math.abs(fogDist(F, [1000, 0]) - 900)).toBeLessThan(15);
+    expect(fogSample(F, [1000, 0], 1000)).toBeLessThan(1); expect(fogSample(F, [9000, 0], 1000)).toBeCloseTo(1, 2);
+  });
+  it('siljitkich yuklangan atrof chetidan oshmaydi, lekin sukutdan kam boʻlmaydi; notoʻgʻri qiymat — sukut', () => {
+    expect(fogLimit(site, 0)).toBe(FOG_R.max); expect(fogLimit(site, 700)).toBe(600); expect(fogLimit(site, 5000)).toBe(FOG_R.max); expect(fogLimit(site, 300)).toBe(FOG_R.def);
+    expect(fogLimit(site, 5000, [[-600, -900], [900, -900], [900, 900], [-600, 900]])).toBe(500);
+    expect(fogRange(null)).toBe(FOG_R.def); expect(fogRange('')).toBe(FOG_R.def); expect(fogRange('abc')).toBe(FOG_R.def); expect(fogRange('5')).toBe(FOG_R.min); expect(fogRange('700')).toBe(700);
   });
 });
 
