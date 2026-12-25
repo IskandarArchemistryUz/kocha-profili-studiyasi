@@ -1,6 +1,6 @@
 /* Oddiy buyruqlar: aytilgan yoki yozilgan qisqa gap shu zahoti tushuniladi.
    oqi(gap, { nQ — qavatlar soni }) → { id, v?, q?, f? } yoki null. Null boʻlsa, satr.js shu soʻzlarni katalogdan qidiradi.
-     id: nusxa, qoy, yon, orqaga, oldinga2, ochir, belgila (v: bino | qavat | fasad | oxshash), tashla, mr (Master reja: ochish yoki qaytarish), tab (v), koz (v: K | H | C | O | tepa), butun, qavat (v: nechta qavat qoʻshiladi yoki olinadi), qavatlar (v: jami nechta boʻladi), yoq (matn — nega mumkin emas).
+     id: nusxa, qoy, yon, orqaga, oldinga2, ochir, belgila (v: bino | qavat | fasad | oxshash), tashla, mr (Master reja: ochish yoki qaytarish), shakl (v: yoy | halqa | togri), tab (v), koz (v: K | H | C | O | tepa), butun, qavat (v: nechta qavat qoʻshiladi yoki olinadi), qavatlar (v: jami nechta boʻladi), yoq (matn — nega mumkin emas).
    Faqat butun gap buyruqqa toʻgʻri kelganda ishlaydi: ortiqcha bitta soʻz boʻlsa ham bajarilmaydi, taxmin qilinmaydi.
    Oʻzbekcha lotin va kirill, ruscha va inglizcha gaplar bitta yozuvga keltirib solishtiriladi: nutq tanish dasturi qaysi yozuvda berishi oldindan nomaʼlum. */
 'use strict';
@@ -17,7 +17,11 @@ const BYR = (() => {
   const NG = '(?:ng|ngiz|gin)?', ING = '(?:ing|ingiz|gin)?', BEL = `(?:belgila|tanla)${NG}`, OCH = `(?:och|korsat)${ING}`, OLT = `(?:ochir${ING}|(?:ochirib|olib) tashla${NG})`, QOY = `(?:qoy${ING}|joyla${NG})`, RB = '(?:videli|viberi)(?:te)?', RO = '(?:pokaji|otkroy)(?:te)?', Q = '(\\d+)(?: (?:chi|nchi|inchi|y|iy|oy))?', NUS = 'nus[xh]a';
   const TOMON = { kocha: 'K', hovli: 'H', chap: 'C', ong: 'O', tepa: 'tepa', yuqori: 'tepa', ulichniy: 'K', dvoroviy: 'H', leviy: 'C', praviy: 'O', ulitsi: 'K', dvora: 'H', sleva: 'C', sprava: 'O', sverxu: 'tepa', street: 'K', courtyard: 'H', yard: 'H', left: 'C', right: 'O', above: 'tepa', top: 'tepa' }, F = '(?:(kocha|hovli|chap|ong)(?: yon| tomon| taraf)? )?';
   const OS = '(?:open|show|view)', E = '(\\d+)(?:st|nd|rd|th)?', KOP = '(?:floors|levels|storeys|stories)', SON1 = (a, b) => +(a || b || 1); // inglizcha
+  const SHK = '(?: (?:bino|shakl|forma)(?:ni|ga|si|ida|da)?)?', QIL = `(?: (?:qil${ING}|yasa${NG}|bolsin|keltir${ING}))?`, RSH = '(?:sdelay(?:te)? )?(?:(?:zdanie|dom) )?', RSO = '(?: (?:zdanie|dom))?', ENS = '(?:make (?:building )?)?', ENO = '(?: building)?'; // bino shakli: yoy, halqa, toʻgʻri
   const BUYRUQ = [
+    [`(?:bino(?:ni)? )?(?:halqa|aylana|dumaloq|yumaloq|doira)(?:simon)?${SHK}${QIL}|${RSH}(?:koltsom|kolco|koltso|krugl(?:oe|im|iy))${RSO}|${ENS}(?:round|ring|circular)${ENO}`, () => ({ id: 'shakl', v: 'halqa' })],
+    [`(?:bino(?:ni)? )?(?:yoy|yoysimon|egri|bukilgan)${SHK}${QIL}|${RSH}(?:dugoy|dugoobrazn(?:oe|im)|izognut(?:oe|im))${RSO}|${ENS}(?:curved|arc)${ENO}`, () => ({ id: 'shakl', v: 'yoy' })],
+    [`bino(?:ni)? togri(?: burchakli)?${SHK}${QIL}|togri(?: burchakli)?(?: (?:bino|shakl|forma)(?:ni|ga|si|ida|da)?${QIL}| (?:qil${ING}|yasa${NG}|keltir${ING}))|(?:sdelay(?:te)? )?(?:(?:zdanie|dom) pryam(?:im|oe|oy)|pryam(?:im|oe|oy) (?:zdanie|dom))|sdelay(?:te)? pryamim|(?:make )?building straight|make straight|straight building`, () => ({ id: 'shakl', v: 'togri' })],
     [`${NUS}(?:ni|si|sini)? (?:ol|olish|kochir)${ING}|${NUS}la(?:sh|ng)?|s?kopiruy|s?kopirovat`, () => ({ id: 'nusxa' })],
     [`(?:(?:${NUS}(?:ni|si|sini)?|(?:shu|bu) (?:yerga|joyga)) )*${QOY}|vstav(?:it|te)?`, () => ({ id: 'qoy' })],
     [`(?:yoniga )?takrorla${NG}|yoniga ${QOY}|(?:pro)?dubliruy`, () => ({ id: 'yon' })],

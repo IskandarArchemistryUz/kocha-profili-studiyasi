@@ -139,7 +139,7 @@ const MRU = (() => {
   const bal = S => ({ n: BP.nQ(S), h1: S.M.levels[0].h, h: S.M.levels[BP.nQ(S) > 1 ? 1 : 0].h }), belgi = S => Object.assign(chet(S), bal(S), { iz: izi(S) });
   // Master rejada hozir turgan joyidan (old) qancha surilgani (dx, dy) ham aytiladi: bino chap yoki hovli tomonga kengaysa, oyoq izi oʻsha tomonga choʻziladi.
   // t — vaqti, iz — toʻliq loyihaning xeshi: natija ikki marta kelsa yoki bulutdan eskisi qaytsa, Master reja shundan biladi
-  function natija(S, p, old, t) { const c = chet(S), z = bal(S), j = reja(S), r = rejaIzi(S); return Object.assign({ v: 1, id: p.id, p: p.p, b: p.b, t, iz: izi(S), i: p.i, dir: p.dir, y: BL.yengil(S), h1: z.h1, h: z.h }, c, { dx: c.x - old.x, dy: c.y0 - old.y0 }, j && r !== old.r0 ? { j } : {}); }
+  function natija(S, p, old, t) { if (EG.bor(S)) throw new Error('Yoysimon bino Master rejaga hali qaytmaydi'); const c = chet(S), z = bal(S), j = reja(S), r = rejaIzi(S); return Object.assign({ v: 1, id: p.id, p: p.p, b: p.b, t, iz: izi(S), i: p.i, dir: p.dir, y: BL.yengil(S), h1: z.h1, h: z.h }, c, { dx: c.x - old.x, dy: c.y0 - old.y0 }, j && r !== old.r0 ? { j } : {}); }
 
   /* ================= tipik qavat rejasi =================
      Qavat xonalari Master reja tiliga oʻgiriladi: kvartiralar, xizmat xonalari, yoʻlak va zinaxonalar, zina va liftlar.
