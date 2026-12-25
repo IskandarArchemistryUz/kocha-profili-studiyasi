@@ -16,6 +16,8 @@
  *    tarmogʻi bilan)». Umumtovar ombor (oziq-ovqatsiz) qatori 1-ilovada yoʻq — 5-sinf, TALQIN.
  * Matnda boʻlmagan qiymat — «ANDOZA».
  */
+import { sanoatType, sanoatSzz } from './sanoat';
+
 export type Flag = 'NORMA' | 'TALQIN' | 'ANDOZA';
 export interface LogiType { id: string; name: string; szz: number; ref: string; flag: Flag; rail?: boolean }
 export const LOGI: LogiType[] = [
@@ -37,6 +39,7 @@ export const PROD_SZZ: Record<string, { szz: number; ref: string; flag: Flag }> 
 };
 export function prodSzz(use: string, sub?: string): { szz: number; ref: string; flag: Flag } | null {
   if (use === 'logistika') { const t = logiType(sub); return { szz: t.szz, ref: t.ref, flag: t.flag }; }
+  if (use === 'sanoat') { const t = sanoatType(sub); if (t) return sanoatSzz(t); }   // 25.12: faoliyat tanlangan — 1-ilova qatori
   return PROD_SZZ[use] ?? null;
 }
 /** 178-band: kommunal-ombor zonasi uchun yer, m²/kishi */

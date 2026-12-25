@@ -14,6 +14,7 @@ import { landBalance, type LandBalance } from './limits';
 import { useDef, resShare } from './uses';
 import { planApartments, floorParts, type SecPlan } from './apartments';
 import { jobsFrom } from './jobs';
+import { sanoatGfa } from './sanoatish';
 import { binoMaydoni } from './tiers';
 import { bkXonadon } from './bkshakl';
 import { landscape, greenBalance, yardHard, PLAY_NORM, UA_PLAY_NORM, soilOf, SOIL_RHO } from './landscape';
@@ -375,7 +376,7 @@ export function derive(doc: Project, /** hovli obodonlashtirilishi bilan */ hovl
     lo: 1 / [...byCls.values()].reduce((t, e) => t + (e.a / tot82) / e.lo, 0), hi: 1 / [...byCls.values()].reduce((t, e) => t + (e.a / tot82) / e.hi, 0),
     baseHa: base82 / 1e4, v: resNet / (base82 / 1e4), mix: [...byCls].map(([cls, e]) => ({ cls, share: e.a / tot82 })),
   } : null;
-  const jobs = jobsFrom(gfaByUse);
+  const jobs = jobsFrom(gfaByUse, sanoatGfa(doc));
   const yards = hovli && doc.settings.yards ? landscape(doc) : [], gb = greenBalance(doc, yards);
   // 05.11: 90-band — sport majmuasi boʻlsa bolalar, kattalar, sport; chang boʻronli hududda yopiq inshoot boʻlsa xoʻjalik — ikki baravargacha (×0,5)
   const p90 = s.play90 ?? {}, kS = p90.sport ? 0.5 : 1, kD = p90.dust ? 0.5 : 1;
