@@ -12557,5 +12557,8 @@
 "${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": "${a}: будівлю заблоковано, розмір, форма та поверхи не змінюються. Щоб змінити, виберіть будівлю і зніміть замок.",
 "${a} qulflangan, unga tegilmadi.": "${a}: заблоковано, не змінено.",
 "Oq tuman masofasi": "Відстань туману",
-"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "На цій відстані від межі ділянки оточення повністю розчиняється у тлі"
+"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "На цій відстані від межі ділянки оточення повністю розчиняється у тлі",
+"3D sahna ochilmadi": "3D-сцена не відкрилася",
+"Brauzer videokartadan foydalana olmadi. Loyihangizga tegilmadi, u joyida.": "Браузер не зміг використати відеокарту. Ваш проєкт на місці, у ньому нічого не змінилося.",
+"Qayta urinib koʻring. Yordam bermasa, ortiqcha oynalarni yoping va brauzerni qayta ishga tushiring, keyin brauzer sozlamalarida «Apparat tezlatish» yoqilganini tekshiring.": "Спробуйте ще раз. Якщо не допоможе, закрийте зайві вкладки й перезапустіть браузер, потім перевірте, що в його налаштуваннях увімкнено «Апаратне прискорення»."
 }

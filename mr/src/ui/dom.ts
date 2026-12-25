@@ -112,3 +112,7 @@ export function staleSite(): void {
   document.body.appendChild(staleEl);
 }
 if (typeof window !== 'undefined') window.addEventListener('vite:preloadError', () => staleSite());
+
+/** 25.12: brauzer maydonni oʻzi toʻldirganda (saqlangan parol, manzil) `key` siz keydown yuboradi, `e.key.toLowerCase()` esa yiqiladi.
+ *  Bu tugma bosilishi emas, shuning uchun hech bir xizmat tinglovchisiga yetib bormaydi. */
+if (typeof window !== 'undefined') window.addEventListener('keydown', (e) => { if (typeof e.key !== 'string') e.stopImmediatePropagation(); }, true);
