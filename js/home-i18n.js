@@ -192,7 +192,7 @@ window.HOME_D={/* yangi bosh sahifa (22.12) */
 "Uchastkangizni oching.":["Open your site.", "Откройте свой участок."],"Master rejani ochish":["Open the master plan","Открыть мастер-план"],
 "Maʼlumot: © OpenStreetMap hissachilari, ODbL · aholi — stat.uz · relyef — AWS Terrain Tiles · tasvir — Esri, Maxar · meʼyorlar — ShNQ 2.07.01-23, ShNQ 2.07.06-24, SanQvaN 0331-16 (lex.uz).":["Data: © OpenStreetMap contributors, ODbL · population — stat.uz · terrain — AWS Terrain Tiles · imagery — Esri, Maxar · norms — ShNQ 2.07.01-23, ShNQ 2.07.06-24, SanQvaN 0331-16 (lex.uz).","Данные: © участники OpenStreetMap, ODbL · население — stat.uz · рельеф — AWS Terrain Tiles · снимки — Esri, Maxar · нормы — ШНК 2.07.01-23, ШНК 2.07.06-24, СанПиН 0331-16 (lex.uz)."],
 "— arxitektor-urbanist, muallif":["— architect and urbanist, author","— архитектор-урбанист, автор"],"Takliflar va hamkorlik:":["Ideas and partnership:","Предложения и сотрудничество:"],"Render (beta)":["Render (beta)","Render (beta)"],
-"Xizmat koʻrsatuvchi: YaTT (rasmiylashtirilmoqda)":["Service provider: sole proprietor (registration in progress)","Исполнитель: ИП (оформляется)"],
+"Xizmat koʻrsatuvchi: YaTT":["Service provider: individual entrepreneur","Исполнитель: ИП"],
 
 "Chizish — bepul.":["Drawing — free.","Чертить — бесплатно."],
 
