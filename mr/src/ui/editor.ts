@@ -113,6 +113,7 @@ import { ZONE_COL } from '../scene/scene';
 import { gstylePicker } from './gstylepick';
 import { qatlamBor } from '../qatlamlar/bor';
 import { gstyleById, useColorOf, sceneBase } from '../core/gstyle';
+import { FOG_R, fogRange } from '../scene/fog';
 import { clipLine } from '../scene/context3d';
 import type { Use, ZoneLabel, RoundKind } from '../core/doc';
 import { autoSetback, blockStreetWidth, SB_HW, edgeKinds, edgeMain, boundaryNeed, azOf, insetVar, sb79Applies, edgeHeights, type AutoSetback, type EdgeKind } from '../core/setback';
@@ -770,7 +771,11 @@ export class Editor {
   private nightPick: SceneStyle2 | null = null;
   private get styleEff(): SceneStyle2 { return this.night ? this.nightPick ?? 'studiya' : this.stylePref; }
   private pickStyle(id: SceneStyle2): void { if (this.night) this.nightPick = id; else this.stylePref = id; this.syncFade(); }
+  /** 25.12 (egasi): oq tuman masofasi — koʻrinish sozlamasi, uslub kabi brauzerda saqlanadi */
+  private fogPref: number = (() => { try { return fogRange(localStorage.getItem('mr-tuman')); } catch { return FOG_R.def; } })();
+  private pickFog(v: number, save = false): void { this.fogPref = v; this.scene.setFogRange(v); if (save) try { localStorage.setItem('mr-tuman', String(v)); } catch { /* */ } }
   private syncFade(): void {
+    this.scene.setFogRange(this.fogPref);
     this.scene.setLook(this.styleEff);
     try { localStorage.setItem('mr-style', this.stylePref); localStorage.setItem('mr-style-v', STYLE_V); } catch { /* */ }
     document.querySelectorAll('[data-style]').forEach(b => { const on = String((b as HTMLElement).dataset.style === this.styleEff); b.setAttribute('aria-pressed', on); if (b.hasAttribute('aria-checked')) b.setAttribute('aria-checked', on); });
@@ -1179,9 +1184,18 @@ export class Editor {
         tile({ id: 'worldBtn', title: tr('Dunyo xaritasi'), onclick: () => { this.closePop(); void this.openWorld(); } }, tr('Dunyo'), tr('butun xarita'))),
       gsBg ? h('span', { class: 't-small', id: 'baseGsNote' }, tr('Grafika shablonida fon — shablonning och vektor xaritasi. Sunʼiy yoʻldoshni shu yerda qoʻlda yoqish mumkin.')) : '',
       pal ? more : '',
+      this.store.doc.site ? this.fogRow() : '',
       h('span', { class: 't-small' }, tr('Fon va uslub faqat koʻrinishga taʼsir qiladi — loyiha, hisob-kitob va meʼyorlar oʻzgarmaydi.')));
   }
   private palOpen = false;
+  /** 25.12 (egasi: «oq tumanni uzoqlashtirib, yaqinlashtirsa boʻladigan»): siljitkich — uchastka chegarasidan toʻliq fongacha masofa */
+  private fogRow(): HTMLElement {
+    const max = this.scene.fogMax(this.store.doc), cur = Math.min(max, this.fogPref), val = h('span', { class: 'num', id: 'fogVal' }, `${fmt(cur)} ${tr('m')}`);
+    return h('div', { class: 'col', style: 'gap:4px', id: 'fogRow', title: tr('Atrof uchastka chegarasidan shu masofada butunlay fonga singadi') },
+      h('div', { class: 'glabel' }, h('span', {}, tr('Oq tuman masofasi')), val),
+      h('div', { style: 'padding:0 6px' }, range({ id: 'fogR', min: FOG_R.min, max, step: FOG_R.step, value: cur, 'aria-label': tr('Oq tuman masofasi'),
+        oninput: v => { val.textContent = `${fmt(v)} ${tr('m')}`; this.pickFog(v); }, onchange: v => this.pickFog(v, true) })));
+  }
   /** «Taqdimot» menyusi: sahna rejimi, Grafika, Chizmadon, qatlamlarga ajratish (22.12 — alohida oyna, avval sahnadagi «Portlatilgan qatlamlar» edi) va grafika shabloni (08.12) */
   private presBody(): HTMLElement {
     return h('div', { class: 'col menu-col' },

@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-CIWSsgW3.js";
