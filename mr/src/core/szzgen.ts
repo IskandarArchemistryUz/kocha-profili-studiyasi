@@ -15,7 +15,7 @@ import type { Project } from './doc';
 import { frame, type XY } from './geo';
 import { limitZones, bufferLocal, SZZ_DENY, QAB100_DENY } from './limits';
 import { szzVerdict } from './limitcheck';
-import { prodChecks, DENY_146 } from './prodcheck';
+import { prodChecks, DENY_146, XIZMAT_USES } from './prodcheck';
 import { computePlan } from './plan';
 import { useDef, type Use } from './uses';
 import type { GenSection } from './generator';
@@ -27,7 +27,7 @@ export const mpArea = (mp: MultiPolygon) => mp.reduce((t, p) => t + ringA(p[0]) 
 const tryMP = (f: () => MultiPolygon, d: MultiPolygon): MultiPolygon => { try { return f(); } catch { return d; } };
 
 /** Funksiya uchun taqiqlangan SMZ hududi (mahalliy metr): cheklov obyektlari SMZ (12-band; qabriston — VM 101, 50-band: SMZ da turar joy va jamoat binolari taqiqlanadi) + ishlab chiqarish SMZ (146); own — shu kvartalning oʻzi (ishlab chiqarish kvartalining oʻz SMZ i oʻziga taqiq emas) */
-export function denyZone(doc: Project, use: Use): MultiPolygon {
+export function denyZone(doc: Project, use: Use, /** 25.12: ishlab chiqarishga xizmat qiladigan kvartal — 146-band taqiqi yoʻq */ xizmat = false): MultiPolygon {
   const parts: MultiPolygon[] = [];
   const lz = limitZones(doc);
   // 07.11 (c70): ShNQ masofalari (TP — 257, GTP — ShNQ 2.04.08-22, 240) — oʻz roʻyxati boʻyicha
@@ -37,7 +37,7 @@ export function denyZone(doc: Project, use: Use): MultiPolygon {
   // 100 m talab normalar tekshiruvida (qab-100) va sahnadagi uzuq chiziqda qoladi
   const own = new Set((doc.limits ?? []).filter(l => l.kind === 'qabriston' && l.szz != null && l.szz >= 0).map(l => l.id));
   if (QAB100_DENY.includes(use)) for (const q of lz.qab) if (!own.has(q.id)) parts.push(q.polys.map(p => p.map(close)) as MultiPolygon);
-  if (DENY_146.includes(use) || useDef(use).res > 0) for (const z of prodChecks(doc).zones) {
+  if (!(xizmat && XIZMAT_USES.includes(use)) && (DENY_146.includes(use) || useDef(use).res > 0)) for (const z of prodChecks(doc).zones) {
     const own: Polygon = z.rings.map(close);
     parts.push(tryMP(() => polygonClipping.difference(bufferLocal(z.rings[0], z.szz, true), own), []));
   }

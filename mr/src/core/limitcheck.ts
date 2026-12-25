@@ -66,7 +66,7 @@ function raw(doc: Project): LimitChecks {
   const fps = doc.buildings.map(b => ({ b, poly: [close(b.footprint.map(fr.toLocal))] as Polygon }));
   const plan0 = computePlan(doc), inBl = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
   // logistika va sanoat binosining turi (oziq-ovqat ombori yoki korxonasi — 12-band taqiqi): bino turgan kvartal/parsel yorligʻidan
-  const logiOf = (b: Project['buildings'][number]): string | undefined => { if (b.use !== 'logistika' && b.use !== 'sanoat') return undefined; const r = b.footprint.map(fr.toLocal), c: XY = [r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length]; const bl = plan0.blocks.find(k => inBl(c, k.rings[0])); return bl?.labelId ? doc.zones.find(q => q.id === bl.labelId)?.sub : undefined; };
+  const logiOf = (b: Project['buildings'][number]): string | undefined => { if (b.use !== 'logistika' && b.use !== 'sanoat') return undefined; const r = b.footprint.map(fr.toLocal), c: XY = [r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length]; return plan0.blocks.find(k => inBl(c, k.rings[0]))?.sub; };
   // 1) SMZ ichidagi binolar (12 / 14-band); AMALIYOT zonasi (qabriston) — taqiq «koʻrib chiqish» ga tushiriladi
   for (const s of z.soft) {
     out.zoneRings.push(...s.rings);

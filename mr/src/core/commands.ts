@@ -87,7 +87,7 @@ export type Command =
   | { type: 'removeView'; id: string }
   /** kvartal parsellarini almashtirish (boʻlish, kesish, birlashtirish; boʻsh — kvartal butun) */
   | { type: 'setParcels'; block: string; parcels: Omit<Parcel, 'block'>[]; label?: ZoneLabel }
-  | { type: 'updateParcel'; id: string; patch: Partial<Pick<Parcel, 'use' | 'rings'>> }
+  | { type: 'updateParcel'; id: string; patch: Partial<Pick<Parcel, 'use' | 'rings' | 'sub'>> }
   /** 05.11: avtoturargoh kirish-chiqish va shamollatish shaxtalari */
   | { type: 'updateGarage'; id: string; patch: Partial<Pick<Garage, 'entries' | 'kind' | 'stalls' | 'aisles' | 'spaces' | 'levels' | 'ramps' | 'cores' | 'cols' | 'ring' | 'need' | 'islands' | 'trees' | 'sweeps' | 'drive'>> }
   /** 22.12: rejasi chiqmagan garaj olinadi (binolar qoladi) */

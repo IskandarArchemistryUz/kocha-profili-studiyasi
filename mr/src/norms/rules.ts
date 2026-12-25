@@ -26,7 +26,7 @@ import { levelOf, type NormSet } from './sets';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { nextTier, schoolCapacity, mtmCapacity } from '../core/derive';
 import { MTM, mtmGroups, SCHOOL_M2, schoolPlotPer } from '../core/mtmrule';
-import { limitChecks, type SzzVerdict } from '../core/limitcheck';
+import { limitChecks, isFood, type SzzVerdict } from '../core/limitcheck';
 import { prodChecks } from '../core/prodcheck';
 import { facadeFire } from '../core/fasadfire';
 import { roofFence } from '../core/tomtosiq';
@@ -1259,6 +1259,20 @@ export const RULES: Rule[] = [
       if (!c.p147.length) return { status: 'pass', value: 0, unit: 'kvartal', limit: '0', note: 'Turar joy kvartallari ishlab chiqarish zonasidan koʻcha yoki yashil tasma bilan ajratilgan.' };
       return { status: 'fail', value: c.p147.length, unit: 'kvartal', limit: '0', where: { rings: c.zoneRings },
         note: `${c.p147.length} juft kvartal tutash: turar joy va ishlab chiqarish orasida koʻcha yoki yashil tasma yoʻq (oraliq 6 m dan kam). Yechim: oraliqqa koʻcha yoki koʻkalamzor tasma.` };
+    },
+  },
+  {
+    // 25.12: oziq-ovqat korxonasi yoki ombori boshqa ishlab chiqarish zonasining SMZ ichida (sanoat va logistika turi boʻyicha)
+    id: 'prod-12',
+    title: 'Oziq-ovqat korxonasi boshqa korxona SMZ ichida',
+    source: { doc: 'SanQvaN 0103-25', edition: '2025', clause: '12-band; SMZ — 7-band, 1-ilova', verified: true },
+    evaluate(_d, doc) {
+      const p = prodChecks(doc).p12, n = new Set(p.map(x => x.food)).size;
+      if (!prodChecks(doc).zones.some(z => isFood(z.use, z.sub))) return { status: 'na', unit: 'kvartal', limit: '0', note: 'Oziq-ovqat korxonasi yoki ombori yoʻq.' };
+      if (!n) return { status: 'pass', value: 0, unit: 'kvartal', limit: '0', note: 'Oziq-ovqat kvartallari boshqa korxonalar SMZ idan tashqarida.' };
+      const b = computePlan(doc).blocks;
+      return { status: 'fail', value: n, unit: 'kvartal', limit: '0', where: { rings: [...new Set(p.map(x => x.food))].map(i => b[i].rings[0]) },
+        note: `${n} ta oziq-ovqat kvartali boshqa korxona SMZ ichida. Yechim: joyini almashtirish yoki SMZ ni oʻlchov asosida qisqartirish (10-band). Masofa kvartal chegarasidan — ehtiyotkor hisob.` };
     },
   },
   {

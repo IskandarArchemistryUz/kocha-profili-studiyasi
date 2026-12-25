@@ -10,7 +10,7 @@ import { endShapes } from './streetends';
 import { limitZones } from './limits';
 
 /** Rejaning birligi: butun kvartal yoki uning parseli. grp — generator guruhi (parsel id si yoki kvartal belgisi id si) */
-export interface Block { rings: XY[][]; area: number; use: Use; labelId: string | null; centroid: XY; parcelId?: string; blockKey: number }
+export interface Block { rings: XY[][]; area: number; use: Use; /** funksiya turi: parselniki, boʻlmasa kvartal yorligʻiniki */ sub?: string; labelId: string | null; centroid: XY; parcelId?: string; blockKey: number }
 export interface PlanGeo { corridors: XY[][][]; corridorArea: number; blocks: Block[] }
 
 const close = (r: XY[]): [number, number][] => [...r, r[0]].map(p => [p[0], p[1]]);
@@ -171,7 +171,7 @@ function computePlanRaw(doc: Project): PlanGeo {
     const rings = p.map(open);
     const a = Math.abs(ringArea(rings[0])) - rings.slice(1).reduce((s, h) => s + Math.abs(ringArea(h)), 0);
     const lab = labels.find(l => pointIn(l.p, rings));
-    return { rings, area: a, use: lab?.z.use ?? 'turar', labelId: lab?.z.id ?? null, centroid: interiorPoint(rings), blockKey: 0 } as Block;
+    return { rings, area: a, use: lab?.z.use ?? 'turar', ...(lab?.z.sub ? { sub: lab.z.sub } : {}), labelId: lab?.z.id ?? null, centroid: interiorPoint(rings), blockKey: 0 } as Block;
   }).filter(b => b.area > MIN_BLOCK_M2).sort((a, b) => b.area - a.area);   // 05.12 (qayta sinov 23): koʻcha va chegara orasidagi parchalar (0,00–0,02 ga) daha emas
   whole.forEach((b, i) => { b.blockKey = i; });
   // parsellarga boʻlingan kvartallar — parsellar bilan almashtiriladi (kvartal chegarasiga qirqib)
@@ -189,7 +189,7 @@ function computePlanRaw(doc: Project): PlanGeo {
     fillGaps(bp, got);
     for (const g of got) {
       const rings = g.poly.map(open), a = Math.abs(ringArea(rings[0])) - rings.slice(1).reduce((s, h) => s + Math.abs(ringArea(h)), 0);
-      if (a > 20) blocks.push({ rings, area: a, use: g.p.use, labelId: b.labelId, centroid: interiorPoint(rings), parcelId: g.p.id, blockKey: b.blockKey });
+      if (a > 20) blocks.push({ rings, area: a, use: g.p.use, ...(g.p.sub ?? b.sub ? { sub: g.p.sub ?? b.sub } : {}), labelId: b.labelId, centroid: interiorPoint(rings), parcelId: g.p.id, blockKey: b.blockKey });
     }
   }
   return { corridors: corrU.map(p => p.map(open)), corridorArea: area(inSite), blocks };

@@ -5,7 +5,9 @@ import { prodChecks } from '../../src/core/prodcheck';
 import { szzVerdict } from '../../src/core/limitcheck';
 import { generate, DEFAULT_GEN } from '../../src/core/generator';
 import { derive } from '../../src/core/derive';
-import { blankProject } from '../../src/core/doc';
+import { blankProject, migrate } from '../../src/core/doc';
+import { RULES } from '../../src/norms/rules';
+import { denyZone, mpArea } from '../../src/core/szzgen';
 import { apply } from '../../src/core/commands';
 import { frame, type XY } from '../../src/core/geo';
 // @ts-expect-error — sinov Node da ishlaydi, loyiha tiplarida node yoʻq
@@ -95,5 +97,31 @@ describe('sanoat turi — ish oʻrinlari', () => {
     const run = (sub?: string) => { const { d, G } = uch([undefined, sub, undefined]); return derive(apply(d, { type: 'addBuilding', footprint: sq(-20, -20, 20, 20).map(G), floors: 1, nonRes: 1, use: 'sanoat' } as any)); };
     const a = run(), b = run('tikuv'), gfa = a.gfaByUse.sanoat;
     expect(gfa).toBeGreaterThan(1500); expect(a.jobs).toBeCloseTo(gfa / 40, 1); expect(b.jobs).toBeCloseTo(gfa * 0.85 / 25, 1);
+  });
+});
+
+describe('sanoat turi — 2-bosqich: parsel, qoidalar, biznes-markaz', () => {
+  const rule = (id: string, d: any) => RULES.find(r => r.id === id)!.evaluate({} as any, d);
+  it('bitta kvartaldagi ikki parselda ikki xil tur; saqlab ochilganda qoladi', () => {
+    let { d, G } = uch([undefined, undefined, undefined]);
+    d = apply(d, { type: 'setParcels', block: 'z1', parcels: [{ id: 'p1', rings: [sq(-90, -100, 0, 100).map(G)], use: 'sanoat' }, { id: 'p2', rings: [sq(0, -100, 90, 100).map(G)], use: 'sanoat' }] } as any);
+    d = apply(d, { type: 'updateParcel', id: 'p1', patch: { sub: 'elektr' } } as any); d = apply(d, { type: 'updateParcel', id: 'p2', patch: { sub: 'meva' } } as any);
+    const e = migrate(JSON.parse(JSON.stringify(d)));
+    for (const x of [d, e]) { const c = prodChecks(x as any); expect(c.zones.map(z => z.sub).filter(Boolean).sort()).toEqual(['elektr', 'meva']); expect(rule('prod-12', x).status).toBe('fail'); }
+  });
+  it('prod-12: 12-band — fail, pass, na', () => {
+    expect(rule('prod-12', uch(['meva', 'elektr', 'mebel']).d)).toMatchObject({ status: 'fail', value: 1 });
+    expect(rule('prod-12', uch(['meva', undefined, 'mebel'], ['sanoat', 'ofis', 'sanoat']).d).status).toBe('pass');
+    expect(rule('prod-12', uch(['tikuv', 'elektr', 'mebel']).d).status).toBe('na');
+  });
+  it('146: ishlab chiqarishga xizmat qiladigan ofis — taqiq emas; turar joyga bu belgi taʼsir qilmaydi', () => {
+    const run = (use: string, sub?: string) => { const { d, G } = uch(['tikuv', sub, 'mebel'], ['sanoat', use, 'sanoat']); return apply(d, { type: 'addBuilding', footprint: sq(-85, -20, -60, 20).map(G), floors: 2, nonRes: 2, use } as any); };
+    expect(rule('prod-146', run('ofis')).status).toBe('fail'); expect(rule('prod-146', run('ofis', 'xizmat')).status).toBe('pass'); expect(rule('prod-146', run('turar', 'xizmat')).status).toBe('fail');
+    expect(mpArea(denyZone(run('ofis'), 'ofis'))).toBeGreaterThan(100); expect(mpArea(denyZone(run('ofis', 'xizmat'), 'ofis', true))).toBe(0);
+  });
+  it('FAR berilsa — oʻsha qiymat; BCR dan kichik boʻlsa bir qavat', () => {
+    const t = sanoatType('tikuv')!, A = sq(0, 0, 130, 100);
+    expect(sanoatLayout(A, 13000, t, { far: 1 })!.gfa / 13000).toBeCloseTo(1, 2);
+    const r = sanoatLayout(A, 13000, t, { far: 0.3 })!; expect(r.gfa / 13000).toBeCloseTo(0.3, 2); expect(r.sections.every(s => s.floors === 1)).toBe(true);
   });
 });

@@ -94,7 +94,8 @@ import { lowriseAlong, lowP, LOW, type LowKind } from '../core/lowrise';
 import { accessStreet, innerStreets } from '../core/rowaccess';
 import { denyZone, clipToSzz, szzBelt, usableOf, splitByDeny } from '../core/szzgen';
 import { LOGI, logiType, prodSzz } from '../core/logistics';
-import { PROD } from '../core/prodcheck';
+import { SANOAT, sanoatType } from '../core/sanoat';
+import { PROD, XIZMAT, XIZMAT_USES, inProdSzz } from '../core/prodcheck';
 import { housePlan, housePlanSvg, partySide } from '../core/lowplan';
 import { applyRoadEdits, vtxOp, cutBetween, type VtxOp } from '../core/roadedit';
 import { deadEnds, endShapes, ROUND, roundKind, streetNodes, type EndKind, type EndShape, type StNode } from '../core/streetends';
@@ -170,7 +171,7 @@ import { compensation, parseMonitoring, priceSourceText, MONITORING_URL, type Co
 import { tepRows, buildingRows, BUILDING_HEAD } from '../core/tep';
 import { toXlsx, type Sheet } from '../core/xlsx';
 import { reportHtml } from './report';
-import { JOBS_NOTE } from '../core/jobs';
+import { JOBS_NOTE, JOBS_NOTE_PROD } from '../core/jobs';
 import { landscape, SOIL_DEF } from '../core/landscape';
 import { MATS, roofParts, hexStr, roofUseOf, baseFloors, shapeOf, roofFloors, roofRise, type Mat, type MatBase, type Roof, type RoofUse } from '../core/roof';
 import { ACP_CORES, facadeFire } from '../core/fasadfire';
@@ -4365,7 +4366,7 @@ export class Editor {
     const s = this.store.doc.settings;
     return [
       this.normSet() === 'UA' ? `Aholi = xonadonlar soni × ${String(UA_HOUSEHOLD).replace('.', ',')} kishi (ДБН Б.2.2-12:2019, п. 6.1.5, 6.1.15); netto = turar joy GFA × ${s.netToGross}.` : `Aholi = kvartiralar netto maydoni ÷ ${s.m2PerPerson} m²/kishi; netto = turar joy GFA × ${s.netToGross}.`,
-      JOBS_NOTE,
+      JOBS_NOTE, JOBS_NOTE_PROD,
       `Avtoturargoh talabi kvartiralar soniga koʻra (${this.last?.d.aptSource === 'sxema' ? 'kvartira sxemasidan' : `oʻrtacha ${s.aptNet} m² taxmin`}), yer osti/stilobat parkovka — 30 m²/joy brutto (taxmin).`,
       'Mavjud binolar va koʻchalar — OpenStreetMap; balandligi yoʻqlari dogʻ maydoni va turi boʻyicha taxmin qilingan.',
       ...(this.apt.stats ? ['Kvartiralar — fasad modullari (3,3 m) boʻyicha sxema; yashash xonalari eng yaxshi derazalarda (optimistik), balkon soyasi hisobga olinmagan.'] : []),
@@ -4700,7 +4701,7 @@ export class Editor {
     // 12.11 (G1): chegaradagi tor berk tirqishlar (ichki servis yoʻllari) generatsiya uchun yopiladi — core/slits
     const slit = genRing(b.rings[0]), R0 = slit.ring;
     const S = this.store.doc.settings, fr = frame(this.store.doc.origin), avoidG = this.genObstacles(b.parcelId ?? lab.id, b.rings[0]), streetT = this.streetTest();
-    const run = (gx0: GenParams, edgeH?: (number | null)[]) => { const gx = this.siteCondGen(gx0), a = this.autoSb(i, gx, edgeH), ug = this.ugRing(i, gx); return { asb: a, r: generate(R0, { ...(a ? { ...gx, setback: a.dMin, ...(a.ring ? { setbackRing: a.ring } : {}) } : gx), ...(ug ? { ugRing: ug } : {}), ...(S.groundH ? { groundH: S.groundH } : {}), seismic: S.seismic, ...(S.recon ? { recon: true } : {}), lowFire: this.normSet() === 'UA' ? uaLowFire(this.store.doc) : lowFireNeed(this.store.doc), norms: this.genNorms() }, S.floorHeight, { garageLater: true, ...(this.genNorms() === 'UA' ? { lng: this.store.doc.origin[0], lat: this.store.doc.origin[1] } : {}), use: b.use, aptNet: S.aptNet, netToGross: S.netToGross, tashkent: isTashkent(S.district), avoid: avoidG, onStreet: streetT, ...(b.use === 'logistika' ? { logi: this.store.doc.zones.find(q => q.id === b.labelId)?.sub, rails: (this.store.doc.limits ?? []).filter(l => l.kind === 'temiryol' && l.rings?.[0]).map(l => l.rings![0].map(fr.toLocal)) } : {}) }) }; };
+    const run = (gx0: GenParams, edgeH?: (number | null)[]) => { const gx = this.siteCondGen(gx0), a = this.autoSb(i, gx, edgeH), ug = this.ugRing(i, gx); return { asb: a, r: generate(R0, { ...(a ? { ...gx, setback: a.dMin, ...(a.ring ? { setbackRing: a.ring } : {}) } : gx), ...(ug ? { ugRing: ug } : {}), ...(S.groundH ? { groundH: S.groundH } : {}), seismic: S.seismic, ...(S.recon ? { recon: true } : {}), lowFire: this.normSet() === 'UA' ? uaLowFire(this.store.doc) : lowFireNeed(this.store.doc), norms: this.genNorms() }, S.floorHeight, { garageLater: true, ...(this.genNorms() === 'UA' ? { lng: this.store.doc.origin[0], lat: this.store.doc.origin[1] } : {}), use: b.use, aptNet: S.aptNet, netToGross: S.netToGross, tashkent: isTashkent(S.district), avoid: avoidG, onStreet: streetT, ...(b.use === 'logistika' ? { logi: b.sub, rails: (this.store.doc.limits ?? []).filter(l => l.kind === 'temiryol' && l.rings?.[0]).map(l => l.rings![0].map(fr.toLocal)) } : b.use === 'sanoat' ? { sanoat: b.sub, ...((base1.far ?? 0) > 0 ? { sanoatFar: base1.far } : {}) } : {}) }) }; };
     let { asb, r } = run(g);
     // 05.11 (egasi): 2-oʻtish — chekinish har qirrada shu qirraga qaragan seksiyalarning haqiqiy balandligidan (79-band 1-izoh: loyihalashtirilgan
     // binoning balandligi); janub qirrasi pastroq → chekinish kichik → hovli kengroq. Yaqinlashguncha (farq ≤ 0,3 m) koʻpi bilan 3 oʻtish
@@ -4723,7 +4724,7 @@ export class Editor {
       if (!built(r)) { const w = minWidth(R0), sb = this.autoSb(i, { ...g, maxF: 3, minF: Math.min(g.minF, 3) })?.dMin ?? g.setback; r.notes.unshift(tf('Bino sigʻmadi: dahaning eng tor joyi ≈ ${w} m; 3 qavatda ham chekinish ${s} m × 2 va seksiya chuqurligi ${d} m kerak', { w: Math.round(w), s: fmt(sb, 1), d: fmt(g.depth, 1) })); }
     }
     // 3b (02.11): taqiqlangan funksiya SMZ ichiga qoʻyilmaydi (SanQvaN 0103-25, 12-band; ShNQ 2.07.01-23, 146; qabriston — VM 101, 50-band) — uylar olinadi, seksiyalar qisqartiriladi
-    { const dzOf = new Map<string, ReturnType<typeof denyZone>>(), dz = (u: string) => { if (!dzOf.has(u)) dzOf.set(u, denyZone(this.store.doc, u as Use)); return dzOf.get(u)!; };
+    { const dzOf = new Map<string, ReturnType<typeof denyZone>>(), dz = (u: string) => { if (!dzOf.has(u)) dzOf.set(u, denyZone(this.store.doc, u as Use, b.sub === XIZMAT)); return dzOf.get(u)!; };
       const byUse = new Map<string, typeof r.sections>(); for (const x of r.sections) { const u = x.use ?? b.use; byUse.set(u, [...(byUse.get(u) ?? []), x]); }
       const had = built(r);
       r.sections = [...byUse].flatMap(([u, xs]) => clipToSzz(xs, dz(u), r.notes));
@@ -5290,18 +5291,18 @@ export class Editor {
         this.allOwn && (g.far ?? 0) > 0 ? h('div', { class: 't-small', id: 'gFarOwn', style: 'color:var(--warn)' }, tr('«Hammasi» har daha oʻz sozlamasi bilan: bu UMN faqat shu dahaga. Hammasiga qoʻllash uchun «Qoʻshimcha» dagi kalitni oʻchiring.')) : '',
         h('span', { class: 't-small' }, tr(g.typology === 'avto' ? 'Avto: < 0,6 yakka uylar · < 1,3 villalar · < 3,5 perimetral blok · ≥ 3,5 blok + minora' : 'Berilsa — qavatlar shu qiymatga yaqinlashtiriladi (eng koʻp qavat — chegara)'))];
       // 04.11 (egasi: interfeysni soddalashtirish, A): ekranda — daha, tipologiya, qavatlar va «Variant taklif qil»; qolgani «Batafsil» ichida (hech biri olib tashlanmagan, id lar saqlangan)
-      const isOmb = g.typology === 'ombor', stageEl = this.blockStageRow(), isoEl = this.scene.isolated ? '' : this.isoBtn(this.selBlock);
+      const isOmb = g.typology === 'ombor', sanT = selUse === 'sanoat' && this.selBlock != null ? sanoatType(plan.blocks[this.selBlock]?.sub) : undefined, stageEl = this.blockStageRow(), isoEl = this.scene.isolated ? '' : this.isoBtn(this.selBlock);
       const moreN = 1 + (isLow ? 0 : (isOmb ? 5 : 7) + (g.setbackAuto ? 2 : 0) + ((g.parkNorm ?? true) ? 0 : 1) + ((g.parking ?? 'yoq') === 'yer_osti' ? 2 : 0) + (['perimetr', 'blok_minora', 'blok_villa', 'avto'].includes(g.typology) ? 1 : 0) + (g.typology === 'avto' ? 0 : 1)) + 1 + (stageEl ? 1 : 0) + (isoEl ? 1 : 0);
       const more = h('details', { class: 'gen-more', id: 'genMore' }, h('summary', {}, tf('Qoʻshimcha · ${n}', { n: moreN })));
       const seisNote = (() => { const S0 = this.store.doc.settings, lim = lenLimit(S0.construct ?? 'monolit', S0.seismic, this.normSet()); return lim != null && g.secLen > lim ? h('div', { class: 'li', id: 'seisLenNote' }, h('span', { class: 'chip warn' }, h('i'), tf('Seysmik boʻlma ≤ ${l} m', { l: lim })), h('span', { class: 't-small' }, this.normSet() === 'UA' ? tf('${s} ball — generatsiyada seksiya ${l} m bilan cheklanadi (ДБН В.1.1-12:2025, Г.1.3)', { s: S0.seismic, l: lim }) : tf('${s} ball, ${n} — generatsiyada seksiya ${l} m bilan cheklanadi (QMQ 2.01.03-19, 3.1-jadval)', { s: S0.seismic, n: SYS[S0.construct ?? 'monolit'].name, l: lim }))) : ''; })();
-      body.append(typoPick,
+      body.append(sanT ? '' : typoPick,   // 25.12: sanoat turi tanlangan — yagona tipologiya, tanlov ortiqcha
         ...(isLow || g.typology !== 'avto' ? [] : farRow),
         isLow ? h('div', { class: 'group', id: 'lowFl' },
           stp('gMax', tr('Qavat'), tr('kam qavatli: 1–3 (mansarda bilan), ShNQ 2.07.01-23, 2-band'), g.maxF <= 3 ? g.maxF : LOW[g.typology as LowKind].floors, 1, 3, 1, x => { g.maxF = Math.min(3, x); g.minF = Math.min(g.minF, g.maxF); }),
           // 02.11 (egasi: «yakka uylarda haliyam koʻchalar qurilmayapti»): chuqur kvartalda ichki oʻtish yoʻllari, har ikki qator uchastka orasida
           g.typology !== 'klaster' ? h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Ichki koʻchalar'), h('span', { class: 'sub' }, tr('chuqur kvartalda oʻtish yoʻllari 8 m (338-band) — har ikki qator uchastka orasida, chetdagi koʻchalarga ulanadi'))), sw({ id: 'lowInner', label: tr('Ichki koʻchalar'), on: this.lowInner, onchange: v => { this.lowInner = v; } })) : '') :
         // 02.11: ishlab chiqarish (ombor bloki) — qavat va seksiya sozlamalari maʼnosiz (1 qavat, katta oraliq; oʻlchamlar tur boʻyicha — core/logigen)
-        g.typology === 'ombor' ? h('div', { class: 'group', id: 'omborInfo' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('1 qavat, katta oraliq'), h('span', { class: 'sub' }, tr(selUse === 'logistika' ? 'bino, apron, dok darvozalar va tirkamalar — logistika turi boʻyicha (ANDOZA)' : 'bino oʻlchami — kvartalga qarab (ANDOZA)'))))) :
+        g.typology === 'ombor' ? h('div', { class: 'group', id: 'omborInfo' }, h('div', { class: 'li' }, h('span', { class: 'k' }, sanT ? tr(sanT.name) : tr('1 qavat, katta oraliq'), h('span', { class: 'sub' }, sanT ? tf('qurilish zichligi ${b} %, FAR ${f} (ANDOZA)', { b: Math.round(sanT.bcr * 100), f: fmt((g.far ?? 0) > 0 ? g.far! : sanT.far, 2) }) : tr(selUse === 'logistika' ? 'bino, apron, dok darvozalar va tirkamalar — logistika turi boʻyicha (ANDOZA)' : 'bino oʻlchami — kvartalga qarab (ANDOZA)'))))) :
         h('div', { class: 'group' },
           stp('gMax', tr('Qavat, eng koʻp'), '1–40', g.maxF, 1, 40, 1, x => { g.maxF = x; g.minF = Math.min(g.minF, x); }),
           stp('gMin', tr('eng kam'), '1–40', g.minF, 1, 40, 1, x => { g.minF = Math.min(x, g.maxF); }),
@@ -7034,11 +7035,19 @@ export class Editor {
         ...groups.map(g => h('div', { class: 'ugrp' }, h('span', {}, g), h('div', {}, ...USES.filter(u => u.group === g).map(u => h('button', { class: 'uchip', 'aria-pressed': b.use === u.id, 'data-use': u.id, onclick: () => this.setBlockUse(i, u.id) }, h('i', { style: `background:#${u.color.toString(16).padStart(6, '0')}` }), u.name))))),
         ...(() => {
           // 02.11: logistika turi (bitta zona, tur — parametr: SMZ, joylashuv sharti, keyin generator andozasi)
-          if (b.use !== 'logistika' && !PROD.includes(b.use)) return [];
-          const z = this.store.doc.zones.find(q => q.id === b.labelId), ps = prodSzz(b.use, z?.sub);
-          const setSub = (sub: string) => { if (!z) return; this.run(() => this.store.dispatch({ type: 'setZones', zones: this.store.doc.zones.map(q => q.id === z.id ? { ...q, sub } : q) })); };
+          const setSub = (sub: string) => { if (b.parcelId) this.run(() => this.store.dispatch({ type: 'updateParcel', id: b.parcelId!, patch: { sub } })); else if (b.labelId) this.run(() => this.store.dispatch({ type: 'setZones', zones: this.store.doc.zones.map(q => { if (q.id !== b.labelId) return q; const { sub: _s, ...r } = q; return sub ? { ...r, sub } : r; }) })); };
+          // 25.12: 146-band istisnosi — faqat shu kvartal ishlab chiqarish SMZ ichida boʻlsa koʻrinadi
+          if (XIZMAT_USES.includes(b.use)) return b.sub === XIZMAT || inProdSzz(this.store.doc, b.rings[0], i) ? [h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Ishlab chiqarishga xizmat qiladi')), sw({ id: 'prodXizmat', label: tr('Ishlab chiqarishga xizmat qiladi'), on: b.sub === XIZMAT, onchange: v => setSub(v ? XIZMAT : '') })))] : [];
+          if (!PROD.includes(b.use)) return [];
+          const ps = prodSzz(b.use, b.sub);
+          // 25.12 (egasi: «sayt minimalligini ushlasin»): sanoat — bitta roʻyxat va qisqa SMZ qatori; toʻliq havola — title da va normalar reyestrida
+          if (b.use === 'sanoat') { const t = sanoatType(b.sub); return [
+            h('div', { class: 'glabel' }, h('span', {}, tr('Sanoat turi'))),
+            dropdown({ id: 'sanoatTur', 'aria-label': tr('Sanoat turi'), onchange: setSub }, [{ value: '', label: tr('Tanlanmagan'), selected: !t }, ...SANOAT.map(x => ({ value: x.id, label: tr(x.name), selected: x.id === t?.id }))]),
+            h('span', { class: 't-small', id: 'prodSzz', title: tr(ps!.ref) }, `${tf('SMZ ${m} m', { m: ps!.szz })}${ps!.flag === 'NORMA' ? '' : ` · ${ps!.flag === 'TALQIN' ? tr('talqin — tasdiqlash kerak') : tr('andoza')}`}`),
+          ]; }
           return [
-            ...(b.use === 'logistika' ? [h('div', { class: 'glabel' }, h('span', {}, tr('Logistika turi'))), h('div', { class: 'ugrp', id: 'logiType', role: 'group', 'aria-label': tr('Logistika turi') }, h('div', {}, ...LOGI.map(t => h('button', { class: 'uchip', 'aria-pressed': logiType(z?.sub).id === t.id, 'data-logi': t.id, onclick: () => setSub(t.id) }, tr(t.name)))))] : []),
+            ...(b.use === 'logistika' ? [h('div', { class: 'glabel' }, h('span', {}, tr('Logistika turi'))), h('div', { class: 'ugrp', id: 'logiType', role: 'group', 'aria-label': tr('Logistika turi') }, h('div', {}, ...LOGI.map(t => h('button', { class: 'uchip', 'aria-pressed': logiType(b.sub).id === t.id, 'data-logi': t.id, onclick: () => setSub(t.id) }, tr(t.name)))))] : []),
             ps ? h('span', { class: 't-small', id: 'prodSzz' }, `${tf('SMZ ${m} m', { m: ps.szz })} · ${tr(ps.ref)} · ${ps.flag === 'NORMA' ? tr('norma') : ps.flag === 'TALQIN' ? tr('talqin — tasdiqlash kerak') : tr('andoza')}`) : '',
             h('span', { class: 't-small' }, tr('ShNQ 2.07.01-23: 146-band — SMZ ichida turar joy, MTM, maktab, sport yoʻq; 147 — turar joy bilan tutash emas (koʻcha yoki yashil tasma); 174 — omborlar tashqi yoʻl va temir yoʻl yonida.')),
           ];
