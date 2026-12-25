@@ -12553,5 +12553,7 @@
 "Qulf ochildi. Oʻlchami oʻzgarsa, Binokorda yasalgan koʻrinishi yashirinadi.": "Desbloqueado. Se o tamanho mudar, o visual feito no Designer de Edifícios ficará oculto.",
 "Bino qulflandi.": "Edifício bloqueado.",
 "${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": "${a} está bloqueado: tamanho, forma e pavimentos não mudam. Para alterar, selecione o edifício e desbloqueie.",
-"${a} qulflangan, unga tegilmadi.": "${a} está bloqueado e não foi alterado."
+"${a} qulflangan, unga tegilmadi.": "${a} está bloqueado e não foi alterado.",
+"Oq tuman masofasi": "Distância da névoa",
+"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "A esta distância do limite do lote, o entorno funde-se totalmente com o fundo"
 }
