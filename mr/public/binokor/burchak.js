@@ -75,5 +75,5 @@ const LSH = (() => {
   const jonli = u => u.H || [], toliq = (S, f) => { const k = kesik(S); return !k || f === 'K' || f === (k.t === 'O' ? 'C' : 'O'); }; // tomon binoning butun boʻyini egallaydimi
 
   const qarash = (S, f) => f === 'I' ? 'H' : f === 'J' ? S && (kesik(S) || {}).t === 'C' ? 'C' : 'O' : f; // ichki tomonga qaysi tomondan qaraladi
-  return { qanotlar, qarash, jonli, toliq, tashda, tomoni, tomi, jarlik, tomCheti, frontonlar, bor, kesik, tartib, ichida, yotiq, apply, tekshir, soz, AMAL, QANOT, KESIK };
+  return { qanotlar, qarash, jonli, toliq, tashda, tomoni, tomi, jarlik, tomCheti, frontonlar, bor, kesik, tartib, ichida, yotiq, apply, tekshir, soz, AMAL, HALI, QANOT, KESIK };
 })();

@@ -15,12 +15,14 @@ ok('toʻrtburchak oʻzgarmagan', j(`QB.fasadlar(S0).join('')`) === 'KOHC');
 ok('kesilgan joy tashqarida', j(`[QSH.ichida(qKO, 35000, 14000), QSH.ichida(qKO, 10000, 14000), QSH.ichida(qKO, 35000, 1000)].join()`) === 'false,true,true');
 rad('kesik juda kichik', `Q(S0, { a: 'qiya', t: 'KO', x: 500, y: 4000 })`, /kamida/);
 rad('fasad qolmaydi', `Q(S0, { a: 'qiya', t: 'KO', x: 33000, y: 4000 })`, /kamida/);
-rad('L shakli bilan birga boʻlmaydi', `Q(S0, { a: 'burchak', t: 'O', x: 12000, y: 7000 }, { a: 'qiya', t: 'KC', x: 5000, y: 4000 })`, /L shakli/);
+ok('L shakli qiya uchga, qiya uch L shakliga almashadi, ikkalasi birga qolmaydi', j(`var A = Q(S0, { a: 'burchak', t: 'O', x: 12000, y: 7000 }, { a: 'qiya', t: 'KC', x: 5000, y: 4000 }), B = Q(qPR, { a: 'burchak', t: 'O', x: 12000, y: 7000 }); [LSH.bor(A), QSH.bor(A), QB.fasadlar(A).join(''), LSH.bor(B), QSH.bor(B), BP.bino(B).xr - BP.bino(B).xl].join()`) === 'false,true,KOHCR,true,false,36000', j(`[QB.fasadlar(A), QB.fasadlar(B)].join('|')`));
+rad('pogʻona hali ishlamaydi', `Q(qKO, { a: 'chekin', t: 'pogona' })`, /hali ishlamaydi/);
+rad('karkas fasad hali ishlamaydi', `Q(qKO, { a: 'fasadT', r: { uslub: 'karkas', qism: [{ t: 'ramka' }] } })`, /hali ishlamaydi/);
 
 /* ---------- qavatlar va hajm ---------- */
 for (const n of ['KO', 'TR', 'PR']) {
   ok(`q${n}: qavat qoʻshiladi`, j(`var A = Q(q${n}, { a: 'qavat', n: 9 }); [BP.nQ(A), QB.fasadlar(A).join('') === QB.fasadlar(q${n}).join('')].join()`) === '9,true', j(`BP.nQ(A)`));
-  ok(`q${n}: kamchiliklar roʻyxati xatosiz`, j(`Array.isArray(BP.kamchilik ? BP.kamchilik(q${n}) : [])`));
+  ok(`q${n}: kamchiliklar roʻyxati xatosiz`, j(`(() => { const o = S => { const X = BP.expand(S); return BP.tekshir(S, X, analyze(X)).filter(k => k.st === 'FAIL').length; }; return o(q${n}) <= o(S0); })()`) === true, j(`(() => { const X = BP.expand(q${n}); return kor(BP.tekshir(q${n}, X, analyze(X))); })()`));
   ok(`q${n}: chizma, kesim va hisob xatosiz`, j(`(() => { QB.plitalar(q${n}); KN.sinch(q${n}); BP.hisob && BP.hisob(q${n}); return 1; })()`) === 1, j(`(() => { const X = []; for (const [k, f] of [['plita', () => QB.plitalar(q${n})], ['sinch', () => KN.sinch(q${n})]]) try { f(); } catch (e) { X.push(k + ' ' + e.message); } return X.join(); })()`)); }
 
 /* ---------- tom: har turi qiya kontur ichida qoladi, uni toʻliq yopadi ---------- */
@@ -31,4 +33,17 @@ j(`var tomXato = (S, t) => { const A = BP.apply(S, { a: 'tom', t }), Q = TM.qur(
   if (!Q.t.tekis) QB.fasadlar(A).forEach(f => { const L = TM.tepasi(A, f), M = TM.tomoni(A, f); if (!L.length || Math.abs(L[0][0] - M.a) > 60 || Math.abs(L[L.length - 1][0] - M.b) > 60) X.push(f + ' devor tepasi ' + kor(L.map(p => p.map(son))) + ' ' + son(M.a) + '..' + son(M.b)); });
   return X.join('; '); };`);
 for (const n of ['KO', 'HC', 'TR', 'PR']) for (const t of JSON.parse(j(`JSON.stringify(Object.keys(TM.TUR))`))) { const x = j(`(() => { try { return tomXato(q${n}, '${t}'); } catch (e) { return e.stack.split('\\n').slice(0, 3).join(' '); } })()`); ok(`q${n}: ${t} tomi`, x === '', x.slice(0, 300)); }
+
+/* ---------- fasad konstruktori: har uslub va modul kontur boʻylab ketadi, devorni teshib kirmaydi, burchakda uzilmaydi ---------- */
+j(`var fasadXato = (S, r) => { const A = BP.apply(S, { a: 'fasadT', r }), X = [], T = UF.tashqi(A), Z = QB.tepaZ(A) / 1000; let n = 0, uzoq = 0, ichkarida = 0; const F = {}, B = BP.bino(A); QB.fasadlar(A).forEach(f => { F[f] = 0; }); const L = QB.fasadlar(A).map(f => { const I = BP.fasInfo(A, f, 'L2'); return { f, a: I.a, b: I.b, l: Math.hypot(I.b.x - I.a.x, I.b.y - I.a.y) }; });
+  T.forEach(g => { for (let i = 0; i < g.pos.length; i += 21) { const x = g.pos[i] * 1000, z = g.pos[i + 1], y = g.pos[i + 2] * 1000; if (![x, y, z].every(isFinite)) { X.push('NaN ' + g.rol); return; } n++; if (!QSH.ichida(A, x, y, 3200)) uzoq++; if (z > 1 && z < Z - 1 && QSH.ichida(A, x, y, -1500) && x > B.xl + 1500 && x < B.xr - 1500 && y > B.yl + 1500 && y < B.yh - 1500) ichkarida++;
+    if (z > 5 && z < Z - 1) L.forEach(o => { const d = Math.abs((x - o.a.x) * (o.b.y - o.a.y) - (y - o.a.y) * (o.b.x - o.a.x)) / o.l, t = ((x - o.a.x) * (o.b.x - o.a.x) + (y - o.a.y) * (o.b.y - o.a.y)) / o.l; if (d > 205 && d < 2500 && !QSH.ichida(A, x, y, 100) === true && t > 500 && t < o.l - 500) F[o.f]++; }); } });
+  if (!n) X.push('boʻsh'); if (uzoq) X.push('tashqarida ' + uzoq); if (ichkarida) X.push('ichkarida ' + ichkarida); Object.keys(F).filter(f => QSH.qiyami(f) && !F[f]).forEach(f => X.push(f + ' boʻsh')); return X.join('; '); };`);
+for (const n of ['KO', 'TR', 'PR']) for (const r of [{ modul: { tur: 'qovurga', p: { qadam: 700 } } }, { modul: { tur: 'tokcha' }, forma: { tur: 'tolqin' } }, { uslub: 'klassitsizm' }, { uslub: 'temuriy' }]) { const x = j(`(() => { try { return fasadXato(q${n}, ${JSON.stringify(r)}); } catch (e) { return e.stack.split('\\n').slice(0, 3).join(' '); } })()`); ok(`q${n}: ${JSON.stringify(r)}`, x === '', x.slice(0, 300)); }
+
+/* tasma oyna qiya devorda ham ketadi: konstruktor fasadida eshiklar oraligʻi haqidagi yolgʻon kamchilik chiqmaydi */
+for (const n of ['KO', 'TR', 'PR']) { const x = j(`(() => { const A = BP.apply(q${n}, { a: 'fasadT', r: { modul: { tur: 'qovurga', p: { qadam: 700, kop: 1700 } } } }), E = BP.expand(A); return BP.tekshir(A, E, analyze(E)).map(o => JSON.stringify(o)).filter(t => t.includes('ikki eshik orasida')).join(' ').slice(0, 300); })()`); ok(`q${n}: qiya fasadda yolgʻon kamchilik yoʻq`, x === '', x); }
+
+/* ---------- oʻlchov, kesim, yengil shakl ---------- */
+for (const [n, k] of [['KO', 5], ['HC', 5], ['TR', 4], ['PR', 4]]) { ok(`q${n}: yengil shakli ${k} burchakli`, j(`BL.yengil(q${n}).k[0].length`) === 2 * k, j(`kor(BL.yengil(q${n}).k)`)); ok(`q${n}: zina va lift qiya devordan chiqmaydi`, j(`(() => { let S = q${n}; for (const t of ['lift', 'ikki']) { const r = BP.xonalar(S.M, 'L2')[0], y = ZN.bosh(S, { id: 'Z' + ((S.yad || []).length + 1), t, x: 0, y: 0, r: 0 }, [r], { x: 35000, y: 14000 }); if (!y) return 'joy yoʻq'; S = Object.assign({}, S, { yad: (S.yad || []).concat(y) }); const q = ZN.quti(S, y); if (![[q.x0, q.y0], [q.x1, q.y0], [q.x0, q.y1], [q.x1, q.y1]].every(p => QSH.ichida(S, p[0], p[1], 0))) return t + kor(q); } return 1; })()`) === 1, j(`1`)); }
 };

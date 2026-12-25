@@ -1,1 +1,0 @@
-export{a as joyTelefon}from"./telefon-Bbo2-y-b.js";

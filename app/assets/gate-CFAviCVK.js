@@ -1,0 +1,1 @@
+import{t as e}from"./login-URCE2CTI.js";import{u as t}from"./wm-BpUXrhVH.js";import{a as n,r}from"./config-DxEa_fxW.js";import{n as i,o as a}from"./session-BnhJy9Lt.js";var o=e=>n()&&!t()&&!a()&&(e==null||!r.includes(e));async function s(o,s){return!n()||t()||o!=null&&r.includes(o)||a()||await i()?!0:e(s)}export{o as n,s as t};

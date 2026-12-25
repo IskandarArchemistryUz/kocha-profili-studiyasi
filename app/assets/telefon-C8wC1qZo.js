@@ -1,0 +1,1 @@
+export{n as ksTelefon}from"./telefon-Bi15LPcM.js";
