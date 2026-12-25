@@ -8,7 +8,7 @@ import { frame } from '../core/geo';
 import type { Store } from '../core/store';
 import type { Scene3D } from '../scene/scene';
 import type { ContextBundle } from '../context/load';
-import { UL_KINDS, UL_LIMITS, UL_NEAR, UL_RADII, categoriesOf, extentKm2, floorsOf, guessFields, looksShelter, osmDuplicates, parseGeoJSON, planImport, tierFor, zoneStats, type CRS, type ParsedFile, type ULFeature, type ULKind, type UserLayerMeta } from '../core/userlayers';
+import { UL_KINDS, UL_NEAR, UL_RADII, categoriesOf, extentKm2, floorsOf, guessFields, looksShelter, osmDuplicates, parseGeoJSON, planImport, tierFor, zoneStats, type CRS, type ParsedFile, type ULFeature, type ULKind, type UserLayerMeta } from '../core/userlayers';
 import { crsChoices, crsLabel, guessCrs } from '../core/crs';
 import { projNorm } from '../core/projnorm';
 import { deleteLayerData, getLayerData, putLayerData } from '../storage/db';
@@ -274,9 +274,7 @@ export class UserLayersUI {
     const opt = (cur: string | null, none: string) => [{ value: '', label: none, selected: !cur }, ...fields.map(f => ({ value: f, label: f, selected: f === cur }))];
     const set = (patch: Partial<Pending>) => { Object.assign(P, patch); this.host.refresh(); };
     const km2 = extentKm2(pl.meta.bbox), tier = tierFor(pl.features.length, P.kind === 'nuqta' ? 0 : km2);   // nuqtada yukni son belgilaydi, hudud emas
-    const tierNote = tier === 'free' ? '' : tier === 'server'
-      ? tf('Juda katta: ${n} obyekt, ${a} km². Brauzerda sekin ishlashi mumkin; bunday hududlar server bosqichida Max obunada plitkalar bilan beriladi.', { n: fmt(pl.features.length), a: fmt(km2, 0) })
-      : tf('Katta hudud: ${n} obyekt, ${a} km² — bepul rejadan katta (${f} obyekt, ${k} km²). Hozircha ochiq; obuna ulanganda ${t} rejada boʻladi.', { n: fmt(pl.features.length), a: fmt(km2, 0), f: fmt(UL_LIMITS.free.features), k: UL_LIMITS.free.km2, t: tier === 'pro' ? 'Pro' : 'Max' });
+    const tierNote = tier === 'free' ? '' : tf('Katta hudud: ${n} obyekt, ${a} km². Brauzerda sekin ishlashi mumkin.', { n: fmt(pl.features.length), a: fmt(km2, 0) });
     return h('div', { class: 'card col ulform', id: 'ulForm', style: 'gap:8px;padding:12px' },
       h('b', {}, P.file), h('span', { class: 't-small' }, tf('${n} ta obyekt · ${f} ta maydon', { n: fmt(P.parsed.features.length + P.parsed.pts.length), f: fields.length })),
       h('span', { class: 't-small', style: 'font-weight:600' }, tr('Qatlam turi')),

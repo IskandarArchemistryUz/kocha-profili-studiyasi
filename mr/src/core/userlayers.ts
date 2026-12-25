@@ -285,7 +285,7 @@ export function planImport(file: string, parsed: ParsedFile, crs: CRS, kind?: UL
 
 /* ---------- katta hudud ---------- */
 
-/** Bepul rejada brauzerda bemalol ishlaydigan chegara (obuna server bosqichida ulanadi; hozir faqat ogohlantirish) */
+/** Brauzerda bemalol ishlaydigan chegara (free) va undan yuqori yuk darajalari — faqat ogohlantirish uchun, narxga taʼsir qilmaydi */
 export const UL_LIMITS = { free: { features: 2000, km2: 2 }, pro: { features: 20000, km2: 25 }, max: { features: 150000, km2: 150 } };
 export function extentKm2(bb: [number, number, number, number]): number {
   const fr = frame([(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2]), a = fr.toLocal([bb[0], bb[1]]), b = fr.toLocal([bb[2], bb[3]]);

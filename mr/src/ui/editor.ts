@@ -197,7 +197,7 @@ import type { Shade } from '../core/doc';
 import { hydrology, HAND_BINS, TWI_BINS, type Hydro } from '../core/hydro';
 import { UserLayersUI } from './userlayersui';
 import { panaMemo } from '../core/panamasofa';
-import { parseBoundary, crsLabel, areaFrame, clipOsmToArea, ringAreaM2, BOUNDARY_ACCEPT, AREA_FREE_RADIUS, type Boundary } from '../core/boundary';
+import { parseBoundary, crsLabel, areaFrame, clipOsmToArea, ringAreaM2, BOUNDARY_ACCEPT, type Boundary } from '../core/boundary';
 import { CTX_R_MIN, CTX_R_MAX } from '../core/doc';
 import { CtxArea, caFromRing, caRing, caHa, caPrice, caSize, caPriceText, type CAShape } from './ctxarea';
 import { CTX_FREE_HA, CTX_STEP_HA } from '../core/boundary';
@@ -2199,19 +2199,14 @@ export class Editor {
       this.store.dispatch({ type: 'setContext', patch: { area: ring.map(p => [p[0], p[1]] as LngLat), radius: Math.max(CTX_R_MIN, F.radius), loaded: true } });
     });
   }
-  /** Katta hudud — Pro belgisi va izoh (hozircha ochiq) */
-  private proNote(id: string, text: string): HTMLElement {
-    return h('div', { class: 'note', id }, h('span', { class: 'chip', style: 'margin-right:6px' }, 'Pro'), text);
-  }
   /** «Hudud»: chegara ichini yuklash — fayldan, uchastkadan yoki oʻz qatlamidan */
   private areaBlock(): HTMLElement {
     const doc = this.store.doc, cs = doc.context, box = h('div', { class: 'col', id: 'areaBox' });
-    box.append(h('div', { class: 'glabel' }, h('span', {}, tr('yoki chegara ichini yuklash')), h('span', { class: 'chip' }, 'Pro')));
+    box.append(h('div', { class: 'glabel' }, h('span', {}, tr('yoki chegara ichini yuklash'))));
     if (cs.area) {
       const ha = ringAreaM2(cs.area) / 1e4, side = 2 * cs.radius / 1000;
       box.append(h('div', { class: 'group' }, h('div', { class: 'li', id: 'areaSt' }, h('span', { class: 'k' }, h('b', {}, tf('Chegara: ${a} ga', { a: fmt(ha, ha < 100 ? 1 : 0) })), h('span', { class: 'sub' }, tf('Atrof ${s} × ${s} km kvadratda yuklanadi va chegaraga qirqiladi.', { s: fmt(side, 1) }))),
         h('button', { class: 'btn btn-sm btn-ghost', id: 'areaOff', onclick: () => this.run(() => this.store.dispatch({ type: 'setContext', patch: { area: null, radius: Math.min(1000, Math.max(300, Math.round(cs.radius / 250) * 250)) } })) }, tr('Olib tashlash')))));
-      if (cs.radius > AREA_FREE_RADIUS) box.append(this.proNote('areaPro', tf('Katta hudud: radius ${r} m — bepul reja ${f} m gacha. Hozircha ochiq; obuna ulanganda Pro rejada boʻladi.', { r: fmt(cs.radius), f: fmt(AREA_FREE_RADIUS) })));
     }
     const polys = (doc.userLayers ?? []).filter(m => m.kind === 'chegara' || m.kind === 'yer').map(m => ({ m, ring: this.largestRing(this.ul.data.get(m.id)) })).filter(x => x.ring);
     box.append(h('div', { class: 'row', style: 'flex-wrap:wrap' },
@@ -6255,12 +6250,12 @@ export class Editor {
       }, toast)) }, ...icl(IC.pencil, tr(doc.site ? 'Qaytadan chizish' : 'Sahnada chizish'))),
       doc.site ? h('button', { class: 'btn icon-btn btn-danger', 'aria-label': tr('Uchastkani oʻchirish'), title: tr('Uchastkani oʻchirish'), onclick: () => this.run(() => this.store.dispatch({ type: 'clearSite' })) }, svgIcon(IC.trash)) : ''));
     const other = h('details', { class: 'how', id: 'siteMore' }, h('summary', {}, svgIcon(IC.info), tr('Boshqa usullar: fayldan yuklash, tahrirlash')));
-    if (!drawing) other.append(h('div', { class: 'glabel' }, h('span', {}, tr('yoki fayldan yuklash')), h('span', { class: 'chip' }, 'Pro')),
+    if (!drawing) other.append(h('div', { class: 'glabel' }, h('span', {}, tr('yoki fayldan yuklash'))),
       h('button', { class: 'btn btn-block', id: 'siteFile', onclick: () => this.pickBoundary((b, f) => {
         this.framedCtx = false;
         void this.putSite([b.rings[0]], () => { this.scene.frameDoc(this.store.doc); toast(tf('«${f}»: uchastka ${a} ga, ${c}${x}', { f, a: fmt(b.areaHa, 2), c: crsLabel(b.crs), x: b.polys > 1 ? tf(' (${n} ta poligondan eng kattasi)', { n: b.polys }) : '' })); });
       }) }, ...icl(IC.plus, tr('Chegarani fayldan yuklash'))),
-      h('span', { class: 't-small' }, tr('GeoJSON, KML/KMZ yoki DXF. Koordinatalar: WGS84 yoki UTM (zona faylda yozilgan yoki loyiha hududi boʻyicha) — avtomatik aniqlanadi. Hozircha ochiq; obuna ulanganda Pro rejada boʻladi.')));
+      h('span', { class: 't-small' }, tr('GeoJSON, KML/KMZ yoki DXF. Koordinatalar: WGS84 yoki UTM (zona faylda yozilgan yoki loyiha hududi boʻyicha) — avtomatik aniqlanadi.')));
     if (this.ctxMgr.current && doc.context.loaded) {
       body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Kvartalni bosib aniqlash'))));
       if (doc.context.layers.roads) body.append(h('button', { class: picking ? 'btn btn-primary btn-block' : 'btn btn-block', id: 'pickBlock', onclick: () => picking ? this.setTool(null) : this.setTool(new ClickTool(tr('Yoʻllar orasidagi kvartal ichini bosing · Esc — bekor'), xy => this.pickBlock(xy))) }, tr(picking ? 'Aniqlashni toʻxtatish' : '⌖ Kvartalni bosib aniqlash')));
