@@ -10,6 +10,7 @@ test('B: aksonometriya — SVG uslub, transport modellari, eksport', async ({ pa
   await page.goto('./kochasoz.html?asosiy=1&beta=0#/b');
   await expect(page.locator('.ws-b')).toBeVisible();
   await page.locator('.ws-b main .seg button', { hasText: 'Aksonometriya' }).click();
+  await expect(page.locator('.ws-b main .seg button', { hasText: 'Maket' })).toBeVisible({ timeout: 45_000 });   // tugmalar almashsin: Kesimda ham «Chizma» bor
   await page.locator('.ws-b main .seg button', { hasText: 'Chizma' }).click();
   await tpl(page, 'Avtobus koridori');
   // modellar yuklanib, SVG ga tushadi (uchburchak guruhlari — yuzlab path)
