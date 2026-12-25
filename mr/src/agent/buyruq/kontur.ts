@@ -3,7 +3,7 @@
  * Bosib turilganda qalamdek chiziladi, qoʻyib yuborilsa qaytib ketadi. Taklifda yangi shakl tutash, eskisi ingichka uzuq chiziq.
  * Koʻrsatkich atrofidagi halqa kontur bilan birga toʻladi va ushlangach vinoska chiqadigan nuqtaga yigʻiladi.
  */
-import { bkHajmlar } from '../../core/bkshakl';
+import { bkHajmlar, chokmi } from '../../core/bkshakl';
 import type { Project } from '../../core/doc';
 import { frame, signedArea, type XY } from '../../core/geo';
 import { bLevels } from '../../core/levels';
@@ -58,6 +58,8 @@ type Q = { x: number; y: number } | null;
 const s1 = (v: number): string => v.toFixed(1);
 function yol(q: Q[], yopiq = false): string { let s = '', bor = false; for (const p of q) { if (!p) { bor = false; continue; } s += `${bor ? 'L' : 'M'}${s1(p.x)} ${s1(p.y)}`; bor = true; } return yopiq && q.every(Boolean) && q.length > 2 ? `${s}Z` : s; }
 const yuza = (q: Q[]): number => { let a = 0; for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length]; if (!p || !r) return 0; a += p.x * r.y - r.x * p.y; } return a / 2; };
+/** Haqiqiy burchakmi: yoysimon devorning mayda burilishlarida (25° gacha) tik chiziq chizilmaydi */
+const burchak = (c: XY[], i: number): boolean => { const n = c.length, a = c[(i + n - 1) % n], b = c[i], d = c[(i + 1) % n], u = [b[0] - a[0], b[1] - a[1]], v = [d[0] - b[0], d[1] - b[1]], l = Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1]); return !l || Math.abs(u[0] * v[1] - u[1] * v[0]) / l > 0.42 || u[0] * v[0] + u[1] * v[1] < 0; };
 /** qalin — asosiy kontur, nozik — kameraga qaragan devorlar; nuqta — ekrandagi hamma nuqtalar (karta shularni yopmasin) */
 export function chizma(s: Shakl, ekran: Ekran): { qalin: string; nozik: string; nuqta: { x: number; y: number }[] } {
   let qalin = '', nozik = ''; const nuqta: { x: number; y: number }[] = [], ol = (q: Q[]): Q[] => { for (const p of q) if (p) nuqta.push(p); return q; };
@@ -65,9 +67,9 @@ export function chizma(s: Shakl, ekran: Ekran): { qalin: string; nozik: string; 
   for (const h of s.hajm) {
     const c = signedArea(h.ring) >= 0 ? h.ring : [...h.ring].reverse(), n = c.length, ust = ol(ekran(c.map(p => [p[0], p[1], h.z1] as P3))), past = ol(ekran(c.map(p => [p[0], p[1], h.z0] as P3)));
     // tashqaridan qaralganda devor chap past → oʻng past → oʻng yuqori tartibida: ekranda (y pastga) manfiy yuza
-    const old = c.map((_, i) => yuza([past[i], past[(i + 1) % n], ust[(i + 1) % n], ust[i]]) < -0.5), tepadan = yuza(ust) < 0;
-    if (h.tom && tepadan) qalin += yol(ust, true); else for (let i = 0; i < n; i++) if (old[i]) qalin += yol([ust[i], ust[(i + 1) % n]]);
-    for (let i = 0; i < n; i++) { if (!old[i]) continue; if (!old[(i - 1 + n) % n]) nozik += yol([ust[i], past[i]]); nozik += yol([past[i], past[(i + 1) % n], ust[(i + 1) % n]]); }
+    const chok = c.map((_, i) => chokmi(c, i, 0.03)), old = c.map((_, i) => !chok[i] && yuza([past[i], past[(i + 1) % n], ust[(i + 1) % n], ust[i]]) < -0.5), tepadan = yuza(ust) < 0;
+    if (h.tom && tepadan) qalin += chok.some(Boolean) ? c.map((_, i) => (chok[i] ? '' : yol([ust[i], ust[(i + 1) % n]]))).join('') : yol(ust, true); else for (let i = 0; i < n; i++) if (old[i]) qalin += yol([ust[i], ust[(i + 1) % n]]);
+    for (let i = 0; i < n; i++) { if (!old[i]) continue; if (!old[(i - 1 + n) % n]) nozik += yol([ust[i], past[i]]); const j = (i + 1) % n; nozik += yol(!old[j] || burchak(c, j) ? [past[i], past[j], ust[j]] : [past[i], past[j]]); }
   }
   return { qalin, nozik, nuqta };
 }

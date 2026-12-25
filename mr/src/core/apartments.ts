@@ -28,7 +28,7 @@ import { kesish, tomParts, tomQavatlar, type TomQavat } from './tomqavat';
 import { stepPlan, stepRing, coreShare, editFits, faceCourt, round3, widenPlan, lowerPlan, type StepNote, type StepPlan } from './stepplan';
 import { planFrame } from './planframe';
 import { bkShakl } from './bkshakl';
-import { bkRejasi } from './bkreja';
+import { bkEgriModlar, bkRejasi } from './bkreja';
 
 export { facadeMods, MOD_W, type Module } from './facademods';
 export interface Apt { rooms: number; /** modullar indekslari */ mods: number[]; /** yashash xonalari modullari */ living: number[]; /** qator oxirida joy yetmay kichraytirilgan — miksdan tashqari */ forced?: boolean; /** rejadagi umumiy maydon, m² (yalpi × 0,85) */ area?: number }
@@ -310,11 +310,11 @@ function planCtx(doc: PlanDoc, mix: number[]) {
   const planOne = (s: typeof all[number], b: PlanB = s.b): SecPlan | null => {
     const { z0, parts, steps, r0, others, ends, blankOf, blindAt, gOpts, gs, joints, so } = inputOf(s), topZ = so.topZ!;
     // 24.12: qavat rejasi Binokorda oʻzgartirilgan boʻlsa — oʻsha reja (Master rejada keyin qoʻlda tahrirlangan boʻlsa — tahriri ustun)
-    const bkR = b.bk?.j && Math.abs(Math.abs(signedArea(r0)) - Math.abs(signedArea(s.r))) < 0.5 && !(b.planEdit && b.planEdit.key === planKey({ settings: S }, b)) ? bkShakl(b, s.r) : null, bkP = bkR ? bkRejasi(bkR.R, r0, b.bk!.j!, so) : null;
+    const bkR = b.bk?.j && Math.abs(Math.abs(signedArea(r0)) - Math.abs(signedArea(s.r))) < 0.5 && !(b.planEdit && b.planEdit.key === planKey({ settings: S }, b)) ? bkShakl(b, s.r) : null, bkP = bkR ? bkRejasi(bkR.R, r0, b.bk!.j!, so, [b.bk!.x, b.bk!.y0]) : null;
     const size = S.aptSize ?? 'M', lay = (c: XY | null) => layoutSection(r0, blindAt, mix, MOD_W, size, c, joints, gs, so);
     // 22.12: pogʻonali binoda yadro torayuvchi tomonda turmasin — yuqori qavat konturiga sigʻadigan tomon tanlanadi (hovli tomoni sigʻsa — oʻsha)
     const mods0 = (plan: RulePlan) => { const R = plan.extRing ?? r0; return facadeMods(signedArea(R) < 0 ? [...R].reverse() : R, blindAt, MOD_W, plan.axisLines, stepSet(gs.system, gs.seismic)); };
-    let layout: Layout = bkP ? { mods: mods0(bkP.core), apts: [], plan: bkP.core } : lay(court), side = court;
+    let layout: Layout = bkP ? { mods: bkR!.R.egri ? bkEgriModlar(bkR!.R, b.bk!.j!, [b.bk!.x, b.bk!.y0], blindAt) : mods0(bkP.core), apts: [], plan: bkP.core } : lay(court), side = court;
     // qoʻlda tahrir — qaysi variant ustida chizilgan boʻlsa, oʻsha (aks holda kvartiralar zina va yoʻlak ustiga tushadi); pogʻona keyin oʻzgarsa ham
     let ed = b.planEdit && b.planEdit.key === planKey({ settings: S }, b) ? [...b.planEdit.apts, ...b.planEdit.rooms].map(q => q.ring.map(fr.toLocal)) : null;
     const choose = (): void => {
@@ -367,7 +367,7 @@ function planCtx(doc: PlanDoc, mix: number[]) {
     let gl: [XY, XY][] | undefined;
     if (grid && layout.plan && layout.plan.axisLines?.length) {
       gl = gridLines(grid);
-      const m3 = gridMods(sr, blindAt, grid);
+      const m3 = bkR?.R.egri && bkP ? [] : gridMods(sr, blindAt, grid);   // egri binoda modullar allaqachon oʻqlar orasida
       if (m3.length) { layout.mods = m3; finishPlan(layout.plan, m3, size, true); layout.apts = aptsOf(layout.plan, m3); }
     }
     // 22.12 (egasi): har pogʻona — oʻz konturiga moslangan reja (yadro va yuk koʻtaruvchi devorlar joyida)
@@ -414,7 +414,7 @@ function planCtx(doc: PlanDoc, mix: number[]) {
   /** seksiya kaliti; null — turar joy emas (rejalanmaydi) */
   const keyOf = (si: number): string | null => {
     const s = all[si], b: PlanB = s.b; if (useDef(b.use).res <= 0 || b.floors - b.nonRes < 1) return null;
-    let key = G + '\u0001' + JSON.stringify([b.id, b.footprint, b.use, b.floors, b.nonRes, b.z0 ?? 0, b.gen?.kind ?? '', b.hall ?? null, b.gh ?? null, b.planEdit ?? null, blankEnds(doc, b.id), ...(b.bk ? [b.bk.y.q.map(q => [q[0], q[1]]), ...(b.bk.j ? [b.bk.j, b.bk.i, b.bk.dir, b.bk.L, b.bk.B, b.bk.x, b.bk.y0, ...(b.bk.lsh ? [b.bk.lsh] : []), ...(b.bk.qiya ? [b.bk.qiya] : [])] : [])] : []), ...(b.tiers?.length ? [b.tiers] : []), ...(s.tq.length ? [s.tq.map(q => [q.f0, q.ring?.map(p => p.map(v => Math.round(v * 1000))) ?? 0])] : [])]);
+    let key = G + '\u0001' + JSON.stringify([b.id, b.footprint, b.use, b.floors, b.nonRes, b.z0 ?? 0, b.gen?.kind ?? '', b.hall ?? null, b.gh ?? null, b.planEdit ?? null, blankEnds(doc, b.id), ...(b.bk ? [b.bk.y.q.map(q => [q[0], q[1]]), ...(b.bk.j ? [b.bk.j, b.bk.i, b.bk.dir, b.bk.L, b.bk.B, b.bk.x, b.bk.y0, ...(b.bk.lsh ? [b.bk.lsh] : []), ...(b.bk.qiya ? [b.bk.qiya] : []), ...(b.bk.egri ? [b.bk.egri] : [])] : [])] : []), ...(b.tiers?.length ? [b.tiers] : []), ...(s.tq.length ? [s.tq.map(q => [q.f0, q.ring?.map(p => p.map(v => Math.round(v * 1000))) ?? 0])] : [])]);
     all.forEach((o, oi) => { const m = NB + s.out + o.out; if (oi !== si && o.bb[0] <= s.bb[2] + m && o.bb[2] >= s.bb[0] - m && o.bb[1] <= s.bb[3] + m && o.bb[3] >= s.bb[1] - m) key += '\u0001' + nbSig[oi]; });
     return hash2(key);
   };

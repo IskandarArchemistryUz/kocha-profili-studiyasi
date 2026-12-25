@@ -64,7 +64,7 @@ const MRU = (() => {
   const DZ = { klassik: { w: 1600, h: 1500, sill: 900 }, kvadrat: { w: 1200, h: 1200, sill: 1000 }, fransuz: { w: 1300, h: 2200, sill: 150 }, ravoq: { w: 1500, h: 1700, sill: 800 }, lenta: { w: 2400, h: 1400, sill: 900 }, panorama: { w: 2400, h: 2300, sill: 150 } };
   // qatordagi seksiyada qoʻshni tegib turgan yon tomonlar: u yerda deraza, balkon va fasad boʻrtmasi boʻlmaydi (S.qosh)
   const yonlar = p => ['O', 'C', 'H'].filter(f => p.tut && p.tut[f]), yonida = (S, Q) => { const T = Object.assign({}, S); if (Q.length) T.qosh = Q; else delete T.qosh; return T; };
-  const yasa = p => yonida(yasa0(p), yonlar(p));
+  const yasa = p => p.egri ? eg(yasa0(p), p.egri) : yonida(yasa0(p), yonlar(p));
   // burchak seksiyada Master reja liftni zina oʻrab turgan joyga qoʻyadi. Binokorda zina derazali chetda toʻgʻri marshli boʻladi, liftlar shu joyning qolgan qismida, oldi yoʻlakka ochiq
   const ZINA_EN = 2800, LIFT_EN = 2350, LIFT_CH = 2300, LIFT_OLD = 3950; // LIFT_OLD — 630 kg li lift va oldidagi 1,6 m oʻtish joyi, devorlari bilan
   function ajrat(q, p) { if (!q || !p.lsh) return q; const s = p.lsh, yol = q.yol.slice(); let lift = q.lift, xona = q.xona;
@@ -80,6 +80,8 @@ const MRU = (() => {
       const n = Math.min(ich.length, Math.floor(chuq / LIFT_EN)); lift = lift.filter(l => !ich.includes(l)).concat(Array.from({ length: n }, (v, i) => { const [c, d] = boshda ? [chok, chok + LIFT_CH] : [chok - LIFT_CH, chok], v0 = i * LIFT_EN, e = [boshda ? d : c, (tik ? (O ? x1 : x0) : y0) + (tik && O ? -1 : 1) * (v0 + LIFT_EN / 2)]; return { r: quti(c, d, v0, v0 + LIFT_EN), e: tik ? e.reverse() : e }; }));
       yol.push(quti(a, b, 0, chuq)); return boshda ? quti(u0, chok, 0, chuq) : quti(chok, u1, 0, chuq); });
     return Object.assign({}, q, { zina, lift, yol, xona }); }
+  // egilgan binoning toʻliq loyihasi bu qurilmada boʻlmasa, Master reja faqat hajmini biladi: toʻgʻri bino yasaladi va yoziladigan shakliga egiladi
+  const eg = (S, e) => { if (!e) return EG.bor(S) ? BP.apply(S, { a: 'yoy-' }) : S; return BP.apply(S, Object.assign({ a: 'yoy' }, e)); };
   function yasa0(p) { const q2 = ajrat(p.q && p.q.L2, p), q1 = ajrat(p.q && p.q.L1, p), H = [q2, q1].filter(Boolean), QY = qiyasi(p), nuq = H.flatMap(q => [...q.xona.map(z => z.r), ...q.yol, ...q.zina, ...q.lift.map(l => l.r)]).flat().filter(v => !QY.ustida(v)); // qiya devordagi burchaklar oʻq bermaydi
     const lsh = p.lsh, kx = lsh && (lsh.t === 'O' ? lsh.x - QT : lsh.x + QT), ky = lsh && lsh.y + QT, tash = lsh && ((x, y) => y < ky && (lsh.t === 'O' ? x > kx : x < kx)), X = chiziqlar(nuq.map(v => v[0]), p.ox, p.L, kx), Y = chiziqlar(nuq.map(v => v[1]), p.oy, p.B, ky), ax = (v, uz) => v <= 0 ? 0 : v >= uz ? uz - 2 * QT : v - QT, gx = v => p.qiya ? Math.max(0, Math.min(QY.ox1 - QY.ox0, v - QY.ox0)) : ax(v, p.L), gy = v => ax(v, p.B);
     const oraliq = T => T.slice(1).map((v, i) => v - T[i]), O = { x: oraliq((X.T.length > (lsh ? 3 : 2) || q2 ? X.T : bol(p.L)).map(gx)), y: oraliq((Y.T.length > (lsh ? 3 : 2) || q2 ? Y.T : bol(p.B)).map(gy)), qavat: p.n, h1: p.h1, h: p.h, tz: p.kar ? 'karkas_devor' : 'devor', bir: q2 ? 0 : 1, chet: 1, kirish: 'H' };
@@ -134,12 +136,14 @@ const MRU = (() => {
   // qiya kesilgan uchlar tashqi yuzada: chap va oʻng cheti, kesiklar
   function qiyaChet(S) { const b = BP.bino(S), K = QSH.kesiklar(S), D = b.yh - b.yl + 2 * QT, L = Object.values(K).map(k => { const h = QSH.yarim(k, QT), xda = y => (h.w - h.n.y * y) / h.n.x, s = k.t[1] === 'O' ? 1 : -1, koch = k.t[0] === 'K', Y = koch ? b.yh + QT : b.yl - QT, Y2 = koch ? b.yl - QT : b.yh + QT, X = k.toliq ? xda(Y2) : s > 0 ? b.xr + QT : b.xl - QT; return { s, X, q: { t: k.t, x: Math.round(Math.abs(X - xda(Y))), y: k.toliq ? Math.round(D) : Math.round(Math.abs(Y - (h.w - h.n.x * X) / h.n.y)) } }; }), bor = s => L.find(q => q.s === s);
     const x0 = bor(-1) ? bor(-1).X : b.xl - QT, x1 = bor(1) ? bor(1).X : b.xr + QT; return { x: Math.round(x0), y0: Math.round(b.yl) - QT, L: Math.round(x1) - Math.round(x0), B: Math.round(D), qiya: L.map(q => q.q) }; }
-  const chet = S => { if (QSH.bor(S)) return qiyaChet(S); const b = BP.bino(S), k = LSH.kesik(S); return Object.assign({ x: Math.round(b.xl) - QT, y0: Math.round(b.yl) - QT, L: Math.round(b.xr - b.xl) + 2 * QT, B: Math.round(b.yh - b.yl) + 2 * QT }, k ? { lsh: { t: k.t, x: Math.round(k.x - b.xl) + (k.t === 'O' ? 2 * QT : 0), y: Math.round(k.y - b.yl) } } : {}); };
+  const egrisi = S => { const e = EG.bor(S) && (S.asl || S).egri; return e ? { egri: e.t === 'halqa' ? { t: 'halqa' } : { t: 'yoy', r: e.r, q: e.q === -1 ? -1 : 1 } } : {}; };
+  const chet = S => { if (QSH.bor(S)) return qiyaChet(S); const b = BP.bino(S), k = LSH.kesik(S); return Object.assign({ x: Math.round(b.xl) - QT, y0: Math.round(b.yl) - QT, L: Math.round(b.xr - b.xl) + 2 * QT, B: Math.round(b.yh - b.yl) + 2 * QT }, k ? { lsh: { t: k.t, x: Math.round(k.x - b.xl) + (k.t === 'O' ? 2 * QT : 0), y: Math.round(k.y - b.yl) } } : {}, egrisi(S)); };
   const xesh = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + t.length.toString(36); }, IZ = new WeakMap(); function izi(S) { if (!IZ.has(S)) IZ.set(S, xesh(JSON.stringify(S))); return IZ.get(S); }
   const bal = S => ({ n: BP.nQ(S), h1: S.M.levels[0].h, h: S.M.levels[BP.nQ(S) > 1 ? 1 : 0].h }), belgi = S => Object.assign(chet(S), bal(S), { iz: izi(S) });
   // Master rejada hozir turgan joyidan (old) qancha surilgani (dx, dy) ham aytiladi: bino chap yoki hovli tomonga kengaysa, oyoq izi oʻsha tomonga choʻziladi.
   // t — vaqti, iz — toʻliq loyihaning xeshi: natija ikki marta kelsa yoki bulutdan eskisi qaytsa, Master reja shundan biladi
-  function natija(S, p, old, t) { if (EG.bor(S)) throw new Error('Yoysimon bino Master rejaga hali qaytmaydi'); const c = chet(S), z = bal(S), j = reja(S), r = rejaIzi(S); return Object.assign({ v: 1, id: p.id, p: p.p, b: p.b, t, iz: izi(S), i: p.i, dir: p.dir, y: BL.yengil(S), h1: z.h1, h: z.h }, c, { dx: c.x - old.x, dy: c.y0 - old.y0 }, j && r !== old.r0 ? { j } : {}); }
+  function natija(S, p, old, t) { // egilgan binoning rejasini Master reja oʻzi tuza olmaydi, shuning uchun u doim birga qaytadi
+     const E = EG.ber(S), c = chet(S), z = bal(S), j = reja(S), r = rejaIzi(S); return Object.assign({ v: 1, id: p.id, p: p.p, b: p.b, t, iz: izi(S), i: p.i, dir: p.dir, y: E ? EG.yengil(BL.yengil(S), E) : BL.yengil(S), h1: z.h1, h: z.h }, c, { dx: c.x - old.x, dy: c.y0 - old.y0 }, j && (E || r !== old.r0) ? { j } : {}); }
 
   /* ================= tipik qavat rejasi =================
      Qavat xonalari Master reja tiliga oʻgiriladi: kvartiralar, xizmat xonalari, yoʻlak va zinaxonalar, zina va liftlar.
@@ -202,15 +206,19 @@ const MRU = (() => {
     else { const fas = Object.assign({}, T.fas), hamma = L => (L || []).filter(r => !r.b); Object.keys(fas).forEach(f => { const A = S.fas[f], F = fas[f]; if (!A) return; const N = Object.assign({}, F, { q: hamma(F.q).concat(hamma(A.q).filter(r => r.q[0] > 1), F.q.filter(r => r.b)) }); ['x', 'e', 'o'].forEach(k => { if (A[k]) N[k] = hamma(A[k]); }); fas[f] = N; }); T = Object.assign({}, T, { fas }); }
     T = Object.assign({}, T, { dz: Object.assign({}, S.dz) });
     op({ a: 'tom', t: t.t || 'tekis' }); Object.keys(t).forEach(k => { if (k !== 't' && k !== 'el') p[k] = t[k]; }); if (Object.keys(p).length) op({ a: 'tom', p }); if (S.qism) op({ a: 'qism', q: S.qism.filter(q => q <= BP.nQ(T)) }); if (S.uf) op({ a: 'fasadT', r: S.uf }); return T; }
+  /* Halqa uchun tayyor reja (p.halqa): rejasi Master rejadagidek turgan binoda ishlaydi, koʻrinishi saqlanadi. Devor, zina, jihoz yoki qavat balandligi qoʻlda oʻzgargan boʻlsa null: tahrir yoʻqolmasin */
+  const asosi = S => izi({ el: S.M.el, l: S.M.levels, yad: S.yad, kon: S.kon, meb: S.meb, bir: S.bir });
+  function halqaga(S, p) { if (!p.halqa || p.egri || !S.oq) return null; const q = Object.assign({}, p, bal(S)); try { return asosi(yasa(q)) === asosi(S) ? korinishi(yasa(Object.assign(q, p.halqa)), S) : null; } catch (e) { return null; } }
   const lshBir = (a, b) => !a || !b ? !a === !b : a.t === b.t && Math.abs(a.x - b.x) <= 20 && Math.abs(a.y - b.y) <= 20;
   const qiyaBir = (a, b) => !a || !b ? !a === !b : a.length === b.length && a.every(p => b.some(q => p.t === q.t && Math.abs(p.x - q.x) <= 20 && Math.abs(p.y - q.y) <= 20));
-  function moslash(S, p, old0) { const old = old0 || Object.assign(chet(S), bal(S)), oz = k => Math.abs(p[k] - old[k]) > (k === 'n' ? 0 : 20), M = [], olcham = oz('L') || oz('B') || !lshBir(p.lsh, old.lsh) || !qiyaBir(p.qiya, old.qiya); let T = S;
+  const egriBir = (a, b) => !a || !b ? !a === !b : a.t === b.t && (a.t === 'halqa' || Math.abs(a.r - b.r) <= 5 && a.q === b.q);
+  function moslash(S, p, old0) { const old = old0 || Object.assign(chet(S), bal(S)), oz = k => Math.abs(p[k] - old[k]) > (k === 'n' ? 0 : 20), M = [], egildi = !egriBir(p.egri, old.egri) && !egriBir(p.egri, egrisi(S).egri), olcham = oz('L') || oz('B') || !lshBir(p.lsh, old.lsh) || !qiyaBir(p.qiya, old.qiya); let T = S; if (egildi) { T = eg(T, p.egri); M.push(!p.egri ? 'toʻgʻri bino' : p.egri.t === 'halqa' ? 'halqa' : 'yoysimon bino'); }
     if (olcham) { const c = chet(T), dL = p.L - c.L, dB = p.B - c.B; M.push(`${mt(p.L)} × ${mt(p.B)} m`);
       try { if (!T.oq || Math.abs(dL) > 3200 || Math.abs(dB) > 3200) throw 0; if (Math.abs(dL) > 20) T = BP.apply(T, { a: 'oq', t: 'x', i: T.oq.x.length - 1, s: T.oq.x[T.oq.x.length - 1][1] + dL }); if (Math.abs(dB) > 20) T = BP.apply(T, { a: 'oq', t: 'y', i: 0, s: T.oq.y[0][1] - dB }); const k = chet(T); if (Math.abs(k.L - p.L) > 20 || Math.abs(k.B - p.B) > 20 || !lshBir(p.lsh, k.lsh) || !qiyaBir(p.qiya, k.qiya)) throw 0; }
       catch (e) { const Y = yasa(p), K = korinishi(Y, S), iz = izi(Y); return { S: K, matn: `Master rejada bino ${M[0]} boʻldi: rejasi qaytadan olindi${izi(K) === iz ? '' : ', fasadi va tomi saqlandi'}`, olcham: 1, yangi: 1, iz }; } }
     if (oz('n')) { if (BP.nQ(T) !== p.n) T = BP.apply(T, { a: 'qavat', n: p.n }); M.push(`${p.n} qavat`); }
     const bal2 = (q, h) => { try { T = BP.apply(T, { a: 'balandlik', q, h }); M.push(`qavat balandligi ${mt(h)} m`); } catch (e) { /* Binokor chegarasidan tashqarida: balandlik oʻzicha qoladi */ } }; if (oz('h') && p.n > 1) bal2([2, null], p.h); if (oz('h1')) bal2([1, 1], p.h1);
-    if (p.tut && String(T.qosh || '') !== String(yonlar(p))) { T = yonida(T, yonlar(p)); M.push('yonidagi seksiyalar'); }
+    if (p.tut && !EG.bor(T) && String(T.qosh || '') !== String(yonlar(p))) { T = yonida(T, yonlar(p)); M.push('yonidagi seksiyalar'); }
     return T === S ? null : { S: T, matn: `Master rejada oʻzgardi: ${M.join(', ')}`, olcham }; }
   /* Xonadon boʻlinsa, qoʻshilsa yoki yangi qismiga yoʻlakdan eshik qoʻyilsa, nomi maydoniga qarab yangilanadi: Master rejadagi oʻsha qoida (oʻrtacha maydon va 1-jadvaldagi eng kam maydon, devor oʻqlari orasida).
      Faqat «N xonali kvartira» nomlari bor qavatda; oʻzgarmagan xonadonga va odam oʻzi nom bergan xonaga tegmaydi */
@@ -220,5 +228,5 @@ const MRU = (() => {
       const eski = new Set(A.map(belgi1)); let el = T.M.el; kvlar(T).filter(g => !eski.has(belgi1(g))).forEach(g => { const N = g.R.filter(r => KV.test(r.name || '')).sort((a, b) => b.net - a.net), r = N[0] || g.R.length === 1 && !g.R[0].name && g.R[0]; if (!r) return; const nom = `${xonaSoni(maydoni(T, g))} xonali kvartira`, ichida = (e, q) => e.cat === 'zone' && e.level === l && inPoly(resolve(T.M, e.p), q.poly);
         if (!N.length) el = el.concat({ cat: 'zone', p: freeAt(Math.round(r.cx), Math.round(r.cy)), name: nom, level: l, id: `ZN${l}${Math.round(r.cx)}_${Math.round(r.cy)}` }); else el = el.filter(e => !N.slice(1).some(q => ichida(e, q))).map(e => ichida(e, r) && e.name !== nom ? Object.assign({}, e, { name: nom }) : e); });
       if (el !== T.M.el) T = Object.assign({}, T, { M: Object.assign({}, T.M, { el }) }); }); return T; }
-  return { yasa, natija, moslash, belgi, izi, chet, chiziqlar, kataklar, guruhlar, reja, rejaIzi, nomla, NOM };
+  return { yasa, natija, moslash, halqaga, belgi, izi, chet, chiziqlar, kataklar, guruhlar, reja, rejaIzi, nomla, NOM };
 })();

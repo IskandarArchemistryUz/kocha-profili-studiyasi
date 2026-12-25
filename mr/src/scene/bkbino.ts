@@ -4,7 +4,7 @@
  * konturi boshqa binolarniki bilan bir xil: «Nozik» da siyoh (nozik.ts), qolgan uslublarda qirra chiziqlari. Uslub rangini `restyle` beradi.
  */
 import * as THREE from 'three';
-import { bkDunyo, bkYuzalar, type BkRom, type BkYengil, type BkYuza, type P2 } from '../core/bkshakl';
+import { bkDunyo, bkYuzalar, type BkRom, type BkYengil, type BkYuza, type P2, chokmi, teng } from '../core/bkshakl';
 import { flatten, Ink, pen, type FinePal, type Pen } from './nozik';
 import type { ToliqQism } from './bktoliq';
 
@@ -24,6 +24,7 @@ function uchburchaklar(f: BkYuza): number[][] {
 const juft = (L: number[]): P2[] => { const P: P2[] = []; for (let i = 0; i < L.length; i += 2) P.push([L[i] * 10, L[i + 1] * 10]); return P; };
 /** Konturning haqiqiy burchaklari: yoy boʻylab mayda burilishlarda tik chiziq chizilmaydi */
 const burchaklar = (P: P2[]) => P.filter((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]], l = Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1]); return l > 0 && Math.abs(u[0] * v[1] - u[1] * v[0]) / l > 0.42; });
+const choksiz = (Q: P2[]) => Q.filter((_, i) => !chokmi(Q, i) && !chokmi(Q, (i + Q.length - 1) % Q.length));
 /** Q konturining tomonlari boʻlaklarga: umumiy — shu joyda N konturi ham oʻtadi (devor yuqoriga uzluksiz davom etadi) */
 function bolaklar(Q: P2[], N: P2[]): { a: P2; b: P2; umumiy: boolean }[] {
   const out: { a: P2; b: P2; umumiy: boolean }[] = [];
@@ -54,10 +55,11 @@ function toliqQismlar(R: BkRom, L: ToliqQism[], q: BkQur): THREE.Object3D[] {
 
 export function bkBino(R: BkRom, y: BkYengil, q: BkQur): THREE.Object3D[] {
   const out: THREE.Object3D[] = [], W = (x: number, z: number, d: number): V3 => { const w = bkDunyo(R, x, d); return [w[0], q.base + z / 1000, -w[1]]; }, toliq = q.bitta == null ? q.toliq ?? null : null; if (toliq) out.push(...toliqQismlar(R, toliq, q));
+  const CHOK = y.k.flatMap(k => { const Q = juft(k); return Q.flatMap((a, i): [P2, P2][] => (chokmi(Q, i) ? [[a, Q[(i + 1) % Q.length]]] : [])); }), ichki = (f: BkYuza) => !f.U && f.P.length === 4 && CHOK.some(([a, b]) => f.P.every(p => { const d: P2 = [p[0], p[2]]; return teng(d, a) || teng(d, b); }));
   /* yuzalar: rang va turi boʻyicha bittadan toʻr — bino necha derazali boʻlmasin, sahnaga 5–10 ta obyekt qoʻshiladi */
   const toplam = new Map<string, number[]>(), qirra: number[] = [], oyna = new Map<string, number[]>();   // oyna — har uchining yuzadagi oʻrni va yuza oʻlchami, m: rom chizigʻini sheyder shundan chizadi
   for (const f of bkYuzalar(y)) {
-    if (f.k && (toliq || q.bitta != null)) continue; const tur = f.k ? 'oyna' : f.U ? 'tom' : 'devor', kalit = toliq || q.bitta != null ? tur : `${tur}|${f.c}`, V = f.P.map(p => W(...p)); let L = toplam.get(kalit), O = oyna.get(kalit); if (!L) { toplam.set(kalit, L = []); if (f.k) oyna.set(kalit, O = []); }
+    if (ichki(f)) continue; if (f.k && (toliq || q.bitta != null)) continue; const tur = f.k ? 'oyna' : f.U ? 'tom' : 'devor', kalit = toliq || q.bitta != null ? tur : `${tur}|${f.c}`, V = f.P.map(p => W(...p)); let L = toplam.get(kalit), O = oyna.get(kalit); if (!L) { toplam.set(kalit, L = []); if (f.k) oyna.set(kalit, O = []); }
     const en = Math.hypot(V[1][0] - V[0][0], V[1][2] - V[0][2]), bal = V[2][1] - V[1][1], UV = [[0, 0], [en, 0], [en, bal], [0, bal]];   // oyna doim toʻrtburchak: past chap, past oʻng, yuqori oʻng, yuqori chap
     for (const [a, b, c] of uchburchaklar(f)) { if (O) for (const i of [a, b, c]) O.push(UV[i][0], UV[i][1], en, bal); L.push(...V[a], ...V[b], ...V[c]); if (!f.k && !q.fine) qirra.push(...V[a], ...V[b], ...V[c]); }
   }
@@ -72,11 +74,11 @@ export function bkBino(R: BkRom, y: BkYengil, q: BkQur): THREE.Object3D[] {
     const l = new THREE.LineSegments(e, q.sel ? new THREE.LineBasicMaterial({ color: 0x2a6fb0, depthTest: false, transparent: true, opacity: 0.9 }) : q.chiziq()); if (q.sel) l.renderOrder = 30; out.push(l); return out;
   }
   const P = q.fine, ink = new Ink(), kok = new Ink(), K = q.dim ? 0.4 : 1, p = (w: number, a: number, z = 0): Pen => pen(P.ink, w, a * K, z), TK = pen(q.selC, 1.7, 1, 0.1), YER = 340, T = bkTomi(y), qiya = 'f' in y.r;
-  const seg = (a: P2, za: number, b: P2, zb: number, k: Pen, I = ink) => { const A = W(a[0], za, a[1]), B = W(b[0], zb, b[1]); I.seg(...A, ...B, k); }, aylana = (Q: P2[], z: number, k: Pen, I = ink) => Q.forEach((a, i) => seg(a, z, Q[(i + 1) % Q.length], z, k, I));
+  const seg = (a: P2, za: number, b: P2, zb: number, k: Pen, I = ink) => { const A = W(a[0], za, a[1]), B = W(b[0], zb, b[1]); I.seg(...A, ...B, k); }, aylana = (Q: P2[], z: number, k: Pen, I = ink) => Q.forEach((a, i) => { if (!chokmi(Q, i)) seg(a, z, Q[(i + 1) % Q.length], z, k, I); });
   const guruh: { k: number; Q: P2[]; z0: number; z1: number }[] = []; let z = 0;
   y.q.forEach(([n, h, k]) => { for (let i = 0; i < n; i++) { const o = guruh[guruh.length - 1]; if (z > 0 && o?.k === k && !toliq) aylana(o.Q, z, p(0.5, 0.13, 0.03)); if (o?.k === k) o.z1 += h * 10; else guruh.push({ k, Q: juft(y.k[k]), z0: z, z1: z + h * 10 }); z += h * 10; } });
   guruh.forEach((o, i) => {
-    const kel = guruh[i + 1], ost = guruh[i - 1], tepa = kel ? o.z1 : T.chet, B = burchaklar(o.Q), z0 = i ? o.z0 : YER;
+    const kel = guruh[i + 1], ost = guruh[i - 1], tepa = kel ? o.z1 : T.chet, B = burchaklar(o.Q).filter(a => choksiz(o.Q).includes(a)), z0 = i ? o.z0 : YER;
     for (const I of q.sel ? [ink, kok] : [ink]) {
       const s = I === kok; B.forEach(a => seg(a, z0, a, tepa, s ? TK : p(0.75, 0.72), I));
       if (!kel) { if (!qiya) aylana(o.Q, tepa, s ? TK : p(1.05, 0.95), I); } else for (const e of bolaklar(o.Q, kel.Q)) if (!e.umumiy) seg(e.a, tepa, e.b, tepa, s ? TK : p(1.05, 0.95), I); else if (!s && !toliq) seg(e.a, tepa, e.b, tepa, p(0.5, 0.13, 0.03), I);   // devor yuqorida davom etsa — faqat xira qavat chizigʻi

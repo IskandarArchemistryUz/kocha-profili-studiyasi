@@ -279,6 +279,7 @@ function bestSplit0(r0: XY[], proj: number, depth: number, seen: Map<string, XY[
   for (let i = 0; i < n; i++) {
     const a = r[(i - 1 + n) % n], b = r[i], c = r[(i + 1) % n];
     if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) >= -1e-6) continue;   // qavariq burchak
+    if (Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) < 0.14 * Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(c[0] - b[0], c[1] - b[1])) continue;   // 25.12: 8° dan kam burilish — yoysimon devorning boʻlagi, ichki burchak emas
     const stub = Math.min(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1]));
     if (stub <= proj + 0.05) continue;   // 3.1.1: kichik chiqish — chok yoʻq
     over = true;

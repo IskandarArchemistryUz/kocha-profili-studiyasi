@@ -20,7 +20,7 @@ ok('maydon koeffitsiyenti markazdan uzoqda katta', j(`EG.ber(Y).ulush(6000) === 
 ok('yana toʻgʻri', j(`kor(Q(Y, { a: 'yoy-' })) === kor(S0)`) === true);
 
 /* ---------- chegaralar ---------- */
-rad('Master rejadan ochilgan bino hali yoysimon boʻlmaydi', `Q(Object.assign({}, S0, { oq: Object.assign({}, S0.oq, { d: 1 }) }), { a: 'yoy', t: 'yoy' })`, /Master reja/);
+rad('Master rejada qoʻshni seksiyaga tegib turgan bino egilmaydi', `Q(Object.assign({}, S0, { qosh: ['O'], oq: Object.assign({}, S0.oq, { d: 1 }) }), { a: 'yoy', t: 'yoy' })`, /qoʻshni/);
 rad('juda tor yoy', `Q(S0, { a: 'yoy', r: 7000 })`, /radiusi/i);
 rad('son emas', `Q(S0, { a: 'yoy', r: 'abc' })`, /radiusi/i);
 rad('eni kattalashib, ichki yoy yoʻqolsa', `Q(Q(S0, { a: 'yoy', r: 13000 }), { a: 'oq+', t: 'y', chet: 1, d: 9000 })`, /radiusi/i);

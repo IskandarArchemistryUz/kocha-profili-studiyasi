@@ -18,11 +18,16 @@ const TLQ = (() => {
   function guruhlar(S, chek = Infinity) { const J = new Map(), O = [], orin = (G, I, x0, z0) => O.push([G, I, x0, z0]); let n = 0;
     QB.fasadlar(S).forEach(f => { for (let q = 1; q <= BP.nQ(S); q++) QB.kataklar(S, f, q).forEach(c => { if (!c.uf) orin(eslab('k' + c.kalit, () => QB.yuzalar(c)), c.I, c.x0, c.z0); });
       QB.ustlar(S, f).forEach(u => orin(eslab('u' + u.kalit, () => QB.ustYuz(u)), u.c.I, 0, u.z0)); const U = QB.ustunYuz(S, f); if (U.length) orin(toplam(U), QB.info(S, f, 2), 0, 0); });
-    [QB.tom(S).P, QB.plitalar(S)].forEach(F => orin(toplam(F), null, 0, 0));
+    [siqilgan(S, toplam(QB.tom(S).P)), toplam(QB.plitalar(S))].forEach(G => orin(G, null, 0, 0));
     O.forEach(([G]) => Object.keys(G).forEach(k => { n += G[k].P.length / 9; J.set(k, (J.get(k) || 0) + G[k].P.length); })); const F = UF.bor(S) ? UF.tashqi(S) : []; F.forEach(g => { n += g.pos.length / 9; }); if (n > chek) return null;
     const B = new Map([...J].map(([k, l]) => [k, { P: new Float32Array(l), N: new Float32Array(l), i: 0 }]));
     O.forEach(([G, I, x0, z0]) => { const A = I ? QB.dunyoga(I, [0, 0, 0]) : [0, 0, 0], T = I ? QB.dunyoga(I, [1, 0, 0]) : [1, 0, 0], V = I ? QB.dunyoga(I, [0, 0, 1]) : [0, 0, 1], tx = T[0] - A[0], ty = T[2] - A[2], vx = V[0] - A[0], vy = V[2] - A[2];
       Object.keys(G).forEach(k => { const { P, N } = G[k], b = B.get(k); for (let j = 0; j < P.length; j += 3) { const t = P[j] + x0, v = P[j + 2], i = b.i + j; b.P[i] = (A[0] + tx * t + vx * v) / 1000; b.P[i + 1] = (P[j + 1] + z0) / 1000; b.P[i + 2] = (A[2] + ty * t + vy * v) / 1000; b.N[i] = tx * N[j] + vx * N[j + 2]; b.N[i + 1] = N[j + 1]; b.N[i + 2] = ty * N[j] + vy * N[j + 2]; } b.i += P.length; }); });
-    return [...B].map(([k, b]) => ({ t: k[0], c: k.slice(2), P: b.P, N: b.N })).concat(F.map(g => Object.assign({ t: KTUR[g.tur] || 'd', c: g.rang, P: Float32Array.from(g.pos), N: Float32Array.from(g.nor) }, g.soya ? { K: Uint8Array.from(g.soya, v => Math.round(Math.max(0, Math.min(1, v)) * 255)) } : {}))); }
+    const R = [...B].map(([k, b]) => ({ t: k[0], c: k.slice(2), P: b.P, N: b.N })).concat(F.map(g => Object.assign({ t: KTUR[g.tur] || 'd', c: g.rang, P: Float32Array.from(g.pos), N: Float32Array.from(g.nor) }, g.soya ? { K: Uint8Array.from(g.soya, v => Math.round(Math.max(0, Math.min(1, v)) * 255)) } : {}))); return bukilgan(S, R, chek); }
+  /* yoysimon bino: tayyor uchburchaklar yoy boʻylab bukiladi. Sahnada bino uzoqroqdan koʻrinadi, shuning uchun boʻlaklar 3D oynadagidan ikki baravar yirik */
+  // halqada ikki uch tutashadi: chok ustidagi parapet siqilib yoʻqoladi, tom uzluksiz boʻlib qoladi (3D oynadagidek, 95 mm)
+  function siqilgan(S, G) { const E = EG.ber(S); if (E && E.hq) Object.values(G).forEach(({ P }) => { for (let i = 0; i < P.length; i += 3) if (P[i] <= E.hq[0] + 95) P[i] = E.hq[0]; else if (P[i] >= E.hq[1] - 95) P[i] = E.hq[1]; }); return G; }
+  function bukilgan(S, R, chek) { const E0 = EG.ber(S); if (!E0) return R; const E = Object.assign({}, E0, { qadam: E0.qadam * 2 }); let n = 0;
+    const L = R.map(g => { const u = EG.uch(E, Object.assign({ pos: g.P, nor: g.N }, g.K ? { soya: g.K } : {}), null); n += u.pos.length / 9; return Object.assign({}, g, { P: u.pos, N: u.nor }, g.K ? { K: Uint8Array.from(u.soya, Math.round) } : {}); }).filter(g => g.P.length); return n > chek ? null : L; }
   return { guruhlar };
 })();
