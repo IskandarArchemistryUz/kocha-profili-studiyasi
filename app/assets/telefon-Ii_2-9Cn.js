@@ -1,0 +1,1 @@
+export{t as binTelefon}from"./telefon-DU8-MopK.js";
