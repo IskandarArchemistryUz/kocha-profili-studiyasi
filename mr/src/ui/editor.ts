@@ -7370,7 +7370,7 @@ export class Editor {
     document.querySelector('.cmenu')?.remove();
     const doc = this.store.doc, id = this.scene.pickBuilding(x, y), b = id ? doc.buildings.find(q => q.id === id) : null;
     const item = (t: string, fn: () => void, kbd = '', danger = false) => h('button', { class: danger ? 'd' : '', role: 'menuitem', onclick: () => { m.remove(); fn(); } }, h('span', {}, t), kbd ? h('span', { class: 'kbd' }, kbd) : '');
-    const m = h('div', { class: 'menu cmenu', role: 'menu' });
+    const m = h('div', { class: 'menu cmenu', role: 'menu', oncontextmenu: (e: Event) => e.preventDefault() });
     const ob0 = !this.tool && this.mode === 'select' ? this.obyektTop(x, y) : null, buyruq = () => ob0 ? item('Buyruq berish…', () => this.qutiOch(ob0)) : '';
     const nM = this.marked.b.length + this.marked.c.length, rmN = doc.removed?.length ?? 0;
     const cid = !b && !this.tool ? this.scene.pickAnyContext(x, y) : null;
@@ -8495,6 +8495,13 @@ export class Editor {
     // Shift + sudrash — ramka bilan tanlash
     let box: { x: number; y: number; el: HTMLDivElement } | null = null;
     c.addEventListener('contextmenu', e => e.preventDefault());
+    // Windows da `contextmenu` tugma qoʻyib yuborilganda, ilova menyusi ochilgach keladi va sahnaga emas, kursor ostidagi elementga tushadi:
+    // sahnada boshlangan oʻng bosishning brauzer menyusi qayerda tugashidan qatʼi nazar bekor qilinadi, keyingi bosishgacha
+    c.addEventListener('pointerdown', e => {
+      if (e.button !== 2) return; const t = new AbortController();
+      document.addEventListener('contextmenu', q => q.preventDefault(), { capture: true, signal: t.signal });
+      document.addEventListener('pointerdown', () => t.abort(), { capture: true, signal: t.signal });
+    });
     const ushla = new Ushla({
       mumkin: e => !this.tool && this.mode === 'select' && !this.sframe && !this.sahna && !this.world.open && !document.querySelector('.gx') && !this.handleAt(e.clientX, e.clientY),
       top: (x, y) => this.obyektTop(x, y),
