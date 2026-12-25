@@ -48,4 +48,10 @@ ok('SVG: yozuv oʻgirilmay suriladi', j(`(() => { const h = EG.svg('<text x="100
 ok('SVG: masshtabli guruhdagi oval ham bukiladi', j(`(() => { const E = EG.ber(Y), h = EG.svg('<g transform="translate(100 900) scale(.1)"><ellipse cx="0" cy="0" rx="200" ry="200"/></g>', { s: .1, ox: 0, oy: 0 }, E); return /<path[^>]* d="M/.test(h) && !/ellipse|NaN/.test(h); })()`) === true);
 ok('SVG: naqsh taʼrifi oʻzgarmaydi', j(`EG.svg('<defs><pattern id="n" width="6" height="6"><path d="M0 0L6 6"/></pattern></defs>', V1, EG.ber(Y))`) === '<defs><pattern id="n" width="6" height="6"><path d="M0 0L6 6"/></pattern></defs>');
 ok('SVG: rejaning hammasi bukiladi, son boʻlmagan qiymat yoʻq', j(`(() => { const R = CH.reja(Y, 2, V1, {}), h = EG.svg(R.svg, V1, EG.ber(Y)); return h.length > 500 && !/NaN|undefined|Infinity/.test(h); })()`) === true);
+
+/* ---------- halqa choki (ulagich 17) ---------- */
+j(`var CHOK = Q(OQ.yasa({ x: Array(12).fill(6000), y: [6000, 6000], qavat: 5 }), { a: 'yoy', t: 'halqa' });
+/* chok yonida tomdan baland turgan uchburchaklar: halqada yon devor yoʻq, u yerda hech narsa turmasligi kerak */
+var chokda = S => { const tz = QB.sath(S, 6) / 1000 + .3, B = BP.bino(S), a = B.xl / 1000, b = B.xr / 1000; let n = 0; UF.tashqi(S).forEach(g => { for (let i = 0; i < g.pos.length; i += 9) { const [x, z, y] = [0, 1, 2].map(k => (g.pos[i + k] + g.pos[i + 3 + k] + g.pos[i + 6 + k]) / 3); if (z > tz && y > 2.5 && y < 9.5 && x > a - .1 && x < b + .1 && (x < a + 1 || x > b - 1)) n++; } }); return n; };`);
+for (const u of ['temuriy', 'klassitsizm']) ok(`halqa, ${u}: chokda tomni kesib oʻtgan devor yoʻq`, j(`chokda(Q(CHOK, { a: 'fasadT', r: { uslub: '${u}' } }))`) === 0);
 };
