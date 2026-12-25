@@ -24,7 +24,8 @@ const ortaBor = (els: AxoSection['els']): boolean => els.some((_, i) => !!ortaTu
 /** Uchastka uzunligi: oʻrtadagi bekat boʻlsa — platforma va ikki uchidagi piyoda oʻtish joyi sigʻadigan 52 m */
 export const axoLG = (els: AxoSection['els']): number => ortaBor(els) ? 52 : LG0;
 const ZH: Record<string, number> = { front: .15, piy: .15, mebel: .15, yash: .15, velo: .08, park: 0, qat: 0, bus: 0, tram: .02, med: .15, ariq: 0, kanal: 0 };
-const ZC: Record<string, string> = { front: '#efe6d4', piy: '#e9e4da', mebel: '#ddd5c5', yash: '#c9dcb6', velo: '#d98a78', park: '#d4d6da', qat: '#c9cbd0', bus: '#93a9d8', tram: '#e3d8c4', med: '#cfe0bf', ariq: '#bcd9ea', kanal: '#bcd6e6' };
+/** Zona ranglari — bir-biridan aniq ajralsin: gazon yashil, qatnov kulrang, piyoda iliq och, fasad oldi sargʻish, velo gʻishtrang, avtobus koʻkimtir */
+const ZC: Record<string, string> = { front: '#ecd09a', piy: '#ecdccb', mebel: '#c4ab88', yash: '#a5cc80', velo: '#d67a62', park: '#b4bbc9', qat: '#9299a8', bus: '#7d95d2', tram: '#cdb48c', med: '#a5cc80', ariq: '#8fc4e4', kanal: '#8fc4e4' };
 const UCOL: Record<string, string> = { V: '#3b82c4', K: '#8a6a4a', G: '#e0b020', E: '#d0453a', T: '#c2703a', A: '#6b7a8a', D: '#5aa0a0' };
 
 function rng(seed: number): () => number { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -64,26 +65,30 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
     if (t === 'tram') [0.27, 0.73].forEach(f => box(0.08, 0.04, LG, x0 + (x1 - x0) * f - 0.04, h, 0, '#6d6a64', { cast: false, edges: false }));
   });
   // ---- binolar: chap — baland, oʻng — bL/bR qavat
-  const bld = (x0: number, floors0: number, side: -1 | 1, near: boolean): void => {
-    const floors = near ? 1 : floors0, H = near ? 4.2 : floors * 3.2, g = new THREE.Group(); root.add(g);
-    const facadeX = side < 0 ? x0 + BD : x0;
-    const ghost = !near && layered && floors > 2;
-    const bodyMat = ghost ? new THREE.MeshStandardMaterial({ color: '#f2f0eb', transparent: true, opacity: 0.35, flatShading: true, depthWrite: false }) : M(maket ? '#f7f6f3' : '#efede8');
-    const hb = ghost ? 2 * 3.2 : H;
-    add(new THREE.BoxGeometry(BD, hb, LG), M(maket ? '#f7f6f3' : '#efede8'), x0 + BD / 2, hb / 2, LG / 2, { parent: g, edges: true });
-    if (ghost) add(new THREE.BoxGeometry(BD, H - hb, LG), bodyMat, x0 + BD / 2, hb + (H - hb) / 2, LG / 2, { parent: g, cast: false, edges: true });
-    // birinchi qavat vitrinasi va derazalar (koʻcha fasadi)
-    const fx = facadeX - side * 0.03;
-    const glass = M(maket ? '#dedcd6' : '#b9c7d2', { roughness: 0.3 });
-    for (let z = 1.2; z < LG - 1; z += 4.4) {
-      add(new THREE.BoxGeometry(0.06, 2.6, 3.4), glass, fx, 0.3 + 1.3, z + 1.7, { parent: g, cast: false, edges: false });
-      for (let f = 1; f < (ghost ? 2 : floors); f++) add(new THREE.BoxGeometry(0.06, 1.5, 1.6), glass, fx, f * 3.2 + 0.9 + 0.75, z + 0.4 + 0.8, { parent: g, cast: false, edges: false }), add(new THREE.BoxGeometry(0.06, 1.5, 1.6), glass, fx, f * 3.2 + 0.9 + 0.75, z + 2.4 + 0.8, { parent: g, cast: false, edges: false });
+  // yaqin bino shaffof: toʻliq balandlikda, qirralari uzuq chiziq — ortidagi koʻcha koʻrinib turadi (egasi, 25.12)
+  const uzuq = new THREE.LineDashedMaterial({ color: maket ? '#a5a096' : '#77736b', dashSize: 1.1, gapSize: 0.7 }), uzuq2 = new THREE.LineDashedMaterial({ color: maket ? '#cfcac0' : '#b4afa5', dashSize: 0.7, gapSize: 0.7 });
+  const bld = (x0: number, floors: number, side: -1 | 1, near: boolean): void => {
+    const H = floors * 3.2, g = new THREE.Group(), xc = x0 + BD / 2; root.add(g);
+    if (near) {
+      box(BD, 0.02, LG, x0, 0, 0, '#efece5', { cast: false, parent: g });
+      const parda = add(new THREE.BoxGeometry(BD, H, LG), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.16, depthWrite: false }), xc, H / 2, LG / 2, { parent: g, cast: false, recv: false, edges: false }); parda.name = 'shaffof';
+      const L = (p: number[], m: THREE.LineDashedMaterial): void => { const q = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)), m); q.computeLineDistances(); g.add(q); };
+      const X = [x0, x0 + BD], K: number[] = []; for (const y of [0.03, H]) { for (const x of X) K.push(x, y, 0, x, y, LG); for (const z of [0, LG]) K.push(X[0], y, z, X[1], y, z); } for (const x of X) for (const z of [0, LG]) K.push(x, 0, z, x, H, z); L(K, uzuq);
+      const Q: number[] = []; for (let f = 1; f < floors; f++) for (const x of X) Q.push(x, f * 3.2, 0, x, f * 3.2, LG); if (Q.length) L(Q, uzuq2); return;
     }
-    for (let f = 1; f < (ghost ? 3 : floors); f++) add(new THREE.BoxGeometry(BD + 0.06, 0.12, LG + 0.06), M(maket ? '#e7e4de' : '#dcd8d0'), x0 + BD / 2, f * 3.2, LG / 2, { parent: g, cast: false, edges: false });
+    const facadeX = side < 0 ? x0 + BD : x0, ghost = layered && floors > 2, hb = ghost ? 2 * 3.2 : H;
+    const bodyMat = ghost ? new THREE.MeshStandardMaterial({ color: '#f2f0eb', transparent: true, opacity: 0.35, flatShading: true, depthWrite: false }) : M(maket ? '#f7f6f3' : '#efede8');
+    add(new THREE.BoxGeometry(BD, hb, LG), M(maket ? '#f7f6f3' : '#efede8'), xc, hb / 2, LG / 2, { parent: g, edges: true });
+    if (ghost) add(new THREE.BoxGeometry(BD, H - hb, LG), bodyMat, xc, hb + (H - hb) / 2, LG / 2, { parent: g, cast: false, edges: true });
+    // birinchi qavat vitrinasi va derazalar (koʻcha fasadi) — uchastka uzunligiga teng taqsimlanadi
+    const fx = facadeX - side * 0.03, glass = M(maket ? '#dedcd6' : '#a9bccb', { roughness: 0.3 }), n = Math.floor((LG - 1) / 4.4), z0 = (LG - n * 4.4 + 0.6) / 2;
+    for (let k = 0; k < n; k++) { const z = z0 + k * 4.4;
+      add(new THREE.BoxGeometry(0.06, 2.6, 3.4), glass, fx, 1.6, z + 1.9, { parent: g, cast: false, edges: false });
+      for (let f = 1; f < (ghost ? 2 : floors); f++) for (const d of [1, 2.8]) add(new THREE.BoxGeometry(0.06, 1.5, 1.4), glass, fx, f * 3.2 + 1.65, z + d, { parent: g, cast: false, edges: false });
+    }
+    for (let f = 1; f < (ghost ? 3 : floors); f++) add(new THREE.BoxGeometry(BD + 0.06, 0.12, LG + 0.06), M(maket ? '#e7e4de' : '#dcd8d0'), xc, f * 3.2, LG / 2, { parent: g, cast: false, edges: false });
   };
   if (sec.bL > 0) bld(xL, Math.min(sec.bL, 6), -1, !nearRight); if (sec.bR > 0) bld(rl + SB, Math.min(sec.bR, 6), 1, nearRight);
-  // yaqin bino kesilgan: tepasida kesim belgisi (qora chiziq)
-  if ((nearRight ? sec.bR : sec.bL) > 0) { const x0 = nearRight ? rl + SB : xL; box(BD, 0.04, LG, x0, 4.2, 0, maket ? '#dcd8cf' : '#d4cec2', { cast: false, edges: false }); for (let z = 0.6; z < LG; z += 1.2) box(0.05, 0.01, 1.6, x0 + 0.5 + (z * 2.7) % (BD - 1), 4.245, z, maket ? '#c4beb3' : '#b3ab9d', { cast: false, edges: false }); }
   // ---- obyektlar
   /** Daraxt: turi — Akso qoidasi bilan (keng zonada bulut, ajratuvchida terak, torida tuxum) */
   const tree = (x: number, z: number, y: number, hm: number, tur: DaraxtTur, tus: number): void => { const g = buildDaraxt(tur, hm, tus, maket); g.position.set(x, y, z); root.add(g); };

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { buildAxo, axoLG, ortaTur, type AxoSection } from '../../src/kochasoz/axo3d';
+import { konturQur } from '../../src/kochasoz/uch/kontur';
 import { MEBEL, buildMebel, type MebelKind } from '../../src/kochasoz/uch/mebel';
 import { ODAM, buildOdam, type OdamKind } from '../../src/kochasoz/uch/odam';
 
@@ -37,6 +38,14 @@ describe('Koʻchasoz 3D', () => {
   it('rejaga qoʻyiladigan har bir element 3D da ham chiziladi', () => {
     const T: [string, string, number, string][] = [['shpalera', 'yash', 8, 'shpalera'], ['buta', 'yash', 3, 'buta'], ['pavilyon', 'front', 6.6, 'pavilyon'], ['peshtaxta', 'front', 2.1, 'peshtaxta'], ['kiosk', 'front', 3, 'kiosk'], ['yuklash', 'park', 8, 'yuk'], ['taksi', 'park', 6, 'taksibelgi'], ['samokat', 'mebel', 4, 'samokat'], ['terrasa', 'front', 6, 'kafe'], ['velopark', 'yash', 5, 'velo'], ['orindiq', 'yash', 2, 'skameyka'], ['axlat', 'mebel', 0.6, 'urna'], ['gul', 'front', 1, 'vazon'], ['bekat', 'park', 10, 'bekat'], ['parklet', 'park', 6, 'parklet'], ['daraxt', 'yash', 2.5, 'panjara']];
     for (const [t, zona, l, model] of T) { const S = buildAxo({ els: [['piy', 3], [zona, 3], ['qat', 3.5], ['piy', 3]], rl: 12.5, bL: 0, bR: 0, PL: [{ t, z: 1, y: 10, l }] }, 'rangli').scene; expect(nomlar(S, 'mebel'), t).toContain(model); if (t === 'taksi' || t === 'yuklash') expect(nomlar(S, 'transport'), t).toContain(t === 'taksi' ? 'taksi' : 'furgon'); }
+  });
+  it('kuzatuvchi tomondagi bino shaffof va toʻliq balandlikda; narigi tomondagi — yaxlit', () => {
+    for (const near of [true, false]) { const S = buildAxo({ els: [['piy', 3], ['qat', 3.5], ['piy', 3]], rl: 9.5, bL: 5, bR: 5 }, 'rangli', near).scene, p: THREE.Object3D[] = []; S.traverse(o => { if (o.name === 'shaffof') p.push(o); });
+      expect(p).toHaveLength(1); const b = new THREE.Box3().setFromObject(p[0]); expect(b.max.y).toBeCloseTo(16, 1); expect(b.min.x > 5).toBe(near); }
+  });
+  it('kontur: har mashina, odam va mebel alohida; daraxt va yer konturga kirmaydi', () => {
+    const S = sahna([['piy', 3], ['yash', 3, { daraxt: true }], ['qat', 3.5], ['piy', 3]]), n = nomlar(S, 'odam').length + nomlar(S, 'mebel').length + nomlar(S, 'transport').length, K = konturQur(S);
+    expect(K.mats.length - 2).toBe(n); expect(K.juft.length).toBeGreaterThan(n);
   });
   it('bekat tablosi va kozirogi osti piyoda boshidan baland; old tomonda (yon devorlar orasida) toʻsiq yoʻq', () => {
     const g = buildMebel('iqlim'), v = new THREE.Vector3(); let past = 9; g.updateMatrixWorld(true);

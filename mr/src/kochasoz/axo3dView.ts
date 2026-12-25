@@ -1,16 +1,17 @@
 /**
- * Koʻchasoz B · «3D» koʻrinishi (24.12.2026). «Akso» (chizma uslubidagi SVG) oʻz holida — bu alohida koʻrinish: kesim kartasining ustiga kanvas qoʻyiladi.
+ * Koʻchasoz B · Aksonometriya (25.12.2026, egasi: alohida «3D» kerak emas — bitta aksonometriya). Kesim kartasining ustiga kanvas qoʻyiladi; eski SVG chizma — «Chizma» uslubi (axoCh).
  * Ortografik kamera; sudrab aylantiriladi, gʻildirak yoki tugma bilan yaqinlashtiriladi, Shift yoki oʻng tugma bilan suriladi. Sahna faqat kesim oʻzgarganda qayta quriladi.
  * gfx 0 — rangli, 1 — oq maket; q — yer osti qatlami ajratilgan. WebGL boʻlmasa, ostidagi SVG aksonometriya koʻrinib qoladi.
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildAxo, axoLG, AXO_GAP, type AxoSection, type AxoStyle } from './axo3d';
+import { konturQur, konturChiz, konturYop, type Kontur } from './uch/kontur';
 import { daraxtBur } from './uch/daraxt';
 import { tr, getLang } from '../i18n';
 
 export interface AxoInput extends AxoSection { gfx: number; q: boolean; names: string[]; onQ?: () => void }
-interface Sahna { scene: THREE.Scene; target: THREE.Vector3; exp: number; LG: number; bb: THREE.Box3; muhit: boolean }
+interface Sahna { scene: THREE.Scene; target: THREE.Vector3; exp: number; LG: number; bb: THREE.Box3; muhit: boolean; kon: Kontur; uch: number }
 
 let ui: { wrap: HTMLDivElement; cv: HTMLCanvasElement; labels: HTMLDivElement; cap: HTMLDivElement; qb: HTMLButtonElement; pct: HTMLButtonElement; r: THREE.WebGLRenderer; ro: ResizeObserver } | null = null;
 let last: AxoInput | null = null, key = '', sahna: Sahna | null = null, kutmoqda = 0, yiqildi = false;
@@ -82,7 +83,7 @@ function sora(): void { if (!kutmoqda) kutmoqda = requestAnimationFrame(() => { 
 
 export function dispose(): void {
   if (kutmoqda) { cancelAnimationFrame(kutmoqda); kutmoqda = 0; }
-  if (sahna) { disposeScene(sahna.scene); sahna = null; } key = '';
+  if (sahna) { { konturYop(sahna.kon); disposeScene(sahna.scene); } sahna = null; } key = '';
   if (!ui) return;
   ui.ro.disconnect(); ui.r.dispose(); ui.r.forceContextLoss(); ui.wrap.remove(); ui = null;
 }
@@ -96,7 +97,7 @@ function sahnaQur(inp: AxoInput): Sahna {
   scene.add(new THREE.HemisphereLight('#ffffff', '#c9c2b4', style === 'maket' ? 1.5 : 1.3));
   const sun = new THREE.DirectionalLight('#fff7ea', style === 'maket' ? 2.8 : 2.0); sun.position.set(target.x - 30, 45, target.z - 25); sun.target.position.copy(target); scene.add(sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
-  return { scene, target, exp: style === 'maket' ? 1.15 : 1.05, LG: axoLG(inp.els), bb, muhit: style !== 'maket' };
+  return { scene, target, exp: style === 'maket' ? 1.15 : 1.05, LG: axoLG(inp.els), bb, muhit: style !== 'maket', kon: konturQur(scene), uch: 0 };
 }
 /** Kamera: masshtab boshlangʻich burchakda kadrga sigʻdirilib olinadi — aylantirganda sahna kattalashib-kichraymaydi */
 function kamera(S: Sahna, W: number, H: number): THREE.OrthographicCamera {
@@ -113,14 +114,14 @@ function kamera(S: Sahna, W: number, H: number): THREE.OrthographicCamera {
 function render(r: THREE.WebGLRenderer, S: Sahna, W: number, H: number, pr: number): THREE.OrthographicCamera {
   const cam = kamera(S, W, H); S.scene.environment = S.muhit ? muhit(r) : null; S.scene.environmentIntensity = 0.35;   // oyna va boʻyoqda aks
   r.toneMappingExposure = S.exp; if (r.getPixelRatio() !== pr) r.setPixelRatio(pr); const o = r.getSize(new THREE.Vector2()); if (o.x !== W || o.y !== H) r.setSize(W, H, false);
-  daraxtBur(S.scene, kor.az, kor.el); r.render(S.scene, cam); return cam;
+  daraxtBur(S.scene, kor.az, kor.el); r.render(S.scene, cam); S.uch = r.info.render.triangles; konturChiz(r, S.kon, cam, S.muhit ? '#2f3943' : '#6f6b64', chek(H / (cam.top - cam.bottom) * 0.07, 0.9, 1.6)); return cam;   // uzoqda ingichka, yaqinda yoʻgʻonroq
 }
 
 function draw(inp: AxoInput): void {
   if (!ui) return;
   const rc = ui.wrap.getBoundingClientRect(); if (rc.width < 50 || rc.height < 50) return;
   const k = JSON.stringify([inp, getLang(), Math.sin(kor.az) > 0])   /* kuzatuvchi tomondagi bino har doim pastda kesilgan */;
-  if (k !== key || !sahna) { if (sahna) disposeScene(sahna.scene); sahna = sahnaQur(inp); key = k; ui.r.shadowMap.autoUpdate = false; ui.r.shadowMap.needsUpdate = true; }
+  if (k !== key || !sahna) { if (sahna) { konturYop(sahna.kon); disposeScene(sahna.scene); } sahna = sahnaQur(inp); key = k; ui.r.shadowMap.autoUpdate = false; ui.r.shadowMap.needsUpdate = true; }
   const S = sahna, cam = render(ui.r, S, Math.round(rc.width), Math.round(rc.height), Math.min(2, devicePixelRatio));
   // yorliqlar: zona nomi va eni — kuzatuvchiga yaqin qirrada; tarmoqlar — kesim yuzida (faqat old tomondan)
   const P = (x: number, y: number, z: number) => { const p = new THREE.Vector3(x, y, z).project(cam); return [(p.x + 1) / 2 * rc.width, (1 - p.y) / 2 * rc.height]; };
@@ -134,15 +135,15 @@ function draw(inp: AxoInput): void {
   });
   if (!yon && old) (inp.U ?? []).forEach(u => { const [sx, sy] = P(u.x, (inp.q ? -AXO_GAP : 0) - u.d, -0.05); L.push(`<div class="ul" style="left:${sx.toFixed(1)}px;top:${(sy - 12).toFixed(1)}px;background:${u.c ?? '#555'}">${esc(u.lbl ?? u.k)}</div>`); });
   ui.labels.innerHTML = L.join('');
-  ui.cap.innerHTML = `<b>${esc(tr('3D koʻrinish'))} · ${fm(S.LG)} ${esc(tr('m uchastka'))}</b>${esc(tr('Sudrab aylantiring, gʻildirak bilan yaqinlashtiring'))}`;
-  ui.cv.setAttribute('aria-label', tr('3D koʻrinish')); ui.pct.textContent = `${Math.round(kor.z * 100)}%`;
+  ui.cap.innerHTML = `<b>${esc(tr('Aksonometriya'))} · ${fm(S.LG)} ${esc(tr('m uchastka'))}</b>${esc(tr('Sudrab aylantiring, gʻildirak bilan yaqinlashtiring'))}`;
+  ui.cv.setAttribute('aria-label', tr('Aksonometriya')); ui.pct.textContent = `${Math.round(kor.z * 100)}%`;
   ui.qb.textContent = tr('Yer osti qatlamini ajratish'); ui.qb.setAttribute('aria-pressed', String(inp.q));
-  ui.wrap.dataset.tayyor = '1'; ui.wrap.dataset.uchburchak = String(ui.r.info.render.triangles);
+  ui.wrap.dataset.tayyor = '1'; ui.wrap.dataset.uchburchak = String(S.uch);
 }
 function disposeScene(s: THREE.Scene): void { s.traverse(o => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); }); }
 function esc(s: string): string { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!)); }
 
-/** B doskasi chaqiradi: «3D» koʻrinishida kartaga oʻrnatib chizadi, boshqa koʻrinishda (null) olib tashlaydi */
+/** B doskasi chaqiradi: aksonometriyada kartaga oʻrnatib chizadi, boshqa koʻrinishda (null) olib tashlaydi */
 export function axoSync(inp: AxoInput | null): void {
   last = inp;
   const card = document.querySelector<HTMLElement>('.ws-b main > .card');

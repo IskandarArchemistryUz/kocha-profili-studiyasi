@@ -13,7 +13,7 @@ import { siluet, SILUET_H } from '../siluet';
 import { KSZ, KIOSK_NOTE, kioskPropose, kioskChecks, kioskRule } from '../kiosk';
 import { tr, tf, getLang } from '../../i18n';
 import UA_ from './ua.json';
-/* «3D» koʻrinishi (view 7) oʻrnatilganmi — boshqa koʻrinishga oʻtganda olib tashlash uchun */
+/* Aksonometriya kanvasi oʻrnatilganmi — boshqa koʻrinishga yoki «Chizma» uslubiga oʻtganda olib tashlash uchun */
 let UCH = false;
 /* Tayyor kesimlar: Master reja profillari guruhlab — bir marta hisoblanadi (har chizishda emas) */
 var MRQ = null;
@@ -670,7 +670,7 @@ export default class Component extends DCLogic {
     var VW = Math.max(784, s.vw || 784), HW = VW - 8;   // barcha koʻrinishlar kartani toʻldiradi (panellar yashirilsa — kengroq)
     var span = rl + 2 * SB + 6, px = Math.min((VW - 44) / span, Math.max(740 / span, 22)), X0 = Math.max(22, (VW - span * px) / 2) + 3 * px + SB * px;
     function X(m) { return X0 + m * px; }
-    if (s.view !== 7 && UCH) { UCH = false; import('../axo3dView').then(function (m) { m.axoSync(null); }); }
+    if ((s.view !== 2 || s.axoCh) && UCH) { UCH = false; import('../axo3dView').then(function (m) { m.axoSync(null); }); }
     if (s.view === 0) {
       LYR = 'KS_GROUND'; var G = 372, DEP = 4.2, GB = G + 6 + DEP * px;
       add('M8 ' + G + 'H' + HW + 'V' + GB + 'H8Z', line ? '#ffffff' : '#f6f2ea', null, 0); add('M8 ' + GB + 'H' + HW, null, INK, 0.8); for (var hx = 8; hx < HW; hx += 7) add('M' + hx + ' ' + (GB + 6) + 'L' + (hx + 6) + ' ' + GB, null, LIGHT, 0.6);
@@ -965,14 +965,14 @@ export default class Component extends DCLogic {
       tx(16, 24, 'Reja · ' + fm(Math.round(LM)) + ' m uchastka', 12, '#141414', 700, 'Archivo, sans-serif', 'start'); tx(16, 37, s.tplName + ' · ' + SKP[s.sk][0] + ' · ' + s.uk, 9.5, LIGHT, 400, 'Archivo, sans-serif', 'start');
       var PSY = 632; [0, 1, 2, 3, 4].forEach(function (q) { add('M' + (16 + q * 2 * px) + ' ' + PSY + 'h' + (2 * px) + 'v4h' + (-2 * px) + 'Z', q % 2 ? '#ffffff' : INK, INK, 0.6); }); tx(16, PSY - 4, '0', 7.5, INK, 400, 'IBM Plex Mono, monospace', 'start'); tx(16 + 10 * px, PSY - 4, '10 m', 7.5, INK, 400, 'IBM Plex Mono, monospace', 'middle');
       tx(HW, PSY + 4, 'Archemistry Lab · Koʻchasoz', 7.5, LIGHT, 400, 'Archivo, sans-serif', 'end');
-    } else if (s.view === 2 || s.view === 7) {
+    } else if (s.view === 2) {
       var AXR = axoDraw(s, s.gfx, UCd, 16, 48, VW - 32, 616); AXR.D.forEach(function (p) { draw.push(p); }); AXR.TT.forEach(function (q) { txt.push(q); });
       tx(16, 24, 'Aksonometriya · 28 m uchastka', 12, '#141414', 700, 'Archivo, sans-serif', 'start'); tx(16, 37, 'Yer osti tarmoqlari old kesimda', 9.5, LIGHT, 400, 'Archivo, sans-serif', 'start');
-      /* «3D» (24.12): SVG aksonometriya ostida qoladi — WebGL boʻlmasa u koʻrinadi */
-      if (s.view === 7) {
+      /* 25.12: modelli aksonometriya ustiga qoʻyiladi; SVG chizma ostida qoladi — WebGL boʻlmasa yoki «Chizma» uslubi tanlansa u koʻrinadi */
+      if (!s.axoCh) {
         var UCI = { els: els, rl: rl, bL: (s.eL || 'bino') === 'bino' ? s.bL : 0, bR: (s.eR || 'bino') === 'bino' ? s.bR : 0, gfx: s.gfx, q: !!s.axoQ, PL: s.PL || [],
           U: s.showU ? U.map(function (u) { var c = UCd(u.k); return { k: u.k, x: u.x, d: u.d, c: c[2], dia: c[8], lbl: ulbl(u.k) }; }) : [], names: els.map(function (e) { return tr(T[e[0]].s); }), onQ: function () { self.setState({ axoQ: !self.state.axoQ }); } };
-        UCH = true; setTimeout(function () { import('../axo3dView').then(function (m) { m.axoSync(self.state.view === 7 ? UCI : null); }); }, 0);
+        UCH = true; setTimeout(function () { import('../axo3dView').then(function (m) { m.axoSync(self.state.view === 2 && !self.state.axoCh ? UCI : null); }); }, 0);
       }
     } else {
       var PRS = perspDraw(s, ['piy', 'bola', 'velo', 'mashina'][s.view - 3], s.gfx, VW, 680); PRS.D.forEach(function (p) { draw.push(p); }); PRS.TT.forEach(function (q) { txt.push(q); });
@@ -1153,9 +1153,9 @@ export default class Component extends DCLogic {
       pLlab: s.pL ? 'Chap panelni ochish' : 'Chap panelni yashirish', pRlab: s.pR ? 'Oʻng panelni ochish' : 'Oʻng panelni yashirish',
       zT: s.zm ? 'translate(' + s.zm.x.toFixed(1) + 'px, ' + s.zm.y.toFixed(1) + 'px) scale(' + s.zm.z.toFixed(4) + ')' : 'none', zPct: Math.round((s.zm ? s.zm.z : 1) * 100) + '%', zOneD: !s.zm || s.zm.z <= 1.001 ? 'true' : 'false', pLoff: s.pL ? 'true' : 'false', pRoff: s.pR ? 'true' : 'false',
       zIn: function () { zoomBy(1.25); }, zOut: function () { zoomBy(0.8); }, zFit: function () { self.setState({ zm: null }); },
-      views: [['Kesim', 0], ['Reja', 1], ['Akso', 2], ['Piyoda', 3], ['Bola', 4], ['Velo', 5], ['Mashina', 6], ['3D', 7]].map(function (v) { return { n: v[0], p: s.view === v[1] ? 'true' : 'false', pick: function () { self.setState({ view: v[1], zm: null }); } }; }),
-      gfx: (s.view === 2 || s.view === 7 ? [['Rangli', 0], ['Maket', 1]] : [['Rangli', 0], ['Chizma', 1]]).map(function (v) { return { n: v[0], p: s.gfx === v[1] ? 'true' : 'false', pick: function () { self.setState({ gfx: v[1] }); } }; }),
-      alt: s.tplName + ' — ' + ['koʻndalang kesim', 'reja', 'aksonometriya', 'piyoda koʻzi', 'bola koʻzi', 'velosipedchi koʻzi', 'haydovchi koʻzi', '3D koʻrinish'][s.view], draw: draw, txt: txt, zhit: zhit,
+      views: [['Kesim', 0], ['Reja', 1], ['Akso', 2], ['Piyoda', 3], ['Bola', 4], ['Velo', 5], ['Mashina', 6]].map(function (v) { return { n: v[0], p: s.view === v[1] ? 'true' : 'false', pick: function () { self.setState({ view: v[1], zm: null }); } }; }),
+      gfx: (s.view === 2 ? [['Rangli', 0, false], ['Maket', 1, false], ['Chizma', 0, true]] : [['Rangli', 0], ['Chizma', 1]]).map(function (v) { var ch = s.view === 2; return { n: v[0], p: (ch && (s.axoCh || v[2]) ? !!s.axoCh === v[2] : s.gfx === v[1]) ? 'true' : 'false', pick: function () { self.setState(ch ? { gfx: v[1], axoCh: v[2] } : { gfx: v[1] }); } }; }),
+      alt: s.tplName + ' — ' + ['koʻndalang kesim', 'reja', 'aksonometriya', 'piyoda koʻzi', 'bola koʻzi', 'velosipedchi koʻzi', 'haydovchi koʻzi'][s.view], draw: draw, txt: txt, zhit: zhit,
       fillW: Math.min(100, used / rl * 100).toFixed(1) + '%', fillC: Math.abs(d) < 0.01 ? '#4c5bd4' : (d > 0 ? '#b23a2e' : '#e0a43c'),
       fitC: Math.abs(d) < 0.01 ? 'ok' : (d > 0 ? 'bad' : 'warn'), fitT: Math.abs(d) < 0.01 ? 'Qizil chiziqlarga sigʻadi' : (d > 0 ? '+' + fm(d) + ' m ortiqcha' : fm(-d) + ' m boʻsh'),
       fit: function () { upd(function (E) { var u = 0; E.forEach(function (e) { u += e[1]; }); var k = self.state.rl / u; E.forEach(function (e) { e[1] = Math.round(e[1] * k * 100) / 100; }); var u2 = 0; E.forEach(function (e) { u2 += e[1]; }); E[0][1] = Math.round((E[0][1] + self.state.rl - u2) * 100) / 100; }); },
