@@ -12538,6 +12538,8 @@
 "Reja Binokorda oʻzgartirilgan": "Plan Bina konstruktorunda dəyişdirilib",
 "Binokorda yasalgan ${n} ta bino oʻz koʻrinishida qoladi": "Bina konstruktorunda hazırlanan binalar öz görünüşündə qalır: ${n}",
 "Bu L shaklli binoning qanoti Binokor uchun juda ensiz": "Bu L formalı binanın qanadı Bina konstruktoru üçün çox dardır",
+"Bu binoning qiya burchagi Binokor uchun juda kichik": "Bu binanın çəp küncü Bina konstruktoru üçün çox kiçikdir",
+"Bu qiyshiq bino Binokor uchun juda ensiz": "Bu çəp bina Bina konstruktoru üçün çox dardır",
 "Bu shakldagi bino hali Binokorda ochilmaydi": "Bu formada bina hələ Bina konstruktorunda açılmır",
 "Ombor va zallar hali Binokorda ochilmaydi": "Anbar və zallar hələ Bina konstruktorunda açılmır",
 "Past qavatli uylar hali Binokorda ochilmaydi": "Azmərtəbəli evlər hələ Bina konstruktorunda açılmır",
@@ -12556,6 +12558,9 @@
 "${a} qulflangan, unga tegilmadi.": "${a} kilidlidir, ona toxunulmadı.",
 "Oq tuman masofasi": "Dumanın məsafəsi",
 "Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "Sahə sərhədindən bu məsafədə ətraf tamamilə fona qarışır",
+"3D sahna ochilmadi": "3D səhnə açılmadı",
+"Brauzer videokartadan foydalana olmadi. Loyihangizga tegilmadi, u joyida.": "Brauzer videokartdan istifadə edə bilmədi. Layihəniz yerindədir, heç nə dəyişməyib.",
+"Qayta urinib koʻring. Yordam bermasa, ortiqcha oynalarni yoping va brauzerni qayta ishga tushiring, keyin brauzer sozlamalarida «Apparat tezlatish» yoqilganini tekshiring.": "Yenidən cəhd edin. Kömək etməsə, artıq vərəqləri bağlayın və brauzeri yenidən başladın, sonra brauzer ayarlarında «Aparat sürətləndirməsi»nin açıq olduğunu yoxlayın.",
 "Boshlangʻich joyga": "Başlanğıc nöqtəyə",
 "Sudrab atrofga qarang, gʻildirak bilan koʻcha boʻylab yuring": "Ətrafa baxmaq üçün sürüşdürün, küçə boyu getmək üçün təkəri fırladın"
 }

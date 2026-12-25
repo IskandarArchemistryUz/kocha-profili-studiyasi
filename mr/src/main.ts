@@ -14,11 +14,12 @@ import { sharedWithMe, openShared, type SharedItem } from './storage/share';
 import { check } from './ui/controls';
 import { Editor } from './ui/editor';
 import { h, toast, icl, IC, svgIcon } from './ui/dom';
+import { glXatomi, glYoq } from './ui/glyoq';
 import { logoSvg } from './ui/logo';
 import { tr, tf, autoTranslate, setLang, setCite } from './i18n';
 import { initTips } from './ui/tips';   // tugma izohlari (tanishtiruv, A qism)
 import { initTour, tourText } from './ui/tour';   // yoʻlboshlovchi tur (tanishtiruv, B qism)
-import { initStats } from './core/stats';
+import { initStats, xatoYoz } from './core/stats';
 import './account/pay';   // yuklash darvozasi: bepul (belgili) / toza (tanga)
 import { handlePayReturn, buyDialog } from './account/buy';
 import { check as checkAuth, current as currentUser } from './account/session';
@@ -126,7 +127,8 @@ async function openRoute(m: RegExpMatchArray, nom?: (n: string) => Promise<void>
     if (!doc) { toast('Loyiha topilmadi'); location.hash = '#/'; return; }
     await nom?.(doc.name); if (y !== yol) return;
     document.title = `${doc.name} — Archemistry Lab · Master reja`;
-    editor = new Editor(root, doc, () => { location.hash = '#/'; });
+    try { editor = new Editor(root, doc, () => { location.hash = '#/'; }); }
+    catch (e) { if (!glXatomi(e)) throw e; xatoYoz(e); glYoq(root); return; }   // egasi panelida baribir sanaladi
     (window as any).__mr = editor; // e2e testlar uchun
     if (m[2]) editor.openCh(takeKsInbox());
   }

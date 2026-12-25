@@ -12538,6 +12538,8 @@
 "Reja Binokorda oʻzgartirilgan": "Plano modificado en el Diseñador de edificios",
 "Binokorda yasalgan ${n} ta bino oʻz koʻrinishida qoladi": "Los edificios hechos en el Diseñador de edificios conservan su aspecto: ${n}",
 "Bu L shaklli binoning qanoti Binokor uchun juda ensiz": "El ala de este edificio en L es demasiado estrecha para el Diseñador de edificios",
+"Bu binoning qiya burchagi Binokor uchun juda kichik": "La esquina oblicua de este edificio es demasiado pequeña para el Diseñador de edificios",
+"Bu qiyshiq bino Binokor uchun juda ensiz": "Este edificio oblicuo es demasiado estrecho para el Diseñador de edificios",
 "Bu shakldagi bino hali Binokorda ochilmaydi": "Un edificio con esta forma todavía no se abre en el Diseñador de edificios",
 "Ombor va zallar hali Binokorda ochilmaydi": "Los almacenes y las naves todavía no se abren en el Diseñador de edificios",
 "Past qavatli uylar hali Binokorda ochilmaydi": "Las casas bajas todavía no se abren en el Diseñador de edificios",
@@ -12556,6 +12558,9 @@
 "${a} qulflangan, unga tegilmadi.": "${a} está bloqueado y no se ha modificado.",
 "Oq tuman masofasi": "Distancia de la niebla",
 "Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "A esta distancia del límite de la parcela, el entorno se funde por completo con el fondo",
+"3D sahna ochilmadi": "La escena 3D no se abrió",
+"Brauzer videokartadan foydalana olmadi. Loyihangizga tegilmadi, u joyida.": "El navegador no pudo usar la tarjeta gráfica. Su proyecto está a salvo y sin cambios.",
+"Qayta urinib koʻring. Yordam bermasa, ortiqcha oynalarni yoping va brauzerni qayta ishga tushiring, keyin brauzer sozlamalarida «Apparat tezlatish» yoqilganini tekshiring.": "Inténtelo de nuevo. Si no ayuda, cierre las pestañas que no necesite y reinicie el navegador; después compruebe que la «Aceleración por hardware» esté activada en sus ajustes.",
 "Boshlangʻich joyga": "Volver al punto inicial",
 "Sudrab atrofga qarang, gʻildirak bilan koʻcha boʻylab yuring": "Arrastra para mirar alrededor, rueda para recorrer la calle"
 }

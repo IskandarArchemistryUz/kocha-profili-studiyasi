@@ -12538,6 +12538,8 @@
 "Reja Binokorda oʻzgartirilgan": "Plan Bina Tasarımcısı'nda değiştirildi",
 "Binokorda yasalgan ${n} ta bino oʻz koʻrinishida qoladi": "Bina Tasarımcısı'nda yapılan binalar kendi görünümünü korur: ${n}",
 "Bu L shaklli binoning qanoti Binokor uchun juda ensiz": "Bu L biçimli binanın kanadı Bina Tasarımcısı için çok dar",
+"Bu binoning qiya burchagi Binokor uchun juda kichik": "Bu binanın eğik köşesi Bina Tasarımcısı için çok küçük",
+"Bu qiyshiq bino Binokor uchun juda ensiz": "Bu eğik bina Bina Tasarımcısı için çok dar",
 "Bu shakldagi bino hali Binokorda ochilmaydi": "Bu biçimdeki bina henüz Bina Tasarımcısı'nda açılmıyor",
 "Ombor va zallar hali Binokorda ochilmaydi": "Depolar ve salonlar henüz Bina Tasarımcısı'nda açılmıyor",
 "Past qavatli uylar hali Binokorda ochilmaydi": "Az katlı evler henüz Bina Tasarımcısı'nda açılmıyor",
@@ -12556,6 +12558,9 @@
 "${a} qulflangan, unga tegilmadi.": "${a} kilitli, değiştirilmedi.",
 "Oq tuman masofasi": "Sis mesafesi",
 "Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "Parsel sınırından bu mesafede çevre tamamen arka plana karışır",
+"3D sahna ochilmadi": "3B sahne açılmadı",
+"Brauzer videokartadan foydalana olmadi. Loyihangizga tegilmadi, u joyida.": "Tarayıcı ekran kartını kullanamadı. Projeniz yerinde, hiçbir şey değişmedi.",
+"Qayta urinib koʻring. Yordam bermasa, ortiqcha oynalarni yoping va brauzerni qayta ishga tushiring, keyin brauzer sozlamalarida «Apparat tezlatish» yoqilganini tekshiring.": "Yeniden deneyin. İşe yaramazsa gereksiz sekmeleri kapatıp tarayıcıyı yeniden başlatın, ardından tarayıcı ayarlarında “Donanım hızlandırma”nın açık olduğunu kontrol edin.",
 "Boshlangʻich joyga": "Başlangıç noktasına",
 "Sudrab atrofga qarang, gʻildirak bilan koʻcha boʻylab yuring": "Etrafa bakmak için sürükleyin, sokakta ilerlemek için kaydırın"
 }

@@ -12538,6 +12538,8 @@
 "Reja Binokorda oʻzgartirilgan": "Жоспар конструкторда өзгертілген",
 "Binokorda yasalgan ${n} ta bino oʻz koʻrinishida qoladi": "Конструкторда жасалған ғимараттар өз көрінісін сақтайды: ${n}",
 "Bu L shaklli binoning qanoti Binokor uchun juda ensiz": "Бұл Г пішінді ғимараттың қанаты конструктор үшін тым тар",
+"Bu binoning qiya burchagi Binokor uchun juda kichik": "Бұл ғимараттың қиғаш бұрышы конструктор үшін тым кіші",
+"Bu qiyshiq bino Binokor uchun juda ensiz": "Бұл қиғаш ғимарат конструктор үшін тым тар",
 "Bu shakldagi bino hali Binokorda ochilmaydi": "Мұндай пішінді ғимарат конструкторда әзірге ашылмайды",
 "Ombor va zallar hali Binokorda ochilmaydi": "Қоймалар мен залдар конструкторда әзірге ашылмайды",
 "Past qavatli uylar hali Binokorda ochilmaydi": "Аз қабатты үйлер конструкторда әзірге ашылмайды",
@@ -12556,6 +12558,9 @@
 "${a} qulflangan, unga tegilmadi.": "${a} құлыпталған, оған тиілмеді.",
 "Oq tuman masofasi": "Тұман қашықтығы",
 "Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "Учаске шекарасынан осы қашықтықта айнала толығымен фонға сіңеді",
+"3D sahna ochilmadi": "3D көрініс ашылмады",
+"Brauzer videokartadan foydalana olmadi. Loyihangizga tegilmadi, u joyida.": "Браузер бейнекартаны пайдалана алмады. Жобаңыз орнында, ештеңе өзгерген жоқ.",
+"Qayta urinib koʻring. Yordam bermasa, ortiqcha oynalarni yoping va brauzerni qayta ishga tushiring, keyin brauzer sozlamalarida «Apparat tezlatish» yoqilganini tekshiring.": "Қайталап көріңіз. Көмектеспесе, артық қойындыларды жауып, браузерді қайта іске қосыңыз, содан кейін браузер баптауларында «Аппараттық жеделдету» қосулы екенін тексеріңіз.",
 "Boshlangʻich joyga": "Бастапқы орынға",
 "Sudrab atrofga qarang, gʻildirak bilan koʻcha boʻylab yuring": "Айналаға қарау үшін сүйреңіз, көше бойымен жүру — дөңгелек"
 }

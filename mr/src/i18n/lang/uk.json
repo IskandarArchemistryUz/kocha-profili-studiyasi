@@ -12538,6 +12538,8 @@
 "Reja Binokorda oʻzgartirilgan": "План змінено в Конструкторі будівель",
 "Binokorda yasalgan ${n} ta bino oʻz koʻrinishida qoladi": "Будівлі з Конструктора будівель збережуть свій вигляд: ${n}",
 "Bu L shaklli binoning qanoti Binokor uchun juda ensiz": "Крило цієї Г-подібної будівлі завузьке для Конструктора будівель",
+"Bu binoning qiya burchagi Binokor uchun juda kichik": "Скошений кут цієї будівлі замалий для Конструктора будівель",
+"Bu qiyshiq bino Binokor uchun juda ensiz": "Ця скошена будівля завузька для Конструктора будівель",
 "Bu shakldagi bino hali Binokorda ochilmaydi": "Будівля такої форми поки не відкривається в Конструкторі будівель",
 "Ombor va zallar hali Binokorda ochilmaydi": "Склади та зали поки не відкриваються в Конструкторі будівель",
 "Past qavatli uylar hali Binokorda ochilmaydi": "Малоповерхові будинки поки не відкриваються в Конструкторі будівель",
@@ -12556,6 +12558,9 @@
 "${a} qulflangan, unga tegilmadi.": "${a}: заблоковано, не змінено.",
 "Oq tuman masofasi": "Відстань туману",
 "Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "На цій відстані від межі ділянки оточення повністю розчиняється у тлі",
+"3D sahna ochilmadi": "3D-сцена не відкрилася",
+"Brauzer videokartadan foydalana olmadi. Loyihangizga tegilmadi, u joyida.": "Браузер не зміг використати відеокарту. Ваш проєкт на місці, у ньому нічого не змінилося.",
+"Qayta urinib koʻring. Yordam bermasa, ortiqcha oynalarni yoping va brauzerni qayta ishga tushiring, keyin brauzer sozlamalarida «Apparat tezlatish» yoqilganini tekshiring.": "Спробуйте ще раз. Якщо не допоможе, закрийте зайві вкладки й перезапустіть браузер, потім перевірте, що в його налаштуваннях увімкнено «Апаратне прискорення».",
 "Boshlangʻich joyga": "До початкової точки",
 "Sudrab atrofga qarang, gʻildirak bilan koʻcha boʻylab yuring": "Перетягніть, щоб озирнутися; колесо — рух уздовж вулиці"
 }

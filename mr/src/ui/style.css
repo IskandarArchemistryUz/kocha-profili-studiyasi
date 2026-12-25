@@ -1221,3 +1221,8 @@ body:has(.home2){background-color:var(--bg);background-image:radial-gradient(col
 .sh-compass[hidden]{display:none}.sh-compass svg{cursor:grab;touch-action:none}.sh-compass>span{display:flex;flex-direction:column;gap:1px;font-size:12px}
 /* 23.12: «Toʻliq koʻrinish» tanlangan telefon va planshetda — qaytish tugmasi */
 .tel-qayt{position:absolute;right:12px;top:calc(var(--hdr-h,52px) + 8px);z-index:45;min-height:44px;padding:0 16px;border:0;border-radius:14px;background:var(--ink);color:var(--surface);font:600 15px var(--sans);box-shadow:var(--sh-pop,0 6px 20px rgba(0,0,0,.2))}
+/* 25.12: 3D ochilmaganda chiqadigan oyna (ui/glyoq) */
+.glyoq{min-height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;max-width:520px;margin:0 auto;padding:24px}
+.glyoq h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-.015em}.glyoq p{margin:0;line-height:1.5}.glyoq .glyoq-iz{color:var(--muted)}
+.glyoq a.btn{text-decoration:none}
+.glyoq-t{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}

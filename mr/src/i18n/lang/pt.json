@@ -12538,6 +12538,8 @@
 "Reja Binokorda oʻzgartirilgan": "Planta alterada no Designer de Edifícios",
 "Binokorda yasalgan ${n} ta bino oʻz koʻrinishida qoladi": "Os edifícios feitos no Designer de Edifícios mantêm sua aparência: ${n}",
 "Bu L shaklli binoning qanoti Binokor uchun juda ensiz": "A ala deste edifício em L é estreita demais para o Designer de Edifícios",
+"Bu binoning qiya burchagi Binokor uchun juda kichik": "O canto oblíquo deste edifício é pequeno demais para o Designer de Edifícios",
+"Bu qiyshiq bino Binokor uchun juda ensiz": "Este edifício oblíquo é estreito demais para o Designer de Edifícios",
 "Bu shakldagi bino hali Binokorda ochilmaydi": "Um edifício com esta forma ainda não abre no Designer de Edifícios",
 "Ombor va zallar hali Binokorda ochilmaydi": "Armazéns e galpões ainda não abrem no Designer de Edifícios",
 "Past qavatli uylar hali Binokorda ochilmaydi": "Casas baixas ainda não abrem no Designer de Edifícios",
@@ -12556,6 +12558,9 @@
 "${a} qulflangan, unga tegilmadi.": "${a} está bloqueado e não foi alterado.",
 "Oq tuman masofasi": "Distância da névoa",
 "Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "A esta distância do limite do lote, o entorno funde-se totalmente com o fundo",
+"3D sahna ochilmadi": "A cena 3D não abriu",
+"Brauzer videokartadan foydalana olmadi. Loyihangizga tegilmadi, u joyida.": "O navegador não conseguiu usar a placa de vídeo. Seu projeto está seguro e sem alterações.",
+"Qayta urinib koʻring. Yordam bermasa, ortiqcha oynalarni yoping va brauzerni qayta ishga tushiring, keyin brauzer sozlamalarida «Apparat tezlatish» yoqilganini tekshiring.": "Tente novamente. Se não ajudar, feche as abas extras e reinicie o navegador; depois verifique se a “Aceleração de hardware” está ativada nas configurações.",
 "Boshlangʻich joyga": "Voltar ao ponto inicial",
 "Sudrab atrofga qarang, gʻildirak bilan koʻcha boʻylab yuring": "Arraste para olhar ao redor, role para percorrer a rua"
 }

@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto';
 const UMUMIY = ['kolba.js', 'harakat.js', 'sodda.js'], YADRO = ['binokor-yadro.js', 'binokor-korinish.js'];
 const TOLIQ = ['binokor-ikon.js', ...YADRO, 'binokor-ifc-gl.js', 'binokor-muharrir.js', 'binokor-param.js',
   'binokor-i18n.js', 'binokor-lab.js', 'binokor-ai.js', 'binokor-loyiha.js', 'binokor-safe.js'];
-const YANGI = [...YADRO, ...['fasad-lugat', 'lugat', 'til', 'loyiha', 'namuna', 'minora', 'material', 'modul', 'katalog', 'zina', 'mebel', 'jihoz', 'joylash', 'tomlar', 'chekin', 'oqlar', 'burchak', 'qism', 'model',
+const YANGI = [...YADRO, ...['fasad-lugat', 'lugat', 'til', 'loyiha', 'namuna', 'minora', 'material', 'modul', 'katalog', 'zina', 'mebel', 'jihoz', 'joylash', 'tomlar', 'chekin', 'oqlar', 'burchak', 'qiyshiq', 'qism', 'model',
   'tarkib', 'qobiq', 'karkas', 'fasad-ulagich', 'fasadulash', 'kesim', 'uch', 'chizma', 'olcham', 'kesimchizma', 'kesimoyna', 'ichkari', 'ushla', 'katalogbor', 'panel',
   'varaq', 'pdf', 'tekis', 'nusxa', 'blok', 'mrulash', 'menyu', 'korinish', 'buyruq', 'uslubgap', 'yaqin'].map(n => `binokor/${n}.js`),
   'nutq/nutq.js', 'ovoz-manba.js', ...['ovoz', 'blokoyna', 'app', 'satr', 'sozlama', 'royxat'].map(n => `binokor/${n}.js`)];   // 24.12: oʻzbekcha nutq sahifaning oʻzida taniladi (nutq/)

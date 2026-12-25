@@ -12538,6 +12538,8 @@
 "Reja Binokorda oʻzgartirilgan": "Plan modifié dans le Concepteur de bâtiments",
 "Binokorda yasalgan ${n} ta bino oʻz koʻrinishida qoladi": "Les bâtiments faits dans le Concepteur de bâtiments gardent leur aspect : ${n}",
 "Bu L shaklli binoning qanoti Binokor uchun juda ensiz": "L'aile de ce bâtiment en L est trop étroite pour le Concepteur de bâtiments",
+"Bu binoning qiya burchagi Binokor uchun juda kichik": "L'angle biais de ce bâtiment est trop petit pour le Concepteur de bâtiments",
+"Bu qiyshiq bino Binokor uchun juda ensiz": "Ce bâtiment en biais est trop étroit pour le Concepteur de bâtiments",
 "Bu shakldagi bino hali Binokorda ochilmaydi": "Un bâtiment de cette forme ne s'ouvre pas encore dans le Concepteur de bâtiments",
 "Ombor va zallar hali Binokorda ochilmaydi": "Les entrepôts et les halles ne s'ouvrent pas encore dans le Concepteur de bâtiments",
 "Past qavatli uylar hali Binokorda ochilmaydi": "Les maisons basses ne s'ouvrent pas encore dans le Concepteur de bâtiments",
@@ -12556,6 +12558,9 @@
 "${a} qulflangan, unga tegilmadi.": "${a} est verrouillé et n'a pas été modifié.",
 "Oq tuman masofasi": "Distance du brouillard",
 "Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "À cette distance de la limite de la parcelle, les alentours se fondent entièrement dans le fond",
+"3D sahna ochilmadi": "La scène 3D ne s'est pas ouverte",
+"Brauzer videokartadan foydalana olmadi. Loyihangizga tegilmadi, u joyida.": "Le navigateur n'a pas pu utiliser la carte graphique. Votre projet est intact.",
+"Qayta urinib koʻring. Yordam bermasa, ortiqcha oynalarni yoping va brauzerni qayta ishga tushiring, keyin brauzer sozlamalarida «Apparat tezlatish» yoqilganini tekshiring.": "Réessayez. Si cela ne suffit pas, fermez les onglets inutiles et redémarrez le navigateur, puis vérifiez que « l'accélération matérielle » est activée dans ses paramètres.",
 "Boshlangʻich joyga": "Revenir au point de départ",
 "Sudrab atrofga qarang, gʻildirak bilan koʻcha boʻylab yuring": "Glissez pour regarder autour, molette pour avancer dans la rue"
 }
