@@ -18,7 +18,8 @@
     path: ['fcfcfa', '232326'], apron: ['f8f7f4', '202023'], sport: ['cfe0c8', '27402a'], play: ['f4e3d9', '40291d'], misc: ['efece4', '2a2823'],
     roof: ['ffffff', '333338'], lit: ['ffffff', '2c2c30'], shade: ['e2e1dc', '19191c'], win: ['141414', '000000'],
     tree: ['d3e3cb', '2a4322'], treeL: ['4f8a3a', '86b973'], water: ['0f8aa0', '3fb4c8'], street: ['4c5bd4', '8b96f0'],
-    sun: ['c08a1e', 'f0bd55'], chir: ['c08a1e', 'ffd27a'], mark: ['c0643a', 'e58a5f'], mr: ['141414', 'eceae5']
+    sun: ['c08a1e', 'f0bd55'], chir: ['c08a1e', 'ffd27a'], mark: ['c0643a', 'e58a5f'], mr: ['141414', 'eceae5'],
+    qor: ['ffffff', 'e3ebf2'], qorS: ['d3e4ef', '5c6b78'], qorY: ['edf4f9', '39434c'], muz: ['bfe0ee', '4f7486'], archa: ['2f7a45', '2c6e42'], archaL: ['174a28', '9fd6ac']
   };
   Object.keys(P).forEach(function (k) { P[k] = P[k].map(function (h) { return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }); });
   function mx(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
@@ -155,6 +156,33 @@
       var x = X(t.x, t.y), y0 = Y(t.x, t.y), y = Y(t.x, t.y, t.z * g), r = t.r * g * k * 2.05, f = 1 - .7 * S.fok;
       c.strokeStyle = css(col.ink, .7 * f); ln(.7); c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y); c.stroke();
       c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fillStyle = css(mx(col.tree, col.plate, .75 * S.fok)); c.fill(); c.strokeStyle = css(mx(col.treeL, col.plate, .6 * S.fok)); ln(.75); c.stroke();
+      if (S.qish > 0) { var w = r * .98; c.beginPath(); c.arc(x, y, w, Math.PI * .98, Math.PI * 2.02); c.quadraticCurveTo(x + w * .5, y + r * .5 * S.qish, x, y + r * .05); c.quadraticCurveTo(x - w * .5, y + r * .5 * S.qish, x - w, y); c.fillStyle = css(col.qor, .95 * S.qish); c.fill(); }
+    }
+    /* tomdagi qor: chetidan osilib turgan notekis qalin qatlam */
+    function qorchet(b, h, q, ink) {
+      b.e.forEach(function (e, n) {
+        if (!e.v || (e.nb >= 0 && H[e.nb] >= h - .05)) return; var m = Math.max(1, Math.round(e.L / 3.2)), i, P = function (u, z) { var x = e.a[0] + e.ux * u, y = e.a[1] + e.uy * u; return [X(x, y), Y(x, y, z)]; }, p = P(0, h + q);
+        c.beginPath(); c.moveTo(p[0], p[1]); p = P(e.L, h + q); c.lineTo(p[0], p[1]); p = P(e.L, h); c.lineTo(p[0], p[1]);
+        for (i = m; i > 0; i--) { var d = (.7 + 2.1 * C.rnd[(b.i * 53 + n * 17 + i) % 6000]) * q, a = P((i - .5) * e.L / m, h - d * 1.6), z = P((i - 1) * e.L / m, h); c.quadraticCurveTo(a[0], a[1], z[0], z[1]); }
+        c.closePath(); c.fillStyle = css(mx(col.qor, col.qorS, e.nx * .5 - e.ny * .5 > 0 ? .35 : .85)); c.fill(); c.strokeStyle = css(ink, .45); ln(.5); c.stroke();
+      });
+    }
+    /* maydondagi archa: besh qavat shox, chirogʻi va yulduzi bilan */
+    var AR = [12, -20, 46], ARK = 34, SH = ['e0243a', 'f0b429', '4c5bd4', '0f8aa0', 'f2f1ee', 'c2416b'].map(function (h) { return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; });
+    function archa() {
+      var g = back(S.archa); if (g < .03) return; var x = X(AR[0], AR[1]), y0 = Y(AR[0], AR[1]), u = AR[2] * AZ * k * g, w = u * .31, i, j, ink = col.ink;
+      c.beginPath(); c.ellipse(x, y0, w * 1.22, w * .77, 0, 0, 6.2832); c.fillStyle = css(mx(col.qorS, col.plate, .35)); c.fill(); c.strokeStyle = css(ink, .5); ln(.6); c.stroke();
+      if (tun > .5) { var gr = c.createRadialGradient(x, y0 - u * .4, 0, x, y0 - u * .4, u * .95); gr.addColorStop(0, css(col.chir, .3)); gr.addColorStop(1, css(col.chir, 0)); c.fillStyle = gr; c.fillRect(x - u, y0 - u * 1.4, u * 2, u * 2); }
+      c.beginPath(); c.rect(x - w * .09, y0 - u * .13, w * .18, u * .13); c.fillStyle = css([122, 82, 54]); c.fill(); c.strokeStyle = css(ink, .8); ln(.6); c.stroke();
+      for (i = 0; i < 5; i++) {
+        var yb = y0 - u * (.1 + i * .165), r = w * (1 - i * .18), yt = yb - u * (.27 - i * .012), n = 6 - (i >> 1), bt = function (q) { return yb + r * .3 * Math.sin(Math.PI * q); };
+        c.beginPath(); c.moveTo(x, yt); c.quadraticCurveTo(x + r * .4, yb - u * .07, x + r, yb);
+        for (j = n; j > 0; j--) { var q1 = (j - .5) / n, q0 = (j - 1) / n; c.quadraticCurveTo(x - r + 2 * r * (q1 + .25 / n), bt(q1) + r * .16, x - r + 2 * r * q0, bt(q0)); }
+        c.quadraticCurveTo(x - r * .4, yb - u * .07, x, yt); c.closePath(); c.fillStyle = css(mx(col.archa, col.archaL, tun > .5 ? 0 : .06 * (4 - i))); c.fill(); c.strokeStyle = css(col.archaL, .95); ln(.8); c.stroke();
+        c.beginPath(); c.moveTo(x, yt); c.quadraticCurveTo(x + r * .4, yb - u * .07, x + r, yb); c.quadraticCurveTo(x + r * .62, yb - u * .012, x + r * .34, yb - u * .055); c.quadraticCurveTo(x + r * .1, yb - u * .1, x - r * .12, yb - u * .125); c.closePath(); c.fillStyle = css(col.qor, .92 * S.qish); c.fill();
+      }
+      for (i = 0; i < 5; i++) { var y1 = y0 - u * (.1 + i * .165), r1 = w * (1 - i * .18), m = 6 - i; for (j = 0; j <= m; j++) { var t = j / m, px = x - r1 * .86 + 1.72 * r1 * t, py = y1 - u * .035 + r1 * .3 * Math.sin(Math.PI * t) - u * .015 * (1 - t), R = Math.max(1.3, u * .017), cc = SH[(i * 2 + j) % 6]; if (tun > .5) { c.beginPath(); c.arc(px, py, R * 2.4, 0, 6.2832); c.fillStyle = css(cc, .3); c.fill(); } c.beginPath(); c.arc(px, py, R, 0, 6.2832); c.fillStyle = css(cc); c.fill(); } }
+      var sy = y0 - u * (.1 + .66 + .222), R2 = u * .07; c.beginPath(); for (i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? R2 * .45 : R2; c.lineTo(x + Math.cos(a) * q, sy + Math.sin(a) * q); } c.closePath(); c.fillStyle = css(SH[1]); c.fill(); c.strokeStyle = css(mx(SH[1], [90, 50, 0], .5)); ln(.6); c.stroke();
     }
     function wq(a, u0, z0, u1, z1) {          // devor tekisligidagi toʻrtburchak (a — devor, u — m, z — m)
       var x0 = a.a[0] + a.ux * u0, y0 = a.a[1] + a.uy * u0, x1 = a.a[0] + a.ux * u1, y1 = a.a[1] + a.uy * u1;
@@ -173,17 +201,18 @@
         c.beginPath(); var a = e.a; c.moveTo(X(a[0], a[1]), Y(a[0], a[1], h)); c.lineTo(X(a[0], a[1]), Y(a[0], a[1], z0)); c.lineTo(X(a[2], a[3]), Y(a[2], a[3], z0)); c.lineTo(X(a[2], a[3]), Y(a[2], a[3], h));
         c.strokeStyle = css(ink, .75 * al); ln(.75); c.stroke();
       }
-      c.beginPath(); ring(b.r, h); c.fillStyle = css(b.u === 'mtm' ? mx(col.roof, col.mark, .85 * S.rang) : col.roof); c.fill();
+      var t = h + 2 * c01(S.qish) * (1 - dim); if (S.qish > 0 && h > 3) qorchet(b, h, t - h, ink);
+      c.beginPath(); ring(b.r, t); c.fillStyle = css(b.u === 'mtm' ? mx(col.roof, col.mark, .85 * S.rang) : col.roof); c.fill();
       if (S.soya > 0) {                       // baland qoʻshnidan tomga tushgan soya
         var any = false;
-        for (var m = 0; m < B.length; m++) { var o = B[m]; if (H[m] > h + 1 && Math.hypot(o.cx - b.cx, o.cy - b.cy) < 70) { if (!any) { c.save(); c.beginPath(); ring(b.r, h); c.clip(); c.beginPath(); any = true; } shadowPath(o, H[m], h, sv); } }
+        for (var m = 0; m < B.length; m++) { var o = B[m]; if (H[m] > h + 1 && Math.hypot(o.cx - b.cx, o.cy - b.cy) < 70) { if (!any) { c.save(); c.beginPath(); ring(b.r, t); c.clip(); c.beginPath(); any = true; } shadowPath(o, H[m], t, sv); } }
         if (any) { c.fillStyle = 'rgba(0,0,0,' + (.13 + .2 * tun) * S.soya * (1 - dim) + ')'; c.fill(); c.restore(); }
       }
       c.beginPath(); var thin = [];
-      b.e.forEach(function (e) { var a = e.a; if (e.nb >= 0 && Math.abs(H[e.nb] - h) < .05) { thin.push(a); return; } c.moveTo(X(a[0], a[1]), Y(a[0], a[1], h)); c.lineTo(X(a[2], a[3]), Y(a[2], a[3], h)); });
+      b.e.forEach(function (e) { var a = e.a; if (e.nb >= 0 && Math.abs(H[e.nb] - h) < .05) { thin.push(a); return; } c.moveTo(X(a[0], a[1]), Y(a[0], a[1], t)); c.lineTo(X(a[2], a[3]), Y(a[2], a[3], t)); });
       c.strokeStyle = css(ink, .95 * al); ln(1); c.stroke();
-      if (thin.length) { c.beginPath(); thin.forEach(function (a) { c.moveTo(X(a[0], a[1]), Y(a[0], a[1], h)); c.lineTo(X(a[2], a[3]), Y(a[2], a[3], h)); }); c.strokeStyle = css(ink, .28 * al); ln(.5); c.stroke(); }
-      if (b.t.length && h > b.h - .01) box(b.t, h, h + 2.4, col, sv, sl, al);
+      if (thin.length) { c.beginPath(); thin.forEach(function (a) { c.moveTo(X(a[0], a[1]), Y(a[0], a[1], t)); c.lineTo(X(a[2], a[3]), Y(a[2], a[3], t)); }); c.strokeStyle = css(ink, .28 * al); ln(.5); c.stroke(); }
+      if (b.t.length && h > b.h - .01) box(b.t, t, t + 2.4, col, sv, sl, al);
     }
     function lit(e, sv, sl) { return cl((e.nx * sv[0] + e.ny * sv[1]) / sl * 1.5, 0, 1); }
     function windows(b, e, z0, h, col, L, tun, al) {
@@ -251,17 +280,22 @@
     }
     function quyoshXom(t) { var h = (t - 12) * 15 * Math.PI / 180; return [-Math.sin(h), -Math.sin(LAT) * Math.cos(h), Math.cos(LAT) * Math.cos(h)]; }
 
-    var DEF = { taxta: 1, suv: 1, kocha: 1, oq: 0, kd: 1, yash: 1, soya: 1, dala: 0, dalaZ: 0, dalaA: 1, poy: 0, qav: 1, yor: 0, olch: 0, soat: 10, quy: 0, rang: 0, rad: 0, radA: 1, tun: 0, chir: 0, fok: 0, fokI: -1, fasad: 0, ajr: null, yk: 0, cx: 0, cy: 0 };
+    var DEF = { qish: 0, archa: 0, taxta: 1, suv: 1, kocha: 1, oq: 0, kd: 1, yash: 1, soya: 1, dala: 0, dalaZ: 0, dalaA: 1, poy: 0, qav: 1, yor: 0, olch: 0, soat: 10, quy: 0, rang: 0, rad: 0, radA: 1, tun: 0, chir: 0, fok: 0, fokI: -1, fasad: 0, ajr: null, yk: 0, cx: 0, cy: 0 };
     var col = {}, sv = null, tun = 0, K = null;
     function tayyor(st) {
       S = Object.assign({}, DEF, st); ox = S.ox; oy = S.oy; k = S.k; cx = S.cx; cy = S.cy; tun = c01(S.tun);
       for (var n in P) col[n] = mx(P[n][0], P[n][1], tun); sv = S.sv = quyosh(S.soat); heights();
+      if (S.qish > 0) {                       // yangi yil: yer, daraxt va suv qishki rangga oʻtadi (js/bayram.js)
+        var Q = c01(S.qish); ['lawn', 'strip', 'apron', 'path', 'walk', 'misc', 'plate'].forEach(function (n) { col[n] = mx(col[n], col.qorY, .92 * Q); });
+        ['sport', 'play'].forEach(function (n) { col[n] = mx(col[n], col.qorY, .7 * Q); }); col.road = mx(col.road, col.qorS, .55 * Q); col.water = mx(col.water, col.muz, .75 * Q);
+        col.tree = mx(col.tree, col.qorS, .8 * Q); col.treeL = mx(col.treeL, [104, 134, 154], .75 * Q); col.roof = mx(col.roof, col.qor, Q); col.side = mx(col.side, col.qorS, .6 * Q);
+      }
       if (S.yk > 0) { ['lawn', 'strip'].forEach(function (n) { col[n] = mx(col[n], col.treeL, .3 * S.yk); }); col.sport = mx(col.sport, col.treeL, .3 * S.yk); col.tree = mx(col.tree, col.treeL, .55 * S.yk); }
     }
     function toza() { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, Hh); c.lineJoin = 'round'; c.lineCap = 'round'; }
     function past() { ground(col, sv, tun); tiles(col); plates(col); shadows(tun, sv); }
     function tepa() {
-      var ti = 0, i; for (i = 0; i < B.length; i++) { for (; ti < T.length && T[ti].k <= i; ti++) tree(T[ti], col); bino(B[i], col, sv, tun); }
+      var ti = 0, i; for (i = 0; i < B.length; i++) { for (; ti < T.length && T[ti].k <= i; ti++) tree(T[ti], col); if (i === ARK && S.archa > 0) archa(); bino(B[i], col, sv, tun); }
       for (; ti < T.length; ti++) tree(T[ti], col); over(col, sv);
     }
     function draw(st, orta) { if (!D) return; tayyor(st); K = null; toza(); past(); if (orta) orta(c, X, Y, col, k); tepa(); }

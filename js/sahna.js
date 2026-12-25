@@ -56,6 +56,10 @@
     s.rang = r(9.62, 9.85) * (1 - r(10.5, 10.75)); s.rad = l(9.55, 9.98); s.radA = 1 - r(10.42, 10.62); s.mtm = MTM;
     s.tun = dark() ? 1 : r(10.45, 10.8); s.chir = l(10.7, 11.25) * (1 - r(11.62, 11.85));
     if (dark() && !s.chir) s.chir = .16 * (h ? i(.7, 1) : t > 6 ? 1 : 0);
+    if (window.BAYRAM && h) {   /* yangi yil bezagi (bayram.js): scroll boshlangach qor eriydi, archa yoʻqoladi */
+      var er = 1 - r(.12, .8); s.qish = ss(i(.55, .95)) * er; s.archa = i(.74, 1) * er;
+      if (dark()) { s.chir = .75 * i(.7, 1) * er + .16 * (1 - er); s.quy = 0; }
+    }
     s.ga = window.ALT ? ALT('ga') : 'ga'; s.verg = document.documentElement.lang === 'en' ? '.' : ',';
     var k = kamera(t, z); s.ox = k.ox; s.oy = k.oy; s.k = k.k; s.cx = k.cx; s.cy = k.cy; s.z = z;
     if (h && ajr.some(function (v) { return v > .004; })) s.ajr = ajr;

@@ -1,4 +1,5 @@
 import { test, expect } from './fx';
+import type { Page } from '@playwright/test';
 import { createServer, type Server } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -199,6 +200,65 @@ test('bosh sahifa (22.12): hero va 13 qadam — bitta jonli vektor chizma, faqat
   await expect(page.locator('#ctaNamuna')).toHaveText('Үлгі');
   expect(await left()).toEqual([]);
   expect(errs).toEqual([]);
+});
+
+/* Yangi yil bezagi (25.12, egasi): kunduzgi mavzuda qorli mahalla, tungi mavzuda chiroqli kecha va salyut; −40 % belgisi — asoschilar narxi */
+const bayramOch = async (page: Page, kun: string, left = 17, til = 'uz', mavzu = 'light') => {
+  await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
+  await page.route(/\/pass\/founders/, r => r.fulfill({ json: { used: 20 - left, left } }));
+  await page.clock.setFixedTime(new Date(kun));   // faqat sana: animatsiya soati (performance.now) oʻz holicha yuradi
+  await page.addInitScript(([l, m]) => { try { if (!sessionStorage.getItem('by')) { sessionStorage.setItem('by', '1'); localStorage.setItem('mr-lang', l); localStorage.setItem('mr-theme', m); } } catch { /* */ } }, [til, mavzu]);
+  await page.goto(`http://127.0.0.1:${PORT}/index.html`);
+  await expect.poll(() => page.evaluate(() => (window as any).SAHNA.holat().I), { timeout: 15_000 }).toBe(1);
+};
+/** chizma oʻng yarmining xeshi: bezakli va bezaksiz shahar farq qilishini tekshirish uchun */
+const bayramRang = (page: Page) => page.evaluate(() => {
+  const c = document.querySelector('.sh-cv') as HTMLCanvasElement, d = c.getContext('2d')!.getImageData(c.width / 2, 0, c.width / 2, c.height).data; let h = 5381;
+  for (let i = 0; i < d.length; i += 4) h = ((h * 33) ^ d[i] ^ (d[i + 1] << 8) ^ (d[i + 2] << 16)) >>> 0;
+  return h;
+});
+
+test('yangi yil bezagi (25.12): tabrik 10 tilda, «Narxlar» tugmasi −40 % bilan, tungi rejimda ham, qor tugagach sahifa tinch', async ({ page }) => {
+  const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
+  await bayramOch(page, '2026-12-31T12:00:00+05:00');
+  await expect(page.locator('.by-salom')).toHaveText('Yangi yilingiz bilan!');
+  const tugma = page.locator('header.mnav a[href="narxlar.html"]');
+  await expect(tugma).toHaveClass(/by-tugma/); await expect(tugma).toHaveText('Narxlar−40 %');
+  await expect(tugma.locator('.by-n')).toHaveAttribute('title', 'Ilk 20 ta Loyiha paketi −40 %');   // chegirma sharti: faqat paket, ilk 20 ta
+  const SALOM: Record<string, string> = { en: 'Happy New Year!', ru: 'С Новым годом!', es: '¡Feliz Año Nuevo!', pt: 'Feliz Ano-Novo!', fr: 'Bonne année !', az: 'Yeni iliniz mübarək!', uk: 'З Новим роком!', tr: 'Mutlu yıllar!', kk: 'Жаңа жылыңызбен!', uz: 'Yangi yilingiz bilan!' };
+  for (const [l, s] of Object.entries(SALOM)) {
+    await page.click('#langBtn'); await page.click(`#langMenu [data-lang=${l}]`);
+    await expect(page.locator('.by-salom')).toHaveText(s); await expect(tugma.locator('.by-n')).toHaveText(/40/);
+  }
+  await expect(page.locator('.by-cv')).toHaveCount(0, { timeout: 20_000 });   // qor yogʻishi 8 soniyada tugaydi
+  await page.click('#themeBtn'); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('.by-cv')).toHaveCount(1);   // tungi rejim yoqilganda salyut bir marta
+  await expect(page.locator('.by-salom')).toBeVisible();
+  await expect(page.locator('.by-cv')).toHaveCount(0, { timeout: 20_000 });
+  await tugma.click(); await expect(page).toHaveURL(/narxlar\.html$/);
+  expect(errs).toEqual([]);
+});
+
+test('yangi yil bezagi: 15-yanvardan boshlab yoʻqoladi, chegirma belgisi qoladi', async ({ page }) => {
+  await bayramOch(page, '2027-01-14T23:59:00+05:00'); await expect(page.locator('.by-salom')).toHaveCount(1); const qish = await bayramRang(page);
+  await page.clock.setFixedTime(new Date('2027-01-15T00:00:00+05:00')); await page.reload();
+  await expect.poll(() => page.evaluate(() => (window as any).SAHNA.holat().I), { timeout: 15_000 }).toBe(1);
+  await expect(page.locator('.by-salom, .by-cv')).toHaveCount(0);
+  await expect(page.locator('.by-n')).toHaveText('−40 %');
+  expect(await bayramRang(page)).not.toBe(qish);   // shahar odatdagi rangda chizildi
+});
+
+test('yangi yil bezagi: asoschilar paketlari tugasa −40 % belgisi chiqmaydi, telefonda belgi menyuga sigʻadi', async ({ page }) => {
+  await bayramOch(page, '2026-12-31T12:00:00+05:00', 0);
+  await expect(page.locator('.by-n, .by-tugma')).toHaveCount(0);
+  await expect(page.locator('header.mnav a[href="narxlar.html"]')).toHaveText('Narxlar');
+  await page.unroute(/\/pass\/founders/); await page.route(/\/pass\/founders/, r => r.abort());   // server javob bermasa belgi turadi
+  for (const w of [360, 390]) {
+    await page.setViewportSize({ width: w, height: 800 }); await page.reload();
+    await expect(page.locator('.by-n')).toBeVisible();
+    const m = await page.evaluate(() => { const r = document.querySelector('.by-n')!.getBoundingClientRect(); return { chap: r.left, ong: innerWidth - r.right, tepa: r.top, sigim: document.documentElement.scrollWidth - innerWidth }; });
+    expect(m.chap).toBeGreaterThanOrEqual(0); expect(m.ong).toBeGreaterThanOrEqual(0); expect(m.tepa).toBeGreaterThanOrEqual(0); expect(m.sigim).toBeLessThanOrEqual(0);
+  }
 });
 
 /* Binokor filmi boʻlimidagi yozuvlar: oʻzbekcha asl matn (index.html) — tarjimasi 7 ta json lugʻatda ham boʻlishi shart */
