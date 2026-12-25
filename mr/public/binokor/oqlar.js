@@ -124,7 +124,7 @@ const OQ = (() => {
 
   /* ================= boshqa modullarga ================= */
   // fasad boʻylab ichki oʻqlar: [{ id, t }], t — fasad boshidan mm (chapdan oʻngga)
-  function fasadda(S, p) { if (!S.oq) return []; const u = V.unit(V.sub(p.b, p.a)), L = V.len(V.sub(p.b, p.a)), t = Math.abs(u.x) > .5 ? 'x' : 'y'; return S.oq[t].map(([id, v]) => ({ id, t: t === 'x' ? (p.b.x - v) * u.x : (p.b.y - v) * u.y })).filter(q => q.t > KAM - 1 && q.t < L - KAM + 1); }
-  const ustunJoy = S => { if (!S || !S.oq || !QM.karkasli(S)) return []; const Q = tor(S); return Q.x.flatMap(x => Q.y.filter(y => LSH.ichida(S, x, y)).map(y => ({ x, y, r: USTUN }))); }; // karkas ustunlari (rejada yozuv ustiga tushmasin)
+  function fasadda(S, p) { if (!S.oq) return []; const u = V.unit(V.sub(p.b, p.a)), L = V.len(V.sub(p.b, p.a)), t = Math.abs(u.x) > .5 ? 'x' : 'y'; if (Math.min(Math.abs(u.x), Math.abs(u.y)) > .01) return []; /* qiya devorda ustun turmaydi: oraliqlari teng boʻlinadi */ return S.oq[t].map(([id, v]) => ({ id, t: t === 'x' ? (p.b.x - v) * u.x : (p.b.y - v) * u.y })).filter(q => q.t > KAM - 1 && q.t < L - KAM + 1); }
+  const ustunJoy = S => { if (!S || !S.oq || !QM.karkasli(S)) return []; const Q = tor(S); return Q.x.flatMap(x => Q.y.filter(y => LSH.ichida(S, x, y) && QSH.ichida(S, x, y)).map(y => ({ x, y, r: USTUN }))); }; // karkas ustunlari (rejada yozuv ustiga tushmasin)
   return { bor, joy, nom, royxat, tor, ustunJoy, yasa, kirish, birla, asl, ergash, chetSur, yopish, bolak, devorda, chiziqda, ustunlar, boshJoy, apply, soz, oqi, fasadda, AMAL, KAM, ENG };
 })();
