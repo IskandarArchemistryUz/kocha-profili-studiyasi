@@ -10,8 +10,9 @@ export const JOB_M2: Record<string, number> = {
 };
 export const JOBS_NOTE = 'Ish oʻrinlari — taxmin: noturar GFA ÷ bandlik zichligi (ofis 15, savdo va pastki qavat xizmatlari 30, poliklinika 30, ijtimoiy 40–50, mehmonxona 60 m² GFA/ish oʻrni; HCA Employment Density Guide 2015 asosida GFA ga keltirilgan).';
 
-export function jobsFrom(gfaByUse: Record<string, number>): number {
-  let j = 0;
-  for (const [u, a] of Object.entries(gfaByUse)) { const m = JOB_M2[u] ?? 40; if (m > 0) j += a / m; }
+/** sanoat — turi tanlangan binolar maydoni (core/sanoatish): oʻz zichligi bilan, qolgani umumiy koeffitsiyentda */
+export function jobsFrom(gfaByUse: Record<string, number>, sanoat: { gfa: number; jobs: number } = { gfa: 0, jobs: 0 }): number {
+  let j = sanoat.jobs;
+  for (const [u, a0] of Object.entries(gfaByUse)) { const a = u === 'sanoat' ? Math.max(0, a0 - sanoat.gfa) : a0; const m = JOB_M2[u] ?? 40; if (m > 0) j += a / m; }
   return j;
 }

@@ -3,6 +3,7 @@
  *  - 146-band: ishlab chiqarish zonasi va korxonalar SMZ ichida turar joy, mehmonxona, yotoqxona, bogʻ-dala hovli, MTM, maktab,
  *    sport inshootlari va boshqa jamoat binolari joylashtirilmaydi;
  *  - 147-band: turar joy va ishlab chiqarish zonalarini aralash joylashtirish mumkin emas (oraligʻida koʻcha yoki yashil tasma yoʻq — tutash);
+ *  - SanQvaN 0103-25, 12-band: oziq-ovqat korxonasi va ombori boshqa korxona SMZ ichida joylashtirilmaydi (25.12);
  *  - 174-band: aholiga kundalik xizmat bilan bogʻliq boʻlmagan omborlar — transport tugunlari, tashqi avtomobil va temir yoʻl yonida.
  * SMZ — core/logistics.ts (tur boʻyicha; matnda boʻlmagan qiymat — ANDOZA).
  */
@@ -14,6 +15,7 @@ import { bufferLocal } from './limits';
 import { prodSzz, logiType } from './logistics';
 import { profileById } from './profiles';
 import { useDef, type Use } from './uses';
+import { isFood } from './limitcheck';
 
 export const PROD: readonly Use[] = ['logistika', 'sanoat', 'kommunal', 'transport'];
 /** 146-band roʻyxati (ilova funksiyalari) */
@@ -31,7 +33,7 @@ const segD = (p: XY, a: XY, b: XY) => { const dx = b[0] - a[0], dy = b[1] - a[1]
 function ringDist(a: XY[], b: XY[]): number { let d = Infinity; for (const [P, Q] of [[a, b], [b, a]]) for (const p of P) for (let i = 0; i < Q.length; i++) d = Math.min(d, segD(p, Q[i], Q[(i + 1) % Q.length])); return d; }
 
 export interface ProdZone { block: number; use: Use; sub?: string; szz: number; ref: string; flag: string; rings: XY[][] }
-export interface ProdChecks { zones: ProdZone[]; p146: { bid: string; use: Use }[]; /** 146: SMZ ga tushgan rekreatsiya / tomorqa hududlari */ p146b: { block: number; use: Use; rings: XY[][] }[]; p147: { res: number; prod: number; d: number }[]; p174: { block: number; d: number }[]; zoneRings: XY[][] }
+export interface ProdChecks { zones: ProdZone[]; p146: { bid: string; use: Use }[]; /** 146: SMZ ga tushgan rekreatsiya / tomorqa hududlari */ p146b: { block: number; use: Use; rings: XY[][] }[]; p147: { res: number; prod: number; d: number }[]; p174: { block: number; d: number }[]; /** 0103-25, 12-band: food — oziq-ovqat kvartali, src — SMZ si unga yetadigan korxona, m — SMZ, d — oraliq */ p12: { food: number; src: number; m: number; d: number }[]; zoneRings: XY[][] }
 
 let memo: { k: unknown[]; v: ProdChecks } | null = null;
 export function prodChecks(doc: Project): ProdChecks {
@@ -40,7 +42,7 @@ export function prodChecks(doc: Project): ProdChecks {
   const v = raw(doc); memo = { k, v }; return v;
 }
 function raw(doc: Project): ProdChecks {
-  const out: ProdChecks = { zones: [], p146: [], p146b: [], p147: [], p174: [], zoneRings: [] };
+  const out: ProdChecks = { zones: [], p146: [], p146b: [], p147: [], p174: [], p12: [], zoneRings: [] };
   if (!doc.site) return out;
   const plan = computePlan(doc), fr = frame(doc.origin);
   plan.blocks.forEach((b, i) => {
@@ -65,6 +67,8 @@ function raw(doc: Project): ProdChecks {
       if (a >= 10) out.p146b.push({ block: i, use: bl.use, rings: bl.rings });
     });
   }
+  // 0103-25, 12-band: oziq-ovqat kvartali boshqa ishlab chiqarish zonasining SMZ ichida (kvartal chegarasidan — ehtiyotkor)
+  for (const f of out.zones) if (isFood(f.use, f.sub)) for (const z of out.zones) { if (z === f) continue; const d = ringDist(f.rings[0], z.rings[0]); if (d < z.szz) out.p12.push({ food: f.block, src: z.block, m: z.szz, d }); }
   // 147: turar joy kvartali ishlab chiqarish kvartaliga tutash (oraliq < 6 m — koʻcha yoki yashil tasma yoʻq)
   plan.blocks.forEach((b, i) => {
     if (!(useDef(b.use).res > 0)) return;

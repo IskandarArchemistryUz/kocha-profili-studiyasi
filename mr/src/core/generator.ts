@@ -16,6 +16,7 @@ import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { squareSections, avoidObstacles, assignEnds, type Obstacle3, dbnPairs } from './genfix';
 import { lowriseBlock } from './lowrise';
 import { logiLayout } from './logigen';
+import { sanoatLayout, sanoatType } from './sanoat';
 import { openRing, despike } from './offset';
 import { kyOf } from './setback';
 import { useDef } from './uses';
@@ -104,7 +105,7 @@ export interface GenParams {
   variant?: number;
 }
 /** Talab hisobi uchun loyiha sozlamalari */
-export interface GenOpts { use?: string; /** 02.11: logistika turi (ZoneLabel.sub) va yaqin temir yoʻl (mahalliy metr) — core/logigen */ logi?: string; rails?: XY[][]; aptNet?: number; netToGross?: number; /** 04.11: 29-jadval — Toshkent shahri/viloyati (sukut) yoki boshqa viloyat */ tashkent?: boolean; /** toʻsiqlar (mahalliy metr): saqlanadigan mavjud, qoʻlda chizilgan va boshqa guruh binolari, h — balandlik (m) */ avoid?: Obstacle3[]; /** 05.12: seksiya koʻchaga (loyiha koridori yoki mavjud yoʻl) qaraganmi — 1-qavat savdosi uchun */ onStreet?: (s: GenSection) => boolean; /** 11.12: joy (insolyatsiya uchun), ° — yoʻq boʻlsa Toshkent */ lat?: number; lng?: number; /** 22.12: yer osti / stilobat garajining joylari keyin hisoblanadi (muharrir, core/garagefit) — faqat kontur va talab qaytadi */ garageLater?: boolean }
+export interface GenOpts { use?: string; /** 02.11: logistika turi (ZoneLabel.sub) va yaqin temir yoʻl (mahalliy metr) — core/logigen */ logi?: string; rails?: XY[][]; /** 25.12: sanoat turi (ZoneLabel.sub) — core/sanoat; bcr, far — turning andozasi oʻrniga */ sanoat?: string; sanoatBcr?: number; sanoatFar?: number; aptNet?: number; netToGross?: number; /** 04.11: 29-jadval — Toshkent shahri/viloyati (sukut) yoki boshqa viloyat */ tashkent?: boolean; /** toʻsiqlar (mahalliy metr): saqlanadigan mavjud, qoʻlda chizilgan va boshqa guruh binolari, h — balandlik (m) */ avoid?: Obstacle3[]; /** 05.12: seksiya koʻchaga (loyiha koridori yoki mavjud yoʻl) qaraganmi — 1-qavat savdosi uchun */ onStreet?: (s: GenSection) => boolean; /** 11.12: joy (insolyatsiya uchun), ° — yoʻq boʻlsa Toshkent */ lat?: number; lng?: number; /** 22.12: yer osti / stilobat garajining joylari keyin hisoblanadi (muharrir, core/garagefit) — faqat kontur va talab qaytadi */ garageLater?: boolean }
 
 /** 05.11: yer osti avtoturargoh chegarasi — kvartal chegarasidan, m (ANDOZA) */
 export const UG_STREET = 3, UG_SIDE = 1;
@@ -1422,6 +1423,10 @@ function generateOne(block0: XY[], g0: GenParams, floorH: number, opts: GenOpts)
     const o0 = g.setbackRing ?? inset(clean(block), g.setback), lo = o0 ? logiLayout(clean(o0, 6), opts.logi, opts.rails) : null;
     r = lo ? { sections: lo.sections.map(x => ({ ring: x.ring, floors: 1, kind: 'savdo' as SecKind, nonRes: 1, hall: lo.hall, ...(x.docks.length ? { docks: x.docks } : {}) })), capFloors: null, notes: lo.notes,
       parking: { kind: 'yer_usti', ring: clean(o0!, 6), levels: 1, spaces: lo.trailers.length, stalls: lo.trailers, aisles: lo.apron, truck: true, ...(lo.spur ? { spur: lo.spur } : {}) } } : typoCore(block, t, g, floorH);
+  } else if (t === 'ombor' && opts.use === 'sanoat' && sanoatType(opts.sanoat)) {
+    // 25.12: sanoat turi — parallel korpuslar, BCR va FAR boʻyicha; sigʻmasa — oddiy ombor bloki
+    const o0 = g.setbackRing ?? inset(clean(block), g.setback), so = o0 ? sanoatLayout(clean(o0, 6), site, sanoatType(opts.sanoat)!, { bcr: opts.sanoatBcr, far: opts.sanoatFar }) : null;
+    r = so ? { sections: so.sections.map(x => ({ ring: x.ring, floors: x.floors, kind: 'savdo' as SecKind, nonRes: x.floors, ...(x.hall ? { hall: x.hall } : {}) })), capFloors: null, notes: so.notes } : typoCore(block, t, g, floorH);
   } else r = typoCore(block, t, g, floorH);
   r.typology = t;
   if (t === 'yakka' || t === 'taunhaus' || t === 'juft' || t === 'hovli' || t === 'klaster') {
