@@ -60,28 +60,12 @@ test('batafsil (v4): jonli model, ekotizim, til, tungi rejim, eski boʻlimlar', 
   expect(errs).toEqual([]);
 });
 
-test('narxlar batafsil: hisoblagich, maydon koeffitsiyenti, valyuta, til', async ({ page }) => {
-  const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
+// 25.12 (egasi): eski tanga narxlari sahifasi olib tashlandi — eski manzil joriy narxlarga oʻtkazadi
+test('narxlar batafsil: eski manzil joriy narxlar sahifasiga oʻtkazadi', async ({ page }) => {
   await page.route(/fonts\.g/, r => r.abort());
   await page.goto(`http://127.0.0.1:${PORT}/narxlar-batafsil.html`);
-  // narx modeli D: «Qoʻmitaga topshirish» (20+12+6+5 = 43) × 1,8 (10 ga) = 77
-  await expect(page.locator('#cTot')).toHaveText('77');
-  await expect(page.locator('[data-pre="kom"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.click('[data-k="3.2"]'); await expect(page.locator('#cTot')).toHaveText('138');
-  await page.click('[data-k="1"]'); await expect(page.locator('#cTot')).toHaveText('43');
-  await page.click('[data-it="png"]'); await expect(page.locator('#cTot')).toHaveText('45');
-  await expect(page.locator('[data-pre="kom"]')).toHaveAttribute('aria-pressed', 'false');
-  await page.click('[data-pre="all"]'); await expect(page.locator('#cTot')).toHaveText('75');
-  await expect(page.locator('#cSum')).toContainText(/398\s000/);   // 18.12: 1 tanga ≈ 5 300 soʻm
-  // hamma Master reja fayllari × k: 75 × 3,2 = 240
-  await page.click('[data-k="3.2"]'); await expect(page.locator('#cTot')).toHaveText('240');
-  await expect(page.locator('#cFormula')).toContainText('75 × 3,2');
-  await page.click('[data-cur="usd"]'); await expect(page.locator('[data-usd="$13"]')).toHaveText('$13');
-  await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
-  await expect(page.locator('h1')).toContainText('бесплатно');
-  await expect(page.locator('#cSum')).toContainText('сум');
-  await expect(page.locator('.draft')).toHaveCount(0);   // «Qoralama…» olib tashlandi — tanga ishlaydi
-  expect(errs).toEqual([]);
+  await page.waitForURL(/\/narxlar\.html$/);
+  await expect(page.locator('#pkNow')).toBeVisible();
 });
 
 test('bosh sahifa · minimal: xizmatlar, Boshlash, fikr, til, tungi rejim', async ({ page }) => {
@@ -396,7 +380,7 @@ test('oferta va maxfiylik: uch til, rekvizitlar, oʻzaro havolalar, futer', asyn
   await expect(page.locator('.legal:visible h1')).toContainText('персональных данных');
   await page.setViewportSize({ width: 1024, height: 768 }); await page.click('#themeBtn');
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/maxfiylik_ru_1024_dark.png` });
-  for (const f of ['index.html', 'narxlar.html', 'haqida.html', 'narxlar-batafsil.html']) {
+  for (const f of ['index.html', 'narxlar.html', 'haqida.html']) {
     await page.goto(`http://127.0.0.1:${PORT}/${f}`);
     await expect(page.locator('footer a[href="oferta.html"]')).toHaveCount(1);
   }

@@ -110,8 +110,8 @@ window.HOME_D={/* yangi bosh sahifa (22.12) */
 "TIK va meʼyorlar roʻyxati":["TEI and norms register","ТЭП и реестр норм"],
 "TIK · smeta · binolar":["TEI · estimate · buildings","ТЭП · смета · здания"],
 "Xizmatlar.":["Services.", "Сервисы."],"Master reja va yana yettita vosita — har biri alohida ochiladi.":["Master plan and seven more tools — each one opens on its own.", "Мастер-план и ещё семь инструментов — каждый открывается отдельно."],"Uchastkadan chizma varagʻigacha — 13 qadam.":["From site to drawing sheet — 13 steps.", "От участка до чертёжного листа — 13 шагов."],
-"Haftasiga 3 ta ogʻir hisob":["3 heavy calculations a week", "3 тяжёлых расчёта в неделю"],"Master reja: narx × √(ga ÷ 3), loyiha shifti bilan":["Master plan: price × √(ha ÷ 3), with a per-project cap", "Мастер-план: цена × √(га ÷ 3), с потолком на проект"],"3 · 10 · 30 ga":["3 · 10 · 30 ha", "3 · 10 · 30 га"],"43 · 77 · 138 tanga":["43 · 77 · 138 coins", "43 · 77 · 138 монет"],"Kattaroq uchastka — loyihani ochish 10 × k tanga":["Larger site — open the project for 10 × k coins", "Участок больше — открыть проект за 10 × k монет"],"Haftasiga 3 ta ogʻir hisob; har loyihada 3 ta generatsiya":["3 heavy calculations a week; 3 generations per project", "3 тяжёлых расчёта в неделю; 3 генерации на проект"],"Toza albom PDF yoki PPTX 15 t. × k":["Clean album PDF or PPTX 15 c × k", "Чистый альбом PDF или PPTX 15 м × k"],"bepuldan keyin":["after the free one", "после бесплатного"],"Master reja: hamma amallar × k":["Master plan: all actions × k", "Мастер-план: все действия × k"],"k = √(ga ÷ 3)":["k = √(ha ÷ 3)", "k = √(га ÷ 3)"],"Xonadonlar hisobi (bepuldan keyin)":["Apartment calculation (after the free one)", "Расчёт квартир (после бесплатного)"],"Shamol oqimi (bepuldan keyin)":["Wind flow (after the free one)", "Ветровой поток (после бесплатного)"],"Insolyatsiya (bepuldan keyin)":["Insolation (after the free one)", "Инсоляция (после бесплатного)"],"Generatsiya (loyihada 3 tadan keyin)":["Generation (after 3 per project)", "Генерация (после 3 на проект)"],"Yangi hudud (bepuldan keyin)":["New area (after the free one)", "Новый участок (после бесплатного)"],"3 ga gacha":["up to 3 ha", "до 3 га"],"12 ga":["12 ha", "12 га"],"27 ga":["27 ha", "27 га"],"3 ga · ×1":["3 ha · ×1", "3 га · ×1"],"10 ga · ×1,8":["10 ha · ×1.8", "10 га · ×1,8"],"30 ga · ×3,2":["30 ha · ×3.2", "30 га · ×3,2"],"Koeffitsiyent k = √(uchastka ga ÷ 3), kamida 1 — Master reja amallari va fayllariga. Bitta loyihada jami sarf shiftdan oshmaydi: 3 ga gacha 195 t, 10 ga — 245 t, 25 ga — 345 t, 60 ga — 495 t, 150 ga — 745 t; undan keyin — bepul.":["Factor k = √(site ha ÷ 3), at least 1 — for master-plan actions and files. Total spend per project never exceeds the cap: up to 3 ha 195 c, 10 ha — 245 c, 25 ha — 345 c, 60 ha — 495 c, 150 ha — 745 c; after that — free.", "Коэффициент k = √(га участка ÷ 3), не меньше 1 — для действий и файлов мастер-плана. Общие траты на проект не превышают потолок: до 3 га 195 м, 10 га — 245 м, 25 га — 345 м, 60 га — 495 м, 150 га — 745 м; дальше — бесплатно."],"Ekranda — bepul. Xonadonlar hisobi (boʻlish + derazalar insolyatsiyasi) haftalik 3 ta bepul ogʻir hisobga kiradi, keyin 4 × k tanga.":["Free on screen. The apartment calculation (splitting + window insolation) uses the 3 free weekly heavy calculations, then 4 × k coins.", "На экране — бесплатно. Расчёт квартир (деление + инсоляция окон) входит в 3 бесплатных тяжёлых расчёта в неделю, затем 4 × k монет."],"Ha: Master reja amallari × k, k = √(uchastka ga ÷ 3) — 3 ga ×1, 12 ga ×2, 27 ga ×3. Bitta loyihada jami sarf shiftdan oshmaydi (3 ga gacha 195 t … 150 ga gacha 745 t), undan keyin — bepul.":["Yes: master-plan actions × k, k = √(site ha ÷ 3) — 3 ha ×1, 12 ha ×2, 27 ha ×3. Total spend per project never exceeds the cap (195 c up to 3 ha … 745 c up to 150 ha), then it's free.", "Да: действия мастер-плана × k, k = √(га участка ÷ 3) — 3 га ×1, 12 га ×2, 27 га ×3. Общие траты на проект не превышают потолок (до 3 га 195 м … до 150 га 745 м), дальше — бесплатно."],"Ha. Master reja amallari × k, k = √(uchastka ga ÷ 3): 3 ga ×1, 12 ga ×2, 27 ga ×3. Masalan, «Qoʻmitaga topshirish»: 3 ga — 43, 10 ga — 77, 30 ga — 138 tanga. Bitta loyihada jami sarf shiftdan oshmaydi.":["Yes. Master-plan actions × k, k = √(site ha ÷ 3): 3 ha ×1, 12 ha ×2, 27 ha ×3. E.g. the «Committee submission» set: 3 ha — 43, 10 ha — 77, 30 ha — 138 coins. Total spend per project never exceeds the cap.", "Да. Действия мастер-плана × k, k = √(га участка ÷ 3): 3 га ×1, 12 га ×2, 27 га ×3. Например, «Сдача в комитет»: 3 га — 43, 10 га — 77, 30 га — 138 монет. Траты на проект не превышают потолок."],
-"Uchastka — istalgan; 3 ga dan kattasi «Quyosh va shamol» qadamigacha bepul":["Any site size; above 3 ha — free through the “Sun and wind” step", "Участок любой; больше 3 га — бесплатно до шага «Солнце и ветер» включительно"],"11 qadam, 3D, meʼyoriy tekshiruv — 3 ga gacha uchastkada":["11 steps, 3D, compliance checks — on sites up to 3 ha", "11 шагов, 3D, нормативная проверка — на участке до 3 га"],"Kattaroq uchastka — loyihani ochish 10 tanga (×1,5 · ×2 maydonga qarab)":["Larger site — open the project for 10 coins (×1.5 · ×2 by area)", "Участок больше — открыть проект за 10 монет (×1,5 · ×2 по площади)"],
+"Haftasiga 3 ta ogʻir hisob":["3 heavy calculations a week", "3 тяжёлых расчёта в неделю"],"3 · 10 · 30 ga":["3 · 10 · 30 ha", "3 · 10 · 30 га"],"3 ga gacha":["up to 3 ha", "до 3 га"],
+
 "guruh":["group", "группа"],"Tanga olish":["Buy coins", "Купить монеты"],"Xato topsangiz yoki gʻoyangiz boʻlsa — yozing, tez tuzatamiz.":["Found a bug or have an idea? Write to us — we fix things fast.", "Нашли ошибку или есть идея? Напишите — быстро исправим."],"Egasi rejimi yoqildi.":["Owner mode on.", "Режим владельца включён."],"Fikr bildirish":["Feedback", "Обратная связь"],
 "Oferta":["Terms","Оферта"],"Maxfiylik":["Privacy","Конфиденциальность"],
 "Narxlar":["Pricing","Цены"],"Ochish":["Open","Открыть"],"Loyihalarim":["My projects","Мои проекты"],
@@ -193,83 +193,83 @@ window.HOME_D={/* yangi bosh sahifa (22.12) */
 "Maʼlumot: © OpenStreetMap hissachilari, ODbL · aholi — stat.uz · relyef — AWS Terrain Tiles · tasvir — Esri, Maxar · meʼyorlar — ShNQ 2.07.01-23, ShNQ 2.07.06-24, SanQvaN 0331-16 (lex.uz).":["Data: © OpenStreetMap contributors, ODbL · population — stat.uz · terrain — AWS Terrain Tiles · imagery — Esri, Maxar · norms — ShNQ 2.07.01-23, ShNQ 2.07.06-24, SanQvaN 0331-16 (lex.uz).","Данные: © участники OpenStreetMap, ODbL · население — stat.uz · рельеф — AWS Terrain Tiles · снимки — Esri, Maxar · нормы — ШНК 2.07.01-23, ШНК 2.07.06-24, СанПиН 0331-16 (lex.uz)."],
 "— arxitektor-urbanist, muallif":["— architect and urbanist, author","— архитектор-урбанист, автор"],"Takliflar va hamkorlik:":["Ideas and partnership:","Предложения и сотрудничество:"],"Render (beta)":["Render (beta)","Render (beta)"],
 "Xizmat koʻrsatuvchi: YaTT (rasmiylashtirilmoqda)":["Service provider: sole proprietor (registration in progress)","Исполнитель: ИП (оформляется)"],
-"Qoralama: tanga va hisob server ishga tushgach ishlaydi. Hozir hamma imkoniyat bepul, loyihalar shu brauzerda saqlanadi.":["Draft: coins and accounts will work once the server is live. Right now everything is free and projects are stored in this browser.","Черновик: монеты и аккаунт заработают после запуска сервера. Сейчас всё бесплатно, проекты хранятся в этом браузере."],
-"Narxlar · beta · qoralama":["Pricing · beta · draft","Цены · бета · черновик"],"Chizish — bepul.":["Drawing — free.","Чертить — бесплатно."],"Toza fayl — tanga bilan.":["Clean files — with coins.","Чистый файл — за монеты."],
-"Loyihalash, hisob va meʼyoriy tekshiruv hamma uchun bepul. Bepul yuklashlar Archemistry suv belgisi bilan chiqadi; toza fayl — tanga bilan, obunasiz.":["Design, calculations and norm checks are free for everyone. Free downloads carry a grid Archemistry watermark; clean files cost coins, no subscription.","Проектирование, расчёты и нормативная проверка бесплатны для всех. Бесплатные выгрузки — с сеточным знаком Archemistry; чистый файл — за монеты, без подписки."],
-"Bepul — doim":["Free — always","Бесплатно — всегда"],"11 qadam, 3D, meʼyoriy tekshiruv — toʻliq":["11 steps, 3D, norm check — in full", "11 шагов, 3D, нормативная проверка — полностью"],"Koʻchasoz, Joyshunos, Chizmadon muharriri":["Koʻchasoz, Joyshunos, Chizmadon editor","Koʻchasoz, Joyshunos, редактор Chizmadon"],
-"Haftasiga 3 ta sinov: yangi hudud, xonadonlar hisobi yoki shamol":["3 trials a week: new area, apartment calculation or wind","3 пробы в неделю: новая территория, расчёт квартир или ветер"],"PNG yoki rasm PDF — suv belgisi bilan":["PNG or image PDF — with a watermark", "PNG или PDF-картинка — с водяным знаком"],
-"Loyihalar hisobingizda, .json eksport":["Projects in your account, .json export","Проекты в аккаунте, экспорт .json"],"Bepul — suv belgisi":["Free — grid watermark","Бесплатно — сеточный знак"],
-"Butun varaq boʻylab «ARCHEMISTRY · BEPUL» toʻri: koʻrib chiqish va sinov uchun yetadi, rasmiy topshiriq uchun emas.":["An “ARCHEMISTRY · FREE” grid across the sheet: fine for review and testing, not for official submission.","Сетка «ARCHEMISTRY · БЕСПЛАТНО» по всему листу: достаточно для просмотра и проб, не для официальной сдачи."],
-"Tanga bilan — toza":["With coins — clean","За монеты — чисто"],"hamma format":["all formats","все форматы"],"Qoʻmitaga topshirish, taqdimot, chop etish. DXF, IFC va Excel — faqat shu yoʻl bilan.":["Committee submission, presentation, printing. DXF, IFC and Excel — only this way.","Сдача в комитет, презентация, печать. DXF, IFC и Excel — только так."],
-"Har xizmatda nima bepul.":["What is free in each service.","Что бесплатно в каждом сервисе."],"Xizmat":["Service","Сервис"],"Bepul":["Free","Бесплатно"],"Limit":["Limit","Лимит"],"Tanga bilan":["With coins","За монеты"],
-"Hamma 11 qadam, 3D, meʼyoriy tekshiruv, varaqlarni koʻrish":["All 11 steps, 3D, norm check, viewing sheets", "Все 11 шагов, 3D, нормативная проверка, просмотр листов"],"Haftalik sinov (umumiy)":["Weekly trials (shared)","Недельные пробы (общие)"],
-"Toza albom, DXF, IFC, TIK, hisobot — narx uchastka maydoniga qarab":["Clean album, DXF, IFC, TEI, report — price depends on site area","Чистый альбом, DXF, IFC, ТЭП, отчёт — цена зависит от площади участка"],
-"Kesim, chorraha, tarmoq, mikromodel, ShNQ va DK tekshiruvi":["Section, intersection, network, micro-model, ShNQ and design-code check","Профиль, перекрёсток, сеть, микромодель, проверка ШНК и ДК"],"Cheklovsiz":["Unlimited","Без ограничений"],
-"Toza kesim varagʻi 3 t. · A3 albom varagʻi 5 t. · DXF 5 t.":["Clean section sheet 3 c. · A3 album sheet 5 c. · DXF 5 c.","Чистый лист профиля 3 м. · лист альбома A3 5 м. · DXF 5 м."],
-"Joy pasporti ekranda: aholi, xizmatlar, relyef, issiqlik, aksonometriya":["Place passport on screen: population, amenities, terrain, heat, axonometry","Паспорт места на экране: население, сервисы, рельеф, жара, аксонометрия"],
-"Varaq PDF 5 t. · aksonometriya SVG 5 t. · toʻliq pasport 15 t.":["Sheet PDF 5 c. · axonometry SVG 5 c. · full passport 15 c.", "Лист PDF 5 м. · аксонометрия SVG 5 м. · полный паспорт 15 м."],"Muharrir, 24 namuna, kutubxona, 7 bandli varaq tekshiruvi":["Editor, 24 templates, library, 7-point sheet check","Редактор, 24 шаблона, библиотека, проверка листа по 7 пунктам"],
+
+"Chizish — bepul.":["Drawing — free.","Чертить — бесплатно."],
+
+"11 qadam, 3D, meʼyoriy tekshiruv — toʻliq":["11 steps, 3D, norm check — in full", "11 шагов, 3D, нормативная проверка — полностью"],
+"Haftasiga 3 ta sinov: yangi hudud, xonadonlar hisobi yoki shamol":["3 trials a week: new area, apartment calculation or wind","3 пробы в неделю: новая территория, расчёт квартир или ветер"],
+
+
+
+"Xizmat":["Service","Сервис"],"Bepul":["Free","Бесплатно"],"Limit":["Limit","Лимит"],
+
+
+
+
+
+
 "Toza albom PDF yoki PPTX 10 t.":["Clean album PDF or PPTX 10 c.","Чистый альбом PDF или PPTX 10 м."],
-"Asos rasm va referenslar, 8 uslub, solishtirish, Chizmadonga — kalitsiz, tanga bilan":["Base image and references, 8 styles, comparison, to Chizmadon — no key needed, paid in coins", "Базовое изображение и референсы, 8 стилей, сравнение, в Chizmadon — без ключа, за монеты"],
-"Tanga bilan":["Paid in coins", "За монеты"],"Tez — 1 t., Pro 2K — 2 t., Pro 4K — 4 t.; kattalashtirish ×2/×3 — 1 t., ×4 — 2 t. Natijada suv belgisi yoʻq.":["Fast — 1 c., Pro 2K — 2 c., Pro 4K — 4 c.; upscale ×2/×3 — 1 c., ×4 — 2 c. No watermark on results.", "Быстро — 1 м., Pro 2K — 2 м., Pro 4K — 4 м.; увеличение ×2/×3 — 1 м., ×4 — 2 м. Без водяного знака."],
-"Dizayn-kod · Atamalar":["Design code · Glossary","Дизайн-код · Глоссарий"],"Qoidalar va atamalar lugʻati — oʻqish va qidirish":["Rules and glossary — reading and search","Правила и глоссарий — чтение и поиск"],"Toʻliq bepul":["Completely free","Полностью бесплатно"],
-"Haftalik sinov":["Weekly trials","Недельные пробы"],"Haftasiga 3 ta — hamma xizmatda jami":["3 a week — across all services","3 в неделю — по всем сервисам"],
-"Har dushanba yangilanadi. Saqlangan hisobni qayta ochish va ekranda koʻrish — hisoblanmaydi.":["Resets every Monday. Reopening a saved calculation or viewing it on screen does not count.","Обновляется каждый понедельник. Повторное открытие сохранённого расчёта и просмотр на экране не считаются."],
-"Serverdagi ogʻir hisob":["Heavy server computation","Тяжёлый расчёт на сервере"],"3 tadan keyin":["after 3","после 3"],"Yangi hudud":["New area","Новая территория"],"1 km² gacha atrof: OSM, relyef, sunʼiy yoʻldosh":["Context up to 1 km²: OSM, terrain, satellite","Окружение до 1 км²: OSM, рельеф, спутник"],
-"Xonadonlar hisobi":["Apartment calculation","Расчёт квартир"],"Seksiyani xonadonlarga boʻlish + har deraza insolyatsiyasi («Xonadonlar» qadami)":["Splitting sections into apartments + insolation of every window (“Homes” step)", "Деление секции на квартиры + инсоляция каждого окна (шаг «Квартиры»)"],
-"Shamol oqimi":["Wind flow","Ветровой поток"],"Piyoda sathida, bitta yoʻnalish («Quyosh va shamol» qadami)":["Pedestrian level, one direction (“Sun and wind” step)", "Пешеходный уровень, одно направление (шаг «Солнце и ветер»)"],
-"Narx — uchastka maydoniga qarab.":["Price depends on site area.","Цена — по площади участка."],"odatda 1:1000":["usually 1:1000","обычно 1:1000"],"odatda 1:2000":["usually 1:2000","обычно 1:2000"],"odatda 1:5000":["usually 1:5000","обычно 1:5000"],
-"Koeffitsiyent Master reja toza fayllariga qoʻllanadi: albom, DXF, IFC, TIK, hisobot. Chegaralar — masshtab andozasi bilan bir xil.":["The coefficient applies to clean Master plan files: album, DXF, IFC, TEI, report. Thresholds match the default scale.","Коэффициент применяется к чистым файлам мастер-плана: альбом, DXF, IFC, ТЭП, отчёт. Границы совпадают с масштабом по умолчанию."],
-"«Qoʻmitaga topshirish» toʻplami":["“Committee submission” bundle","Пакет «Сдача в комитет»"],"Maydon — uchastka chegarasi boʻyicha («Joy va uchastka» qadami). Koeffitsiyentlar — andoza.":["Area — by the site boundary (“Site and plot” step). Coefficients are defaults.", "Площадь — по границе участка (шаг «Место и участок»). Коэффициенты — по умолчанию."],
-"Hisoblagich":["Calculator","Калькулятор"],"Loyihangiz qancha turadi?":["How much will your project cost?","Сколько стоит ваш проект?"],"Qoʻmitaga topshirish":["Committee submission","Сдача в комитет"],"Taqdimot":["Presentation","Презентация"],"BIM uchun":["For BIM","Для BIM"],"Hammasi":["Everything","Всё"],
-"Uchastka maydoni":["Site area","Площадь участка"],"Albom — hamma varaqlar, PDF":["Album — all sheets, PDF","Альбом — все листы, PDF"],"DXF — reja":["DXF — plan","DXF — план"],"TIK — Excel":["TEI — Excel","ТЭП — Excel"],"Meʼyoriy tekshiruv — PDF hisobot":["Norm check — PDF report","Нормативная проверка — PDF-отчёт"],
-"IFC4 — ArchiCAD, Revit":["IFC4 — ArchiCAD, Revit","IFC4 — ArchiCAD, Revit"],"Chizmadon albomi — PDF / PPTX":["Chizmadon album — PDF / PPTX","Альбом Chizmadon — PDF / PPTX"],"PNG — toza":["PNG — clean","PNG — чистый"],"Jami":["Total","Итого"],"tanga":["coins","монет"],
-"30 talik toʻplamdan. Shu holatni istalgan formatda qayta yuklash bepul.":["Based on the 30-coin pack. Re-downloading this state in any format is free.","По пакету из 30 монет. Повторная выгрузка этого состояния в любом формате — бесплатно."],"Tanga olish · tez orada":["Buy coins · coming soon","Купить монеты · скоро"],
-"Tez orada":["Coming soon", "Скоро"],"Yangi · atrof eksporti":["New · context export","Новое · экспорт окружения"],"Atrof — 8 km² gacha.":["Context — up to 8 km².","Окружение — до 8 км²."],
-"Loyiha atrofidagi shaharni alohida yuklab oling — ArchiCAD, Rhino, Illustrator yoki GIS uchun.":["Download the city around your project separately — for ArchiCAD, Rhino, Illustrator or GIS.","Скачайте город вокруг проекта отдельно — для ArchiCAD, Rhino, Illustrator или ГИС."],
-"Binolar (balandligi bilan), yoʻllar, temir yoʻl, suv, yashil hududlar, daraxtlar va relyef — qatlamlarga ajratilgan.":["Buildings (with heights), roads, railways, water, green areas, trees and terrain — split into layers.","Здания (с высотой), дороги, железные дороги, вода, зелёные зоны, деревья и рельеф — по слоям."],
-"Hudud 1 km² gacha — haftalik sinov ichida":["Area up to 1 km² — within weekly trials","Территория до 1 км² — в рамках недельных проб"],"bepul":["free","бесплатно"],"Sinovlardan keyin — har bir hudud":["After the trials — each area","После проб — каждая территория"],"4 km² gacha":["up to 4 km²","до 4 км²"],"8 km² gacha":["up to 8 km²","до 8 км²"],
-"Toʻlangan hududni istalgan formatda qayta yuklash":["Re-downloading a paid area in any format","Повторная выгрузка оплаченной территории в любом формате"],"1 tanga ≈ 3 300 soʻm (30 talik toʻplam). Narxlar — andoza.":["1 coin ≈ 3,300 som (30-coin pack). Prices are provisional.","1 монета ≈ 3 300 сум (пакет из 30). Цены — предварительные."],
-"Toʻplamlar":["Packs","Пакеты"],"Tanga — muddati tugamaydi.":["Coins never expire.","Монеты не сгорают."],"Soʻm":["Som","Сум"],
-"Jamoa va tashkilot":["Teams and organisations","Команды и организации"],"Umumiy tanga hisobi, shartnoma va hisob-faktura, oʻz meʼyorlari roʻyxati, oʻqitish.":["Shared coin account, contract and invoice, your own norm list, training.","Общий счёт монет, договор и счёт-фактура, свой список норм, обучение."],"Bogʻlanish":["Contact us","Связаться"],
-"Bitta hisob — Master reja, Koʻchasoz, Joyshunos, Chizmadon":["One account — Master plan, Koʻchasoz, Joyshunos, Chizmadon","Один аккаунт — Мастер-план, Koʻchasoz, Joyshunos, Chizmadon"],"Kirish — Google yoki pochta kodi bilan, parolsiz":["Sign-in — with Google or an email code, no password", "Вход — через Google или код на почту, без пароля"],
-"Toʻlov: Uzcard, Humo, Click, Payme · chet eldan Visa, Mastercard":["Payment: Uzcard, Humo, Click, Payme · from abroad Visa, Mastercard","Оплата: Uzcard, Humo, Click, Payme · из-за рубежа Visa, Mastercard"],
-"Toʻliq roʻyxat":["Full list","Полный список"],"Nimaga tanga sarflanadi":["What coins are spent on","На что тратятся монеты"],"Rasm va varaq":["Images and sheets","Изображения и листы"],"Varaq — PDF yoki SVG":["Sheet — PDF or SVG","Лист — PDF или SVG"],"Aksonometriya — SVG":["Axonometry — SVG","Аксонометрия — SVG"],
-"Albom — hamma varaqlar":["Album — all sheets","Альбом — все листы"],"Chizmadon albomi":["Chizmadon album","Альбом Chizmadon"],"Qavat rejalari":["Floor plans","Планы этажей"],"Chizma, model, maʼlumot":["Drawings, models, data","Чертежи, модели, данные"],"DXF — 3D":["DXF — 3D","DXF — 3D"],"GLB yoki OBJ":["GLB or OBJ","GLB или OBJ"],
-"Meʼyoriy hisobot — PDF":["Norm report — PDF","Нормативный отчёт — PDF"],"Master reja: 15–60 ga / > 60 ga":["Master plan: 15–60 ha / > 60 ha","Мастер-план: 15–60 га / > 60 га"],"Hisob, xizmat va hudud":["Calculations, services and areas","Расчёты, сервисы и территории"],
+
+
+
+
+
+
+
+"Shamol oqimi":["Wind flow","Ветровой поток"],
+
+
+
+"Taqdimot":["Presentation","Презентация"],"Hammasi":["Everything","Всё"],
+"Uchastka maydoni":["Site area","Площадь участка"],
+"Jami":["Total","Итого"],"tanga":["coins","монет"],
+
+"Tez orada":["Coming soon", "Скоро"],
+
+
+"bepul":["free","бесплатно"],
+
+
+"Bogʻlanish":["Contact us","Связаться"],
+
+
+
+"Chizmadon albomi":["Chizmadon album","Альбом Chizmadon"],
+
 "Xonadonlar hisobi (sinovdan keyin)":["Apartment calculation (after trials)","Расчёт квартир (после проб)"],"Shamol oqimi (sinovdan keyin)":["Wind flow (after trials)","Ветровой поток (после проб)"],"Yangi hudud (sinovdan keyin)":["New area (after trials)","Новая территория (после проб)"],
-"Atrof eksporti — 4 / 8 km²":["Context export — 4 / 8 km²","Экспорт окружения — 4 / 8 км²"],"Koʻchasoz kesim · Joyshunos pasport":["Koʻchasoz section · Joyshunos passport","Профиль Koʻchasoz · паспорт Joyshunos"],"Aqlli xulosa / hisobot":["Smart summary / report","Умный вывод / отчёт"],"Hamma format":["All formats","Все форматы"],
-"Savollar":["Questions","Вопросы"],"Qisqa javoblar.":["Short answers.","Короткие ответы."],"Kvartirografiya pullikmi?":["Is the apartment mix paid?","Квартирография платная?"],
-"Ekranda xonadonlar tarkibi, reja va natija — bepul. Ogʻir hisob (seksiyani boʻlish + har deraza insolyatsiyasi) haftalik 3 ta sinovga kiradi; keyin — 4 × k tanga. Qavat rejalarini toza yuklash — 8 t.":["The apartment mix, plans and results on screen are free. The heavy calculation (splitting sections + insolation of every window) is part of the 3 weekly trials; after that — 4 × k coins. Clean floor plan downloads — 8 c.", "Квартирография, план и результат на экране — бесплатно. Тяжёлый расчёт (деление секции + инсоляция каждого окна) входит в 3 недельные пробы; затем — 4 × k монет. Чистые планы этажей — 8 м."],
-"Haftasiga nechta sinov bepul?":["How many free trials per week?","Сколько бесплатных проб в неделю?"],
-"3 ta — hamma xizmatlarda jami: yangi hudud, xonadonlar hisobi yoki shamol. Har dushanba yangilanadi. Saqlangan hisobni qayta ochish hisoblanmaydi.":["3 — across all services: a new area, an apartment calculation or wind. Resets every Monday. Reopening a saved calculation does not count.","3 — по всем сервисам: новая территория, расчёт квартир или ветер. Обновляется каждый понедельник. Повторное открытие сохранённого расчёта не считается."],
-"Master reja narxi maydonga bogʻliqmi?":["Does the master plan price depend on area?","Цена мастер-плана зависит от площади?"],
-"Ha. Toza fayllar narxi: 15 ga gacha ×1, 15–60 ga ×1,5, 60 ga dan katta ×2. Masalan, «Qoʻmitaga topshirish»: 28 / 42 / 56 tanga.":["Yes. Clean files: up to 15 ha ×1, 15–60 ha ×1.5, over 60 ha ×2. For example, “Committee submission”: 28 / 42 / 56 coins.","Да. Чистые файлы: до 15 га ×1, 15–60 га ×1,5, больше 60 га ×2. Например, «Сдача в комитет»: 28 / 42 / 56 монет."],
-"Archemistry belgisi qanday?":["What does the Archemistry watermark look like?","Как выглядит знак Archemistry?"],
-"Bepul yuklash — PNG yoki rasm PDF — butun varaq boʻylab «ARCHEMISTRY · BEPUL» suv belgisi bilan. Vektor SVG/PDF, DXF, IFC va Excel — faqat tanga bilan, chunki vektordagi belgini oʻchirish oson.":["Free downloads — PNG or image PDF — carry an “ARCHEMISTRY · FREE” watermark across the whole sheet. Vector SVG/PDF, DXF, IFC and Excel are coins-only, because a mark in a vector file is easy to delete.", "Бесплатные выгрузки — PNG или PDF-картинка — с водяным знаком «ARCHEMISTRY · БЕСПЛАТНО» по всему листу. Векторные SVG/PDF, DXF, IFC и Excel — только за монеты: знак в векторе легко удалить."],
-"Bepul yuklash — faqat rasm (PNG yoki rasm PDF, uzun tomoni 1600 px), «ARCHEMISTRY · BEPUL» belgisi rasmga pishirilgan. Vektor SVG/PDF, 4K PNG, DXF, IFC va Excel — tanga bilan.":["Free downloads are images only (PNG or image PDF, 1600 px on the long side) with the “ARCHEMISTRY · FREE” mark baked into the image. Vector SVG/PDF, 4K PNG, DXF, IFC and Excel cost coins.", "Бесплатные выгрузки — только изображение (PNG или PDF-картинка, 1600 px по длинной стороне), знак «ARCHEMISTRY · БЕСПЛАТНО» внутри изображения. Векторные SVG/PDF, PNG 4K, DXF, IFC и Excel — за монеты."],
-"Ha. Joy pasporti ekranda toʻliq, radius 2 km gacha — bepul. 3 km radius haftalik bepul ogʻir hisobga kiradi, keyin — 3 t.; toza PNG 4K — 2 t., bitta varaq PDF yoki qatlamli SVG — 5 t., toʻliq pasport (barcha varaqlar) — 15 t.":["Yes. The site passport is complete on screen, free up to a 2 km radius. A 3 km radius counts toward the weekly free heavy calculations, then 3 coins; clean 4K PNG — 2 coins, one sheet PDF or layered SVG — 5, full passport (all sheets) — 15.", "Да. Паспорт места на экране полностью, радиус до 2 км — бесплатно. Радиус 3 км входит в недельные бесплатные тяжёлые расчёты, затем — 3 м.; чистый PNG 4K — 2 м., один лист PDF или послойный SVG — 5, полный паспорт (все листы) — 15."],
+
+"Savollar":["Questions","Вопросы"],
+
+
+
+
+
+
+
+
+
 "Ha. Joy pasporti ekranda toʻliq. Yangi hudud ochish haftalik sinovga kiradi; toza PNG 4K — 2 t., bitta varaq PDF yoki qatlamli SVG — 5 t., toʻliq pasport (barcha varaqlar) — 15 t.":["Yes. The site passport is complete on screen. Opening a new area counts toward the weekly trials; clean 4K PNG — 2 coins, one sheet PDF or layered SVG — 5, full passport (all sheets) — 15.", "Да. Паспорт места на экране полностью. Новая территория входит в недельные пробы; чистый PNG 4K — 2 м., один лист PDF или послойный SVG — 5, полный паспорт (все листы) — 15."],
-"Joyshunos bepulmi?":["Is Joyshunos free?","Joyshunos бесплатный?"],"Ha. Joy pasporti ekranda toʻliq. Yangi hudud ochish haftalik sinovga kiradi; toza pasport PDF — 5 t.":["Yes. The place passport is complete on screen. Opening a new area counts as a weekly trial; a clean passport PDF — 5 c.","Да. Паспорт места на экране — полностью. Новая территория входит в недельные пробы; чистый паспорт PDF — 5 м."],
-"Koʻchasoz bepulmi?":["Is Koʻchasoz free?","Koʻchasoz бесплатный?"],"Ha, cheklovsiz: kesim, chorraha, tarmoq va tekshiruv. Toza varaq yoki DXF — tanga bilan.":["Yes, unlimited: section, intersection, network and checks. A clean sheet or DXF costs coins.","Да, без ограничений: профиль, перекрёсток, сеть и проверка. Чистый лист или DXF — за монеты."],
-"Atrofni qanday yuklab olaman?":["How do I download the context?","Как скачать окружение?"],
-"«Joy va uchastka» qadami → «Atrofni eksport». 1 km² gacha — haftalik sinov ichida, 4 km² — 2 t., 8 km² — 4 t. Formatlar: DXF, SVG, GLB, GeoJSON, PNG.":["“Site and plot” step → “Export context”. Up to 1 km² — within weekly trials, 4 km² — 2 c., 8 km² — 4 c. Formats: DXF, SVG, GLB, GeoJSON, PNG.", "Шаг «Место и участок» → «Экспорт окружения». До 1 км² — в рамках недельных проб, 4 км² — 2 м., 8 км² — 4 м. Форматы: DXF, SVG, GLB, GeoJSON, PNG."],
-"Tanga qachon tugaydi?":["When do coins expire?","Когда сгорают монеты?"],"Muddati tugamaydi. Bitta hisob — hamma xizmatlar uchun. Shu holatni qayta yuklash bepul.":["Never. One account for all services. Re-downloading the same state is free.","Никогда. Один аккаунт для всех сервисов. Повторная выгрузка того же состояния бесплатна."],
-"Loyihalar qayerda saqlanadi?":["Where are projects stored?","Где хранятся проекты?"],
-"Hisobingizda (bulut) — istalgan qurilmadan ochiladi. Brauzerdagi eski loyihalarni «Loyihalarim»da tanlab bulutga koʻchirasiz. Istalgan paytda .json faylga bepul eksport.":["In your account (cloud) — open them from any device. Older projects kept in the browser can be moved to the cloud from “My projects”. Free .json export at any time.", "В аккаунте (облако) — открываются с любого устройства. Старые проекты из браузера переносятся в облако в «Мои проекты». Бесплатный экспорт в .json в любой момент."],
-"Talaba, oʻqituvchi yoki tashkilot?":["Student, teacher or organisation?","Студент, преподаватель или организация?"],
-"Talaba va oʻqituvchi — oyiga 10 tanga bepul (tasdiqlangandan keyin). Tashkilot — shartnoma va hisob-faktura: info@archemistry.uz.":["Students and teachers — 10 free coins a month (after verification). Organisations — contract and invoice: info@archemistry.uz.","Студенты и преподаватели — 10 бесплатных монет в месяц (после подтверждения). Организации — договор и счёт-фактура: info@archemistry.uz."],
+"Ha. Joy pasporti ekranda toʻliq. Yangi hudud ochish haftalik sinovga kiradi; toza pasport PDF — 5 t.":["Yes. The place passport is complete on screen. Opening a new area counts as a weekly trial; a clean passport PDF — 5 c.","Да. Паспорт места на экране — полностью. Новая территория входит в недельные пробы; чистый паспорт PDF — 5 м."],
+
+
+
+
+
+
+
+
 "xonadon":["apartments","квартир"],
 "Park":["Park","Парк"],"Rasm · misol loyiha varagʻi":["Image · sample project sheet","Изображение · лист примера проекта"],
 "atrof eksporti — binolar, yoʻllar, relyef":["context export — buildings, roads, terrain","экспорт окружения — здания, дороги, рельеф"],
-"ARCHEMISTRY · BEPUL":["ARCHEMISTRY · FREE","ARCHEMISTRY · БЕСПЛАТНО"],
-"≤ 15 ga":["≤ 15 ha","≤ 15 га"],"15–60 ga":["15–60 ha","15–60 га"],"> 60 ga":["> 60 ha","> 60 га"],
-"≤ 15 ga · ×1":["≤ 15 ha · ×1","≤ 15 га · ×1"],"15–60 ga · ×1,5":["15–60 ha · ×1.5","15–60 га · ×1,5"],"> 60 ga · ×2":["> 60 ha · ×2","> 60 га · ×2"],
+
+"≤ 15 ga":["≤ 15 ha","≤ 15 га"],"> 60 ga":["> 60 ha","> 60 га"],
+"≤ 15 ga · ×1":["≤ 15 ha · ×1","≤ 15 га · ×1"],"> 60 ga · ×2":["> 60 ha · ×2","> 60 га · ×2"],
 "soʻm":["som","сум"],"Hozir — shu brauzerda. Server ishga tushgach — hisobingizda. Istalgan paytda .json faylga bepul eksport qilasiz.":["For now — in this browser. After the server launch — in your account. You can export to a .json file for free at any time.","Пока — в этом браузере. После запуска сервера — в аккаунте. В любой момент можно бесплатно экспортировать в .json."],
 "Archemistry Lab — Master reja, meʼyor bilan":["Archemistry Lab — master planning with norms built in", "Archemistry Lab — мастер-план по нормам"],
 "Batafsil · Archemistry Lab":["About · Archemistry Lab", "Подробнее · Archemistry Lab"],
 "Fikr bildirish · xato haqida xabar":["Feedback · report a bug", "Отзыв · сообщить об ошибке"],
 "Maxfiylik siyosati · Archemistry Lab":["Privacy policy · Archemistry Lab", "Политика конфиденциальности · Archemistry Lab"],
-"Narxlar — batafsil · Archemistry Lab":["Pricing — details · Archemistry Lab", "Цены — подробно · Archemistry Lab"],
+
 "Ommaviy oferta · Archemistry Lab":["Public offer · Archemistry Lab", "Публичная оферта · Archemistry Lab"],
 "Qavat +":["Floor +", "Этаж +"],
 "Qavat −":["Floor −", "Этаж −"],
@@ -296,7 +296,7 @@ window.HOME_D={/* yangi bosh sahifa (22.12) */
 "Sahna":["Scene", "Сцена"],
 "Varaqlar":["Sheets", "Листы"],
 "Smeta":["Estimate", "Смета"],
-"Namuna loyihani ochish":["Open the sample project", "Открыть пример проекта"],
+
 "Joyni toping, atrofni yuklang — binolar, yoʻllar, suv, yashillik, relyef — va loyiha chegarasini chizing.":["Find the place, load the surroundings — buildings, roads, water, greenery, terrain — and draw the project boundary.", "Найдите место, загрузите окружение — здания, дороги, воду, зелень, рельеф — и нарисуйте границу проекта."],
 "Koʻcha oʻqini chizing va profilini tanlang — qizil chiziqlar, trotuar, harakat tasmalari va daraxtlar oʻzi chiqadi.":["Draw the street centerline and choose its profile — red lines, sidewalks, lanes and trees appear automatically.", "Нарисуйте ось улицы и выберите профиль — красные линии, тротуары, полосы движения и деревья появятся сами."],
 "Koʻchalar uchastkani dahalarga boʻladi. Har dahaga funksiya bering; mavjud binolardan qaysi biri saqlanishini belgilang.":["Streets divide the site into blocks. Assign a use to each block; mark which existing buildings are retained.", "Улицы делят участок на кварталы. Задайте каждому кварталу функцию; отметьте, какие существующие здания сохраняются."],
@@ -356,31 +356,31 @@ Object.assign(window.HOME_D,{
 "Batafsil":["More","Подробнее"],"Barcha asboblar":["All tools","Все инструменты"],"Loyihalarim":["My projects","Мои проекты"],
 "Loyihalar — hisobingizda (bulut) yoki shu brauzerda":["Projects — in your account (cloud) or in this browser", "Проекты — в аккаунте (облако) или в этом браузере"],
 "Avvalgi versiya loyihalari":["Previous-version projects","Проекты предыдущей версии"],"Batafsil sahifada":["on the More page","на странице «Подробнее»"],
-"Tanga muddatsiz. Obuna — ixtiyoriy. Bitta hisob — hamma xizmatda.":["Coins never expire. Subscription is optional. One account for all services.","Монеты не сгорают. Подписка — по желанию. Один аккаунт для всех сервисов."],
-"Qoralama: tanga, obuna va hisob server ishga tushgach ishlaydi. Hozir hamma imkoniyat bepul, loyihalar shu brauzerda saqlanadi.":["Draft: coins, subscription and accounts will work once the server is live. Right now everything is free and projects are stored in this browser.","Черновик: монеты, подписка и аккаунт заработают после запуска сервера. Сейчас всё бесплатно, проекты хранятся в этом браузере."],
-"Obunalar":["Plans", "Подписки"],"Oylik":["Monthly","Помесячно"],"Yillik −20 %":["Yearly −20%","Годовой −20 %"],"Davr":["Period","Период"],"Valyuta":["Currency","Валюта"],
-"11 qadam, 3D, meʼyoriy tekshiruv":["11 steps, 3D, norm check", "11 шагов, 3D, нормативная проверка"],"Haftasiga 3 sinov":["3 trials a week","3 пробы в неделю"],"Rasm — suv belgisi bilan":["Images with a watermark", "Изображения — с водяным знаком"],
-"Tanga":["Coins","Монеты"],"soʻm · 30 tanga":["som · 30 coins","сум · 30 монет"],"· 30 tanga":["· 30 coins","· 30 монет"],"Obunasiz, muddatsiz":["No subscription, no expiry","Без подписки, без срока"],
+
+
+"Oylik":["Monthly","Помесячно"],"Davr":["Period","Период"],"Valyuta":["Currency","Валюта"],
+"Haftasiga 3 sinov":["3 trials a week","3 пробы в неделю"],"Rasm — suv belgisi bilan":["Images with a watermark", "Изображения — с водяным знаком"],
+"Tanga":["Coins","Монеты"],
 "Toza PDF, SVG, PNG, DXF, IFC":["Clean PDF, SVG, PNG, DXF, IFC","Чистые PDF, SVG, PNG, DXF, IFC"],"Master reja: ×1 · ×1,5 · ×2 maydonga qarab":["Master plan: ×1 · ×1.5 · ×2 by area","Мастер-план: ×1 · ×1,5 · ×2 по площади"],
-"Pro":["Pro","Pro"],"tavsiya":["recommended","рекомендуем"],"soʻm / oy":["som / month","сум / мес."],"/ oy":["/ month","/ мес."],"yiliga":["per year","в год"],
-"Har oy 50 tanga":["50 coins every month","50 монет каждый месяц"],"Ogʻir hisoblar — cheklovsiz":["Unlimited heavy calculations", "Тяжёлые расчёты — без ограничений"],"Navbatsiz hisob, loyiha tarixi":["Priority computing, project history","Расчёт без очереди, история проекта"],
-"Obuna · tez orada":["Subscribe · coming soon","Подписка · скоро"],"Jamoa":["Team","Команда"],"Kelishiladi":["By agreement","По договорённости"],"3+ oʻrin, umumiy hisob":["3+ seats, shared account","3+ места, общий счёт"],
+"Pro":["Pro","Pro"],"tavsiya":["recommended","рекомендуем"],"/ oy":["/ month","/ мес."],
+"Ogʻir hisoblar — cheklovsiz":["Unlimited heavy calculations", "Тяжёлые расчёты — без ограничений"],"Navbatsiz hisob, loyiha tarixi":["Priority computing, project history","Расчёт без очереди, история проекта"],
+"Jamoa":["Team","Команда"],"Kelishiladi":["By agreement","По договорённости"],"3+ oʻrin, umumiy hisob":["3+ seats, shared account","3+ места, общий счёт"],
 "Shartnoma va hisob-faktura":["Contract and invoice","Договор и счёт-фактура"],"Oʻz meʼyorlari, oʻqitish":["Your own norms, training","Свои нормы, обучение"],
-"Qoʻmitaga topshirish — albom, DXF, TIK, hisobot":["Committee submission — album, DXF, TEI, report","Сдача в комитет — альбом, DXF, ТЭП, отчёт"],"28 · 42 · 56 tanga":["28 · 42 · 56 coins","28 · 42 · 56 монет"],"≤ 15 · 15–60 · > 60 ga":["≤ 15 · 15–60 · > 60 ha","≤ 15 · 15–60 · > 60 га"],
-"Hisoblagich, atrof eksporti va toʻliq narxlar roʻyxati →":["Calculator, context export and the full price list →","Калькулятор, экспорт окружения и полный прайс →"],
-"Obuna shartmi?":["Is a subscription required?","Подписка обязательна?"],
-"Yoʻq. Bepul ishlaysiz, kerak paytda tanga olasiz. Pro — tez-tez ishlaydiganlar uchun: oylik tanga va cheklovsiz sinov. Istalgan payt bekor qilinadi, yigʻilgan tanga qoladi.":["No. You work for free and buy coins when needed. Pro is for frequent users: monthly coins and unlimited trials. Cancel any time — accumulated coins stay.","Нет. Работаете бесплатно и покупаете монеты при необходимости. Pro — для тех, кто работает часто: ежемесячные монеты и пробы без ограничений. Отмена в любой момент, накопленные монеты остаются."],
-"Ekranda — bepul. Xonadonlar hisobi (boʻlish + derazalar insolyatsiyasi) haftalik sinovga kiradi, keyin 4 × k tanga.":["Free on screen. The apartment calculation (splitting + window insolation) counts as a weekly trial, then 4 × k coins.", "На экране — бесплатно. Расчёт квартир (деление + инсоляция окон) входит в недельные пробы, затем 4 × k монет."],
-"Bepul fayl qanday chiqadi?":["What do free files look like?","Как выглядит бесплатный файл?"],
-"PNG yoki rasm PDF (1600 px) — «ARCHEMISTRY · BEPUL» suv belgisi bilan. Vektor SVG/PDF, 4K PNG, DXF, IFC va Excel — tanga bilan.":["PNG or image PDF (1600 px) with an “ARCHEMISTRY · FREE” watermark. Vector SVG/PDF, 4K PNG, DXF, IFC and Excel cost coins.", "PNG или PDF-картинка (1600 px) — с водяным знаком «ARCHEMISTRY · БЕСПЛАТНО». Векторные SVG/PDF, PNG 4K, DXF, IFC и Excel — за монеты."],
-"Narx maydonga bogʻliqmi?":["Does the price depend on area?","Цена зависит от площади?"],
-"Master reja toza fayllari: 15 ga gacha ×1, 15–60 ga ×1,5, 60 ga dan katta ×2.":["Clean master plan files: up to 15 ha ×1, 15–60 ha ×1.5, over 60 ha ×2.","Чистые файлы мастер-плана: до 15 га ×1, 15–60 га ×1,5, больше 60 га ×2."],
+"Qoʻmitaga topshirish — albom, DXF, TIK, hisobot":["Committee submission — album, DXF, TEI, report","Сдача в комитет — альбом, DXF, ТЭП, отчёт"],"≤ 15 · 15–60 · > 60 ga":["≤ 15 · 15–60 · > 60 ha","≤ 15 · 15–60 · > 60 га"],
+
+
+
+
+
+
+
+
 "Atrofni yuklab olsa boʻladimi?":["Can I download the context?","Можно скачать окружение?"],
-"Ha, 8 km² gacha: 1 km² — sinov ichida, 4 km² — 2 tanga, 8 km² — 4 tanga. DXF, SVG, GLB, GeoJSON.":["Yes, up to 8 km²: 1 km² — within trials, 4 km² — 2 coins, 8 km² — 4 coins. DXF, SVG, GLB, GeoJSON.","Да, до 8 км²: 1 км² — в рамках проб, 4 км² — 2 монеты, 8 км² — 4 монеты. DXF, SVG, GLB, GeoJSON."],
+
 "Hech qachon. Bitta hisob — hamma xizmatlarda. Shu holatni qayta yuklash bepul.":["Never. One account across all services. Re-downloading the same state is free.","Никогда. Один аккаунт во всех сервисах. Повторная выгрузка того же состояния бесплатна."],
 "Tashkilot uchun?":["For organisations?","Для организаций?"],
 "Shartnoma va hisob-faktura — kelishiladi: info@archemistry.uz.":["Contract and invoice by agreement: info@archemistry.uz.","Договор и счёт-фактура — по договорённости: info@archemistry.uz."],
-"Narxlar — batafsil":["Pricing — details","Цены — подробно"],"Qahva uchun":["Buy me a coffee","На кофе"]
+"Qahva uchun":["Buy me a coffee","На кофе"]
 });
 /* beta paneli (js/beta.js) */
 Object.assign(window.HOME_D,{
@@ -401,8 +401,8 @@ Object.assign(window.HOME_D,{
 });
 /* Narxlar sahifasi — Loyiha paketi (18.12) */
 Object.assign(window.HOME_D,{
-"1 tanga ≈ 5 300 soʻm (30 talik toʻplam). Narxlar — andoza.":["1 coin ≈ 5,300 som (30-coin pack). Prices are provisional.", "1 монета ≈ 5 300 сум (пакет из 30). Цены — предварительные."],
-"Yangi: Loyiha paketi — loyihaning barcha toza fayllari 180 kunga, bir marta toʻlov. Narxlar →":["New: Project package — all clean files of a project for 180 days, one payment. Pricing →", "Новое: Пакет проекта — все чистые файлы проекта на 180 дней, разовая оплата. Цены →"],
+
+
 "3–10 ga":["3–10 ha", "3–10 га"],
 "10–25 ga":["10–25 ha", "10–25 га"],
 "25–60 ga":["25–60 ha", "25–60 га"],

@@ -35,8 +35,7 @@ const T = {
   'Nusxa olindi': ['Copied', 'Скопировано'],
   'Havolani ulashish': ['Share link', 'Поделиться ссылкой'],
   'Havola nusxalandi': ['Link copied', 'Ссылка скопирована'],
-  'Archemistry Lab da shu uchastka uchun loyiha shifti': ['Archemistry Lab project cap for this site', 'Потолок проекта Archemistry Lab для этого участка'],
-  'tanga': ['coins', 'монет'],
+  'Archemistry Lab da shu uchastka uchun Loyiha paketi, 180 kun': ['Archemistry Lab Project package for this site, 180 days', 'Пакет проекта Archemistry Lab для этого участка, 180 дней'],
   'Narxlar →': ['Pricing →', 'Цены →'],
   'Hisobga nima kirmaydi?': ['What is not included?', 'Что не входит в расчёт?'],
   'Qoʻllanmaning 2-bandi boʻyicha: topografik syomka, boshlangʻich maʼlumotlarni yigʻish, loyihalash topshirigʻini tayyorlash, variantlar (konsepsiya va TIA dan tashqari), ilmiy-tadqiqot, arxeologiya, tarixiy-arxitektura tayanch rejasi, xavfli geologik jarayonlardan himoya inshootlari, fuqaro muhofazasi tadbirlari. Xizmat safari xarajatlari alohida qoʻshiladi (10-band).':
@@ -112,9 +111,8 @@ const EXTRA_NAMES = {
 };
 const BRL_LIKE = new Set(['brl', 'qishloqBrl', 'shaharTarhi']);
 
-/* Model D loyiha shifti — server/src/prices.js projectCap bilan bir xil (oʻzgarsa, ikkalasi ham). 1 tanga ≈ 2 900 soʻm (100 tangalik toʻplam). */
-const projectCap = a => a <= 3 ? 195 : a <= 10 ? 245 : a <= 25 ? 345 : a <= 60 ? 495 : a <= 150 ? 745 : 1000;
-const COIN_UZS = 2900;
+/* Loyiha paketi roʻyxat narxi (soʻm) — server/src/prices.js PASS_TIERS va js/narx.js bilan bir xil (oʻzgarsa, uchalasi ham). */
+const passUzs = a => a <= 3 ? 1_500_000 : a <= 10 ? 2_900_000 : a <= 25 ? 4_900_000 : a <= 60 ? 7_900_000 : 11_900_000;
 
 const CAT = catalog();
 const lang = () => document.documentElement.lang || 'uz';
@@ -245,7 +243,7 @@ function renderResult() {
     <div class="acts"><button type="button" class="btn" id="copy">${esc(tr('Nusxa olish'))}</button><button type="button" class="btn ghost" id="share">${esc(tr('Havolani ulashish'))}</button></div>`;
   $('#mbar').innerHTML = `<span>${esc(tr('Jami, QQS bilan'))}</span><b>${bv} ${esc(bu)}</b>`;
   $('#anchor').innerHTML = S.type === 'brl'
-    ? `${esc(tr('Archemistry Lab da shu uchastka uchun loyiha shifti'))}: <b>${projectCap(S.value)} ${esc(tr('tanga'))}</b> ≈ ${fmt(projectCap(S.value) * COIN_UZS / 1e6, 2)} ${esc(tr('mln soʻm'))}. <a href="narxlar.html">${esc(tr('Narxlar →'))}</a>`
+    ? `${esc(tr('Archemistry Lab da shu uchastka uchun Loyiha paketi, 180 kun'))}: <b>${fmt(passUzs(S.value) / 1e6, 1)} ${esc(tr('mln soʻm'))}</b>. <a href="narxlar.html">${esc(tr('Narxlar →'))}</a>`
     : '';
 }
 
