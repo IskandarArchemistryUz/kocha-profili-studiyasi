@@ -234,7 +234,7 @@ async function show(): Promise<void> {
     const { pendingTpl: _p, ...rest } = street; LS.set('ks-street', rest);
   }
   if (id === 'varaq') inst.state = { ...inst.state, sel: -1, selU: -1 };
-  if (EMBED) inst.state = { ...inst.state, view: inst.state.view === 7 ? 2 : 0 };   // MR oynasi — Kesim koʻrinishidan
+  if (EMBED) inst.state = { ...inst.state, view: 0 };   // MR oynasi — Kesim koʻrinishidan
   if (id === 'b' && !BETA && !READY_VIEWS.has(inst.state.view as number)) inst.state = { ...inst.state, view: inst.state.view === 7 ? 2 : 0 };
   let t: ReturnType<typeof setTimeout> | undefined;
   inst.__changed = () => { clearTimeout(t); t = setTimeout(() => persist(id, inst), 200); };
