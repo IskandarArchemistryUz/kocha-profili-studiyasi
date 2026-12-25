@@ -12556,6 +12556,9 @@
 "${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": ["","${a} is locked: its size, shape and floors stay the same. To change them, select the building and unlock it.","${a}: здание заблокировано, размер, форма и этажи не меняются. Чтобы изменить, выберите здание и снимите замок."],
 "${a} qulflangan, unga tegilmadi.": ["","${a} is locked and was left unchanged.","${a}: заблокировано, не изменено."],
 "Oq tuman masofasi": ["","Fog distance","Расстояние тумана"],
-"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": ["","Surroundings fade fully into the background at this distance from the site boundary","На этом расстоянии от границы участка окружение полностью растворяется в фоне"]
+"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": ["","Surroundings fade fully into the background at this distance from the site boundary","На этом расстоянии от границы участка окружение полностью растворяется в фоне"],
+"3D sahna ochilmadi": ["","The 3D scene did not open","3D-сцена не открылась"],
+"Brauzer videokartadan foydalana olmadi. Loyihangizga tegilmadi, u joyida.": ["","The browser could not use the graphics card. Your project is safe and unchanged.","Браузер не смог использовать видеокарту. Ваш проект на месте, в нём ничего не изменилось."],
+"Qayta urinib koʻring. Yordam bermasa, ortiqcha oynalarni yoping va brauzerni qayta ishga tushiring, keyin brauzer sozlamalarida «Apparat tezlatish» yoqilganini tekshiring.": ["","Try again. If that does not help, close extra tabs and restart the browser, then check that “Hardware acceleration” is on in the browser settings.","Попробуйте ещё раз. Если не поможет, закройте лишние вкладки и перезапустите браузер, затем проверьте, что в его настройках включено «Аппаратное ускорение»."]
 }
 }

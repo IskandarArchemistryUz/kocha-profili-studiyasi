@@ -119,10 +119,10 @@ async function yubor(c: HTMLCanvasElement, nom: string): Promise<void> {
 }
 const oqKanvas = (w: number, b: number, k: number): [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = h('canvas', { width: String(Math.round(w * k)), height: String(Math.round(b * k)) }), g = c.getContext('2d')!; g.scale(k, k); g.fillStyle = '#fff'; g.fillRect(0, 0, w, b); return [c, g]; };
 async function svgChiz(g: CanvasRenderingContext2D, svg: string, w: number, b: number): Promise<void> { const im = new Image(); im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; await im.decode().catch(() => undefined); g.drawImage(im, 0, 0, w, b); }
-export async function svgRasm(svg: string, w: number, b: number, nom: string): Promise<void> { const [c, g] = oqKanvas(w, b, 2); await svgChiz(g, svg.replace('<svg ', `<svg width="${w}" height="${b}" `), w, b); await yubor(c, nom); }
+export async function svgRasm(svg: string, w: number, b: number, nom: string): Promise<void> { const [c, g] = oqKanvas(w, b, 2); try { await svgChiz(g, svg.replace('<svg ', `<svg width="${w}" height="${b}" `), w, b); } catch { toast(tr('PNG yaratilmadi')); return; } await yubor(c, nom); }
 /** hozirgi koʻrinish: 3D sahna yoki reja */
 export async function rasmUlash(nom: string, s: Sahna): Promise<void> {
   const w = s.el.clientWidth, b = s.el.clientHeight, [c, g] = oqKanvas(w, b, 2), rj = s.el.classList.contains('reja') ? s.el.querySelector('.bkrj svg') : null;
-  if (rj) { const z = rj.cloneNode(true) as SVGElement; z.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); await svgChiz(g, z.outerHTML, w, b); } else { const cv = s.el.querySelector('canvas')!; s.U.sor(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); g.drawImage(cv, 0, 0, w, b); }
+  if (rj) { const z = rj.cloneNode(true) as SVGElement; z.setAttribute('width', String(w)); z.setAttribute('height', String(b)); z.style.fontFamily = 'Archivo, system-ui, sans-serif'; /* outerHTML uzilmas boʻshliqni «&nbsp;» deb yozadi, SVG esa uni tanimaydi va rasm buziladi («1 814 m²») */ try { await svgChiz(g, new XMLSerializer().serializeToString(z), w, b); } catch { toast(tr('PNG yaratilmadi')); return; } } else { const cv = s.el.querySelector('canvas')!; s.U.sor(); /* 3D kanvas faqat chizilgan kadrning oʻzida oʻqiladi: keyingi kadrda brauzer uni tozalaydi va rasm oppoq chiqadi */ await new Promise<void>(r => requestAnimationFrame(() => { g.drawImage(cv, 0, 0, w, b); r(); })); }
   await yubor(c, nom);
 }

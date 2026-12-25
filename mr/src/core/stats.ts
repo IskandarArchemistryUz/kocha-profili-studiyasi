@@ -138,6 +138,8 @@ function errEv(n: string, m = '', at = ''): void {
   push({ n, p });
   if (n !== 'err/js' || errN === 1) send();   // xato sahifani yiqitishi mumkin — tezroq yuboramiz
 }
+/** Tutib olingan, lekin foydalanuvchi ishini toʻxtatgan xato: egasi panelida koʻrinib tursin */
+export const xatoYoz = (e: unknown): void => errEv('err/promise', (e as Error | undefined)?.message ?? String(e ?? ''));
 const fileAt = (file?: string, line?: number) => (file ? `${file.split(/[/?#]/).filter(Boolean).slice(-1)[0] ?? ''}:${line ?? 0}` : '');
 function initErrors(): void {
   addEventListener('error', (e) => {
