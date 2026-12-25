@@ -175,7 +175,7 @@ export interface Garage { id: string; grp: string; kind: 'yer_osti' | 'stilobat'
 /** at — pandus tashqi uchi (yoki shaxta markazi); dir — chiqish yoʻnalishi, radian (mahalliy oʻqlar, x sharq) */
 export interface GarageEntry { at: LngLat; dir?: number; kind: 'rampa' | 'shaxta'; /** shaxta uchun joiz joy topilmadi — garaj chetiga qoʻyildi (qoida: koʻrib chiqish) */ edge?: true }
 
-export interface Parcel { id: string; block: string; rings: Ring[]; use: Use; /** shu yer uchastkasi uchun oxirgi generator parametrlari (seksiya oʻlchamlari va h.k.) */ gen?: Record<string, unknown> }
+export interface Parcel { id: string; block: string; rings: Ring[]; use: Use; /** 25.12: funksiya turi (ZoneLabel.sub kabi); yoʻq — kvartalniki */ sub?: string; /** shu yer uchastkasi uchun oxirgi generator parametrlari (seksiya oʻlchamlari va h.k.) */ gen?: Record<string, unknown> }
 
 /** Qoʻlda qoʻshilgan mavjud xizmat obyekti (OSM da yoʻq bogʻcha, maktab…) — xizmat radiuslari tahlilida manba */
 export interface ManualPoi { id: string; kind: 'mtm' | 'maktab' | 'poliklinika' | 'dorixona' | 'savdo' | 'sport' | 'mahalla' | 'bekat' | 'metro'; at: LngLat; name?: string }
@@ -592,7 +592,7 @@ export function migrate(raw: unknown): Project {
       ...(Array.isArray(x.sweeps) && x.sweeps.every((r: any) => Array.isArray(r) && r.length >= 2 && r.every(isLL)) ? { sweeps: x.sweeps.map((r: LngLat[]) => r.map(p => [p[0], p[1]] as LngLat)) } : {}),
       ...(x.truck === true ? { truck: true as const } : {}), ...(Array.isArray(x.spur) && x.spur.length >= 2 && x.spur.every(isLL) ? { spur: x.spur.map((p: LngLat) => [p[0], p[1]] as LngLat) } : {}) }));
   const parcels: Parcel[] = (Array.isArray(d.parcels) ? d.parcels : []).filter((x: any) => x && typeof x.id === 'string' && typeof x.block === 'string' && Array.isArray(x.rings) && x.rings.length && x.rings.every(isRing))
-    .map((x: any) => ({ id: x.id, block: x.block, rings: x.rings.map((r: LngLat[]) => r.map(p => [p[0], p[1]] as LngLat)), use: isUse(x.use) ? x.use : 'turar', ...(x.gen && typeof x.gen === 'object' && !Array.isArray(x.gen) ? { gen: { ...x.gen } } : {}) }));
+    .map((x: any) => ({ id: x.id, block: x.block, rings: x.rings.map((r: LngLat[]) => r.map(p => [p[0], p[1]] as LngLat)), use: isUse(x.use) ? x.use : 'turar', ...(typeof x.sub === 'string' && /^[a-z_]{1,20}$/.test(x.sub) ? { sub: x.sub } : {}), ...(x.gen && typeof x.gen === 'object' && !Array.isArray(x.gen) ? { gen: { ...x.gen } } : {}) }));
   const PK = ['mtm', 'maktab', 'poliklinika', 'dorixona', 'savdo', 'sport', 'mahalla', 'bekat', 'metro'];
   const pois: ManualPoi[] = (Array.isArray(d.pois) ? d.pois : []).filter((x: any) => x && typeof x.id === 'string' && PK.includes(x.kind) && isLL(x.at))
     .map((x: any) => ({ id: x.id, kind: x.kind, at: [x.at[0], x.at[1]] as LngLat, ...(typeof x.name === 'string' && x.name ? { name: x.name.slice(0, 120) } : {}) }));

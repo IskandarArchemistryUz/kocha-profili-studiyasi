@@ -58,7 +58,7 @@ function stripRun(P: XY[], y0: number, y1: number): [number, number] | null {
  * yonidagi koʻp qavatli qism) — shunda umumiy maydon FAR ga teng chiqadi. null — bitta korpus ham sigʻmadi.
  */
 export function sanoatLayout(A: XY[], site: number, t: SanoatType, o: { bcr?: number; far?: number } = {}): SanoatOut | null {
-  const bcr = Math.min(0.9, Math.max(0.05, o.bcr ?? t.bcr)), far = Math.max(bcr, o.far ?? t.far), target = site * bcr;
+  const bcr = Math.min(0.9, Math.max(0.05, Math.min(o.bcr ?? t.bcr, o.far ?? Infinity))), far = Math.max(bcr, o.far ?? t.far), target = site * bcr;
   let L = -1, an = 0;
   A.forEach((a, i) => { const b = A[(i + 1) % A.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > L) { L = l; an = Math.atan2(b[1] - a[1], b[0] - a[0]); } });
   let best: { sc: number; area: number; r: [number, number, number, number][]; u: XY; v: XY } | null = null;

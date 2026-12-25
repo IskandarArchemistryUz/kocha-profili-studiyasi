@@ -16,6 +16,7 @@ import { prodSzz, logiType } from './logistics';
 import { profileById } from './profiles';
 import { useDef, type Use } from './uses';
 import { isFood } from './limitcheck';
+import { inRing } from './sanoat';
 
 export const PROD: readonly Use[] = ['logistika', 'sanoat', 'kommunal', 'transport'];
 /** 146-band roʻyxati (ilova funksiyalari) */
@@ -23,6 +24,12 @@ export const PROD: readonly Use[] = ['logistika', 'sanoat', 'kommunal', 'transpo
 // «рекреация … мақсадлари учун фойдаланишга йўл қўйилмайди» — park, sport, maydon hududi (kvartal boʻyicha)
 export const DENY_146: readonly Use[] = ['turar', 'yakka', 'aralash', 'mehmonxona', 'maktab', 'mtm', 'sport', 'poliklinika', 'ijtimoiy', 'mamuriy', 'savdo', 'ofis'];
 export const DENY_146_AREA: readonly Use[] = ['yashil', 'sport', 'maydon', 'yakka'];
+/** 25.12: 146-band faqat «ишлаб чиқариш билан боғлиқ бўлмаган» jamoat binosini taqiqlaydi — kvartal turi (sub) shu belgi boʻlsa, uning ofis,
+ *  maʼmuriy va savdo binosi taqiqqa kirmaydi (0103-25, 14-band ham shunday). Bogʻliqlikni loyihachi belgilaydi */
+export const XIZMAT = 'xizmat';
+export const XIZMAT_USES: readonly Use[] = ['ofis', 'mamuriy', 'savdo'];
+/** kvartal ishlab chiqarish SMZ ichidami (chegaradan) */
+export const inProdSzz = (doc: Project, ring: XY[], block: number): boolean => prodChecks(doc).zones.some(z => z.block !== block && ringDist(ring, z.rings[0]) < z.szz);
 export const NEAR_174 = 300;   // m — tashqi yoʻl / temir yoʻlgacha «yonida» (TAXMIN: matnda masofa yoʻq)
 
 const close = (r: XY[]): [number, number][] => [...r, r[0]].map(p => [p[0], p[1]]);
@@ -47,16 +54,18 @@ function raw(doc: Project): ProdChecks {
   const plan = computePlan(doc), fr = frame(doc.origin);
   plan.blocks.forEach((b, i) => {
     if (!PROD.includes(b.use)) return;
-    const z = doc.zones.find(q => q.id === b.labelId), s = prodSzz(b.use, z?.sub); if (!s) return;
-    out.zones.push({ block: i, use: b.use, ...(z?.sub ? { sub: z.sub } : {}), szz: s.szz, ref: s.ref, flag: s.flag, rings: b.rings });
+    const s = prodSzz(b.use, b.sub); if (!s) return;
+    out.zones.push({ block: i, use: b.use, ...(b.sub ? { sub: b.sub } : {}), szz: s.szz, ref: s.ref, flag: s.flag, rings: b.rings });
   });
   if (!out.zones.length) return out;
+  const xz = plan.blocks.filter(b => b.sub === XIZMAT), xizmatda = (r: XY[]) => { if (!xz.length) return false; const c: XY = [r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length]; return xz.some(b => inRing(c, b.rings[0])); };
   // 146: SMZ (blok + bufer) ichidagi taqiqlangan binolar
   for (const z of out.zones) {
     const mp = bufferLocal(z.rings[0], z.szz, true);
     out.zoneRings.push(...mp.map(p => p[0].slice(0, -1).map(q => [q[0], q[1]] as XY)));
     for (const bd of doc.buildings) {
       if (!DENY_146.includes(bd.use) && !(useDef(bd.use).res > 0)) continue;
+      if (XIZMAT_USES.includes(bd.use) && xizmatda(bd.footprint.map(fr.toLocal))) continue;   // 25.12: ishlab chiqarishga xizmat qiladi
       const fp: Polygon = [close(bd.footprint.map(fr.toLocal))];
       let a = 0; try { a = mpA(polygonClipping.intersection(fp, mp) as never); } catch { /* */ }
       if (a >= 1 && !out.p146.some(x => x.bid === bd.id)) out.p146.push({ bid: bd.id, use: bd.use });
