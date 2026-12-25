@@ -18,6 +18,7 @@ import { pnUA, withPN } from './plannorm';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import type { Project } from './doc';
 import { frame, type XY } from './geo';
+import { sanoatType } from './sanoat';
 import { limitZones, eluZone, szzOf, suvZones, limitAreaHa, bufferLocal, isActive, SZZ_DENY, SZZ_ALLOW, SZZ_FOOD_LOGI, QAB100_DENY, QAB100_AREA, type LimitKind } from './limits';
 import { computePlan } from './plan';
 import { useDef, type Use } from './uses';
@@ -32,9 +33,11 @@ function overlap(a: Polygon, polys: XY[][][]): number {
   return t;
 }
 
+/** 12-band: oziq-ovqat korxonasi yoki ombori (zona turi boʻyicha — logistika yoki sanoat) */
+export const isFood = (u: Use, sub?: string): boolean => (u === 'logistika' && !!sub && SZZ_FOOD_LOGI.includes(sub)) || (u === 'sanoat' && !!sanoatType(sub)?.food);
 export type SzzVerdict = 'deny' | 'review' | 'allow';
 /** Funksiya SMZ ichida: 0103-25, 12-band — taqiq; 14-band — ruxsat; roʻyxatda yoʻq — koʻrib chiqish */
-export function szzVerdict(u: Use, logi?: string): SzzVerdict { return SZZ_DENY.includes(u) || (pnUA() && u === 'mehmonxona') || (u === 'logistika' && !!logi && SZZ_FOOD_LOGI.includes(logi)) ? 'deny' : SZZ_ALLOW.includes(u) ? 'allow' : 'review'; }
+export function szzVerdict(u: Use, logi?: string): SzzVerdict { return SZZ_DENY.includes(u) || (pnUA() && u === 'mehmonxona') || isFood(u, logi) ? 'deny' : SZZ_ALLOW.includes(u) ? 'allow' : 'review'; }
 
 export interface SzzHit { bid: string; use: Use; limit: string; kind: LimitKind; m: number; cls?: string; area: number; verdict: SzzVerdict; /** AMALIYOT zonasida (qabriston) — 12-band taqiqi qoʻllanmaydi */ amal?: boolean; /** 07.11 (c70): OSM taxmini zonasida */ guess?: boolean }
 export interface EluHit { bid: string; limit: string; kv: number; m: number; area: number }
@@ -62,8 +65,8 @@ function raw(doc: Project): LimitChecks {
   const fr = frame(doc.origin), z = limitZones(doc);
   const fps = doc.buildings.map(b => ({ b, poly: [close(b.footprint.map(fr.toLocal))] as Polygon }));
   const plan0 = computePlan(doc), inBl = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
-  // logistika binosining turi (oziq-ovqat omborxonasi — 12-band taqiqi): bino turgan kvartal/parsel yorligʻidan
-  const logiOf = (b: Project['buildings'][number]): string | undefined => { if (b.use !== 'logistika') return undefined; const r = b.footprint.map(fr.toLocal), c: XY = [r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length]; const bl = plan0.blocks.find(k => inBl(c, k.rings[0])); return bl?.labelId ? doc.zones.find(q => q.id === bl.labelId)?.sub : undefined; };
+  // logistika va sanoat binosining turi (oziq-ovqat ombori yoki korxonasi — 12-band taqiqi): bino turgan kvartal/parsel yorligʻidan
+  const logiOf = (b: Project['buildings'][number]): string | undefined => { if (b.use !== 'logistika' && b.use !== 'sanoat') return undefined; const r = b.footprint.map(fr.toLocal), c: XY = [r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length]; const bl = plan0.blocks.find(k => inBl(c, k.rings[0])); return bl?.labelId ? doc.zones.find(q => q.id === bl.labelId)?.sub : undefined; };
   // 1) SMZ ichidagi binolar (12 / 14-band); AMALIYOT zonasi (qabriston) — taqiq «koʻrib chiqish» ga tushiriladi
   for (const s of z.soft) {
     out.zoneRings.push(...s.rings);
