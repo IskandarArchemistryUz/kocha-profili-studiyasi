@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { buildAxo, axoLG, ortaTur, type AxoSection } from '../../src/kochasoz/axo3d';
 import { konturQur } from '../../src/kochasoz/uch/kontur';
+import { kozBosh, kozJoy, kozKadr, kozQur, KOZ } from '../../src/kochasoz/uch/koz';
 import { MEBEL, buildMebel, type MebelKind } from '../../src/kochasoz/uch/mebel';
 import { ODAM, buildOdam, type OdamKind } from '../../src/kochasoz/uch/odam';
 
@@ -46,6 +47,19 @@ describe('Koʻchasoz 3D', () => {
   it('kontur: har mashina, odam va mebel alohida; daraxt va yer konturga kirmaydi', () => {
     const S = sahna([['piy', 3], ['yash', 3, { daraxt: true }], ['qat', 3.5], ['piy', 3]]), n = nomlar(S, 'odam').length + nomlar(S, 'mebel').length + nomlar(S, 'transport').length, K = konturQur(S);
     expect(K.mats.length - 2).toBe(n); expect(K.juft.length).toBeGreaterThan(n);
+  });
+  it('koʻz balandligi: har kuzatuvchi oʻz zonasida, harakat yoʻnalishi tomonida; zona boʻlmasa mosi olinadi', () => {
+    const sec: AxoSection = { els: [['piy', 3], ['velo', 2], ['qat', 3.5], ['qat', 3.5], ['velo', 2], ['piy', 3]], rl: 17, bL: 3, bR: 3 };
+    expect([3, 4, 5, 6].map(k => kozJoy(sec, k as 3).zona)).toEqual(['piy', 'piy', 'velo', 'qat']);
+    for (const k of [3, 4, 5, 6] as const) expect(kozJoy(sec, k).x).toBeGreaterThan(8.5);
+    expect([3, 4, 5, 6].map(k => KOZ[k as 3].m)).toEqual([1.6, 1, 1.45, 1.15]);
+    expect(kozJoy({ ...sec, els: [['piy', 3], ['qat', 7], ['piy', 3]], rl: 13 }, 5).zona).toBe('qat');
+  });
+  it('koʻz balandligi: koʻcha davom etadi, ikkala bino yaxlit, kuzatuvchi hech narsaning ichida turmaydi', () => {
+    const sec: AxoSection = { els: [['piy', 3], ['qat', 3.5], ['qat', 3.5], ['piy', 3]], rl: 13, bL: 4, bR: 4 }, S = buildAxo(sec, 'rangli', null).scene, K = kozQur(S, sec, new THREE.Color('#fff')), cam = new THREE.PerspectiveCamera();
+    let sh = 0; S.traverse(o => { if (o.name === 'shaffof') sh++; }); expect(sh).toBe(0);
+    const b = new THREE.Box3().setFromObject(S); expect(b.min.z).toBeLessThan(-70); expect(b.max.z).toBeGreaterThan(110);
+    for (const k of [3, 4, 5, 6] as const) { const j = kozJoy(sec, k); cam.position.set(j.x, j.y + KOZ[k].m, kozBosh(K, j.x)); kozKadr(K, cam); for (const n of K.narsa) if (n.o.visible && n.tur !== 'daraxt') expect(n.b.containsPoint(cam.position)).toBe(false); }
   });
   it('bekat tablosi va kozirogi osti piyoda boshidan baland; old tomonda (yon devorlar orasida) toʻsiq yoʻq', () => {
     const g = buildMebel('iqlim'), v = new THREE.Vector3(); let past = 9; g.updateMatrixWorld(true);

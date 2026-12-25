@@ -16,7 +16,7 @@ export function konturQur(asl: THREE.Scene): Kontur {
   const yur = (o: THREE.Object3D, m: THREE.Material): void => {
     const u = o.userData; if ((u.mebel && !YASSI.has(u.mebel as string)) || u.odam || u.transport) { const k = QATOR.has(u.mebel as string) ? String(u.mebel) : ''; m = birga.get(k) ?? mk(++id); if (k) birga.set(k, m); } else if (u.daraxt) m = barg;
     const e = o as THREE.Mesh, em = e.isMesh ? e.material as THREE.Material : null;
-    if (em && em.colorWrite && o.name !== 'shaffof') { const b = new THREE.Mesh(e.geometry, m); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; b.matrixWorld.copy(o.matrixWorld); scene.add(b); juft.push({ a: o, b }); }
+    if (em && em.colorWrite && o.name !== 'shaffof') { const b = new THREE.Mesh(e.geometry, m); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; b.matrixWorld.copy(o.matrixWorld); b.userData.narsa = m !== yer && m !== barg; scene.add(b); juft.push({ a: o, b }); }
     o.children.forEach(c => yur(c, m));
   };
   yur(asl, yer); return { scene, juft, mats };
@@ -32,9 +32,12 @@ const kv = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateria
 const nish = new WeakMap<THREE.WebGLRenderer, THREE.WebGLRenderTarget>();
 
 /** Asosiy kadr ustiga konturni chizadi. px — chiziq qalinligi, ekran nuqtasida */
-export function konturChiz(r: THREE.WebGLRenderer, K: Kontur, cam: THREE.Camera, rang: string, px = 1.2): void {
+export function konturChiz(r: THREE.WebGLRenderer, K: Kontur, cam: THREE.Camera, rang: string, px = 1.2, /** shu masofadan narida chizilmaydi (koʻz balandligidan), m */ uzoq = 0): void {
   const s = r.getDrawingBufferSize(new THREE.Vector2()); let t = nish.get(r); if (!t) { t = new THREE.WebGLRenderTarget(s.x, s.y, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); nish.set(r, t); } if (t.width !== s.x || t.height !== s.y) t.setSize(s.x, s.y);
-  for (const j of K.juft) j.b.matrixWorld.copy(j.a.matrixWorld);
+  for (const j of K.juft) {
+    j.b.matrixWorld.copy(j.a.matrixWorld); if (!uzoq) continue;
+    const m = j.b.matrixWorld.elements; let k = !j.b.userData.narsa || Math.hypot(m[12] - cam.position.x, m[14] - cam.position.z) < uzoq; for (let o: THREE.Object3D | null = j.a; k && o; o = o.parent) k = o.visible; j.b.visible = k;
+  }
   const sh = r.shadowMap.enabled, ac = r.autoClear; r.shadowMap.enabled = false; r.setRenderTarget(t); r.render(K.scene, cam); r.setRenderTarget(null);
   const u = (kv.material as THREE.ShaderMaterial).uniforms, p = px * r.getPixelRatio(); u.t.value = t.texture; u.d.value.set(p / s.x, p / s.y); u.c.value.set(rang).convertLinearToSRGB();
   r.autoClear = false; r.render(kvS, kvC); r.autoClear = ac; r.shadowMap.enabled = sh;

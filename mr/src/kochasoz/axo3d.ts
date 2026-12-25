@@ -23,14 +23,14 @@ export function ortaTur(els: AxoSection['els'], i: number): ['brt' | 'trambekat'
 const ortaBor = (els: AxoSection['els']): boolean => els.some((_, i) => !!ortaTur(els, i));
 /** Uchastka uzunligi: oʻrtadagi bekat boʻlsa — platforma va ikki uchidagi piyoda oʻtish joyi sigʻadigan 52 m */
 export const axoLG = (els: AxoSection['els']): number => ortaBor(els) ? 52 : LG0;
-const ZH: Record<string, number> = { front: .15, piy: .15, mebel: .15, yash: .15, velo: .08, park: 0, qat: 0, bus: 0, tram: .02, med: .15, ariq: 0, kanal: 0 };
+export const ZH: Record<string, number> = { front: .15, piy: .15, mebel: .15, yash: .15, velo: .08, park: 0, qat: 0, bus: 0, tram: .02, med: .15, ariq: 0, kanal: 0 };
 /** Zona ranglari — bir-biridan aniq ajralsin: gazon yashil, qatnov kulrang, piyoda iliq och, fasad oldi sargʻish, velo gʻishtrang, avtobus koʻkimtir */
 const ZC: Record<string, string> = { front: '#ecd09a', piy: '#ecdccb', mebel: '#c4ab88', yash: '#a5cc80', velo: '#d67a62', park: '#b4bbc9', qat: '#9299a8', bus: '#7d95d2', tram: '#cdb48c', med: '#a5cc80', ariq: '#8fc4e4', kanal: '#8fc4e4' };
 const UCOL: Record<string, string> = { V: '#3b82c4', K: '#8a6a4a', G: '#e0b020', E: '#d0453a', T: '#c2703a', A: '#6b7a8a', D: '#5aa0a0' };
 
 function rng(seed: number): () => number { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
-export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { scene: THREE.Scene; target: THREE.Vector3; span: number } {
+export function buildAxo(sec: AxoSection, style: AxoStyle, /** qaysi yon kuzatuvchiga yaqin (oʻsha bino shaffof); null — koʻcha ichidan: ikkala bino yaxlit, yer osti yoʻq */ nearRight: boolean | null = true): { scene: THREE.Scene; target: THREE.Vector3; span: number } {
   const scene = new THREE.Scene(), root = new THREE.Group(); scene.add(root);
   const LG = axoLG(sec.els), OB = ortaBor(sec.els), OT = [4, LG - 4]; tabloYangila();   // OT — platformaga oʻtish joylari (eni 4 m)
   const otish = (z: number, r = 2.6): boolean => OB && OT.some(o => Math.abs(z - o) < r);
@@ -39,9 +39,11 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
   const M = (c: string, o: Partial<THREE.MeshStandardMaterialParameters> = {}): THREE.MeshStandardMaterial => { const k = c + JSON.stringify(o); let m = mats.get(k); if (!m) { m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0, flatShading: true, ...o }); mats.set(k, m); } return m; };
   const clay = (c: string): string => maket ? new THREE.Color(c).lerp(new THREE.Color('#f4f2ee'), 0.55).getStyle() : c;
   const edge = new THREE.LineBasicMaterial({ color: maket ? '#9c978d' : '#34322e', transparent: true, opacity: maket ? 0.55 : 0.8 });
+  /** Koʻcha ichidan: uchastka takrorlanadi — ulangan joyidagi (z = 0 va LG) koʻndalang chiziqlar olinadi */
+  const choksiz = (g: THREE.BufferGeometry, z: number): void => { const p = g.getAttribute('position').array, q: number[] = [], ch = (v: number): boolean => Math.abs(v + z) < 0.05 || Math.abs(v + z - LG) < 0.05; for (let i = 0; i < p.length; i += 6) if (!(ch(p[i + 2]) && ch(p[i + 5]) && Math.abs(p[i + 2] - p[i + 5]) < 0.1)) q.push(...p.slice(i, i + 6)); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); };
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, opt: { cast?: boolean; recv?: boolean; edges?: boolean; parent?: THREE.Object3D } = {}): THREE.Mesh => {
     const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = opt.cast ?? true; me.receiveShadow = opt.recv ?? true; (opt.parent ?? root).add(me);
-    if (opt.edges ?? true) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), edge); me.add(e); }
+    if (opt.edges ?? true) { const eg = new THREE.EdgesGeometry(geo, 30); if (nearRight === null) choksiz(eg, z); me.add(new THREE.LineSegments(eg, edge)); }
     return me;
   };
   const box = (w: number, h: number, l: number, x: number, y: number, z: number, c: string, opt: Parameters<typeof add>[5] = {}): THREE.Mesh => add(new THREE.BoxGeometry(w, h, l), M(clay(c)), x + w / 2, y + h / 2, z + l / 2, opt);
@@ -49,7 +51,7 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
   const els = sec.els, rl = sec.rl; const zx: [number, number][] = []; let acc = 0; els.forEach(e => { zx.push([acc, acc + e[1]]); acc += e[1]; });
   const xL = -SB - BD, xR = rl + SB + BD;
   // ---- yer osti (kesilgan blok)
-  const under = new THREE.Group(); root.add(under); if (layered) under.position.y = -AXO_GAP;
+  const under = new THREE.Group(); root.add(under); if (nearRight === null) under.visible = false; if (layered) under.position.y = -AXO_GAP;
   add(new THREE.BoxGeometry(xR - xL, DEP, LG), M(maket ? '#e9e4da' : '#e6d9c1'), (xL + xR) / 2, -DEP / 2, LG / 2, { parent: under, cast: false, edges: true });
   // tuproq qatlamlari (old yuzada chiziqlar)
   for (let d = 0.6; d < DEP; d += 0.9) add(new THREE.BoxGeometry(xR - xL, 0.02, 0.02), M(maket ? '#d6d0c4' : '#cbbb9f'), (xL + xR) / 2, -d, -0.01, { parent: under, cast: false, edges: false });
@@ -88,7 +90,7 @@ export function buildAxo(sec: AxoSection, style: AxoStyle, nearRight = true): { 
     }
     for (let f = 1; f < (ghost ? 3 : floors); f++) add(new THREE.BoxGeometry(BD + 0.06, 0.12, LG + 0.06), M(maket ? '#e7e4de' : '#dcd8d0'), xc, f * 3.2, LG / 2, { parent: g, cast: false, edges: false });
   };
-  if (sec.bL > 0) bld(xL, Math.min(sec.bL, 6), -1, !nearRight); if (sec.bR > 0) bld(rl + SB, Math.min(sec.bR, 6), 1, nearRight);
+  if (sec.bL > 0) bld(xL, Math.min(sec.bL, 6), -1, nearRight === false); if (sec.bR > 0) bld(rl + SB, Math.min(sec.bR, 6), 1, nearRight === true);
   // ---- obyektlar
   /** Daraxt: turi — Akso qoidasi bilan (keng zonada bulut, ajratuvchida terak, torida tuxum) */
   const tree = (x: number, z: number, y: number, hm: number, tur: DaraxtTur, tus: number): void => { const g = buildDaraxt(tur, hm, tus, maket); g.position.set(x, y, z); root.add(g); };

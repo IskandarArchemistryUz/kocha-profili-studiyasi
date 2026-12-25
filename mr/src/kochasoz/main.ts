@@ -65,7 +65,7 @@ const READY_MODES = new Set(['A', 'B', 'C']);
 /* 14.11 (Iskandar, «qani?»): A Tarmoq — xaritada chizish (studiya: koʻcha chizish, sathlar, harakatni sinash, funksional rejim) */
 const BETA_MODES = new Set(['A', 'C']);
 const HIDDEN_MODES = new Set(['E']);
-const READY_VIEWS = new Set([0, 1, 2]);   // B: Kesim, Reja, Aksonometriya (saqlangan 7 — 24.12 dagi alohida «3D» — aksonometriyaga oʻtadi)
+const READY_VIEWS = new Set([0, 1, 2, 3, 4, 5, 6]);   // B: Kesim, Reja, Aksonometriya, koʻz balandligidan (3 piyoda, 4 bola, 5 velosipedchi, 6 haydovchi) (saqlangan 7 — 24.12 dagi alohida «3D» — aksonometriyaga oʻtadi)
 const ready = (id: BoardId) => BETA || READY_BOARDS.has(id);
 const SOON = () => tr('Tez orada');
 /** Shablon qiymatlari: tayyor boʻlmagan rejim tugmalariga belgi, B koʻrinishlaridan faqat tayyorlari */

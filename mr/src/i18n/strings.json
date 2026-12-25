@@ -12556,6 +12556,8 @@
 "${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": ["","${a} is locked: its size, shape and floors stay the same. To change them, select the building and unlock it.","${a}: здание заблокировано, размер, форма и этажи не меняются. Чтобы изменить, выберите здание и снимите замок."],
 "${a} qulflangan, unga tegilmadi.": ["","${a} is locked and was left unchanged.","${a}: заблокировано, не изменено."],
 "Oq tuman masofasi": ["","Fog distance","Расстояние тумана"],
-"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": ["","Surroundings fade fully into the background at this distance from the site boundary","На этом расстоянии от границы участка окружение полностью растворяется в фоне"]
+"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": ["","Surroundings fade fully into the background at this distance from the site boundary","На этом расстоянии от границы участка окружение полностью растворяется в фоне"],
+"Boshlangʻich joyga": ["","Back to the starting point","В начальную точку"],
+"Sudrab atrofga qarang, gʻildirak bilan koʻcha boʻylab yuring": ["","Drag to look around, scroll to walk along the street","Перетащите, чтобы осмотреться; колесо — движение вдоль улицы"]
 }
 }

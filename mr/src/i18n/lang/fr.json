@@ -12555,5 +12555,7 @@
 "${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": "${a} est verrouillé : sa taille, sa forme et ses niveaux ne changent pas. Pour les modifier, sélectionnez le bâtiment et déverrouillez-le.",
 "${a} qulflangan, unga tegilmadi.": "${a} est verrouillé et n'a pas été modifié.",
 "Oq tuman masofasi": "Distance du brouillard",
-"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "À cette distance de la limite de la parcelle, les alentours se fondent entièrement dans le fond"
+"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "À cette distance de la limite de la parcelle, les alentours se fondent entièrement dans le fond",
+"Boshlangʻich joyga": "Revenir au point de départ",
+"Sudrab atrofga qarang, gʻildirak bilan koʻcha boʻylab yuring": "Glissez pour regarder autour, molette pour avancer dans la rue"
 }

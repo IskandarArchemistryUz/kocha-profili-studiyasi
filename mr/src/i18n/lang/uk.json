@@ -12555,5 +12555,7 @@
 "${a} qulflangan: oʻlchami, shakli va qavatlari oʻzgarmaydi. Oʻzgartirish uchun binoni tanlab, qulfini oching.": "${a}: будівлю заблоковано, розмір, форма та поверхи не змінюються. Щоб змінити, виберіть будівлю і зніміть замок.",
 "${a} qulflangan, unga tegilmadi.": "${a}: заблоковано, не змінено.",
 "Oq tuman masofasi": "Відстань туману",
-"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "На цій відстані від межі ділянки оточення повністю розчиняється у тлі"
+"Atrof uchastka chegarasidan shu masofada butunlay fonga singadi": "На цій відстані від межі ділянки оточення повністю розчиняється у тлі",
+"Boshlangʻich joyga": "До початкової точки",
+"Sudrab atrofga qarang, gʻildirak bilan koʻcha boʻylab yuring": "Перетягніть, щоб озирнутися; колесо — рух уздовж вулиці"
 }
