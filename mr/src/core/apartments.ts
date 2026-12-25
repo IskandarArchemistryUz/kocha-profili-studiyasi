@@ -414,7 +414,7 @@ function planCtx(doc: PlanDoc, mix: number[]) {
   /** seksiya kaliti; null — turar joy emas (rejalanmaydi) */
   const keyOf = (si: number): string | null => {
     const s = all[si], b: PlanB = s.b; if (useDef(b.use).res <= 0 || b.floors - b.nonRes < 1) return null;
-    let key = G + '\u0001' + JSON.stringify([b.id, b.footprint, b.use, b.floors, b.nonRes, b.z0 ?? 0, b.gen?.kind ?? '', b.hall ?? null, b.gh ?? null, b.planEdit ?? null, blankEnds(doc, b.id), ...(b.bk ? [b.bk.y.q.map(q => [q[0], q[1]]), ...(b.bk.j ? [b.bk.j, b.bk.i, b.bk.dir, b.bk.L, b.bk.B, b.bk.x, b.bk.y0] : [])] : []), ...(b.tiers?.length ? [b.tiers] : []), ...(s.tq.length ? [s.tq.map(q => [q.f0, q.ring?.map(p => p.map(v => Math.round(v * 1000))) ?? 0])] : [])]);
+    let key = G + '\u0001' + JSON.stringify([b.id, b.footprint, b.use, b.floors, b.nonRes, b.z0 ?? 0, b.gen?.kind ?? '', b.hall ?? null, b.gh ?? null, b.planEdit ?? null, blankEnds(doc, b.id), ...(b.bk ? [b.bk.y.q.map(q => [q[0], q[1]]), ...(b.bk.j ? [b.bk.j, b.bk.i, b.bk.dir, b.bk.L, b.bk.B, b.bk.x, b.bk.y0, ...(b.bk.lsh ? [b.bk.lsh] : [])] : [])] : []), ...(b.tiers?.length ? [b.tiers] : []), ...(s.tq.length ? [s.tq.map(q => [q.f0, q.ring?.map(p => p.map(v => Math.round(v * 1000))) ?? 0])] : [])]);
     all.forEach((o, oi) => { const m = NB + s.out + o.out; if (oi !== si && o.bb[0] <= s.bb[2] + m && o.bb[2] >= s.bb[0] - m && o.bb[1] <= s.bb[3] + m && o.bb[3] >= s.bb[1] - m) key += '\u0001' + nbSig[oi]; });
     return hash2(key);
   };

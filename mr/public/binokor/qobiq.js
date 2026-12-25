@@ -9,7 +9,7 @@ const QB = (() => {
   const QT = BP.QT, YER = 450, PLITA = 180, TARTIB = ['K', 'O', 'H', 'C'], TOSIQ = BP.TOSIQ;
   const PLITA_C = '#e4e0d7', POL_C = '#d5cfc4', SOKOL_C = '#a9a39a', OQ = '#efebe3';
   const KT = new WeakMap(), kesh = (S, k, f) => { let m = KT.get(S); if (!m) KT.set(S, m = new Map()); if (!m.has(k)) m.set(k, f()); return m.get(k); };
-  const info = (S, f, q) => { const Q = BP.qS(S, q); return kesh(Q, 'I' + f + (q > 1 ? 2 : 1), () => BP.fasInfo(Q, f, q > 1 ? 'L2' : 'L1')); }, fasadlar = S => TARTIB.filter(f => S.fas[f]);
+  const info = (S, f, q) => { const Q = BP.qS(S, q); return kesh(Q, 'I' + f + (q > 1 ? 2 : 1), () => BP.fasInfo(Q, f, q > 1 ? 'L2' : 'L1')); }, fasadlar = S => LSH.tartib(S);
   const sath = (S, q) => kesh(S, 'z', () => { const R = [0]; S.M.levels.forEach(l => R.push(R[R.length - 1] + l.h)); return R; })[q - 1], tepaZ = S => sath(S, BP.nQ(S) + 1); // q-qavat poli va bino tepasi, ±0 dan
   const dun = (I, t, v) => BP.devorda(I, t, v), nuq = (g, s, k = QT) => [g.A[0] + g.d[0] * s + g.n[0] * k, g.A[1] + g.d[1] * s + g.n[1] * k];
   const romC = k => BP.ROM[k].c, yax = v => Math.round(v * 10) / 10;
@@ -214,5 +214,6 @@ const QB = (() => {
       R.push({ d, c: MT.ton(f.c || (f.m === 'q' && f.x ? MT.ortacha(f.x) : { s: '#a9c3cd', o: '#cfe0e6', y: '#8fa577' }[f.m] || '#c9c5bc'), kul), p: 'M' + Q.map(z => son(z[0]) + ' ' + son(z[1])).join('L') + 'Z' }); }); R.sort((x, y) => x.d - y.d); const J = []; R.forEach(x => { const o = J[J.length - 1]; if (o && o.c === x.c) o.p += x.p; else J.push({ c: x.c, p: x.p }); });
     return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" stroke="#6d6a65" stroke-width=".35" stroke-linejoin="round">${J.map(x => `<path d="${x.p}" fill="${x.c}"/>`).join('')}</svg>`; }
 
-  return { aksono, TARTIB, YER, PLITA, info, sath, tepaZ, halqa, kontur, chet, nuq, dun, shakl, romlar, balShakl, ichkarilat, kataklar, kataklar0, yuzalar, ustlar, ustYuz, ustunlar, ustunYuz, tom, plitalar, elYuz, balUstun, tuynukYuz, tosiqYuz, butalar, daraxt, balkonYuz, tegish, fasadlar, fasadga, dunyoga, ichki, yarim, quti, KOK };
+  const botiq = P => (L, x, y) => { let b = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) b = !b; return b; }; // nuqta istalgan, botiq burchakli shakl ichidami ham
+  return { botiq, aksono, TARTIB, YER, PLITA, info, sath, tepaZ, halqa, kontur, chet, nuq, dun, shakl, romlar, balShakl, ichkarilat, kataklar, kataklar0, yuzalar, ustlar, ustYuz, ustunlar, ustunYuz, tom, plitalar, elYuz, balUstun, tuynukYuz, tosiqYuz, butalar, daraxt, balkonYuz, tegish, fasadlar, fasadga, dunyoga, ichki, yarim, quti, KOK };
 })();

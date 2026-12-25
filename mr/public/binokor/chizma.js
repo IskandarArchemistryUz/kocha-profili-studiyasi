@@ -24,7 +24,7 @@ const CH = (() => {
 
   const balandlik = S => S.M.levels.reduce((s, l) => s + l.h, 0);
 
-  const FAS = S => ['K', 'H', 'O', 'C'].filter(f => S.fas[f]);
+  const FAS = S => ['K', 'H', 'O', 'C', 'I', 'J'].filter(f => S.fas[f]);
 
   /* ---------- fasad kataklari: element rejada va kesimda chizilishi uchun ---------- */
   const KT = new WeakMap(); // S oʻzgarmaydi (har amal yangi S beradi), shuning uchun kataklar bir marta hisoblanadi
