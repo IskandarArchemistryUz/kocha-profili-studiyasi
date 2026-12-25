@@ -1,0 +1,25 @@
+/* Yangi yil bezagi va asoschilar narxi (−40 %) belgisi — js/bayram.js */
+.st{--by:#d3203a}
+.by-cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.st .by-salom{margin:0 0 14px;font:600 clamp(18px,1.55vw,23px)/1.2 Archivo,system-ui,sans-serif;letter-spacing:-.015em;color:var(--by)}
+[data-theme=dark] .st .by-salom{color:#ff7183}
+/* «Narxlar» tugmasi */
+.st.th .mnav a.by-tugma{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 5px 0 16px;border-radius:12px;background:var(--by);color:#fff;font-weight:600;white-space:nowrap}
+.by-tugma .by-n{padding:0 9px;height:28px;border-radius:8px;background:#fff;color:var(--by);font:700 14px/28px Archivo,system-ui,sans-serif;letter-spacing:-.01em;animation:by-ur .7s 1.1s 2 cubic-bezier(.34,1.56,.64,1)}
+@keyframes by-ur{40%{transform:scale(1.16) rotate(-4deg)}}
+@media (max-width:900px){
+  .st.th .mnav a.by-tugma{position:relative;height:32px;padding:0 9px;border-radius:9px;gap:0}
+  .by-tugma .by-n{position:absolute;right:-8px;bottom:calc(100% - 8px);height:19px;padding:0 5px;border-radius:6px;font-size:11.5px;line-height:19px;box-shadow:0 0 0 1.5px var(--by)}
+}
+/* telefon: tugma sigʻishi uchun menyudagi boʻshliqlar torayadi (10 tilda) */
+@media (max-width:480px){
+  .st .mnav:has(.by-tugma){gap:8px!important}.st .mnav:has(.by-tugma)>span{display:none}
+  .st.th .mnav a.by-tugma{margin-left:auto;padding:0 7px}
+}
+@media (max-width:380px){
+  .st .mnav:has(.by-tugma){padding-left:16px!important;padding-right:16px!important}
+  .st .mnav:has(.by-tugma) .brand b{font-size:13px!important}
+}
+/* narxlar sahifasidagi belgi — oʻsha rangda */
+.st .pkf{background:var(--by)!important;color:#fff!important;font-size:15px!important;padding:9px 16px!important;border-radius:10px!important}
+@media (prefers-reduced-motion:reduce){.by-tugma .by-n{animation:none}}
