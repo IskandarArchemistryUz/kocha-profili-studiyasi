@@ -320,7 +320,7 @@
     }
     function proj(x, y, z) { return [X(x, y), Y(x, y, z)]; }
     var api = { c: c, X: X, Y: Y, wq: wq, ring: ring, ln: ln, css: css, mx: mx, lit: lit, eo: eo, c01: c01, QV: QV, bino: bino };
-    return { data: data, size: size, draw: draw, jonli: jonli, hit: hit, quyoshXY: function (t) { return sunPt(quyoshXom(t), RQ); }, ctx: c, proj: proj, archaXY: function () { return [X(AR[0], AR[1]), Y(AR[0], AR[1], AR[2])]; }, bino: function (i) { return B[i]; }, soni: function () { return B.length; } };
+    return { data: data, size: size, draw: draw, jonli: jonli, hit: hit, quyoshXY: function (t) { return sunPt(quyoshXom(t), RQ); }, ctx: c, proj: proj, bino: function (i) { return B[i]; }, soni: function () { return B.length; } };
   };
   window.Chizma.quyosh = quyosh;
 })();

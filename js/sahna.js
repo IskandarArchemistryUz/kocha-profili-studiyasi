@@ -7,7 +7,7 @@
   var sahna = $('.sahna'), cv = $('.sh-cv'), tunE = $('.sh-tun'), fr = $('.sh-fr'), ren = $('.sh-ren'), chiz = $('.sh-chiz'), algs = $$('.sh-alb img'), beats = $$('.beat'), rail = $('.sh-rail'), fv = $$('.fv button'), nums = $$('.nums b');
   var mm = function (q) { return !!(window.matchMedia && matchMedia(q).matches); };
   var KAM = mm('(prefers-reduced-motion: reduce)'), SENSOR = mm('(hover: none)');
-  var CH = Chizma(cv), W = 0, Hh = 0, dpr = 1, A = [], tayyor = false, mob = false, hzP = 0;
+  var CH = Chizma(cv), W = 0, Hh = 0, dpr = 1, A = [], tayyor = false, mob = false;
   var c01 = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; }, ss = function (t) { t = c01(t); return t * t * (3 - 2 * t); };
   var FASAD = 30, MTM = 15;
 
@@ -16,7 +16,6 @@
 
   function size() {
     W = sahna.clientWidth; Hh = sahna.clientHeight; dpr = Math.min(window.devicePixelRatio || 1, 2); mob = W <= 900; CH.size(W, Hh, dpr); key = ''; SOAT = mob ? 11.8 : 10; if (I < .4) soat = soatN = SOAT;
-    var hz = document.querySelector('.hz'); hzP = hz ? hz.getBoundingClientRect().bottom + scrollY : 0;
     A = [0];
     beats.forEach(function (b) { var r = b.getBoundingClientRect(); A.push(r.top + scrollY + r.height / 2 - innerHeight / 2); });
     A.push(yol.getBoundingClientRect().bottom + scrollY - innerHeight);
@@ -26,7 +25,7 @@
   /* kamera: oddiy holat va 9-qadamda bitta binoga yaqinlashish */
   function kamera(t, z) {
     var cw = Math.min(W, 1500), cl = (W - cw) / 2, k0, o;
-    if (mob) { var m = ss((t - .25) / .6); k0 = Math.min(W * 1.02 / 1085, Hh * (.52 - .06 * m) / 700); o = [W / 2, Hh * .31 + (Math.max(Hh * .68, window.BAYRAM && BAYRAM.past ? hzP + 392 * k0 : 0) - Hh * .31) * (1 - m) + 15 * k0]; }
+    if (mob) { var m = ss((t - .25) / .6); k0 = Math.min(W * 1.02 / 1085, Hh * (.52 - .06 * m) / 700); o = [W / 2, Hh * (.68 - .37 * m) + 15 * k0]; }
     else { var n = W <= 1100 ? 1 - ss((t - .25) / .6) : 0; k0 = Math.min(cw * .575 / 1085, (Hh - 70 - 52 * n) / 800); o = [cl + cw * .69, Hh * .515 + 30 * n + 15 * k0]; }
     if (z <= 0) return { ox: o[0], oy: o[1], k: k0, cx: 0, cy: 0 };
     var k1 = mob ? Math.min(Hh * .3 / 123, W * .8 / 108) : Math.min(Hh * .6 / 123, cw * .44 / 108), k = k0 * Math.pow(k1 / k0, z), q = (1 - k0 / k) / (1 - k0 / k1);
@@ -57,7 +56,10 @@
     s.rang = r(9.62, 9.85) * (1 - r(10.5, 10.75)); s.rad = l(9.55, 9.98); s.radA = 1 - r(10.42, 10.62); s.mtm = MTM;
     s.tun = dark() ? 1 : r(10.45, 10.8); s.chir = l(10.7, 11.25) * (1 - r(11.62, 11.85));
     if (dark() && !s.chir) s.chir = .16 * (h ? i(.7, 1) : t > 6 ? 1 : 0);
-    var by = window.BAYRAM; if (by && h) { var er = 1 - r(.12, .8); s.qish = (by.qor ? ss(i(.55, .95)) : 0) * er; s.archa = (by.archa ? c01(i(.74, 1)) : 0) * er; if (by.tun) { s.chir = .75 * i(.7, 1) * er + .16 * (1 - er); s.quy = 0; } }   /* yangi yil bezagi: scroll boshlangach qor eriydi */
+    if (window.BAYRAM && h) {   /* yangi yil bezagi (bayram.js): scroll boshlangach qor eriydi, archa yoʻqoladi */
+      var er = 1 - r(.12, .8); s.qish = ss(i(.55, .95)) * er; s.archa = i(.74, 1) * er;
+      if (dark()) { s.chir = .75 * i(.7, 1) * er + .16 * (1 - er); s.quy = 0; }
+    }
     s.ga = window.ALT ? ALT('ga') : 'ga'; s.verg = document.documentElement.lang === 'en' ? '.' : ',';
     var k = kamera(t, z); s.ox = k.ox; s.oy = k.oy; s.k = k.k; s.cx = k.cx; s.cy = k.cy; s.z = z;
     if (h && ajr.some(function (v) { return v > .004; })) s.ajr = ajr;
@@ -151,5 +153,5 @@
   addEventListener('load', function () { size(); kick(); });
 
   fetch(sahna.dataset.shahar).then(function (r) { return r.json(); }).then(function (j) { CH.data(j); size(); tayyor = true; T = Ts = prog(); if (Ts > .4) I = 1; kick(); yol.dataset.tayyor = '1'; }).catch(function () { /* chizmasiz: matn va tugmalar ishlaydi */ });
-  window.SAHNA = { kick: kick, chizma: CH, qayta: function () { I = KAM ? 1 : 0; i0 = 0; key = ''; kick(); }, holat: function () { return { T: T, Ts: Ts, I: I }; } };
+  window.SAHNA = { kick: kick, holat: function () { return { T: T, Ts: Ts, I: I }; } };
 })();

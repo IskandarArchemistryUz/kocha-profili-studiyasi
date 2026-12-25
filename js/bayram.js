@@ -1,63 +1,71 @@
-/* Yangi yil bezagi va asoschilar narxi (−40 %) belgisi. Bosh sahifada sahna.js dan OLDIN yuklanadi.
-   Bezak sahnaning oʻzida chiziladi (chizma.js: qish, archa); bu yerda — qor yogʻishi, salyut, salom va chegirma belgisi.
-   Harakat faqat ochilishda, bir necha soniya; keyin sahifa tinch turadi. */
+/* Yangi yil bezagi va asoschilar narxi (−40 %) belgisi. Bosh sahifada chizma.js va sahna.js dan OLDIN yuklanadi.
+   Kunduzgi mavzuda — qorli mahalla, tungi mavzuda — chiroqli kecha va salyut. Shahardagi qor va archani chizma.js chizadi
+   (qish, archa), bu yerda — qor yogʻishi, salyut, tabrik va «Narxlar» tugmasi. Harakat faqat ochilishda, keyin sahifa tinch.
+   Bezak TUGASH sanasida oʻzi yoʻqoladi; −40 % belgisi esa asoschilar paketlari (ilk 20 ta) tugaguncha turadi. */
 (function () {
   'use strict';
-  var BEZAK = { qor: { qor: 1, archa: 1 }, archa: { archa: 1 }, tun: { qor: 1, archa: 1, tun: 1 }, yoq: null };
-  var h = {}; location.hash.replace(/^#/, '').split('-').forEach(function (v, i) { h[i] = v; });
-  var bezak = h[0] in BEZAK ? h[0] : 'qor', narx = /^(osma|tugma|tasma|yoq)$/.test(h[1] || '') ? h[1] : 'osma';
-  window.BAYRAM = Object.assign({ past: narx === 'osma' }, BEZAK[bezak]); document.documentElement.classList.toggle('by-on', narx !== 'yoq');
-  if (bezak === 'tun') document.documentElement.dataset.theme = 'dark';
-  var L = {
-    salom: ['Yangi yilingiz bilan!', 'Happy New Year!', 'С Новым годом!'],
-    chaq: ['Birinchilardan boʻling', 'Be among the first', 'Успейте первыми'],
-    kim: ['Ilk 20 ta Loyiha paketi', 'First 20 project packs', 'Первые 20 пакетов'],
-    tasma: ['Loyiha paketi <b>−40 %</b>, birinchi 20 ta paketga', 'Project pack <b>−40%</b> for the first 20 packs', 'Пакет проекта <b>−40 %</b>, первые 20 пакетов'],
-    kor: ['Narxni koʻrish', 'See pricing', 'Смотреть цены'], yop: ['Yopish', 'Close', 'Закрыть']
+  var TUGASH = Date.parse('2027-01-15T00:00:00+05:00'), HTML = document.documentElement;
+  var KAM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var bezak = window.BAYRAM = Date.now() < TUGASH;
+  var SALOM = {
+    uz: 'Yangi yilingiz bilan!', en: 'Happy New Year!', ru: 'С Новым годом!', es: '¡Feliz Año Nuevo!', pt: 'Feliz Ano-Novo!',
+    fr: 'Bonne année !', az: 'Yeni iliniz mübarək!', uk: 'З Новим роком!', tr: 'Mutlu yıllar!', kk: 'Жаңа жылыңызбен!'
   };
-  function t(k) { return L[k][{ uz: 0, ru: 2 }[document.documentElement.lang] !== undefined ? { uz: 0, ru: 2 }[document.documentElement.lang] : 1]; }
-  function el(tag, cls, html) { var e = document.createElement(tag); e.className = cls; e.innerHTML = html || ''; return e; }
-  var KAM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), bor = [], oB = null;
-  function yoz() { bor.forEach(function (b) { b[0].innerHTML = t(b[1]); }); var x = document.querySelector('.by-tasma button'); if (x) x.setAttribute('aria-label', t('yop')); }
-  function m(k) { var s = document.createElement('span'); bor.push([s, k]); return s; }
+  var SHART = {
+    uz: 'Ilk 20 ta Loyiha paketi −40 %', en: 'First 20 project packages: −40%', ru: 'Первые 20 пакетов проекта: −40 %', es: 'Primeros 20 paquetes de proyecto: −40 %',
+    pt: 'Primeiros 20 pacotes de projeto: −40%', fr: '20 premiers forfaits projet : −40 %', az: 'İlk 20 layihə paketi: −40 %', uk: 'Перші 20 пакетів проєкту: −40 %',
+    tr: 'İlk 20 proje paketi: −%40', kk: 'Алғашқы 20 жоба пакеті: −40 %'
+  };
+  function tun() { return HTML.dataset.theme === 'dark'; }
+  function el(tag, cls) { var e = document.createElement(tag); e.className = cls; e.setAttribute('data-noi18n', ''); return e; }
 
-  function belgi() {
-    var a = document.querySelector('.mnav a[href="narxlar.html"]'), hz = document.querySelector('.hz'), st = document.querySelector('.st'); if (!a || !hz) return;
-    if (bezak !== 'yoq' && narx !== 'tasma') { var p = el('p', 'by-salom'); p.appendChild(m('salom')); hz.insertBefore(p, hz.firstChild); }
-    if (narx === 'yoq') return;
-    if (narx === 'osma') {
-      a.classList.add('by-osma'); a.appendChild(el('span', 'by-b', '−40 %'));
-      var y = el('span', 'by-y'), q = el('span', '', '<b>−40 %</b>'), e1 = document.createElement('em'), s1 = document.createElement('small'); e1.appendChild(m('chaq')); s1.appendChild(m('kim')); q.appendChild(e1); q.appendChild(s1); y.appendChild(q); a.appendChild(y);
-      var tel = el('a', 'by-tel', '<b>−40 %</b>'), o = document.createElement('span'), s2 = document.createElement('small'); tel.href = 'narxlar.html'; o.appendChild(m('chaq')); s2.appendChild(m('kim')); o.appendChild(s2); tel.appendChild(o); hz.appendChild(tel);
-    } else if (narx === 'tugma') { a.classList.add('by-tugma'); a.appendChild(el('span', 'by-n', '−40 %')); }
-    else {
-      var tas = el('div', 'by-tasma'), w = document.createElement('span'), g = document.createElement('b'); if (bezak !== 'yoq') { g.appendChild(m('salom')); w.appendChild(g); w.appendChild(document.createTextNode(' ')); } w.appendChild(m('tasma'));
-      var k = el('a', 'by-k'); k.href = 'narxlar.html'; k.appendChild(m('kor')); var x = el('button', '', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'); x.type = 'button'; x.onclick = function () { tas.remove(); dispatchEvent(new Event('resize')); };
-      tas.appendChild(w); tas.appendChild(k); tas.appendChild(x); st.insertBefore(tas, st.querySelector('.mnav')); st.classList.add('by-t'); oB = function () { st.style.setProperty('--byh', (tas.isConnected ? tas.offsetHeight : 0) + 'px'); }; addEventListener('resize', oB);
-    }
-    yoz(); if (oB) oB(); new MutationObserver(function () { yoz(); if (oB) oB(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-    /* 20 ta paket sotilib boʻlsa, belgi oʻzi yoʻqoladi */
-    try { fetch('https://api.archemistry.uz/pass/founders').then(function (r) { return r.json(); }).then(function (j) { if (j && j.left === 0) [].forEach.call(document.querySelectorAll('.by-y,.by-b,.by-n,.by-tel,.by-tasma'), function (e) { e.remove(); }); }).catch(function () {}); } catch (e) {}
+  var a = document.querySelector('.mnav a[href="narxlar.html"]'), hz = document.querySelector('.hz'), n = null, p = null;
+  if (a) {
+    n = el('span', 'by-n'); a.classList.add('by-tugma'); a.appendChild(n);
+    try { fetch('https://api.archemistry.uz/pass/founders').then(function (r) { return r.json(); }).then(function (j) { if (j && j.left === 0) { n.remove(); a.classList.remove('by-tugma'); } }).catch(function () {}); } catch (e) { /* belgi turaveradi */ }
   }
+  if (bezak && hz) { p = el('p', 'by-salom'); hz.insertBefore(p, hz.firstChild); }
+  function yoz() {
+    var l = SALOM[HTML.lang] ? HTML.lang : 'en';
+    if (n) { n.textContent = l === 'tr' ? '−%40' : l === 'en' || l === 'pt' ? '−40%' : '−40 %'; n.title = SHART[l]; }
+    if (p) p.textContent = SALOM[l];
+  }
+  yoz();
 
-  /* qor va salyut: alohida kanvas, tugagach oʻchadi */
-  function havo() {
-    var sahna = document.querySelector('.sahna'); if (!sahna || KAM || !window.BAYRAM || !(BAYRAM.qor || BAYRAM.tun)) return;
-    var cv = el('canvas', 'by-cv'); sahna.appendChild(cv); var W = sahna.clientWidth, H = sahna.clientHeight, d = Math.min(devicePixelRatio || 1, 2), c = cv.getContext('2d'), t0 = 0, UZ = 8, F = [], P = [], RANG = ['#ff5a6e', '#ffc94d', '#8b96f0', '#3fc4da', '#ffffff'], n = W < 900 ? 60 : 130, pt = 0;
-    cv.width = W * d; cv.height = H * d; c.scale(d, d);
-    for (var i = 0; i < n; i++) F.push({ x: Math.random() * W, y: -Math.random() * H * 1.1 - 10, r: 1.1 + Math.random() * 2.4, v: .13 + Math.random() * .16, f: Math.random() * 6.28 });
-    var OT = BAYRAM.tun ? [[3.1, .60, .20], [3.7, .84, .15], [4.3, .72, .11], [5.0, .92, .27], [5.5, .57, .13], [6.1, .78, .17]] : [];
+  /* qor va salyut: alohida kanvas, 8 soniyadan keyin oʻchadi; boshi — salyut boshlanadigan soniya */
+  var RANG = ['#ff5a6e', '#ffc94d', '#8b96f0', '#3fc4da', '#ffffff'], UZ = 8, cv = null;
+  function havo(boshi) {
+    var sahna = document.querySelector('.sahna'); if (cv) { cv.remove(); cv = null; } if (!bezak || !sahna || KAM) return;
+    var k = cv = el('canvas', 'by-cv'); sahna.appendChild(k);
+    var W = sahna.clientWidth, H = sahna.clientHeight, d = Math.min(devicePixelRatio || 1, 2), c = k.getContext('2d'), kech = tun(), t0 = 0, pt = 0, F = [], P = [];
+    k.width = W * d; k.height = H * d; c.scale(d, d);
+    for (var i = 0, soni = W < 900 ? 60 : 130; i < soni; i++) F.push({ x: Math.random() * W, y: -Math.random() * H * 1.1 - 10, r: 1.1 + Math.random() * 2.4, v: .13 + Math.random() * .16, f: Math.random() * 6.28 });
+    var OT = kech ? [[0, .60, .20], [.6, .84, .15], [1.2, .72, .11], [1.9, .92, .27], [2.4, .57, .13], [3, .78, .17]] : [];
     function kadr(now) {
-      if (!cv.isConnected) return; t0 = t0 || now; var s = (now - t0) / 1000, dt = Math.min(.05, s - pt); pt = s; c.clearRect(0, 0, W, H); if (s > UZ) { cv.remove(); return; }
-      var a = Math.min(1, s * 2) * Math.min(1, (UZ - s) / 2.2), tn = document.documentElement.dataset.theme === 'dark';
-      c.fillStyle = tn ? 'rgba(255,255,255,' + .8 * a + ')' : 'rgba(120,160,190,' + .62 * a + ')'; c.beginPath();
-      F.forEach(function (f) { f.y += f.v * H * dt * (1 + f.r * .15); var x = f.x + Math.sin(s * 1.1 + f.f) * 16, y = f.y > H + 6 ? -99 : f.y; c.moveTo(x + f.r, y); c.arc(x, y, f.r, 0, 6.2832); }); c.fill();
-      while (OT.length && s > OT[0][0]) { var o = OT.shift(), q = RANG[P.length % 5], q2 = RANG[(P.length + 2) % 5]; P.push({ t: s, x: o[1] * W, y: o[2] * H + 70, c: q, e: q2, R: Math.min(W, H) * (.11 + .05 * Math.random()) }); }
-      c.lineCap = 'round';
-      P.forEach(function (p) { var u = (s - p.t) / 1.7; if (u > 1) return; var e = 1 - Math.pow(1 - u, 3), al = Math.min(1, (1 - u) * 1.8); for (var j = 0; j < 40; j++) { var g = j % 2 ? 1 : .62, an = j / 40 * 6.2832, r1 = p.R * g * e, r0 = p.R * g * Math.max(0, e - .22 * (1 - u)), dy = 26 * u * u; c.beginPath(); c.moveTo(p.x + Math.cos(an) * r0, p.y + Math.sin(an) * r0 + dy); c.lineTo(p.x + Math.cos(an) * r1, p.y + Math.sin(an) * r1 + dy); c.globalAlpha = al; c.strokeStyle = j % 2 ? p.c : p.e; c.lineWidth = 2; c.stroke(); } c.globalAlpha = 1; });
-      requestAnimationFrame(kadr);
+      if (k !== cv) return; t0 = t0 || now; var s = (now - t0) / 1000, dt = Math.min(.05, s - pt); pt = s;
+      if (s > UZ) { k.remove(); cv = null; return; }
+      c.clearRect(0, 0, W, H);
+      var al = Math.min(1, s * 2) * Math.min(1, (UZ - s) / 2.2);
+      c.fillStyle = kech ? 'rgba(255,255,255,' + .8 * al + ')' : 'rgba(120,160,190,' + .62 * al + ')'; c.beginPath();
+      F.forEach(function (f) { f.y += f.v * H * dt * (1 + f.r * .15); if (f.y > H + 6) return; var x = f.x + Math.sin(s * 1.1 + f.f) * 16; c.moveTo(x + f.r, f.y); c.arc(x, f.y, f.r, 0, 6.2832); }); c.fill();
+      while (OT.length && s > boshi + OT[0][0]) { var o = OT.shift(); P.push({ t: s, x: o[1] * W, y: W > 900 ? o[2] * H + 70 : (.5 + o[2] * .3) * H, c: RANG[P.length % 5], e: RANG[(P.length + 2) % 5], R: Math.min(W, H) * (.11 + .05 * Math.random()) }); }
+      c.lineCap = 'round'; c.lineWidth = 2;
+      P.forEach(function (o) {
+        var u = (s - o.t) / 1.7; if (u > 1) return; var e = 1 - Math.pow(1 - u, 3); c.globalAlpha = Math.min(1, (1 - u) * 1.8);
+        for (var j = 0; j < 40; j++) {
+          var g = o.R * (j % 2 ? 1 : .62), an = j / 40 * 6.2832, r1 = g * e, r0 = g * Math.max(0, e - .22 * (1 - u)), dy = 26 * u * u;
+          c.beginPath(); c.moveTo(o.x + Math.cos(an) * r0, o.y + Math.sin(an) * r0 + dy); c.lineTo(o.x + Math.cos(an) * r1, o.y + Math.sin(an) * r1 + dy); c.strokeStyle = j % 2 ? o.c : o.e; c.stroke();
+        }
+      });
+      c.globalAlpha = 1; requestAnimationFrame(kadr);
     }
     requestAnimationFrame(kadr);
   }
-  belgi(); havo();
+  havo(3.1);   /* shahar 3,1 soniyada qurilib boʻladi (sahna.js), salyut shundan keyin */
+
+  var oldin = tun();
+  new MutationObserver(function () {
+    yoz(); if (tun() === oldin) return; oldin = tun();
+    if (oldin && scrollY < innerHeight / 2) havo(.3); else if (cv) { cv.remove(); cv = null; }   /* tungi rejim yoqildi — salyut bir marta */
+  }).observe(HTML, { attributes: true, attributeFilter: ['lang', 'data-theme'] });
 })();
