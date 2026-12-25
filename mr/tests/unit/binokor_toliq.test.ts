@@ -34,6 +34,19 @@ describe('Binoning toʻliq koʻrinishi alohida oqimda', () => {
     expect(chet(erkin)[1]).toBeGreaterThan(yuz + 1); expect(chet(G)[1]).toBeLessThan(yuz + .05); expect(chet(G)[0]).toBeCloseTo(chet(erkin)[0], 2);   // chap tomondagi boʻrtma joyida
     const oyna = (L: Toplam[]) => L.reduce((n, g) => n + (g.t === 's' || g.t === 'o' ? [...g.N].filter((v, i) => i % 9 === 0 && v > .9).length : 0), 0); expect(oyna(erkin)).toBeGreaterThan(20); expect(oyna(G)).toBe(0);
   });
+  it('L binoning uchi qoʻshniga tegib tursa, ichki hovli va ichki yon derazalari qoladi', () => {
+    const L = `Q(OQ.yasa({ x: [6000, 6000, 6000, 6000, 6000], y: [6000, 6000, 6000], qavat: 5 }), { a: 'burchak', t: 'O' }, shamol)`, erkin = hisobla(L, 250_000)!, B = bino(L);
+    /* oʻq boʻyicha (0 — x, 2 — hovli) qaragan oynalar yuzasi, tashqi devorga tegmaydiganlari */
+    const oyna = (G: Toplam[], oq: 0 | 2, ichki: (x: number) => boolean) => { let n = 0; for (const g of G) if (g.t === 's' || g.t === 'o') for (let i = 0; i < g.P.length; i += 9) if (Math.abs(g.N[i + oq]) > .9 && ichki(g.P[i])) n++; return n; };
+    const yon = oyna(erkin, 0, x => x > B.xl + 1 && x < B.xr - 1.5), G = hisobla(`Object.assign(${L}, { qosh: ['O'] })`, 250_000)!;
+    expect(yon).toBeGreaterThan(0); expect(oyna(G, 0, x => x > B.xl + 1 && x < B.xr - 1.5)).toBeGreaterThan(yon * .8);
+    expect(oyna(G, 2, () => true)).toBeGreaterThan(oyna(erkin, 2, () => true) * .8);
+  }, 60_000);
+  it('ogʻir fasad chegaraga sigʻmasa, yengilroq quriladi: bino fasadsiz qolmaydi, oʻlchami oʻzgarmaydi', () => {
+    const S = 'Q(S0, shamol)', toliq = hisobla(S, 1e9)!, chek = Math.round(soni(toliq) * .8), G = hisobla(S, chek);
+    expect(G).not.toBeNull(); expect(soni(G!)).toBeLessThanOrEqual(chek); expect(soni(G!)).toBeGreaterThan(soni(hisobla('S0', 1e9)!) * .5);
+    chet(G!).forEach((v, i) => expect(Math.abs(v - chet(toliq)[i])).toBeLessThan(.5)); expect(hisobla(S, 1e9)!.length).toBe(toliq.length); expect(soni(hisobla(S, 1e9)!)).toBe(soni(toliq));
+  }, 60_000);
   it('chegaradan oshsa ham, eskirgan yozuvda ham, buzuq yozuvda ham boʻsh javob keladi, toʻxtab qolmaydi', () => {
     expect(hisobla('S0', 100)).toBeNull(); const { k, m } = J('yoz(S0)'); expect(sora({ k: 'eski', m, chek: 150_000 })).toMatchObject({ k: 'eski', iz: k, G: null }); expect(sora({ k, m: '{buzuq', chek: 150_000 })).toEqual({ k, iz: '', G: null }); expect(sora({ k, m, chek: 150_000 }).G).not.toBeNull();
   });
