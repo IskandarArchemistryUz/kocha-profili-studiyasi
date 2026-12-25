@@ -1,5 +1,5 @@
 /* Yershunos — viloyat → tuman → mahalla qatlamlari (01.12.2026).
-   Yiriklik boʻyicha: kichik masshtabda viloyat chegaralari qalin, tuman chegaralari yaqinlashganda chiqadi, mahalla — zoom ≥ 10.
+   Ierarxiya: davlat → viloyat → tuman/shahar → mahalla; hammasi bitta topologiyadan (tools/yershunos/kal/chegaralar.py), mahalla — zoom ≥ 7,5.
    Mahalla chegaralari ikki manbadan (egasi qarori 01.12: «a + b»):
    (a) OpenStreetMap, admin_level=10 — mahalla_osm.geojson (faqat 13 birlikda bor: Namangan, Andijon, Fargʻona, Margʻilon shaharlari,
        Qumqoʻrgʻon va boshqalar 1–7 ta; hisob — tools/yershunos/aloqa/mahalla_geo.py). ODbL.
@@ -33,10 +33,10 @@
   for (var k0 in I18) if (!(k0 in D)) D[k0] = I18[k0];
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var OSM = null, OSMp = null, VIL = null, Y = { rows: [], ver: 0, ok: false }, DOC = 'ys_mahalla_v1', ZM = 9.5;
+  var OSM = null, OSMp = null, VIL = null, Y = { rows: [], ver: 0, ok: false }, DOC = 'ys_mahalla_v1', ZM = 7.5;
 
   /* ——— maʼlumot ——— */
-  function osmOl() { if (!OSMp) OSMp = fetch('mahalla_osm.geojson?v=20261201').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { OSM = j; return j; }).catch(function () { return null; }); return OSMp; }
+  function osmOl() { if (!OSMp) OSMp = fetch('mahalla_osm.geojson?v=20261201b').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { OSM = j; return j; }).catch(function () { return null; }); return OSMp; }
   function osmSoni(n) { return OSM ? OSM.features.filter(function (f) { return f.properties.u === n; }).length : null; }
   function yukSoni(n) { var y = Y.rows.find(function (r) { return r.u === n; }); return y ? y : null; }
   function birlashma() {
@@ -63,24 +63,37 @@
   }
 
   /* ——— xarita ——— */
+  /* Ierarxiya (pastdan yuqoriga): mahalla → tuman/shahar (uz-l) → viloyat → davlat → tanlangan birlik (uz-s0/uz-s).
+     Hammasi bitta topologiyadan (tools/yershunos/kal/chegaralar.py): viloyat va davlat — tumanlardan dissolve,
+     mahalla — oʻz birligi bilan kesilgan, shuning uchun chiziqlar ustma-ust tushadi, bir-biridan chiqmaydi.
+     Bir xil och rang; daraja qalinlik va shaffoflik bilan ajraladi. */
+  var Z = function (a) { return ['interpolate', ['linear'], ['zoom']].concat(a); };
   function qatlam() {
     if (typeof map === 'undefined' || !map.getSource('uz')) return false;
+    if (!map._ysUzl && map.getLayer('uz-l')) {
+      map._ysUzl = 1;
+      map.setLayoutProperty('uz-l', 'line-join', 'round');
+      map.setPaintProperty('uz-l', 'line-color', '#eaf7fb');
+      map.setPaintProperty('uz-l', 'line-opacity', Z([5, 0.3, 7, 0.55, 10, 0.8]));
+      map.setPaintProperty('uz-l', 'line-width', Z([5, 0.4, 8, 0.9, 12, 1.6]));
+    }
     if (!map.getSource('ys-vil') && VIL) {
       map.addSource('ys-vil', { type: 'geojson', data: VIL });
-      map.addLayer({ id: 'ys-vil', type: 'line', source: 'ys-vil', layout: { visibility: 'none', 'line-join': 'round' }, paint: { 'line-color': '#e9f6fb', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.8, 9, 0.55], 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.4, 9, 2.6] } }, 'uz-s0');
-      if (map.getLayer('uz-l')) map.setPaintProperty('uz-l', 'line-opacity', ['interpolate', ['linear'], ['zoom'], 5, 0.12, 6.5, 0.45]);
+      map.addLayer({ id: 'ys-vil', type: 'line', source: 'ys-vil', filter: ['!', ['has', 'd']], layout: { visibility: 'none', 'line-join': 'round' }, paint: { 'line-color': '#f4fbfd', 'line-opacity': Z([5, 0.75, 10, 0.9]), 'line-width': Z([5, 1.2, 8, 2, 12, 3]) } }, 'uz-s0');
+      map.addLayer({ id: 'ys-dav', type: 'line', source: 'ys-vil', filter: ['has', 'd'], layout: { visibility: 'none', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': Z([5, 2, 8, 3, 12, 4]) } }, 'uz-s0');
     }
     if (!map.getSource('ys-mh')) {
+      var tag = map.getLayer('uz-l') ? 'uz-l' : 'uz-s0';
       map.addSource('ys-mh', { type: 'geojson', data: birlashma() });
-      map.addLayer({ id: 'ys-mh-f', type: 'fill', source: 'ys-mh', minzoom: ZM, layout: { visibility: 'none' }, paint: { 'fill-color': '#000', 'fill-opacity': 0.01 } }, 'uz-s0');
-      map.addLayer({ id: 'ys-mh', type: 'line', source: 'ys-mh', minzoom: ZM, layout: { visibility: 'none' }, paint: { 'line-color': ['case', ['has', 'y'], '#f3c96b', '#ffffff'], 'line-opacity': ['interpolate', ['linear'], ['zoom'], ZM, 0.35, 13, 0.8], 'line-width': ['interpolate', ['linear'], ['zoom'], ZM, 0.5, 14, 1.6] } }, 'uz-s0');
+      map.addLayer({ id: 'ys-mh-f', type: 'fill', source: 'ys-mh', minzoom: ZM, layout: { visibility: 'none' }, paint: { 'fill-color': '#000', 'fill-opacity': 0.01 } }, tag);
+      map.addLayer({ id: 'ys-mh', type: 'line', source: 'ys-mh', minzoom: ZM, layout: { visibility: 'none', 'line-join': 'round' }, paint: { 'line-color': ['case', ['has', 'y'], '#f3c96b', '#ffffff'], 'line-opacity': Z([ZM, 0.3, 10, 0.5, 13, 0.75]), 'line-width': Z([ZM, 0.25, 10, 0.55, 14, 1.2]) } }, tag);
       map.on('click', 'ys-mh-f', function (e) { var p = e.features[0].properties; new maplibregl.Popup({ closeButton: false }).setLngLat(e.lngLat).setHTML('<div style="font:12px IBM Plex Sans,system-ui;color:#111"><b>' + esc(p.m || T('nomsiz')) + '</b><br>' + esc(T.nom(p.u)) + '<br><span style="color:#555">' + esc(T('Manba')) + ': ' + esc(p.s) + '</span></div>').addTo(map); });
     }
     return true;
   }
-  var LAY = ['ys-vil', 'ys-mh-f', 'ys-mh']; // nomlar — bosilganda (sahifa uslubida shrift/glyphs yoʻq)
+  var LAY = ['ys-vil', 'ys-dav', 'ys-mh-f', 'ys-mh']; // nomlar — bosilganda (sahifa uslubida shrift/glyphs yoʻq)
   function korinsin(on) {
-    if (on) { if (!VIL) { fetch('viloyatlar.geojson?v=20261201').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { VIL = j; if (j) { qatlam(); korinsin(ON); } }).catch(function () {}); } osmOl().then(function () { yangila(); }); }
+    if (on) { if (!VIL) { fetch('viloyatlar.geojson?v=20261201b').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { VIL = j; if (j) { qatlam(); korinsin(ON); } }).catch(function () {}); } osmOl().then(function () { yangila(); }); }
     if (!qatlam()) return;
     LAY.forEach(function (l) { if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', on ? 'visible' : 'none'); });
   }

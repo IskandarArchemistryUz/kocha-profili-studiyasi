@@ -49,6 +49,10 @@ for (const lang of ['uz', 'ru'] as const) {
     await expect(page.locator('#uzd .big')).toBeVisible({ timeout: 60_000 });
     // viloyat chegaralari qatlami
     await expect.poll(() => page.evaluate(() => (window as any).YSM._.vis('ys-vil')), { timeout: 20_000 }).toBe('visible');
+    expect(await page.evaluate(() => (window as any).YSM._.vis('ys-dav'))).toBe('visible');
+    // ierarxiya: mahalla tuman chizigʻi ostida, viloyat va davlat ustida
+    const ord = await page.evaluate(`map.getStyle().layers.map(l => l.id).filter(i => ['ys-mh', 'uz-l', 'ys-vil', 'ys-dav', 'uz-s0'].includes(i))`);
+    expect(ord).toEqual(['ys-mh', 'uz-l', 'ys-vil', 'ys-dav', 'uz-s0']);
     // OSM mahallalari bor tuman
     await page.evaluate(() => (window as any).YSM._.osm());
     await page.evaluate(() => (window as any).uzPick('Namangan shahri', false));
