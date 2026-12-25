@@ -30,7 +30,7 @@ OFERTA = {
  ('2. Xizmat tarkibi', 'ol', [
   '<b>Bepul qism:</b> brauzerda bajariladigan ishlar — hudud tanlash, uchastka chizish, koʻchalar, hajmlar, meʼyoriy hisoblar va boshqa amallar. Ular Foydalanuvchi qurilmasida hisoblanadi; «Joy va uchastka» qadamidan keyin hisob talab qilinadi.',
   '<b>Pullik qism:</b> tangalar (va ishga tushirilganda — obuna) — bulutga saqlash, sunʼiy idrok amallari, belgisiz eksport va narxlar sahifasida koʻrsatilgan boshqa amallar uchun.',
-  'Narxlar, tarif tarkibi va har amalning tanga qiymati <a href="narxlar.html">archemistry.uz/narxlar.html</a> va <a href="narxlar-batafsil.html">narxlar-batafsil.html</a> sahifalarida eʼlon qilinadi va ofertaning ajralmas qismi hisoblanadi.']),
+  'Narxlar, tarif tarkibi va har amalning tanga qiymati <a href="narxlar.html">archemistry.uz/narxlar.html</a> sahifasida eʼlon qilinadi va ofertaning ajralmas qismi hisoblanadi.']),
  ('3. Narx va toʻlov', 'ol', [
   'Narxlar Oʻzbekiston soʻmida koʻrsatiladi. Toʻlov Payme, Click yoki Multicard orqali Uzcard, Humo, Visa, Mastercard va shu tizimlar qabul qiladigan boshqa kartalar bilan amalga oshiriladi. Xorijiy karta bilan toʻlashda summa soʻmda hisoblanadi; valyuta ayirboshlashni karta bergan bank amalga oshiradi.',
   'Toʻlov tizim tomonidan tasdiqlangan paytdan xizmat koʻrsatilgan hisoblanadi: tangalar hisobga qoʻshiladi (obuna — yoqiladi).',
@@ -65,7 +65,7 @@ OFERTA = {
  ('2. Scope of the Service', 'ol', [
   '<b>Free part:</b> work performed in the browser — choosing the area, drawing the site, streets, massing, normative calculations and other operations. They are computed on the User’s device; an account is required after the “Site and plot” step.',
   '<b>Paid part:</b> credits (and, once launched, subscriptions) — for cloud saving, AI operations, unwatermarked export and other operations listed on the pricing page.',
-  'Prices, plan contents and the credit cost of each operation are published at <a href="narxlar.html">archemistry.uz/narxlar.html</a> and <a href="narxlar-batafsil.html">narxlar-batafsil.html</a> and form an integral part of this offer.']),
+  'Prices, plan contents and the credit cost of each operation are published at <a href="narxlar.html">archemistry.uz/narxlar.html</a> and form an integral part of this offer.']),
  ('3. Price and payment', 'ol', [
   'Prices are stated in Uzbek soʻm. Payment is made via Payme, Click or Multicard with Uzcard, Humo, Visa, Mastercard and other cards accepted by these systems. When paying with a foreign card the amount is charged in soʻm; currency conversion is performed by the card-issuing bank.',
   'The service is deemed rendered once the payment is confirmed by the payment system: credits are added to the account (or the subscription is activated).',
@@ -100,7 +100,7 @@ OFERTA = {
  ('2. Состав Сервиса', 'ol', [
   '<b>Бесплатная часть:</b> работа в браузере — выбор территории, построение участка, улицы, объёмы, нормативные расчёты и другие операции. Они выполняются на устройстве Пользователя; после шага «Место и участок» требуется учётная запись.',
   '<b>Платная часть:</b> монеты (и, после запуска, подписка) — для облачного хранения, операций искусственного интеллекта, экспорта без водяного знака и других операций, указанных на странице цен.',
-  'Цены, состав тарифов и стоимость каждой операции в монетах публикуются на страницах <a href="narxlar.html">archemistry.uz/narxlar.html</a> и <a href="narxlar-batafsil.html">narxlar-batafsil.html</a> и являются неотъемлемой частью оферты.']),
+  'Цены, состав тарифов и стоимость каждой операции в монетах публикуются на странице <a href="narxlar.html">archemistry.uz/narxlar.html</a> и являются неотъемлемой частью оферты.']),
  ('3. Цена и оплата', 'ol', [
   'Цены указаны в узбекских сумах. Оплата производится через Payme, Click или Multicard картами Uzcard, Humo, Visa, Mastercard и другими картами, принимаемыми этими системами. При оплате иностранной картой сумма списывается в сумах; конвертацию выполняет банк, выпустивший карту.',
   'Услуга считается оказанной с момента подтверждения платежа платёжной системой: монеты зачисляются на счёт (подписка — активируется).',
