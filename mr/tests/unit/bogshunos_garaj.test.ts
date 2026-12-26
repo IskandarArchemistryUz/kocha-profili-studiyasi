@@ -50,6 +50,8 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   const outline = model.qatlam.findIndex(q => q.n === 'Yer osti avtoturargohi' && q.lt === 'uzuq');
   expect.soft(model.shakl.some(s => s.q === outline && s.t === 'pl' && s.yopiq)).toBe(true);
   expect.soft(sheet.svg).toContain('stroke="#245fa6" stroke-width="0.7" stroke-dasharray="1.4 .8"');
+  expect(sheet.svg.match(/<path [^>]*stroke="#245fa6"[^>]*stroke-dasharray="2 1"/g)).toHaveLength(1);
+  expect(model.shakl.filter(s => s.q === outline && s.t === 'pl' && s.yopiq)).toHaveLength(1);
   const trunkLayer = (p: XY) => model.shakl.find(s => s.t === 'ay' && s.r === 0.12 && s.c[0] === p[0] && s.c[1] === p[1])!.q;
   expect.soft(new Set([points[0], points[1], points[3]].map(trunkLayer)).size).toBe(3);
   const remote = ring.map(([x,y]) => F.toGeo([x + 2000, y]));
