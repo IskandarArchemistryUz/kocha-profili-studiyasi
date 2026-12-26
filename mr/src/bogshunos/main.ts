@@ -62,7 +62,7 @@ const KEY = scoped('bg:state');
 const DEF_OPT: AnOpt = { canalStrip: 12, shore: 10, noise: 40, s: [0.35, 0.45], k: 2 };
 let S: St = { v: 2, c: [69.2797, 41.3111], z: 14, step: 1, site: null, opt: { ...DEF_OPT }, chosen: 'C', author: '', layer: 'cls', dataKey: null };
 let data: BgData | null = null, A: Analysis | null = null, V: Record<string, Variant> | null = null;
-let geo: { trees?: unknown; classes?: unknown; slope?: unknown; v?: Record<string, unknown>; plant?: unknown } = {};
+let geo: { trees?: Extract<WOut, { t: 'analyzed' }>['geo']['trees']; garages?: Extract<WOut, { t: 'analyzed' }>['geo']['garages']; classes?: unknown; slope?: unknown; v?: Record<string, unknown>; plant?: unknown } = {};
 let PLT: Extract<WOut, { t: 'planted' }>['P'] | null = null;
 /** dastur taklifi (tahlildan): bogʻ turi, maydon va tashrif sonidan */
 let SUG: { prog: Prog; sportNeed: number; why: string } | null = null;
@@ -368,7 +368,7 @@ async function runAnalyze(): Promise<void> {
   busy = tr('Tahlil…'); V = null; MODR = null; sheets = []; render();
   const m = await ask({ t: 'analyze', site: S.site, data, opt: S.opt });
   busy = '';
-  if (m.t === 'analyzed') { SUG = m.sug ?? null; FIXED = m.fixed ?? []; A = m.A; geo = { trees: m.geo.trees, classes: m.geo.classes, slope: m.geo.slope }; } else if (m.t === 'error') toast(m.msg);
+  if (m.t === 'analyzed') { SUG = m.sug ?? null; FIXED = m.fixed ?? []; A = m.A; geo = { trees: m.geo.trees, garages: m.geo.garages, classes: m.geo.classes, slope: m.geo.slope }; } else if (m.t === 'error') toast(m.msg);
   render(); paint();
 }
 
@@ -491,7 +491,9 @@ function stepMods(): Node[] {
   else if (cur === 'ekish') {
     if (!PLT) body.push(kutNote(busy || tr('Ekish rejasi hisoblanmoqda…')));
     else { const P = PLT; body.push(
-      sec('Mavjud daraxtlar'), row(tr('Saqlanadi'), fmt(P.counts.saqlanadi)), row(tr('Koʻchiriladi (< 40 sm)'), fmt(P.counts.kochiriladi), 'T'), row(tr('Yoʻl suriladi (≥ 40 sm)'), fmt(P.counts.yol_suriladi), 'N'), row(tr('Kesiladi — Ailanthus'), fmt(P.counts.kesiladi), 'T'),
+      sec('Mavjud daraxtlar'), row(tr('Saqlanadi'), fmt(P.counts.saqlanadi)), row(P.hasGarageTrees ? tr('Mavjud — koʻchiriladi') : tr('Koʻchiriladi (< 40 sm)'), fmt(P.counts.kochiriladi), 'T'), row(tr('Yoʻl suriladi (≥ 40 sm)'), fmt(P.counts.yol_suriladi), 'N'), row(P.hasGarageTrees ? tr('Mavjud — kesiladi') : tr('Kesiladi — Ailanthus'), fmt(P.counts.kesiladi), 'T'),
+      ...(P.counts.protect ? [row(tr('Saqlanishi shart obyektlar'), fmt(P.counts.protect))] : []),
+      ...(P.counts.review ? [row(tr('tekshirilsin'), fmt(P.counts.review))] : []),
       sec('Yangi ekish'), row(tr('Daraxtlar / buta guruhlari'), `${P.nTrees} / ${P.nShrubs}`), row(tr('Toj qoplami'), `${fmt(P.canopy0, 1)} → ${fmt(P.canopy1, 1)} %`, 'A'), row(tr('Mahalliy turlar'), `${fmt(P.native)} %`), row(tr('Kam suv talab qiladigan'), `${fmt(P.lowWater)} %`),
       row(tr('R22: eng koʻp tur'), `${P.r22.sp[0]} ${fmt(P.r22.sp[1], 1)} %`, P.r22.ok ? '✓' : '✗'),
       sec('Turlar'), h('table', { class: 'bg-tab' }, ...P.mix.slice(0, 12).map(x => h('tr', {}, h('td', {}, h('i', {}, x.lat)), h('td', {}, String(x.nNew))))),
@@ -743,7 +745,7 @@ async function open3d(): Promise<void> {
   const Yd = mrX.yard, pl = (k: string) => (Yd?.play ?? []).filter(p => p.kind === k).reduce((t, p) => t + p.area, 0);
   // 2-tur (egasi: «Bogʻshunos varianti ham shu 3D ga»): 5-bosqichdan boshlab, variant bor boʻlsa — variant (yoʻllar, zonalar, ekish); aks holda Master reja hovlisi
   const vv = S.step >= 5 && V ? geo.v?.[S.chosen] as { paths: unknown; prog: unknown; furn: unknown } | undefined : undefined, vName = vv ? (V![S.chosen]?.name ?? S.chosen) : '';
-  const variant = vv ? { name: vName, paths: vv.paths, prog: vv.prog, pave: (vv as { pave?: unknown }).pave, furn: vv.furn, plant: geo.plant, exist: geo.trees, pcol: PROG_COL, tcol: TIER_COL } as import('./mr3d').VarIn : undefined;
+  const variant = vv ? { name: vName, paths: vv.paths, prog: vv.prog, pave: (vv as { pave?: unknown }).pave, furn: vv.furn, plant: geo.plant, exist: geo.trees && { ...geo.trees, features: geo.trees.features.filter(f => !f.properties.garage) }, pcol: PROG_COL, tcol: TIER_COL } as import('./mr3d').VarIn : undefined;
   const v0 = vv ? V![S.chosen] : null;
   const facts: [string, string][] = vv && v0 ? [[tr('Seksiyalar'), fmt(mrX.blds.length)], [tr('Aholi'), fmt(mrX.pop)], [tr('Koʻkalamzor'), `${fmt(v0.m.greenPct, 1)} %`], [tr('Yoʻllar'), `${fmt(v0.m.pathLen)} m`], [S.site?.ua ? `${tr('Maydonchalar')} (${pNorm().playTab})` : tr('Maydonchalar (4-jadval)'), `${fmt(progPlay(v0))} / ${fmt(mrX.pop * pNorm().playSum)} m²`]]
     : Yd ? [[tr('Seksiyalar'), fmt(mrX.blds.length)], [tr('Aholi'), fmt(mrX.pop)], [tr('Maysa'), `${fmt(Yd.areas.green)} m²`], [tr('Maydonchalar'), `${fmt(Yd.areas.play)} m²`], [tr('Bolalar'), `${fmt(pl('bolalar'))} m²`], [tr('Sport'), `${fmt(pl('sport'))} m²`]] : [];
@@ -1163,7 +1165,7 @@ async function initMap(mlP = loadMapLibre()): Promise<void> {
 function addLayers(): void {
   // variant qatlamlari (bg-v…) soddalashtirilmaydi: aks holda xarita halqa va yoylarni 0,2–0,9 m xato bilan koʻpburchak qilib chizadi
   const m = map!; const add = (id: string) => m.addSource(id, { type: 'geojson', data: empty as never, ...(id.startsWith('bg-v') ? { tolerance: 0 } : {}) });
-  ['bg-cls', 'bg-slope', 'bg-trees', 'bg-vbase', 'bg-vprog', 'bg-vpath', 'bg-vpave', 'bg-vmark', 'bg-vfurn', 'bg-vpts', 'bg-new', 'bg-mod', 'bg-site', 'bg-draw', 'bg-kl'].forEach(add);
+  ['bg-cls', 'bg-slope', 'bg-garages', 'bg-trees', 'bg-vbase', 'bg-vprog', 'bg-vpath', 'bg-vpave', 'bg-vmark', 'bg-vfurn', 'bg-vpts', 'bg-new', 'bg-mod', 'bg-site', 'bg-draw', 'bg-kl'].forEach(add);
   for (const id of ['bg-mry', 'bg-myl', 'bg-myt', 'bg-mrb', 'bg-mrbt']) m.addSource(id, { type: 'geojson', data: empty as never });
   m.addLayer({ id: 'bg-mry', type: 'fill', source: 'bg-mry', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': 0.95, 'fill-outline-color': ['coalesce', ['get', 'o'], ['get', 'c']] } } as never);
   m.addLayer({ id: 'bg-myl', type: 'line', source: 'bg-myl', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 0.4, 19, 1.6] } } as never);
@@ -1188,7 +1190,8 @@ function addLayers(): void {
   m.addLayer({ id: 'bg-vmark', type: 'line', source: 'bg-vmark', minzoom: 15, paint: { 'line-color': ['case', ['==', ['get', 'k'], 'safe'], '#e2763c', '#ffffff'], 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.5, 19, 1.8], 'line-opacity': 0.95 } } as never);
   m.moveLayer('bg-vfire', 'bg-vmark');
   m.addLayer({ id: 'bg-vfurn', type: 'fill', source: 'bg-vfurn', paint: { 'fill-color': ['get', 'c'], 'fill-outline-color': '#ffffff', 'fill-opacity': 0.95 } } as never);
-  m.addLayer({ id: 'bg-trees', type: 'circle', source: 'bg-trees', paint: { 'circle-color': ['case', ['==', ['get', 'inv'], 1], '#d62828', ['>=', ['get', 'd'], 40], '#3f7a3c', '#8db77a'], 'circle-opacity': 0.7, 'circle-radius': mpxE(['max', 1.5, ['/', ['get', 'c'], 2]], v => ['max', 1.5, v]) } } as never);
+  m.addLayer({ id: 'bg-garages', type: 'line', source: 'bg-garages', paint: { 'line-color': '#245fa6', 'line-width': 2, 'line-dasharray': [4, 2] } });
+  m.addLayer({ id: 'bg-trees', type: 'circle', source: 'bg-trees', filter: ['!', ['has', 'garage']], paint: { 'circle-color': ['case', ['==', ['get', 'inv'], 1], '#d62828', ['>=', ['get', 'd'], 40], '#3f7a3c', '#8db77a'], 'circle-opacity': 0.7, 'circle-radius': mpxE(['max', 1.5, ['/', ['get', 'c'], 2]], v => ['max', 1.5, v]) } } as never);
   m.addLayer({ id: 'bg-new', type: 'circle', source: 'bg-new', paint: { 'circle-color': ['coalesce', ['get', 'col'], '#9fcf86'], 'circle-opacity': 0.72, 'circle-stroke-color': ['coalesce', ['get', 'ed'], '#2f5e33'], 'circle-stroke-width': 1, 'circle-radius': mpxE(['/', ['get', 'c'], 2], v => ['max', 2, v]) } } as never);
   m.addLayer({ id: 'bg-newf', type: 'circle', source: 'bg-new', filter: ['!=', ['get', 'fc'], ''], paint: { 'circle-color': ['get', 'fc'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 0.8, 'circle-radius': mpxE(['/', ['get', 'c'], 6], v => ['max', 1.5, v]) } } as never);
   m.addLayer({ id: 'bg-vpts', type: 'circle', source: 'bg-vpts', paint: { 'circle-color': ['case', ['==', ['get', 't'], 'item'], '#151413', ['==', ['get', 't'], 'fix'], ['case', ['==', ['get', 'k'], 'haykal'], '#c8102e', '#e9b949'], '#ffffff'], 'circle-stroke-color': ['case', ['==', ['get', 't'], 'fix'], '#ffffff', '#151413'], 'circle-stroke-width': ['case', ['==', ['get', 't'], 'fix'], 2, 1.5], 'circle-radius': ['case', ['==', ['get', 't'], 'item'], 7, ['==', ['get', 't'], 'fix'], ['case', ['==', ['get', 'k'], 'haykal'], 8, 5], ['==', ['get', 'main'], 1], 6, 4] } } as never);
@@ -1200,6 +1203,10 @@ function addLayers(): void {
   m.addLayer({ id: 'bg-mrb-t', type: 'symbol', source: 'bg-mrbt', minzoom: 15, layout: { 'text-field': ['get', 'lb'], 'text-size': 12, 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true }, paint: { 'text-color': '#2b2926', 'text-halo-color': '#ffffff', 'text-halo-width': 1.2 } } as never);
   // Master reja hovlisi (jihozlar, sport chiziqlari) variant zonalari ustida koʻrinsin
   m.moveLayer('bg-mry', 'bg-vpath-c'); m.moveLayer('bg-myl', 'bg-vpath-c');
+  m.addLayer({ id: 'bg-garage-trees', type: 'circle', source: 'bg-trees', filter: ['has', 'garage'], paint: {
+    'circle-color': ['match', ['get', 'garage'], 'protect', '#a22078', 'review', '#485c72', 'kochiriladi', '#b5651d', '#c52c42'],
+    'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-radius': 5,
+  } });
   m.addLayer({ id: 'bg-site', type: 'line', source: 'bg-site', paint: { 'line-color': '#d62828', 'line-width': 2.6 } } as never);
   m.addLayer({ id: 'bg-kl', type: 'line', source: 'bg-kl', paint: { 'line-color': '#151413', 'line-width': 2, 'line-dasharray': [4, 1.5, 1, 1.5] } } as never);
   m.addLayer({ id: 'bg-draw', type: 'line', source: 'bg-draw', paint: { 'line-color': '#d62828', 'line-width': 2, 'line-dasharray': [2, 1.5] } } as never);
@@ -1214,7 +1221,9 @@ function paint(): void {
   const st = S.step, an = st === 3, vv = st >= 5 && geo.v?.[S.chosen] as { paths: unknown; prog: unknown; pts: unknown } | undefined;
   setData('bg-cls', an && S.layer === 'cls' ? geo.classes : empty);
   setData('bg-slope', an && S.layer === 'slope' ? geo.slope : empty);
-  setData('bg-trees', (an && S.layer === 'trees') || st === 4 || st >= 5 ? geo.trees : empty);
+  const showInventory = (an && S.layer === 'trees') || st >= 4;
+  setData('bg-trees', showInventory ? geo.trees : empty);
+  setData('bg-garages', showInventory ? geo.garages : empty);
   const md = st >= 6 && st <= 9 ? mod() : null;
   setData('bg-new', st === 6 || (st === 7 && md === 'ekish') || st === 8 ? geo.plant : empty);
   setData('bg-mod', md && (md === 'kesim' || md === 'fauna' || md === 'tarmoq') ? modGeo[md] : empty);
@@ -1258,9 +1267,18 @@ function renderLegend(): void {
   if (MODR && S.step >= 6 && mod() === 'tarmoq') L.splice(0, L.length, ...MODR.nets.routes.map(r => [r.c, r.n] as [string, string]), ['#f2c230', 'Yoritkich'], ['#d62828', tf('Yoritkich daraxtga < ${n} m', { n: lampTree(S.site?.ua) })]);
   if (MODR && S.step >= 6 && mod() === 'kesim') L.splice(0, L.length, ['#151413', 'Kesim chizigʻi'], ...MODR.shore.map(x => [x.c, x.n] as [string, string]));
   if (!L.length && mrX?.yard && S.step < 5) L.push(['#fbfaf7', 'Seksiyalar (Master reja, qavat soni)'], [YC.green, 'Maysa'], [YC.paving, 'Qoplama'], [YC.paths, 'Yoʻlaklar'], [YC.bolalar, 'Bolalar maydonchasi'], [YC.kattalar, 'Kattalar dam olish joyi'], [YC.sport, 'Sport maydonchasi'], [YC.jihoz, 'Jihozlar'], ['#6f9e4e', 'Daraxtlar']);
+  const standardEntries = L.length;
+  if (geo.garages?.features.length && ((S.step === 3 && S.layer === 'trees') || S.step >= 4)) {
+    const actions = new Set(geo.trees?.features.map(f => f.properties.garage));
+    L.push(['#245fa6', 'Yer osti avtoturargohi']);
+    if (actions.has('kochiriladi')) L.push(['#b5651d', 'Mavjud — koʻchiriladi']);
+    if (actions.has('kesiladi')) L.push(['#c52c42', 'Mavjud — kesiladi']);
+    if (actions.has('protect')) L.push(['#a22078', 'Saqlanishi shart obyektlar']);
+    if (actions.has('review')) L.push(['#485c72', 'tekshirilsin']);
+  }
   legendEl.hidden = !L.length || !S.site;
   const raw = S.step >= 6 && !!MODR && ['fauna', 'tarmoq', 'kesim'].includes(mod() ?? '');
-  legendEl.replaceChildren(...L.map(([c, n]) => h('div', {}, h('i', { style: `background:${c}` }), raw ? n : tr(n))), h('div', { class: 'src' }, h('i', { style: 'background:#d62828;height:3px' }), tr('Loyiha chegarasi')));
+  legendEl.replaceChildren(...L.map(([c, n], i) => h('div', {}, h('i', { style: i < standardEntries ? `background:${c}` : i === standardEntries ? `border-top:2px dashed ${c};height:0` : `background:${c};width:10px;border-radius:50%` }), raw && i < standardEntries ? n : tr(n))), h('div', { class: 'src' }, h('i', { style: 'background:#d62828;height:3px' }), tr('Loyiha chegarasi')));
 }
 function fit(duration = 600): void {
   if (!map || !S.site) return;

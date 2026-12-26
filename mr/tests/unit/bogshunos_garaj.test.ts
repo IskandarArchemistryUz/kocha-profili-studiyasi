@@ -1,3 +1,4 @@
+import { handle, type WOut } from '../../src/bogshunos/worker';
 import { inventoryBalance } from '../../src/bogshunos/garaj';
 import { expect, it } from 'vitest';
 import { etalon, hovliMalumot, OPT } from './bog_lib';
@@ -101,6 +102,20 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   const total = quantities({ C: all, DO: full.DO.A, PL: planting, N: null, hovli: true });
   expect(total.find(x => x.k === 'kochirish')?.q).toBe(1);
   expect(total.find(x => x.k === 'kesish')?.q).toBe(1);
+  // Panel va xarita uchun brauzer oladigan haqiqiy xabarlarni tekshiramiz.
+  const messages: WOut[] = [], collect = (m: WOut) => { messages.push(m); };
+  handle({ t: 'analyze', site, data, opt: OPT }, collect);
+  handle({ t: 'design' }, collect);
+  handle({ t: 'plant', chosen: 'A' }, collect);
+  expect(messages.filter(m => m.t === 'error')).toEqual([]);
+  const geo = messages.find(m => m.t === 'analyzed')!.geo;
+  const panel = messages.find(m => m.t === 'planted')!.P;
+  const parkSite = { ...site, src: 'MR park:1' };
+  const park = buildAlbom({ ...only, site: parkSite }).find(s => s.id === 'saqlash');
+  expect.soft(geo.trees).toHaveProperty('features.length', 4);
+  expect.soft(geo).toHaveProperty('garages.features.length', 1);
+  expect.soft(panel.counts).toMatchObject({ kesiladi: 1, kochiriladi: 1, protect: 1, review: 1, saqlanadi: 0 });
+  expect.soft(park?.svg ?? '').toMatch(/>Jami \(reyestr\)<\/text><text[^>]*>4<\/text>/);
   const ua = { ...all, ua: true };
   expect(quantities({ C: ua, DO: full.DO.A, PL: null, N: null, hovli: true }).some(x => ['kochirish', 'kesish'].includes(x.k))).toBe(false);
   expect(qc(ua, full.A, full.DO.A, { hovli: true }).filter(r => r.n === 'Yer osti avtoturargohi').map(r => [r.k, r.v])).toEqual([['tekshirilsin', '4']]);

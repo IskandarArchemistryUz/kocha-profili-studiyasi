@@ -9,6 +9,7 @@ import { design, VARS, type DesignOut } from './design';
 import { targets } from './od';
 import { buildAlbom, planArt, type AlbomSrc } from './albom';
 import { dxfModel, type DxfModel } from './dxfmodel';
+import { inventoryBalance } from './garaj';
 import { toGeo } from './geojson';
 import { plant, type Planting } from './planting';
 import { TPAL, symOf } from './symbols';
@@ -50,12 +51,12 @@ export interface ModOut {
   smeta: Smeta; /** smeta bandi → [nomi, birligi, manbasi] interfeys tilida */ nom: Record<string, [string, string, string]>; /** hudud maydoni, m² (aniq poligondan) */ m2: number;
 }
 export type WOut =
-  | { t: 'analyzed'; A: Analysis; geo: { trees: unknown; classes: unknown; slope: unknown }; fixed?: { name: string; t: string }[]; sug?: { prog: Prog; sportNeed: number; why: string } }
+  | { t: 'analyzed'; A: Analysis; geo: { trees: ReturnType<ReturnType<typeof toGeo>['trees']>; garages: ReturnType<ReturnType<typeof toGeo>['garages']>; classes: unknown; slope: unknown }; fixed?: { name: string; t: string }[]; sug?: { prog: Prog; sportNeed: number; why: string } }
   | { t: 'designed'; V: Record<string, Variant>; geo: Record<string, unknown>; why: string[] }
   | { t: 'planArt'; svg: string; w: number; h: number }
   | { t: 'albom'; sheets: { id: string; title: string; svg: string; w: number; h: number }[] }
   | { t: 'dxf'; M: DxfModel }
-  | { t: 'planted'; P: Omit<Planting, 'decisions' | 'trees' | 'shrubs'> & { nTrees: number; nShrubs: number }; geo: unknown }
+  | { t: 'planted'; P: Omit<Planting, 'decisions' | 'trees' | 'shrubs' | 'counts'> & { counts: ReturnType<typeof inventoryBalance>['counts']; hasGarageTrees: boolean; nTrees: number; nShrubs: number }; geo: unknown }
   | { t: 'modul'; M: ModOut; geo: { kesim: unknown; fauna: unknown; tarmoq: unknown } }
   | { t: 'edited'; V: Variant; geo: unknown; vert: VSum }
   | { t: 'assorted'; warn: string[] }
@@ -105,7 +106,7 @@ export function handle(m: WIn, out: (m: WOut) => void = post): void {
         hovliHave = { bolalar: area(CC.G, pl), kattalar: z('kattalar'), sport: area(CC.G, ex), xojalik: z('xojalik') }; }
       const sug = isHovli() ? suggestHovli(hovliPop, hovliHave, A.areaHa, ((n) => ({ play: n.play, tab: n.playTab }))(parkNorm(site, true))) : suggest(site.kind, A.areaHa, A.visitors.N1, { pitch: area(C.G, ex), play: C.playgrounds.length, tarixiy: !!site.tarixiy });
       if (isHovli()) hovliProg = sug.prog;
-      out({ t: 'analyzed', A, geo: { trees: G.trees(C), classes: G.classes(C, cls), slope: G.slope(C) }, sug, fixed: (C.fixed ?? []).map(f => ({ name: f.name, t: f.t })) });
+      out({ t: 'analyzed', A, geo: { trees: G.trees(C), garages: G.garages(data), classes: G.classes(C, cls), slope: G.slope(C) }, sug, fixed: (C.fixed ?? []).map(f => ({ name: f.name, t: f.t })) });
     } else if (m.t === 'design') {
       if (!site || !data || !C || !A) throw new Error('Avval tahlil');
       const T = targets(C, data), G = toGeo(site), V: Record<string, Variant> = {}, geo: Record<string, unknown> = {}; EDITS = {};
@@ -116,7 +117,7 @@ export function handle(m: WIn, out: (m: WOut) => void = post): void {
       const DO = ed(m.chosen); if (!site || !C || !A || !cls || !DO) throw new Error('Avval variantlar');
       const P = plantE(m.chosen, DO), F = frame(site.origin);
       const { decisions, trees, shrubs, ...rest } = P; void decisions;
-      out({ t: 'planted', P: { ...rest, nTrees: trees.length, nShrubs: shrubs.length }, geo: { type: 'FeatureCollection', features: [...trees.map(t => ({ type: 'Feature', properties: { c: t.crown, lat: t.sp.lat, g: t.sp.g, z: t.zone, col: TPAL[symOf(t.sp)][0], ed: TPAL[symOf(t.sp)][1], fc: PHEN[t.sp.lat]?.fc ?? '' }, geometry: { type: 'Point', coordinates: F.toGeo(t.p) } })), ...shrubs.map(s => ({ type: 'Feature', properties: { c: 6, lat: s.sp.lat, g: 'buta', z: 'buta', col: TPAL.butaGuruh[0], ed: TPAL.butaGuruh[1], fc: PHEN[s.sp.lat]?.fc ?? '' }, geometry: { type: 'Point', coordinates: F.toGeo(s.p) } }))] } });
+      out({ t: 'planted', P: { ...rest, counts: inventoryBalance(C, P).counts, hasGarageTrees: !!C.garageTrees?.length, nTrees: trees.length, nShrubs: shrubs.length }, geo: { type: 'FeatureCollection', features: [...trees.map(t => ({ type: 'Feature', properties: { c: t.crown, lat: t.sp.lat, g: t.sp.g, z: t.zone, col: TPAL[symOf(t.sp)][0], ed: TPAL[symOf(t.sp)][1], fc: PHEN[t.sp.lat]?.fc ?? '' }, geometry: { type: 'Point', coordinates: F.toGeo(t.p) } })), ...shrubs.map(s => ({ type: 'Feature', properties: { c: 6, lat: s.sp.lat, g: 'buta', z: 'buta', col: TPAL.butaGuruh[0], ed: TPAL.butaGuruh[1], fc: PHEN[s.sp.lat]?.fc ?? '' }, geometry: { type: 'Point', coordinates: F.toGeo(s.p) } }))] } });
     } else if (m.t === 'edits') {
       if (!site || !C || !D[m.chosen]) throw new Error('Avval variantlar');
       EDITS[m.chosen] = m.edits; const DO = ed(m.chosen)!;

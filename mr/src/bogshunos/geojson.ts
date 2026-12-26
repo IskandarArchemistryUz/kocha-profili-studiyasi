@@ -2,9 +2,10 @@
  * Bogʻshunos — natijalarni xarita (MapLibre) uchun GeoJSON ga: mahalliy metr → WGS84 (core/geo frame).
  * Cheklovlar va nishab — toʻr niqobidan kontur (grid.contour) orqali poligonlar.
  */
+import { garageInventory, garageRings, type GarageAction } from './garaj';
 import { frame } from '../core/geo';
 import type { LngLat } from '../core/doc';
-import type { BgSite, Ring, Variant, XY } from './types';
+import type { BgData, BgSite, Ring, Variant, XY } from './types';
 import type { Ctx } from './analyze';
 import { contour, distLine } from './grid';
 import { furnById, FCATS } from './library';
@@ -32,7 +33,18 @@ export function toGeo(site: BgSite) {
   return {
     g,
     boundary: (): FC => fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring(site.boundary)] } }]),
-    trees: (C: Ctx): FC => fc(C.trees.map(t => ({ type: 'Feature', properties: { sp: t.sp, d: t.d, c: t.c, h: t.h, inv: t.sp === 'Yuksak aylant' ? 1 : 0 }, geometry: { type: 'Point', coordinates: g(t.p) } }))),
+    trees: (C: Ctx) => {
+      const point = (t: BgData['trees'][number], garage?: GarageAction) => ({
+        type: 'Feature' as const, properties: { sp: t.sp, d: t.d, c: t.c, h: t.h, inv: t.sp === 'Yuksak aylant' ? 1 : 0, ...(garage ? { garage } : {}) },
+        geometry: { type: 'Point' as const, coordinates: g(t.p) },
+      });
+      const features = C.trees.map(t => point(t));
+      for (const { tree, action } of garageInventory(C).rows) features.push(point(tree, action));
+      return { type: 'FeatureCollection' as const, features };
+    },
+    garages: (data: BgData): FC => fc(garageRings(data).filter(r => r.length >= 3).map(r => ({
+      type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ring(r) },
+    }))),
     classes: (C: Ctx, cls: Uint8Array): FC => { const out: unknown[] = []; for (const v of [0, 1, 2]) { const m = C.G.u8(); for (let k = 0; k < C.G.n; k++) m[k] = cls[k] === v ? 1 : 0; out.push(...maskFC(C, m, { c: v })); } return fc(out); },
     slope: (C: Ctx): FC => { const out: unknown[] = []; const B: [number, number, number][] = [[0, 5, 0], [5, 8, 1], [8, 12, 2], [12, 999, 3]]; for (const [a, b, v] of B) { const m = C.G.u8(); for (let k = 0; k < C.G.n; k++) m[k] = C.site[k] && !C.water[k] && ((C.S[k] > a && C.S[k] <= b) || (a === 0 && C.S[k] === 0)) ? 1 : 0; out.push(...maskFC(C, m, { c: v })); } return fc(out); },
     variant: (V: Variant): { paths: FC; prog: FC; pts: FC; furn: FC; marks: FC; pave: FC } => ({

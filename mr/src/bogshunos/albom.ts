@@ -7,6 +7,7 @@
 import type { BgSite, MPoly, Variant, XY } from './types';
 import { bbox, area, len } from './grid';
 import { REGISTRY_CITE } from './load';
+import { garageRings, inventoryBalance } from './garaj';
 import { plant } from './planting';
 import { ASSORT, ASSORT_CITE, PHEN } from './assort';
 import { csym, symOf } from './symbols';
@@ -124,7 +125,8 @@ function bogAlbom(S: AlbomSrc): AlbomSheet[] {
     }, rel ? SC.map(c => ({ t: 'fill' as const, c: c[2], l: c[3] })) : []);
     const DC: [number, number, string, string][] = [[0, 20, '#c9dcb4', '< 20 sm'], [20, 40, '#8db77a', '20–40 sm'], [40, 60, '#4f8a4c', '40–60 sm'], [60, 999, '#2c5a2f', '≥ 60 sm']];
     g += mod(2, 'Mavjud daraxtlar', A.trees.n ? `${fmt(A.trees.n)} daraxt, ${A.trees.species} tur; ≥ 40 sm — ${fmt(A.trees.big40)}` : 'daraxtlar roʻyxati yoʻq, joyida xatlov kerak', P => {
-      let s = base(S, P, { paths: true }); for (const [a, b, c] of DC) for (const t of C.trees) if (t.d >= a && t.d < b) { const [x, y] = P.p(t.p); s += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(Math.max(0.35, Math.max(1.5, t.c / 2) * P.k))}" fill="${c}" fill-opacity=".85"/>`; }
+      const inventory = C.garageTrees?.length ? [...C.trees, ...C.garageTrees] : C.trees;
+      let s = base(S, P, { paths: true }); for (const [a, b, c] of DC) for (const t of inventory) if (t.d >= a && t.d < b) { const [x, y] = P.p(t.p); s += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(Math.max(0.35, Math.max(1.5, t.c / 2) * P.k))}" fill="${c}" fill-opacity=".85"/>`; }
       return s + border(S, P, 0.5);
     }, DC.map(c => ({ t: 'dot' as const, c: c[2], l: `dbh ${c[3]}` })));
     g += mod(3, 'Mavjud yoʻllar va kirishlar', `${C.paths.length} ta chiziq, ${fmt(C.paths.reduce((s, p) => s + len(p.g), 0))} m (OSM)`, P => {
@@ -221,19 +223,36 @@ function bogAlbom(S: AlbomSrc): AlbomSheet[] {
     }
     /* 10. Daraxtlarni saqlash rejasi — ekish moduli qarorlari bilan */
     const PLT = PLT0!;
-    if (C.trees.length) {
-      const r = PL, P = proj(siteBB(S, 8), r), D = PLT.decisions, CC = PLT.counts;
-      const COL: Record<string, string> = { kochiriladi: '#b5651d', yol_suriladi: '#7a3fa8', kesiladi: RED };
+    if (C.trees.length || C.garageTrees?.length) {
+      const r = PL, P = proj(siteBB(S, 8), r), D = PLT.decisions;
+      const { counts: CC, rows } = inventoryBalance(C, PLT);
+      const COL: Record<string, string> = { kochiriladi: '#b5651d', yol_suriladi: '#7a3fa8', kesiladi: RED, protect: '#a22078', review: '#485c72' };
       let m = plan(S, V, P, { gates: false }).replace(/<circle[^>]*fill-opacity="\.25"\/>/g, '');
-      C.trees.forEach((t, i) => { const [x, y] = P.p(t.p), rr = Math.max(0.5, Math.max(1.5, t.c / 2) * P.k), c = D[i];
+      if (rows.length) for (const ring of garageRings(S.data)) {
+        m += `<path d="${P.d([ring])}" fill="none" stroke="#245fa6" stroke-width=".45" stroke-dasharray="2 1"/>`;
+      }
+      const drawTree = (t: typeof S.data.trees[number], c: string) => {
+        const [x, y] = P.p(t.p), rr = Math.max(0.5, Math.max(1.5, t.c / 2) * P.k);
+        if (c === 'protect' || c === 'review') {
+          m += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(rr)}" fill="${COL[c]}" fill-opacity=".75" stroke="${COL[c]}" stroke-width=".3"/>`;
+          return;
+        }
         if (c === 'saqlanadi') m += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(rr)}" fill="${K.green2}" fill-opacity=".6" stroke="#4f7a45" stroke-width=".1"/>`;
         else if (c === 'yol_suriladi') m += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(rr)}" fill="${K.green2}" fill-opacity=".6" stroke="${COL[c]}" stroke-width=".45"/>`;
-        else m += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(rr)}" fill="none" stroke="${COL[c]}" stroke-width=".3"/>` + L(x - rr * 0.7, y - rr * 0.7, x + rr * 0.7, y + rr * 0.7, COL[c], 0.3) + L(x - rr * 0.7, y + rr * 0.7, x + rr * 0.7, y - rr * 0.7, COL[c], 0.3); });
+        else m += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(rr)}" fill="none" stroke="${COL[c]}" stroke-width=".3"/>` + L(x - rr * 0.7, y - rr * 0.7, x + rr * 0.7, y + rr * 0.7, COL[c], 0.3) + L(x - rr * 0.7, y + rr * 0.7, x + rr * 0.7, y - rr * 0.7, COL[c], 0.3);
+      };
+      C.trees.forEach((t, i) => drawTree(t, D[i]));
+      for (const { tree, action } of rows) drawTree(tree, action);
       let g = clip(r, m) + north(r.x + r.w - 6, r.y + 2) + scaleBar(r.x + 4, r.y + r.h - 8, P);
       const x2 = X2, w2 = W2;
-      const t = table(x2, W.y, [['Qaror', w2 - 26], ['Soni', 26, 'r']], [['Saqlanadi', fmt(CC.saqlanadi)], ['Koʻchiriladi (dbh < 40 sm, T)', fmt(CC.kochiriladi)], [`Saqlanadi, yoʻl suriladi (≥ 40 sm, ${ua ? 'п. 8.2.5' : '480-band'})`, fmt(CC.yol_suriladi)], ['Kesiladi — Ailanthus (invaziv, T)', fmt(CC.kesiladi)], ['Jami (reyestr)', fmt(C.trees.length)]]);
-      g += T(x2, W.y - 2, 'Daraxtlar balansi', { s: 3, w: 700 }) + t.g + legB(g, x2, W.y + t.h + 6, [{ t: 'dot', c: K.green2, s: '#4f7a45', l: 'Saqlanadi' }, { t: 'dot', c: K.green2, s: COL.yol_suriladi, l: 'Saqlanadi — yoʻl suriladi' }, { t: 'x', c: COL.kochiriladi, l: 'Koʻchiriladi' }, { t: 'x', c: RED, l: 'Kesiladi (Ailanthus)' }, { t: 'line', c: RED, l: 'Loyiha chegarasi' }]).g;
-      g += para(x2, W.y + t.h + 40, w2, `Ziddiyat — daraxt yangi qattiq qoplama, sport maydoni yoki amfiteatr ostida va mavjud yoʻlda emas. Kesish va koʻchirish rasmiy tartibi (moratoriy, kompensatsion ekish) alohida rasmiylashtiriladi. Ildiz zonasi 12 × dbh, 2–15 m (A, BS 5837:2012).`, 2.3, 1.4, K.mut).g + para(x2, W.y + W.h - 10, w2, REGISTRY_CITE, 1.9, 1.3, K.mut).g;
+      const t = table(x2, W.y, [['Qaror', w2 - 26], ['Soni', 26, 'r']], [['Saqlanadi', fmt(CC.saqlanadi)], [rows.length ? 'Koʻchiriladi' : 'Koʻchiriladi (dbh < 40 sm, T)', fmt(CC.kochiriladi)], [`Saqlanadi, yoʻl suriladi (≥ 40 sm, ${ua ? 'п. 8.2.5' : '480-band'})`, fmt(CC.yol_suriladi)], [rows.length ? 'Kesiladi' : 'Kesiladi — Ailanthus (invaziv, T)', fmt(CC.kesiladi)],
+        ...(CC.protect ? [['Saqlanishi shart obyektlar', fmt(CC.protect)]] : []), ...(CC.review ? [['Tekshirilsin', fmt(CC.review)]] : []),
+        ['Jami (reyestr)', fmt(C.trees.length + rows.length)]]);
+      const legendTrees = legB(g, x2, W.y + t.h + 6, [{ t: 'dot', c: K.green2, s: '#4f7a45', l: 'Saqlanadi' }, { t: 'dot', c: K.green2, s: COL.yol_suriladi, l: 'Saqlanadi — yoʻl suriladi' }, { t: 'x', c: COL.kochiriladi, l: 'Koʻchiriladi' }, ...(CC.kesiladi || !rows.length ? [{ t: 'x' as const, c: RED, l: rows.length ? 'Kesiladi' : 'Kesiladi (Ailanthus)' }] : []),
+        { t: 'dot', c: COL.protect, l: 'Saqlanishi shart obyektlar' }, { t: 'dot', c: COL.review, l: 'Tekshirilsin' },
+        { t: 'dash', c: '#245fa6', l: 'Yer osti avtoturargohi' }, { t: 'line', c: RED, l: 'Loyiha chegarasi' }]);
+      g += T(x2, W.y - 2, 'Daraxtlar balansi', { s: 3, w: 700 }) + t.g + legendTrees.g;
+      g += para(x2, W.y + t.h + (rows.length ? Math.max(40, legendTrees.h + 10) : 40), w2, `Ziddiyat — daraxt yangi qattiq qoplama, sport maydoni yoki amfiteatr ostida va mavjud yoʻlda emas. Kesish va koʻchirish rasmiy tartibi (moratoriy, kompensatsion ekish) alohida rasmiylashtiriladi. Ildiz zonasi 12 × dbh, 2–15 m (A, BS 5837:2012).`, 2.3, 1.4, K.mut).g + para(x2, W.y + W.h - 10, w2, REGISTRY_CITE, 1.9, 1.3, K.mut).g;
       push('saqlash', 'Daraxtlarni saqlash rejasi', g, `1:${fmt(P.N)}`);
     }
     /* 11. Ekish rejasi va vedomost */
