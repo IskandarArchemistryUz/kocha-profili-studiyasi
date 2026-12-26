@@ -8,3 +8,8 @@ Navbatda 7 bogʻ va bog_lib orqali 5 hovlining A, B, C oʻlchovi, soʻng mustaqi
 
 1. 36 ta variant oʻlchandi. PNG sxemalar vektor maʼlumotlaridan Chrome canvas orqali chizildi. tarmoq.ts da toʻr tashqarisidagi balandlik, bir ustunli toʻr va nol xarajatli manzil uchun 3 ta sinov avval yiqildi, endi oʻtdi. Bosqichdan soʻng 36 reja geometriyasi va JSON bir xil. PNG baytlari har doim bir xil emas, rasmlar koʻzdan kechirildi.
 2. 5 m surish takrorlandi. YT 1 B da markazdan 20 m dan uzoqdagi 27 daraxtdan 16 tasi avvalgi nuqtada qolmadi. #763 sabab tahrir va ekish oqimiga tegilmadi. Keyingi qadam sport va sokin maydon orasini tekshirish.
+
+3. YT 1 B da 4,26 m masofa takrorlandi. Sport maydoni chetigacha masofa mavjud sokinlik bahosiga qoʻshildi, nazorat ham shu manbani hisoblaydi. Sinov qizil → yashil. Birinchi urinish bogʻlarga ham tegdi. Doira MR hovlisi bilan cheklandi, endi faqat 08A va 08B geometriyasi oʻzgardi. 09 va 12 da faqat tekshiruv qoʻshildi. Sport oʻrinbosari, kafe va kengaytirilgan yoʻl ochiq.
+4. «Maydon» tahriridan keyin V.prog.maydon yoʻq. edits.ts #763 da band.
+5. Parkda V.pave berilmaydi. design.ts va edits.ts band, hovli tasmalari tekshirilishi kerak.
+Navbatda haqiqiy yoʻl orqali zina va kirish nazorati.

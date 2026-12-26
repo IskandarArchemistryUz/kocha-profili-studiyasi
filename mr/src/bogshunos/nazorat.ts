@@ -81,8 +81,9 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { norm?: ParkNorm; h
   if (fx.length) add('Saqlanadigan obyektlar (haykal, favvora)', hit.length ? `band qilingan: ${hit.map(f => f.name).join(', ')}` : `${fx.length} ta — tegilmagan`, hit.length ? 'xato' : 'ok', 'T', 'joyi oʻzgarmaydi, atrofi boʻsh qoladi');
   // 4. qulaylik va xavfsizlik
   const loud = B.filter(b => ELEM[b.el].noise === 2), quiet = B.filter(b => ELEM[b.el].noise === 0 && ELEM[b.el].grp === 'sokin');
-  const clash = quiet.filter(q => loud.some(l => Math.hypot(l.p[0] - q.p[0], l.p[1] - q.p[1]) < 35));
-  if (loud.length && quiet.length) add('Shovqinli va sokin elementlar orasi', clash.length ? `${clash.length} ta sokin element 35 m dan yaqin` : '≥ 35 m', clash.length ? 'ogoh' : 'ok', 'T');
+  const pitches = opt.hovli ? C.pitches.flat() : [];
+  const clash = quiet.filter(q => mpolyDist(q.p, pitches) < 35 || loud.some(l => Math.hypot(l.p[0] - q.p[0], l.p[1] - q.p[1]) < 35));
+  if ((loud.length || pitches.length) && quiet.length) add('Shovqinli va sokin elementlar orasi', clash.length ? `${clash.length} ta sokin element 35 m dan yaqin` : '≥ 35 m', clash.length ? 'ogoh' : 'ok', 'T');
   const ns = B.filter(b => ELEM[b.el].ns), off = ns.filter(b => { const x = bearing(b.a) > 90 ? bearing(b.a) - 180 : bearing(b.a); return x < -75 || x > 20; });
   if (ns.length) add('Sport maydonlari oʻqi', off.length ? `${nm(off.map(b => b.el))} — shimol–janubdan ogʻgan` : 'shimol–janub oraligʻida', off.length ? 'ogoh' : 'ok', 'A', 'xalqaro qoʻllanmalar: 285°–20°');
   // 22.12: masofa element chetidan uy devorigacha aniq oʻlchanadi; hovlida bu meʼyor (N, xato), bogʻda — oʻxshashlik boʻyicha (P, ogohlantirish)
