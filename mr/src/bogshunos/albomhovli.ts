@@ -1,4 +1,3 @@
-import { garageInventory } from './garaj';
 /**
  * Bogʻshunos · hovli albomi (22.12.2026, egasi: «albom va smeta»). Master rejadan kelgan hovli uchun A3 varaqlar.
  *
@@ -9,6 +8,7 @@ import { garageInventory } from './garaj';
  *  · yuzalar vektordan (balans.ts), narxlar kitobi va tekshiruvlar paneldagi bilan bitta manbadan;
  *  · mazmunsiz varaq chiqmaydi, belgilarda faqat rejada bor narsa.
  */
+import { garageInventory, garageRings } from './garaj';
 import type { MPoly, Ring, Variant, XY } from './types';
 import { bbox, chaikin, distSeg, ptInPoly, simplify } from './grid';
 import { plant, type Planting } from './planting';
@@ -456,12 +456,10 @@ export function hovliAlbom(S0: AlbomSrc): AlbomSheet[] {
     const counts: Record<string, number> = { ...D.counts, protect: garage.counts.protect, review: garage.counts.review };
     counts.kesiladi += garage.counts.kesiladi;
     counts.kochiriladi += garage.counts.kochiriladi;
-    QR.protect = ['#7a3fa8', 'Loyiha oʻzgartirilsin'];
+    QR.protect = ['#a22078', 'Saqlanishi shart obyektlar'];
     QR.review = ['#485c72', 'Tekshirilsin'];
-    if (garage.rows.length) for (const f of S.data.osm) {
-      if (f.k === 'mr' && f.v === 'yer_osti' && f.kind === 'pg') {
-        for (const pg of f.g as MPoly) g += `<path d="${P.d(pg)}" fill="none" stroke="#245fa6" stroke-width=".45" stroke-dasharray="2 1"/>`;
-      }
+    if (garage.rows.length) for (const ring of garageRings(S.data)) {
+      g += `<path d="${P.d([ring])}" fill="none" stroke="#245fa6" stroke-width=".45" stroke-dasharray="2 1"/>`;
     }
     const drawTree = (t: typeof S.data.trees[number], d: string) => {
       const [x, y] = P.p(t.p), r = Math.max(0.6, Math.max(1.5, t.c / 2) * P.k), c = QR[d]?.[0] ?? K.mut;
@@ -474,7 +472,7 @@ export function hovliAlbom(S0: AlbomSrc): AlbomSheet[] {
     C.trees.forEach((t, i) => drawTree(t, D.decisions[i]));
     for (const { tree, action } of garage.rows) drawTree(tree, action);
     const ks = Object.keys(QR).filter(k => counts[k] > 0);
-    varaq('saqlash', 'Mavjud daraxtlar', g + chegara(P), [J([['Qaror', 70], ['Soni', 24, 'r']], [...ks.map(k => [QR[k][1], fmt(counts[k])]), { q: ['Jami', fmt(C.trees.length + garage.rows.length)] }]), BL2('Shartli belgilar', bor<Belgi>([garage.rows.length ? { t: 'line', c: '#245fa6', l: 'Yer osti avtoturargohi' } : null, ...ks.map(k => (k === 'protect' || k === 'review' ? { t: 'dot' as const, c: QR[k][0], s: QR[k][0], l: QR[k][1] } : k === 'saqlanadi' || k === 'yol_suriladi' ? { t: 'dot' as const, c: '#7fa874', s: QR[k][0], l: QR[k][1] } : { t: 'x' as const, c: QR[k][0], l: QR[k][1] })), CHB])), izoh('Kesish va koʻchirish alohida ruxsat bilan rasmiylashtiriladi.')]);
+    varaq('saqlash', 'Mavjud daraxtlar', g + chegara(P), [J([['Qaror', 70], ['Soni', 24, 'r']], [...ks.map(k => [QR[k][1], fmt(counts[k])]), { q: ['Jami', fmt(C.trees.length + garage.rows.length)] }]), BL2('Shartli belgilar', bor<Belgi>([garage.rows.length ? { t: 'dash', c: '#245fa6', l: 'Yer osti avtoturargohi' } : null, ...ks.map(k => (k === 'protect' || k === 'review' ? { svg: (x: number, y: number) => `<g transform="translate(${f2(x)} ${f2(y)})"><circle r="1.45" fill="white" stroke="${QR[k][0]}" stroke-width=".4"/><circle r=".55" fill="${QR[k][0]}"/></g>`, l: QR[k][1] } : k === 'saqlanadi' || k === 'yol_suriladi' ? { t: 'dot' as const, c: '#7fa874', s: QR[k][0], l: QR[k][1] } : { t: 'x' as const, c: QR[k][0], l: QR[k][1] })), CHB])), izoh('Kesish va koʻchirish alohida ruxsat bilan rasmiylashtiriladi.')]);
   }
 
   /* 10. Ekish rejasi */

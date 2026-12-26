@@ -1,4 +1,3 @@
-import { garageInventory } from './garaj';
 /**
  * Bogʻshunos · DXF modeli (22.12.2026, 3-bosqich «Albom va smeta»): reja rasm emas, qatlamlarga ajratilgan haqiqiy oʻlchamdagi obyektlar roʻyxati.
  *
@@ -7,6 +6,7 @@ import { garageInventory } from './garaj';
  *
  * Koordinata: metr, X sharq, Y shimol. Hovli Master rejadan kelgan boʻlsa boshi Master reja loyihasiniki (asos), shuning uchun ikki DXF ustma-ust tushadi.
  */
+import { garageInventory, garageRings } from './garaj';
 import type { MPoly, Ring, Variant, XY } from './types';
 import { PROG, STP, TIER, type AlbomSrc } from './reja';
 import { TIER_ORD, ZONES, type ZoneKind } from './catalog';
@@ -95,8 +95,9 @@ function yig(S: AlbomSrc, hov: boolean, asos?: [number, number]): DxfModel {
   for (const f of V.fixed ?? []) { const q: Qat = ['Saqlanadigan obyektlar', SIYOH]; ay(q, f.p, f.r); yoz(q, f.p, asl(f.name), 0.8); }
   /* ekish: mavjud daraxtlar taqdiri boʻyicha, yangi daraxt yetuk toji va tanasi bilan */
   const PL = applyTreeEdits(C, plant(C, S.A, DO, S.cls), S.edits ?? [], DO), TANA = 0.12;
+  if (C.garageTrees?.length) for (const ring of garageRings(S.data)) pl(['Yer osti avtoturargohi', 0x245fa6, 'uzuq'], ring, { yopiq: true });
   for (const { tree: t, action } of garageInventory(C).rows) {
-    const q: Qat = action === 'protect' ? ['Mavjud daraxtlar - Loyiha oʻzgartirilsin', 0x7a3fa8]
+    const q: Qat = action === 'protect' ? ['Mavjud daraxtlar - Saqlanishi shart obyektlar', 0xa22078]
       : action === 'review' ? ['Mavjud daraxtlar - Tekshirilsin', 0x485c72] : TAQDIR[action];
     ay(q, t.p, Math.max(1.5, t.c / 2)); ay(q, t.p, TANA);
   }

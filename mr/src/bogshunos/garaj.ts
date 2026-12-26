@@ -1,4 +1,5 @@
 import { decide } from '../core/treelaw';
+import type { BgData, MPoly, Ring } from './types';
 import type { Ctx } from './analyze';
 
 export type GarageAction = 'kesiladi' | 'kochiriladi' | 'protect' | 'review';
@@ -14,4 +15,14 @@ export function garageInventory(C: Ctx, ua = C.ua) {
     return { tree, action, law };
   });
   return { counts, rows };
+}
+
+/** Albom va DXF bir xil konturlarni chizadi. Bir xil nusxa ikki marta chizilmaydi. */
+export function garageRings(data: BgData): Ring[] {
+  const rings = new Map<string, Ring>();
+  for (const f of data.osm) {
+    if (f.k !== 'mr' || f.v !== 'yer_osti' || f.kind !== 'pg') continue;
+    for (const pg of f.g as MPoly) for (const ring of pg) rings.set(JSON.stringify(ring), ring);
+  }
+  return [...rings.values()];
 }

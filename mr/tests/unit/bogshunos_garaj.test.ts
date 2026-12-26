@@ -47,6 +47,11 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   expect(sheet.svg).toMatch(/>Jami<\/text><text[^>]*>4<\/text>/);
   const model = dxfModel(src, true);
   for (const p of points) expect.soft(model.shakl.some(s => s.t === 'ay' && s.r === 0.12 && s.c[0] === p[0] && s.c[1] === p[1])).toBe(true);
+  const outline = model.qatlam.findIndex(q => q.n === 'Yer osti avtoturargohi' && q.lt === 'uzuq');
+  expect.soft(model.shakl.some(s => s.q === outline && s.t === 'pl' && s.yopiq)).toBe(true);
+  expect.soft(sheet.svg).toContain('stroke="#245fa6" stroke-width="0.7" stroke-dasharray="1.4 .8"');
+  const trunkLayer = (p: XY) => model.shakl.find(s => s.t === 'ay' && s.r === 0.12 && s.c[0] === p[0] && s.c[1] === p[1])!.q;
+  expect.soft(new Set([points[0], points[1], points[3]].map(trunkLayer)).size).toBe(3);
   const remote = ring.map(([x,y]) => F.toGeo([x + 2000, y]));
   const old = doc.garages;
   doc.garages = [...old, { ...garage, id: 'remote', ring: remote }];

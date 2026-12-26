@@ -1,4 +1,3 @@
-import { garageInventory } from './garaj';
 /**
  * Bogʻshunos — yiriklashtirilgan smeta (14.11.2026; 22.12: narxlar kitobi `narx.ts`, yuzalar vektordan `balans.ts`).
  *
@@ -9,6 +8,7 @@ import { garageInventory } from './garaj';
  * 22.12 (bir narsa ikki marta sanalmaydi): bir kalitdagi hajmlar qoʻshiladi; hojatxona, ichimlik favvorasi va yoritkich faqat tarmoqlar modulidan
  * sanaladi (jihoz roʻyxatidagisi ham oʻsha yerda isteʼmolchi yoki yoritkich); maydoncha jihozi yo alohida satrlarda, yo m² narxida.
  */
+import { garageInventory } from './garaj';
 import type { MPoly } from './types';
 import type { Ctx } from './analyze';
 import type { DesignOut } from './design';
