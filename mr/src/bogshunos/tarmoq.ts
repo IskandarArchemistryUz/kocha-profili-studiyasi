@@ -432,7 +432,12 @@ export function aylan(g: XY[], T: { p: XY; d: number }[], w: number, toza: (p: X
 
 /** Tarmoq nechta boʻlakdan iborat: oʻqlari yoki qoplamasi tutashgan yoʻllar — bitta boʻlak (loyiha tekshiruvi) */
 export function boglam(P: { g: XY[]; w: number }[]): number {
+  return new Set(yolGuruhlari(P)).size;
+}
+
+/** Bir-biriga tutash qoplamalar bir xil guruh raqamini oladi. */
+export function yolGuruhlari(P: { g: XY[]; w: number }[]): number[] {
   const n = P.length, par = P.map((_, i) => i), f = (i: number): number => (par[i] === i ? i : (par[i] = f(par[i]))), Q = P.map(p => zich(p.g, 1)), bx = P.map(({ g, w }) => { const x = g.map(q => q[0]), y = g.map(q => q[1]); return [Math.min(...x) - w, Math.min(...y) - w, Math.max(...x) + w, Math.max(...y) + w]; });
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (f(i) === f(j) || bx[i][0] > bx[j][2] || bx[j][0] > bx[i][2] || bx[i][1] > bx[j][3] || bx[j][1] > bx[i][3]) continue; const d = (P[i].w + P[j].w) / 2; if (Q[i].some(q => distLine(q, P[j].g) <= d) || Q[j].some(q => distLine(q, P[i].g) <= d)) par[f(i)] = f(j); }
-  return new Set(P.map((_, i) => f(i))).size;
+  return P.map((_, i) => f(i));
 }

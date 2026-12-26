@@ -9,12 +9,12 @@ import { parkNorm, type ParkNorm } from './parknorm';
 import type { XY, Tag, MPoly, Variant } from './types';
 import type { Ctx, Analysis } from './analyze';
 import type { DesignOut } from './design';
-import { distance, fillPoly, ptInRing } from './grid';
+import { distLine, distance, fillPoly, ptInRing } from './grid';
 import { bandWidth, mpolyDist, overlap } from './masofa';
 import { furnById } from './library';
 import { ELEM, blockRing, rectRing, bearing, fitout, bldNeed, bldGap, uaGap, H4, H4_OF, type H4K } from './dastur';
 import { UA_FIRE } from '../core/uanum';
-import { boglam } from './tarmoq';
+import { boglam, yolGuruhlari } from './tarmoq';
 
 export interface QcRow { k: string; v: string; s: 'ok' | 'ogoh' | 'xato'; t: Tag; n?: string }
 
@@ -50,7 +50,13 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { norm?: ParkNorm; h
   else { add('Koʻkalamzor ulushi', `${V.m.greenPct.toFixed(1)} %`, V.m.greenPct >= N.green ? 'ok' : 'xato', 'N', `${N.greenSrc}: ≥ ${N.green} %`);
     add('Bogʻ maydoni', `${A.areaHa.toFixed(2)} ga`, A.minOk ? 'ok' : 'ogoh', A.minHa == null ? 'T' : 'N', A.minHa == null ? N.none : `${N.minSrc}: ≥ ${A.minHa} ga`);
     // 22.12 (egasi: «bogʻ yoʻllari»): yoʻllar va koʻpriklar bitta tarmoq — qoʻlda oʻchirilgan yoki chizilgan yoʻl uni uzib qoʻysa, shu yerda koʻrinadi
-    const nB = boglam([...(V.paths ?? []), ...(V.bridges ?? [])]); if (nB) add('Yoʻllar tarmogʻi', nB === 1 ? 'bitta tarmoq' : `${nB} boʻlakka uzilgan`, nB === 1 ? 'ok' : 'xato', 'T', 'har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi'); }
+    const yollar = [...(V.paths ?? []), ...(V.bridges ?? [])];
+    const uzilgan = (V.gates ?? []).flatMap(({ p }, i) => {
+      const gap = yollar.reduce((m, q) => Math.min(m, distLine(p, q.g) - q.w / 2), Infinity);
+      return gap > 0.001 ? [`№${i + 1} (${Number.isFinite(gap) ? gap.toFixed(2) + ' m' : '—'})`] : [];
+    });
+    if (uzilgan.length) add('darvoza', `${V.gates.length - uzilgan.length} / ${V.gates.length} · ${uzilgan.join(', ')}`, 'xato', 'T', 'har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi');
+    const nB = boglam(yollar); if (nB) add('Yoʻllar tarmogʻi', nB === 1 ? 'bitta tarmoq' : `${nB} boʻlakka uzilgan`, nB === 1 ? 'ok' : 'xato', 'T', 'har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi'); }
   if (opt.hovli) { /* bogʻ tashrifi (501-band) hovliga tegishli emas: hovli aholisi yuqorida, 4-jadval boʻyicha */ }
   else if (ua) add('Bir vaqtdagi tashrifchilar zichligi', N.q == null ? '—' : `≤ ${N.q} kishi/ga`, 'ok', N.q == null ? 'T' : 'N', N.q == null ? N.none : N.qSrc);
   else if (A.visitors.N1 > 0) add('Bir vaqtdagi tashrifchilar zichligi', `${Math.round(A.visitors.perHa)} kishi/ga`, A.visitors.perHa <= (A.visitors.q ?? 0) ? 'ok' : 'ogoh', 'N', `${N.qSrc}: ≤ ${A.visitors.q} kishi/ga`);
@@ -58,7 +64,19 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { norm?: ParkNorm; h
   add('Yirik daraxtlar (≥ 40 sm) bilan ziddiyat', `${V.m.conflictBig} ta`, V.m.conflictBig === 0 ? 'ok' : 'xato', 'N', `${N.tree}: mavjud daraxtlar saqlanadi`);
   add('Koʻchiriladigan daraxtlar (< 40 sm)', `${Math.max(0, V.m.conflict - V.m.conflictBig)} ta`, V.m.conflict - V.m.conflictBig <= 10 ? 'ok' : 'ogoh', 'T', 'iloji boricha kam; har biri uchun koʻchirish joyi');
   add('Nishabi 5 % dan katta yoʻllar (zina va rampasiz)', `${Math.round(V.m.mgnOver)} m`, V.m.mgnOver === 0 ? 'ok' : 'ogoh', 'N', `${N.mgn}: MGN yoʻllari ≤ 5 %` + (C.rough ? '. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin' : ''));
-  if (V.m.zina > 0) add('Zinalar', `${Math.round(V.m.zina)} m`, V.m.rampa > 0 ? 'ok' : 'ogoh', 'T', 'har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin');
+  if (V.m.zina > 0) {
+    // Zinani olib tashlaganda ikkala uchi bir xil yurish mumkin boʻlgan tarmoqqa tegishi shart.
+    const zinalar = (V.paths ?? []).filter(p => p.tier === 'zina');
+    const muqobil = [...(V.paths ?? []).filter(p => p.tier !== 'zina' && (p.tier === 'rampa' || Math.abs(p.grade ?? 0) <= 5)), ...(V.bridges ?? [])];
+    const guruh = yolGuruhlari(muqobil);
+    const ulanadi = (p: XY) => new Set(muqobil.flatMap((q, i) => distLine(p, q.g) <= q.w / 2 + 0.001 ? [guruh[i]] : []));
+    const ok = zinalar.length > 0 && zinalar.every(({ g }) => {
+      if (g.length < 2) return false;
+      const oxir = ulanadi(g[g.length - 1]);
+      return [...ulanadi(g[0])].some(k => oxir.has(k));
+    });
+    add('Zinalar', `${Math.round(V.m.zina)} m`, ok ? 'ok' : 'ogoh', 'T', 'har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin');
+  }
   // 2. dastur
   const miss = V.miss ?? [];
   add('Dastur bajarilishi', miss.length ? `joylanmadi: ${nm(miss.map(m => m.el))}` : `${B.length} element joylandi`, miss.length ? 'ogoh' : 'ok', 'T', miss[0]?.why);
@@ -81,7 +99,7 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { norm?: ParkNorm; h
   if (fx.length) add('Saqlanadigan obyektlar (haykal, favvora)', hit.length ? `band qilingan: ${hit.map(f => f.name).join(', ')}` : `${fx.length} ta — tegilmagan`, hit.length ? 'xato' : 'ok', 'T', 'joyi oʻzgarmaydi, atrofi boʻsh qoladi');
   // 4. qulaylik va xavfsizlik
   const loud = B.filter(b => ELEM[b.el].noise === 2), quiet = B.filter(b => ELEM[b.el].noise === 0 && ELEM[b.el].grp === 'sokin');
-  const pitches = opt.hovli ? C.pitches.flat() : [];
+  const pitches = opt.hovli ? (C.pitches ?? []).flat() : [];
   const clash = quiet.filter(q => mpolyDist(q.p, pitches) < 35 || loud.some(l => Math.hypot(l.p[0] - q.p[0], l.p[1] - q.p[1]) < 35));
   if ((loud.length || pitches.length) && quiet.length) add('Shovqinli va sokin elementlar orasi', clash.length ? `${clash.length} ta sokin element 35 m dan yaqin` : '≥ 35 m', clash.length ? 'ogoh' : 'ok', 'T');
   const ns = B.filter(b => ELEM[b.el].ns), off = ns.filter(b => { const x = bearing(b.a) > 90 ? bearing(b.a) - 180 : bearing(b.a); return x < -75 || x > 20; });

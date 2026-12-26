@@ -13,3 +13,7 @@ Navbatda 7 bogʻ va bog_lib orqali 5 hovlining A, B, C oʻlchovi, soʻng mustaqi
 4. «Maydon» tahriridan keyin V.prog.maydon yoʻq. edits.ts #763 da band.
 5. Parkda V.pave berilmaydi. design.ts va edits.ts band, hovli tasmalari tekshirilishi kerak.
 Navbatda haqiqiy yoʻl orqali zina va kirish nazorati.
+
+6. Ikki nazorat sinovi qizildan yashilga oʻtdi. Zinaning ikkala uchi zinadan tashqari bir guruhdagi yoʻllarga yetishi tekshiriladi. Darvoza qoplamadan tashqarida qolsa raqami va uzilish masofasi chiqadi. 491-band parknorm.ts da, ulush past boʻlsa xato oldindan chiqadi. Qoʻlda ekilgan daraxtlar va nishab hali ochiq. 
+7–8. Amir Temur xiyoboni B albomi 3 tilda, jami 51 varaq PNG olindi. albom.ts band. Narxlar manbasiz toʻldirilmadi.
+Keyingi qadam: aralash lokal nusxadagi Master reja importlarini GitHub bilan solishtirish va sinovlarni yakunlash.
