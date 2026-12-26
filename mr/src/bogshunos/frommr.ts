@@ -204,7 +204,7 @@ export interface MrYardLL {
 }
 /** Blok atrofidagi koʻcha boʻlaklari (profil qismlari boʻyicha): k — qism turi, mp — koʻpburchaklar (LngLat) */
 export interface MrStreetPart { k: PartKind; mp: LL[][][] }
-export interface MrCtx { block: number; blds: MrBld[]; yard: MrYardLL | null; pop: number; /** hovli uchastkasi (koʻcha chetlarisiz) */ blockRing: LL[]; /** butun blok (koʻchalar orasidagi) — 3D da yer, binolar tagi va koʻchagacha yopiq */ blockOuter: LL[]; /** 16.12 3-tur: blokka tutash koʻchalar (qatnov, trotuar, yashil…), blokdan 45 m gacha */ streets: MrStreetPart[]; /** 16.12: butun blok landshafti (hovlidan tashqari old hovlilar ham) — albom konteksti */ land?: { paving: LL[][][]; green: LL[][][]; paths: LL[][][] }; /** koʻcha atrofi yeri — blokdan 45 m bufer (koʻchalar shu ustida; blok cheti bilan koʻcha orasida ochiq joy qolmaydi) */ ground: LL[][][] }
+export interface MrCtx { garages?: LL[][]; block: number; blds: MrBld[]; yard: MrYardLL | null; pop: number; /** hovli uchastkasi (koʻcha chetlarisiz) */ blockRing: LL[]; /** butun blok (koʻchalar orasidagi) — 3D da yer, binolar tagi va koʻchagacha yopiq */ blockOuter: LL[]; /** 16.12 3-tur: blokka tutash koʻchalar (qatnov, trotuar, yashil…), blokdan 45 m gacha */ streets: MrStreetPart[]; /** 16.12: butun blok landshafti (hovlidan tashqari old hovlilar ham) — albom konteksti */ land?: { paving: LL[][][]; green: LL[][][]; paths: LL[][][] }; /** koʻcha atrofi yeri — blokdan 45 m bufer (koʻchalar shu ustida; blok cheti bilan koʻcha orasida ochiq joy qolmaydi) */ ground: LL[][][] }
 
 /** Blokka tutash koʻchalar profil qismlari bilan (mahalliy): koʻtarilgan qismlar (trotuar, yashil, ajratuvchi) qatnov qismlaridan ayiriladi — chorrahada ustma-ust tushmaydi */
 function blockStreets(doc: Project, bring: XY[], fr: ReturnType<typeof frame>): { k: PartKind; mp: XY[][][] }[] {
@@ -294,7 +294,8 @@ export async function mrCtx(doc: Project, id: string): Promise<MrCtx | null> {
   try { streets = blockStreets(doc, bring, fr).map(p => ({ k: p.k, mp: LLm(p.mp) })); } catch (e) { console.warn('mr streets', e); }
   let ground: LL[][][] = [];
   try { ground = LLm((bufferLocal(bring, 45, true) as MultiPolygon).map(pg => pg.map(r => open(r as PCRing)))); } catch { ground = []; }
-  return { block: bi, blds, yard, pop, blockRing: LLr(ring), blockOuter: LLr(bring), streets, ground, ...(land ? { land } : {}) };
+  const garages = doc.garages.filter(g => g.kind === 'yer_osti' && g.ring.length >= 3).map(g => g.ring);
+  return { block: bi, ...(garages.length ? { garages } : {}), blds, yard, pop, blockRing: LLr(ring), blockOuter: LLr(bring), streets, ground, ...(land ? { land } : {}) };
 }
 
 /**
@@ -324,6 +325,7 @@ export function mergeMr(d: BgData, X: MrCtx, F: ReturnType<typeof frame>): boole
   // maydonchalar jihozlari va sport chiziqlari — rejada, albomda va 3D da saqlanadi
   for (const p of X.yard?.play ?? []) for (const k of p.kit) { if (k.f && k.f.length > 2) N.push({ k: 'mr', v: 'kit', kind: 'pg', g: pg1(k.f), tags: { src: MR, c: k.c } }); if (k.l && k.l.length > 1) N.push({ k: 'mr', v: 'kit', kind: 'ln', g: loc(k.l), tags: { src: MR, c: k.c } }); }
   for (const sp of X.yard?.sport ?? []) for (const l of sp.lines) N.push({ k: 'mr', v: 'kit', kind: 'ln', g: loc(l), tags: { src: MR, c: 'chiziq' } });
+  for (const r of X.garages ?? []) N.push({ k: 'mr', v: 'yer_osti', kind: 'pg', g: pg1(r), tags: { src: MR } });
   for (const sp of X.streets ?? []) poly('mr', 'kocha', sp.mp, { part: sp.k });
   for (const b of X.blds) N.push({ k: 'building', v: b.res ? 'apartments' : 'public', kind: 'pg', g: pg1(b.ring), tags: { 'building:levels': String(b.floors), src: MR, ...(b.z0 ? { min_height: String(b.z0) } : {}) } });
   d.osm = [...d.osm.filter(f => !mine(f) && !(f.k === 'building' && f.kind === 'pg')), ...N];
