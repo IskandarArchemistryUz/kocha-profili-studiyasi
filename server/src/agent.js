@@ -4,6 +4,7 @@
    Pul: yurish boshida (/agent/run) tanga OLDINDAN yechiladi yoki haftalik bepul savol ishlatiladi; keyingi
    qadamlar shu yurish ichida bepul, lekin qadam va token chegarasi bor. Birinchi qadam model xatosi bilan
    tugasa — tanga qaytariladi. Savol matni va loyiha mazmuni bazaga yozilmaydi, faqat hisob (token, $, tanga). */
+import { sarfYoz } from './hudud.js';
 import { sourceNumbers, unsourced } from './numcheck.js';
 import { randomUUID } from 'node:crypto';
 import { SERVICES, SCENARIOS, systemRulesFor, systemFor, LANGS } from './agent-tools.js';
@@ -196,6 +197,7 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
         // shiftni toʻldirib keyingi soʻrovlarni bepul qilish mumkin edi, LLM esa haqiqiy pul turadi (Render kabi — har safar yechiladi)
         const r = await wallet.spend(u.id, { coins, reason: 'agent', ref, note: scenario });
         charged = r.charged; balance = r.balance; capped = r.capped;
+        await sarfYoz(db, req.body?.hudud, 'agent', r, now()).catch((e) => req.log.warn({ err: e.message }, 'foydalanish xaritasi yozilmadi'));
       }
       const { rows } = await db.query(
         `INSERT INTO agent_runs (user_id, svc, scenario, tier, free, owner, coins, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,

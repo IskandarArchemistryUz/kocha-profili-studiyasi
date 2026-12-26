@@ -2,6 +2,7 @@
 import { apiBase } from './config';
 import { getLang } from '../i18n';
 import { syncAcctOwner } from '../core/wm';
+import { hududNomi } from '../core/hudud';
 
 export interface Me { id: number; email: string | null; phone: string | null; name: string | null; balance: number; trialsLeft: number; owner?: boolean; notices?: { id: number; coins: number; kind: string; at: string }[] }
 export interface AuthCfg { email: boolean; phone: boolean; google: string | null }
@@ -53,10 +54,10 @@ export const orderStatus = (id: number): Promise<Order> => call<Order>(`/pay/ord
 
 /* ---------- tanga sarfi: narx, toza eksport, haftalik sinov, tarix (account/pay.ts) ---------- */
 export const quote = (items: string[], areaHa = 0): Promise<{ coins: number; k: number; items: string[] }> => call('/quote', { items, areaHa });
-export const exportTicket = (items: string[], areaHa: number, stateHash: string, project?: string | null): Promise<{ ticket: string; price: number; charged: number; balance: number; repeat: boolean; capped?: boolean; pass?: 'pass' | 'file'; filesLeft?: number; siteHa?: number }> => call('/export/ticket', { items, areaHa, stateHash, project: project ?? undefined });
-export const useTrial = (kind: string, ref?: string, project?: string | null, areaHa = 0): Promise<{ free: boolean; left: number; charged: number; balance: number; price?: number; capped?: boolean }> => call('/trial', { kind, ref, project: project ?? undefined, areaHa });
+export const exportTicket = (items: string[], areaHa: number, stateHash: string, project?: string | null): Promise<{ ticket: string; price: number; charged: number; balance: number; repeat: boolean; capped?: boolean; pass?: 'pass' | 'file'; filesLeft?: number; siteHa?: number }> => hududNomi().then(hudud => call('/export/ticket', { hudud, items, areaHa, stateHash, project: project ?? undefined }));
+export const useTrial = (kind: string, ref?: string, project?: string | null, areaHa = 0): Promise<{ free: boolean; left: number; charged: number; balance: number; price?: number; capped?: boolean }> => hududNomi().then(hudud => call('/trial', { hudud, kind, ref, project: project ?? undefined, areaHa }));
 /** 09.12: atrof hududi — narx maydondan serverda (bir hudud bir marta) */
-export const ctxAreaCharge = (areaHa: number, ref: string, project?: string | null): Promise<{ free: boolean; charged: number; price: number; balance: number; already?: boolean; capped?: boolean }> => call('/ctx/area', { areaHa, ref, project: project ?? undefined });
+export const ctxAreaCharge = (areaHa: number, ref: string, project?: string | null): Promise<{ free: boolean; charged: number; price: number; balance: number; already?: boolean; capped?: boolean }> => hududNomi().then(hudud => call('/ctx/area', { hudud, areaHa, ref, project: project ?? undefined }));
 export interface ProjInfo { spent: number; cap: number; k: number; genFree: number; siteHa?: number; ha?: number;
   pass?: { tier: string; maxHa: number | null; expiresAt: string; covers: boolean } | null; passExpired?: { tier: string; expiredAt: string } | null; filesLeft?: number }
 export const projectInfo = (project: string, areaHa = 0): Promise<ProjInfo> => call('/project/info', { project, areaHa });
@@ -113,4 +114,8 @@ export const ownerUser = (id: number): Promise<OwnerUser> => call<OwnerUser>(`/o
 /** Sinov kirishi: pochta boʻyicha tanga berish (sotuv emas). key — bir martalik kalit: ikki marta bosilsa ham bir marta yoziladi */
 export interface GrantRes { applied: boolean; balance: number; isNew: boolean; who: string | null; coins: number }
 export const ownerGrant = (email: string, coins: number, note: string, key: string): Promise<GrantRes> => call<GrantRes>('/owner/grant', { email, coins, note, key });
-
+/** Foydalanish xaritasi (server/src/hudud.js): oy va hudud boʻyicha jami. jami — hududi nomaʼlum sarf va fayllar bilan birga */
+export type HududTur = 'loyiha' | 'tanga' | 'fayl';
+export interface HududQator { oy: string; h: string; tur: HududTur; nima: string; soni: number; tanga: number }
+export interface OwnerHudud { at: string; oy: string; hudud: HududQator[]; jami: Omit<HududQator, 'h'>[] }
+export const ownerHudud = (): Promise<OwnerHudud> => call<OwnerHudud>('/owner/hudud');

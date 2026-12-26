@@ -1,4 +1,5 @@
 /** Agent «Maslahatchi» — server chaqiruvlari (server/src/agent.js). Sessiya cookie da (credentials: include). */
+import { hududNomi } from '../core/hudud';
 import { apiBase } from '../account/config';
 import { ApiError } from '../account/session';
 
@@ -42,7 +43,7 @@ export interface AgentApi {
 
 export const agentApi: AgentApi = {
   config: () => call<AgentCfg>('/agent/config'),
-  run: (scenario, project, areaHa = 0) => call<RunRes>('/agent/run', { scenario, project: project ?? undefined, areaHa }),
+  run: async (scenario, project, areaHa = 0) => call<RunRes>('/agent/run', { scenario, project: project ?? undefined, areaHa, hudud: await hududNomi() }),
   step: (run, messages, lang, signal) => call<StepRes>('/agent/step', { run, messages, lang }, signal),
   clause: (doc, clause) => call<ClauseRes>(`/agent/clause?doc=${encodeURIComponent(doc)}&clause=${encodeURIComponent(clause)}`),
 };

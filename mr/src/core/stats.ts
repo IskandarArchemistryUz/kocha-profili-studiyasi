@@ -13,12 +13,13 @@ import { apiBase } from '../account/config';
 
 const CODE = 'archemistry';
 type GC = { count: (o: { path: string; title?: string; event?: boolean }) => void };
-const W = window as unknown as { goatcounter?: GC & { no_onload?: boolean } };
+const W = (typeof window === 'undefined' ? {} : window) as unknown as { goatcounter?: GC & { no_onload?: boolean } };
 
 let queue: { path: string; title?: string; event?: boolean }[] | null = [];
 const seen = new Set<string>();
 
-function enabled(): boolean {
+/** Statistika yuborish mumkinmi: mahalliy kompyuter, avtomatik sinov va «Do Not Track» da yoʻq */
+export function enabled(): boolean {
   if (typeof location === 'undefined' || navigator.webdriver) return false;
   if (/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname) || location.protocol === 'file:') return false;
   const n = navigator as Navigator & { doNotTrack?: string };
