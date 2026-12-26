@@ -1,3 +1,4 @@
+import { garageInventory } from './garaj';
 /**
  * Bogʻshunos — yiriklashtirilgan smeta (14.11.2026; 22.12: narxlar kitobi `narx.ts`, yuzalar vektordan `balans.ts`).
  *
@@ -52,7 +53,8 @@ export function quantities(S: CostSrc): { k: string; grp: string; q: number }[] 
   add('maysa', 'yashil', B.maysa); add('otloq', 'yashil', B.otloq);
   const yirik = (t: (typeof T)[number]) => t.sp.size.startsWith('Д1') || t.sp.size.startsWith('Д2');
   add('daraxt_yirik', 'yashil', T.filter(t => t.sp.g !== 'igna' && yirik(t)).length); add('daraxt_kichik', 'yashil', T.filter(t => t.sp.g !== 'igna' && !yirik(t)).length); add('igna', 'yashil', T.filter(t => t.sp.g === 'igna').length);
-  add('buta', 'yashil', (S.PL?.shrubs ?? []).reduce((s, b) => s + b.n, 0)); add('kochirish', 'yashil', S.PL?.counts.kochiriladi ?? 0); add('kesish', 'yashil', S.PL?.counts.kesiladi ?? 0);
+  const garage = garageInventory(C).counts;
+  add('buta', 'yashil', (S.PL?.shrubs ?? []).reduce((s, b) => s + b.n, 0)); add('kochirish', 'yashil', (S.PL?.counts.kochiriladi ?? 0) + garage.kochiriladi); add('kesish', 'yashil', (S.PL?.counts.kesiladi ?? 0) + garage.kesiladi);
   add('yer', 'dastur', V.m.earth + (S.earth ?? 0));
   // tarmoqlar
   const R = (k: string) => N?.routes.find(r => r.kind === k)?.len ?? 0, kl = (N?.cons ?? []).filter(c => c.id.startsWith('irr')).length;

@@ -1,3 +1,4 @@
+import { garageInventory } from './garaj';
 /**
  * Bogʻshunos · hovli albomi (22.12.2026, egasi: «albom va smeta»). Master rejadan kelgan hovli uchun A3 varaqlar.
  *
@@ -449,11 +450,31 @@ export function hovliAlbom(S0: AlbomSrc): AlbomSheet[] {
   }
 
   /* 9. Mavjud daraxtlar (boʻlsa) */
-  if (C.trees.length) {
+  if (C.trees.length || C.garageTrees?.length) {
     const QR: Record<string, [string, string]> = { saqlanadi: ['#7fa874', 'Saqlanadi'], yol_suriladi: ['#7a3fa8', 'Saqlanadi, yoʻl suriladi'], kochiriladi: ['#b5651d', 'Koʻchiriladi'], kesiladi: [RED, 'Kesiladi'] }; let g = reja(P, { jihoz: false });
-    C.trees.forEach((t, i) => { const [x, y] = P.p(t.p), r = Math.max(0.6, Math.max(1.5, t.c / 2) * P.k), d = D.decisions[i], c = QR[d]?.[0] ?? K.mut; g += d === 'saqlanadi' || d === 'yol_suriladi' ? `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="#7fa874" fill-opacity=".5" stroke="${c}" stroke-width=".3"/>` : `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="none" stroke="${c}" stroke-width=".3"/>` + L(x - r * 0.7, y - r * 0.7, x + r * 0.7, y + r * 0.7, c, 0.3) + L(x - r * 0.7, y + r * 0.7, x + r * 0.7, y - r * 0.7, c, 0.3); });
-    const ks = Object.keys(QR).filter(k => D.counts[k as 'saqlanadi'] > 0);
-    varaq('saqlash', 'Mavjud daraxtlar', g + chegara(P), [J([['Qaror', 70], ['Soni', 24, 'r']], [...ks.map(k => [QR[k][1], fmt(D.counts[k as 'saqlanadi'])]), { q: ['Jami', fmt(C.trees.length)] }]), BL2('Shartli belgilar', bor<Belgi>([...ks.map(k => (k === 'saqlanadi' || k === 'yol_suriladi' ? { t: 'dot' as const, c: '#7fa874', s: QR[k][0], l: QR[k][1] } : { t: 'x' as const, c: QR[k][0], l: QR[k][1] })), CHB])), izoh('Kesish va koʻchirish alohida ruxsat bilan rasmiylashtiriladi.')]);
+    const garage = garageInventory(C);
+    const counts: Record<string, number> = { ...D.counts, protect: garage.counts.protect, review: garage.counts.review };
+    counts.kesiladi += garage.counts.kesiladi;
+    counts.kochiriladi += garage.counts.kochiriladi;
+    QR.protect = ['#7a3fa8', 'Loyiha oʻzgartirilsin'];
+    QR.review = ['#485c72', 'Tekshirilsin'];
+    if (garage.rows.length) for (const f of S.data.osm) {
+      if (f.k === 'mr' && f.v === 'yer_osti' && f.kind === 'pg') {
+        for (const pg of f.g as MPoly) g += `<path d="${P.d(pg)}" fill="none" stroke="#245fa6" stroke-width=".45" stroke-dasharray="2 1"/>`;
+      }
+    }
+    const drawTree = (t: typeof S.data.trees[number], d: string) => {
+      const [x, y] = P.p(t.p), r = Math.max(0.6, Math.max(1.5, t.c / 2) * P.k), c = QR[d]?.[0] ?? K.mut;
+      if (d === 'protect' || d === 'review') {
+        g += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="white" fill-opacity=".7" stroke="${c}" stroke-width=".4"/><circle cx="${f2(x)}" cy="${f2(y)}" r=".55" fill="${c}"/>`;
+        return;
+      }
+      g += d === 'saqlanadi' || d === 'yol_suriladi' ? `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="#7fa874" fill-opacity=".5" stroke="${c}" stroke-width=".3"/>` : `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="none" stroke="${c}" stroke-width=".3"/>` + L(x - r * 0.7, y - r * 0.7, x + r * 0.7, y + r * 0.7, c, 0.3) + L(x - r * 0.7, y + r * 0.7, x + r * 0.7, y - r * 0.7, c, 0.3);
+    };
+    C.trees.forEach((t, i) => drawTree(t, D.decisions[i]));
+    for (const { tree, action } of garage.rows) drawTree(tree, action);
+    const ks = Object.keys(QR).filter(k => counts[k] > 0);
+    varaq('saqlash', 'Mavjud daraxtlar', g + chegara(P), [J([['Qaror', 70], ['Soni', 24, 'r']], [...ks.map(k => [QR[k][1], fmt(counts[k])]), { q: ['Jami', fmt(C.trees.length + garage.rows.length)] }]), BL2('Shartli belgilar', bor<Belgi>([garage.rows.length ? { t: 'line', c: '#245fa6', l: 'Yer osti avtoturargohi' } : null, ...ks.map(k => (k === 'protect' || k === 'review' ? { t: 'dot' as const, c: QR[k][0], s: QR[k][0], l: QR[k][1] } : k === 'saqlanadi' || k === 'yol_suriladi' ? { t: 'dot' as const, c: '#7fa874', s: QR[k][0], l: QR[k][1] } : { t: 'x' as const, c: QR[k][0], l: QR[k][1] })), CHB])), izoh('Kesish va koʻchirish alohida ruxsat bilan rasmiylashtiriladi.')]);
   }
 
   /* 10. Ekish rejasi */

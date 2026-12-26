@@ -1,7 +1,13 @@
 import { expect, it } from 'vitest';
-import { etalon, hovliMalumot, hovli } from './bog_lib';
+import { etalon, hovliMalumot, OPT } from './bog_lib';
 import { qc } from '../../src/bogshunos/nazorat';
-import { context } from '../../src/bogshunos/analyze';
+import { design, VARS, type DesignOut } from '../../src/bogshunos/design';
+import { targets } from '../../src/bogshunos/od';
+import { plant } from '../../src/bogshunos/planting';
+import { quantities } from '../../src/bogshunos/cost';
+import { buildAlbom, type AlbomSrc } from '../../src/bogshunos/albom';
+import { dxfModel } from '../../src/bogshunos/dxfmodel';
+import { context, analyze } from '../../src/bogshunos/analyze';
 import { frame } from '../../src/core/geo';
 import { mergeMr, mrCtx } from '../../src/bogshunos/frommr';
 import type { XY } from '../../src/bogshunos/types';
@@ -27,8 +33,29 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   expect(C.trees.map(t => t.p)).toEqual([points[2]]);
   expect(C.garageTrees?.map(t => t.p)).toEqual([points[0], points[1], points[3]]);
   expect(data.trees).toHaveLength(4);
-  const { A, DO } = await hovli(doc, id);
+  const calculate = (ctx: typeof C) => {
+    const { A, cls } = analyze(site, data, ctx, OPT), T = targets(ctx, data);
+    const DO = Object.fromEntries(VARS.map(v => [v.id, design(ctx, A, T.attr, T.inner, v, { kind: site.kind, hovli: true })])) as Record<'A' | 'B' | 'C', DesignOut>;
+    return { A, cls, DO };
+  };
+  const { A, cls, DO } = calculate(C);
+  const src: AlbomSrc = { site, data, C, A, cls, D: DO, chosen: 'A', date: '26.12.2026' };
+  expect.soft(A.trees.n).toBe(4);
+  expect.soft(A.trees.species).toBe(4);
+  expect.soft(A.trees.canopy).toBe(analyze(site, data, base, OPT).A.trees.canopy);
+  const sheet = buildAlbom(src).find(s => s.id === 'saqlash')!;
+  expect(sheet.svg).toMatch(/>Jami<\/text><text[^>]*>4<\/text>/);
+  const model = dxfModel(src, true);
+  for (const p of points) expect.soft(model.shakl.some(s => s.t === 'ay' && s.r === 0.12 && s.c[0] === p[0] && s.c[1] === p[1])).toBe(true);
+  const remote = ring.map(([x,y]) => F.toGeo([x + 2000, y]));
+  const old = doc.garages;
+  doc.garages = [...old, { ...garage, id: 'remote', ring: remote }];
+  expect.soft(mergeMr(data, (await mrCtx(doc, id))!, F)).toBe(false);
+  doc.garages = old;
   for (const variant of Object.values(DO)) {
+    const PL = plant(C, A, variant, cls);
+    const q = quantities({ C, DO: variant, PL, N: null, hovli: true });
+    expect.soft(q.find(x => x.k === 'kesish')?.q).toBe(1);
     const rows = qc(C, A, variant, { hovli: true }).filter(r => r.n === 'Yer osti avtoturargohi');
     expect(rows.map(r => [r.k, r.v, r.s])).toEqual([
       ['Mavjud — kesiladi', '1', 'ogoh'],
@@ -43,6 +70,26 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   expect(unverified.filter(r => r.n === 'Yer osti avtoturargohi').map(r => [r.k, r.v])).toEqual([['tekshirilsin', '3']]);
   data.trees[0].sp = 'Yuksak aylant';
   data.trees[1].sp = 'Sharq chinori';
+  // Hamma daraxt yerosti inshootiga tushsa ham inventar varagʻi qoladi.
+  data.trees[2] = { ...data.trees[2], sp: 'Yuksak aylant', d: 15 };
+  doc.garages = [{ ...garage, ring: ring.map(([x, y]) => F.toGeo([x + (x > 24 ? 1 : 0), y])) }];
+  const all = await refresh(), full = calculate(all);
+  expect(all.trees).toHaveLength(0);
+  expect(full.A.trees.n).toBe(4);
+  const only = { ...src, C: all, A: full.A, D: full.DO, cls: full.cls };
+  const inventory = buildAlbom(only).find(s => s.id === 'saqlash');
+  expect(inventory?.svg).toMatch(/>Jami<\/text><text[^>]*>4<\/text>/);
+  const total = quantities({ C: all, DO: full.DO.A, PL: plant(all, full.A, full.DO.A, full.cls), N: null, hovli: true });
+  expect(total.find(x => x.k === 'kochirish')?.q).toBe(1);
+  expect(total.find(x => x.k === 'kesish')?.q).toBe(1);
+  const ua = { ...all, ua: true };
+  expect(quantities({ C: ua, DO: full.DO.A, PL: null, N: null, hovli: true }).some(x => ['kochirish', 'kesish'].includes(x.k))).toBe(false);
+  expect(qc(ua, full.A, full.DO.A, { hovli: true }).filter(r => r.n === 'Yer osti avtoturargohi').map(r => [r.k, r.v])).toEqual([['tekshirilsin', '4']]);
+  // Botiq kontur ichidagi boʻshliq garajga kirmaydi.
+  const concave: XY[] = [[19,-5],[30,-5],[30,5],[25,5],[25,-1],[23,-1],[23,5],[19,5]];
+  doc.garages = [{ ...garage, ring: concave.map(F.toGeo) }];
+  expect((await refresh()).trees.map(t => t.p)).toEqual([points[0]]);
+  data.trees[2] = { ...data.trees[2], sp: 'Tut', d: 30 };
   doc.garages = [{ ...garage, kind: 'yer_usti' }];
   expect((await refresh()).trees).toEqual(base.trees);
 }, 60000);

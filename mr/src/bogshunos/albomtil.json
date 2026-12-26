@@ -1,4 +1,11 @@
 {
+ "Loyiha oʻzgartirilsin": ["Изменить проект", "Revise design"],
+ "Tekshirilsin": ["Проверить", "Review required"],
+ "Yer osti avtoturargohi": ["Подземная автостоянка", "Underground parking"],
+ "Mavjud — kesiladi": ["Существующие — вырубка", "Existing — removal"],
+ "Mavjud — koʻchiriladi": ["Существующие — пересадка", "Existing — transplant"],
+ "Saqlanishi shart obyektlar": ["Обязательное сохранение", "Must be preserved"],
+ "tekshirilsin": ["проверить", "review required"],
  "m": ["м", "m"],
  "m²": ["м²", "m²"],
  "m³": ["м³", "m³"],

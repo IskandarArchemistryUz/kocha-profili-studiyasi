@@ -14,7 +14,7 @@ import { bandWidth, mpolyDist, overlap } from './masofa';
 import { furnById } from './library';
 import { ELEM, blockRing, rectRing, bearing, fitout, bldNeed, bldGap, uaGap, H4, H4_OF, type H4K } from './dastur';
 import { UA_FIRE } from '../core/uanum';
-import { decide } from '../core/treelaw';
+import { garageInventory } from './garaj';
 import { boglam } from './tarmoq';
 
 export interface QcRow { k: string; v: string; s: 'ok' | 'ogoh' | 'xato'; t: Tag; n?: string }
@@ -57,14 +57,12 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { norm?: ParkNorm; h
   else if (A.visitors.N1 > 0) add('Bir vaqtdagi tashrifchilar zichligi', `${Math.round(A.visitors.perHa)} kishi/ga`, A.visitors.perHa <= (A.visitors.q ?? 0) ? 'ok' : 'ogoh', 'N', `${N.qSrc}: ≤ ${A.visitors.q} kishi/ga`);
   else add('Xizmat radiusidagi aholi', 'maʼlumot yoʻq', 'ogoh', 'T', 'aholi soni olinmadi — tashrifchilar, hojatxona va sport ehtiyoji hisoblanmadi; 3-qadamda qayta yuklang');
   if (C.garageTrees?.length) {
-    const counts = new Map<string, number>();
-    for (const t of C.garageTrees) {
-      const r = ua ? null : decide({ name: t.sp, dbh: t.d, crown: t.c, conflict: 'dog' });
-      const label = !r || r.tag === 'REVIEW' ? 'tekshirilsin' : r.decision === 'kesiladi' ? 'Mavjud — kesiladi'
-        : r.decision === 'kochiriladi' ? 'Mavjud — koʻchiriladi' : 'Saqlanishi shart obyektlar';
-      counts.set(label, (counts.get(label) ?? 0) + 1);
-    }
-    for (const [label, count] of counts) add(label, String(count), label === 'Saqlanishi shart obyektlar' ? 'xato' : 'ogoh', 'T', 'Yer osti avtoturargohi');
+    const { counts } = garageInventory(C, ua);
+    const parking = 'Yer osti avtoturargohi';
+    if (counts.kesiladi) add('Mavjud — kesiladi', String(counts.kesiladi), 'ogoh', 'T', parking);
+    if (counts.kochiriladi) add('Mavjud — koʻchiriladi', String(counts.kochiriladi), 'ogoh', 'T', parking);
+    if (counts.protect) add('Saqlanishi shart obyektlar', String(counts.protect), 'xato', 'T', parking);
+    if (counts.review) add('tekshirilsin', String(counts.review), 'ogoh', 'T', parking);
   }
   add('Yirik daraxtlar (≥ 40 sm) bilan ziddiyat', `${V.m.conflictBig} ta`, V.m.conflictBig === 0 ? 'ok' : 'xato', 'N', `${N.tree}: mavjud daraxtlar saqlanadi`);
   add('Koʻchiriladigan daraxtlar (< 40 sm)', `${Math.max(0, V.m.conflict - V.m.conflictBig)} ta`, V.m.conflict - V.m.conflictBig <= 10 ? 'ok' : 'ogoh', 'T', 'iloji boricha kam; har biri uchun koʻchirish joyi');

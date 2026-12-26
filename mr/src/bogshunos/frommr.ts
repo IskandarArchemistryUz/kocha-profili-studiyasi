@@ -3,6 +3,7 @@
  * xato»): loyiha ichida (?p=) ochilgan Bogʻshunos uchun Master reja hujjatidan hudud nomzodlari — park dahalari, turar joy
  * dahalari hovlilari (daha − binolar izi), butun uchastka. Bogʻ chegarasi geografik koordinatada (LngLat).
  */
+import { mpolyGap } from './masofa';
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 import { bufferLocal } from '../core/limits';
 import type { Project } from '../core/doc';
@@ -294,7 +295,7 @@ export async function mrCtx(doc: Project, id: string): Promise<MrCtx | null> {
   try { streets = blockStreets(doc, bring, fr).map(p => ({ k: p.k, mp: LLm(p.mp) })); } catch (e) { console.warn('mr streets', e); }
   let ground: LL[][][] = [];
   try { ground = LLm((bufferLocal(bring, 45, true) as MultiPolygon).map(pg => pg.map(r => open(r as PCRing)))); } catch { ground = []; }
-  const garages = doc.garages.filter(g => g.kind === 'yer_osti' && g.ring.length >= 3).map(g => g.ring);
+  const garages = (doc.garages ?? []).filter(g => g.kind === 'yer_osti' && g.ring.length >= 3 && mpolyGap(g.ring.map(fr.toLocal), [[bring]]) <= 1e-6).map(g => g.ring);
   return { block: bi, ...(garages.length ? { garages } : {}), blds, yard, pop, blockRing: LLr(ring), blockOuter: LLr(bring), streets, ground, ...(land ? { land } : {}) };
 }
 

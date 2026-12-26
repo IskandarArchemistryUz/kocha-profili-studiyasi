@@ -161,11 +161,15 @@ export function analyze(site: BgSite, data: BgData, C: Ctx, opt = { canalStrip: 
   sv.sort((a, b) => a - b);
   const relief = { min: Math.min(...ev), max: Math.max(...ev), slopeMed: sv[sv.length >> 1] ?? 0, over8: sv.filter(v => v > 8).length / (sv.length || 1), over5: sv.filter(v => v > 5).length / (sv.length || 1), src: data.topo?.pts.length ? `Topo-syomka: ${data.topo.name}` : (data.dem?.src ?? '—') };
   // daraxtlar va R22
-  const T = C.trees, dbh = T.map(t => t.d).sort((a, b) => a - b), q = (p: number) => dbh[Math.min(dbh.length - 1, Math.floor(p * dbh.length))] ?? 0;
+  // Asl inventar toʻliq. Loyihalash niqoblariga esa garajdagi daraxtlar qaytmaydi.
+  const T = C.garageTrees?.length ? [...C.trees, ...C.garageTrees] : C.trees;
+  const inventoryCrown = C.garageTrees?.length ? C.crown.slice() : C.crown;
+  for (const t of C.garageTrees ?? []) strokeLine(G, inventoryCrown, [t.p, t.p], Math.max(1, t.c));
+  const dbh = T.map(t => t.d).sort((a, b) => a - b), q = (p: number) => dbh[Math.min(dbh.length - 1, Math.floor(p * dbh.length))] ?? 0;
   const cnt = <K extends string>(f: (t: typeof T[number]) => K) => { const m = new Map<K, number>(); for (const t of T) m.set(f(t), (m.get(f(t)) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v / (T.length || 1) * 100] as [string, number]); };
   const lat = (t: typeof T[number]) => SPECIES[t.sp];
   const trees = { n: T.length, verified: T.filter(t => t.ok).length, species: new Set(T.map(t => t.sp)).size, dbhMed: q(0.5), dbhP90: q(0.9), big40: T.filter(t => t.d >= 40).length, big60: T.filter(t => t.d >= 60).length,
-    canopy: area(G, andNot(C.crown, C.water)) / areaM2 * 100, top: cnt(t => t.sp), genus: cnt(t => lat(t)?.[0].split(' ')[0] ?? '?'), family: cnt(t => lat(t)?.[1] || '?'), unmapped: T.filter(t => !lat(t)).length / (T.length || 1) * 100 };
+    canopy: area(G, andNot(inventoryCrown, C.water)) / areaM2 * 100, top: cnt(t => t.sp), genus: cnt(t => lat(t)?.[0].split(' ')[0] ?? '?'), family: cnt(t => lat(t)?.[1] || '?'), unmapped: T.filter(t => !lat(t)).length / (T.length || 1) * 100 };
   const lakeM2 = countIn(C.site, C.water) * G.cellA;
   const canalM = C.canals.reduce((s, c) => s + len(c.filter(p => inside(p, B))), 0);
   // cheklovlar: 2 — qizil, 1 — sariq, 0 — yashil, 3 — suv
