@@ -17,3 +17,6 @@ Navbatda haqiqiy yoʻl orqali zina va kirish nazorati.
 6. Ikki nazorat sinovi qizildan yashilga oʻtdi. Zinaning ikkala uchi zinadan tashqari bir guruhdagi yoʻllarga yetishi tekshiriladi. Darvoza qoplamadan tashqarida qolsa raqami va uzilish masofasi chiqadi. 491-band parknorm.ts da, ulush past boʻlsa xato oldindan chiqadi. Qoʻlda ekilgan daraxtlar va nishab hali ochiq. 
 7–8. Amir Temur xiyoboni B albomi 3 tilda, jami 51 varaq PNG olindi. albom.ts band. Narxlar manbasiz toʻldirilmadi.
 Keyingi qadam: aralash lokal nusxadagi Master reja importlarini GitHub bilan solishtirish va sinovlarni yakunlash.
+
+Qoʻshimcha 3 sinov yiqildi va tuzatishdan keyin oʻtdi. Sportga joy yetishmasa avval rad etilmagan va dasturda yoʻq trenajyor taklif etiladi. 11 % nishabda sokin bogʻga terrasa tavsiya qilinadi. Daraxt bilan eng yaqin devor oraligʻi tekshiriladi. Tarmoq va soya Ctx da berilmagan.
+Master rejaning kerakli importlari 232d897 nusxasidan olindi, ular shoxga qoʻshilmadi. Qayta oʻlchangan boshlangʻich 36 ta reja va raqam mos. 08B oraliq 4,26 → 13,97 m. Navbatda 9-bosqich, tsc va hook.

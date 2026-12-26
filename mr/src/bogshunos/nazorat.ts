@@ -13,7 +13,7 @@ import { distLine, distance, fillPoly, ptInRing } from './grid';
 import { bandWidth, mpolyDist, overlap } from './masofa';
 import { furnById } from './library';
 import { ELEM, blockRing, rectRing, bearing, fitout, bldNeed, bldGap, uaGap, H4, H4_OF, type H4K } from './dastur';
-import { UA_FIRE } from '../core/uanum';
+import { UA_FIRE, UA_PLANT } from '../core/uanum';
 import { boglam, yolGuruhlari } from './tarmoq';
 
 export interface QcRow { k: string; v: string; s: 'ok' | 'ogoh' | 'xato'; t: Tag; n?: string }
@@ -80,6 +80,24 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { norm?: ParkNorm; h
   // 2. dastur
   const miss = V.miss ?? [];
   add('Dastur bajarilishi', miss.length ? `joylanmadi: ${nm(miss.map(m => m.el))}` : `${B.length} element joylandi`, miss.length ? 'ogoh' : 'ok', 'T', miss[0]?.why);
+  // Taklif dasturga avtomatik kiritilmaydi. Joylanmagan yoki bor trenajyorni qayta taklif qilmaymiz.
+  const sport = miss.find(m => ELEM[m.el as keyof typeof ELEM]?.grp === 'sport' && m.el !== 'workout' && ELEM[m.el as keyof typeof ELEM].noise === 2);
+  if (sport && !miss.some(m => m.el === 'workout') && !B.some(b => b.el === 'workout'))
+    add('Taklif', ELEM.workout.n, 'ogoh', 'T', sport.why);
+
+  // analyze.ts da 8 % dan tik joylar cheklangan deb baholanadi. Bu loyiha tavsiyasi.
+  for (const b of B) if (b.el === 'sokin_bog') {
+    const k = G.idx(...b.p);
+    if (k >= 0 && C.S[k] > 8) add('Sokin bogʻ', 'Terrasa', 'ogoh', 'T', `${C.S[k].toFixed(1)} %`);
+  }
+
+  if (V.daraxt?.length) {
+    // planting.ts dagi eng kichik devor oraligʻi. Tur va toj diametri Variant ichida yoʻq.
+    const walls: MPoly = [...C.blds.flat(), ...C.uylar.map(u => [u.r])];
+    const gap = V.daraxt.reduce((min, p) => Math.min(min, mpolyDist(p, walls)), Infinity);
+    const need = ua ? UA_PLANT.tree[0] : 5;
+    if (Number.isFinite(gap)) add('Daraxtlar', `${gap.toFixed(2)} m`, gap < need ? 'xato' : 'ok', 'N', 'Binolar');
+  }
   const wc = B.filter(b => b.el === 'wc').length;
   const wcNeed = A.areaHa < 1 ? 0 : Math.max(1, Math.min(6, Math.ceil(A.areaHa / 3), A.toilets));
   if (wcNeed || wc) add('Hojatxonalar', `${wc} / ${wcNeed}`, wc >= wcNeed ? 'ok' : 'ogoh', 'T', '1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi');
