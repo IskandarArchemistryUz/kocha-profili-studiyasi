@@ -1,0 +1,5596 @@
+{
+  "01A": {
+    "name": "Amir Timur xiyoboni",
+    "id": "A",
+    "metrics": {
+      "gates": 9,
+      "pathLen": 3314,
+      "asosiy": 573,
+      "ikkinchi": 2657,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 84,
+      "hard": 10278,
+      "greenPct": 83.6,
+      "prd": 1.33,
+      "prdP90": 1.7,
+      "sport": 0,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 662,
+      "irrHi": 883,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 42039,
+      "other": 10467
+    },
+    "length": 3314.353171424085,
+    "trees": 210,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 4465046000,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "83.6 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "6.28 ga",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "84 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "10 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "4 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      }
+    ]
+  },
+  "01B": {
+    "name": "Amir Timur xiyoboni",
+    "id": "B",
+    "metrics": {
+      "gates": 9,
+      "pathLen": 3315,
+      "asosiy": 573,
+      "ikkinchi": 2658,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 84,
+      "hard": 10818,
+      "greenPct": 82.8,
+      "prd": 1.33,
+      "prdP90": 1.7,
+      "sport": 0,
+      "meadow": 9369,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 548,
+      "irrHi": 731,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 32670,
+      "other": 9927
+    },
+    "length": 3314.943467099583,
+    "trees": 206,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 4500936300,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "82.8 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "6.28 ga",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "84 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "10 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "4 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      }
+    ]
+  },
+  "01C": {
+    "name": "Amir Timur xiyoboni",
+    "id": "C",
+    "metrics": {
+      "gates": 9,
+      "pathLen": 3314,
+      "asosiy": 573,
+      "ikkinchi": 2657,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 84,
+      "hard": 10278,
+      "greenPct": 83.6,
+      "prd": 1.33,
+      "prdP90": 1.7,
+      "sport": 0,
+      "meadow": 19944,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 423,
+      "irrHi": 564,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 22095,
+      "other": 10467
+    },
+    "length": 3314.353171424085,
+    "trees": 208,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 4391866100,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "83.6 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "6.28 ga",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "84 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "11 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "4 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      }
+    ]
+  },
+  "02A": {
+    "name": "Bobur nomidagi eko bog'i",
+    "id": "A",
+    "metrics": {
+      "gates": 7,
+      "pathLen": 4324,
+      "asosiy": 863,
+      "ikkinchi": 801,
+      "soqmoq": 2603,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 56,
+      "hard": 17937,
+      "greenPct": 72.5,
+      "prd": 1.32,
+      "prdP90": 1.7,
+      "sport": 2583,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 653,
+      "irrHi": 871,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 38196,
+      "other": 26721
+    },
+    "length": 4324.233128123979,
+    "trees": 332,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 4235466700,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Suv oʻyin maydoni (favvora, drenaj)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Yerga koʻmilgan batut",
+      "Quruq favvora (yer sathida)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "72.5 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "8.95 ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "56 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "14 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "4 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "3 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "02B": {
+    "name": "Bobur nomidagi eko bog'i",
+    "id": "B",
+    "metrics": {
+      "gates": 11,
+      "pathLen": 4064,
+      "asosiy": 1754,
+      "ikkinchi": 882,
+      "soqmoq": 899,
+      "sohil": 490,
+      "rampa": 0,
+      "zina": 39,
+      "hard": 22581,
+      "greenPct": 67.4,
+      "prd": 1.46,
+      "prdP90": 2.18,
+      "sport": 3546,
+      "meadow": 7137,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 554,
+      "irrHi": 738,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 31059,
+      "other": 22077
+    },
+    "length": 4064.219390731115,
+    "trees": 325,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 6287660800,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Skeyt-park (beton)",
+      "Suv oʻyin maydoni (favvora, drenaj)",
+      "It sayr maydoni (toʻsiq, qoplama)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Kafe paviloni",
+      "Axborot stendi (xarita)",
+      "Ijara punkti (velo, qayiq)",
+      "Samokat va ijara joyi",
+      "Yerga koʻmilgan batut",
+      "Quruq favvora (yer sathida)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "67.4 %",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "8.95 ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "39 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "21 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "4 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Shovqinli va sokin elementlar orasi",
+        "v": "≥ 35 m",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Sport maydonlari oʻqi",
+        "v": "shimol–janub oraligʻida",
+        "s": "ok",
+        "t": "A",
+        "n": "xalqaro qoʻllanmalar: 285°–20°"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "3 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "02C": {
+    "name": "Bobur nomidagi eko bog'i",
+    "id": "C",
+    "metrics": {
+      "gates": 11,
+      "pathLen": 3826,
+      "asosiy": 1570,
+      "ikkinchi": 1063,
+      "soqmoq": 894,
+      "sohil": 260,
+      "rampa": 0,
+      "zina": 39,
+      "hard": 17352,
+      "greenPct": 73.2,
+      "prd": 1.42,
+      "prdP90": 1.99,
+      "sport": 2583,
+      "meadow": 14715,
+      "wetland": 1467,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 478,
+      "irrHi": 638,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 23481,
+      "other": 27306
+    },
+    "length": 3826.434247052075,
+    "trees": 325,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 5104529700,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Botqoq qirgʻoq (qamish, gil, tosh)",
+      "It sayr maydoni (toʻsiq, qoplama)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Kafe paviloni",
+      "Axborot stendi (xarita)",
+      "Ijara punkti (velo, qayiq)",
+      "Samokat va ijara joyi",
+      "Yerga koʻmilgan batut",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "73.2 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "8.95 ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "39 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "19 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "4 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Shovqinli va sokin elementlar orasi",
+        "v": "≥ 35 m",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "3 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "03A": {
+    "name": "Doʻstlik bogʻi",
+    "id": "A",
+    "metrics": {
+      "gates": 12,
+      "pathLen": 5504,
+      "asosiy": 1365,
+      "ikkinchi": 1460,
+      "soqmoq": 2648,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 32,
+      "hard": 21555,
+      "greenPct": 67.9,
+      "prd": 1.4,
+      "prdP90": 1.75,
+      "sport": 4275,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 202,
+      "irrHi": 269,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 0,
+      "other": 67356
+    },
+    "length": 5504.0123070565605,
+    "trees": 346,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 3508409600,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Suv oʻyin maydoni (favvora, drenaj)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Yerga koʻmilgan batut",
+      "Quruq favvora (yer sathida)",
+      "Tabiiy oʻyin (xoda, tosh)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "67.9 %",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "9.92 ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "32 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "15 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "2 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "4 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "03B": {
+    "name": "Doʻstlik bogʻi",
+    "id": "B",
+    "metrics": {
+      "gates": 12,
+      "pathLen": 4733,
+      "asosiy": 1155,
+      "ikkinchi": 1655,
+      "soqmoq": 1283,
+      "sohil": 612,
+      "rampa": 0,
+      "zina": 27,
+      "hard": 21528,
+      "greenPct": 67.9,
+      "prd": 1.37,
+      "prdP90": 1.75,
+      "sport": 4275,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 202,
+      "irrHi": 270,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 0,
+      "other": 67383
+    },
+    "length": 4733.248158358279,
+    "trees": 358,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 4858297400,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Skeyt-park (beton)",
+      "Suv oʻyin maydoni (favvora, drenaj)",
+      "It sayr maydoni (toʻsiq, qoplama)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Kafe paviloni",
+      "Axborot stendi (xarita)",
+      "Ijara punkti (velo, qayiq)",
+      "Samokat va ijara joyi",
+      "Yerga koʻmilgan batut",
+      "Quruq favvora (yer sathida)",
+      "Tabiiy oʻyin (xoda, tosh)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "67.9 %",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "9.92 ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "27 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "20 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "2 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Shovqinli va sokin elementlar orasi",
+        "v": "≥ 35 m",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "4 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "03C": {
+    "name": "Doʻstlik bogʻi",
+    "id": "C",
+    "metrics": {
+      "gates": 12,
+      "pathLen": 4547,
+      "asosiy": 1244,
+      "ikkinchi": 1603,
+      "soqmoq": 1051,
+      "sohil": 621,
+      "rampa": 0,
+      "zina": 27,
+      "hard": 17712,
+      "greenPct": 71.8,
+      "prd": 1.38,
+      "prdP90": 1.75,
+      "sport": 4275,
+      "meadow": 0,
+      "wetland": 1557,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 214,
+      "irrHi": 285,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 0,
+      "other": 71199
+    },
+    "length": 4547.166110469483,
+    "trees": 359,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 4187875800,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Botqoq qirgʻoq (qamish, gil, tosh)",
+      "It sayr maydoni (toʻsiq, qoplama)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Kafe paviloni",
+      "Axborot stendi (xarita)",
+      "Ijara punkti (velo, qayiq)",
+      "Samokat va ijara joyi",
+      "Yerga koʻmilgan batut",
+      "Tabiiy oʻyin (xoda, tosh)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "71.8 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "9.92 ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "27 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "18 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "2 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Shovqinli va sokin elementlar orasi",
+        "v": "≥ 35 m",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "4 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "04A": {
+    "name": "Moviy Gumbazlar xiyoboni",
+    "id": "A",
+    "metrics": {
+      "gates": 19,
+      "pathLen": 2972,
+      "asosiy": 1487,
+      "ikkinchi": 1468,
+      "soqmoq": 8,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 9,
+      "hard": 15813,
+      "greenPct": 76.7,
+      "prd": 1.27,
+      "prdP90": 1.44,
+      "sport": 738,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 158,
+      "irrHi": 211,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 171,
+      "other": 51885
+    },
+    "length": 2972.018901871878,
+    "trees": 246,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 3078932800,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "76.7 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "6.79 ga",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "9 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "10 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "1 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      }
+    ]
+  },
+  "04B": {
+    "name": "Moviy Gumbazlar xiyoboni",
+    "id": "B",
+    "metrics": {
+      "gates": 19,
+      "pathLen": 2967,
+      "asosiy": 1487,
+      "ikkinchi": 1463,
+      "soqmoq": 8,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 9,
+      "hard": 17280,
+      "greenPct": 74.5,
+      "prd": 1.27,
+      "prdP90": 1.44,
+      "sport": 738,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 154,
+      "irrHi": 205,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 171,
+      "other": 50418
+    },
+    "length": 2967.3039190013264,
+    "trees": 248,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 3289154300,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "74.5 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "6.79 ga",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "9 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "10 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "1 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      }
+    ]
+  },
+  "04C": {
+    "name": "Moviy Gumbazlar xiyoboni",
+    "id": "C",
+    "metrics": {
+      "gates": 19,
+      "pathLen": 2972,
+      "asosiy": 1487,
+      "ikkinchi": 1468,
+      "soqmoq": 8,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 9,
+      "hard": 15804,
+      "greenPct": 76.7,
+      "prd": 1.27,
+      "prdP90": 1.44,
+      "sport": 738,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 158,
+      "irrHi": 211,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 171,
+      "other": 51894
+    },
+    "length": 2972.018901871878,
+    "trees": 239,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 3089782800,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "76.7 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "6.79 ga",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "9 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "11 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "1 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      }
+    ]
+  },
+  "05A": {
+    "name": "Yakub Kolas nomidagi bog",
+    "id": "A",
+    "metrics": {
+      "gates": 3,
+      "pathLen": 382,
+      "asosiy": 168,
+      "ikkinchi": 121,
+      "soqmoq": 93,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 1575,
+      "greenPct": 88.7,
+      "prd": 1.06,
+      "prdP90": 1.2,
+      "sport": 0,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 37,
+      "irrHi": 49,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 0,
+      "other": 12321
+    },
+    "length": 381.64650423299713,
+    "trees": 52,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 741066400,
+    "missing": [
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Yerga koʻmilgan batut",
+      "Tabiiy oʻyin (xoda, tosh)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "88.7 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "1.39 ga",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "8 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "1 / 1",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "1 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "4 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "05B": {
+    "name": "Yakub Kolas nomidagi bog",
+    "id": "B",
+    "metrics": {
+      "gates": 4,
+      "pathLen": 434,
+      "asosiy": 372,
+      "ikkinchi": 62,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2241,
+      "greenPct": 83.9,
+      "prd": 1.14,
+      "prdP90": 1.24,
+      "sport": 0,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 35,
+      "irrHi": 47,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 0,
+      "other": 11655
+    },
+    "length": 433.55270141260775,
+    "trees": 53,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 914288800,
+    "missing": [
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Yerga koʻmilgan batut",
+      "Tabiiy oʻyin (xoda, tosh)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "83.9 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "1.39 ga",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "8 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "1 / 1",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "1 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "4 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "05C": {
+    "name": "Yakub Kolas nomidagi bog",
+    "id": "C",
+    "metrics": {
+      "gates": 4,
+      "pathLen": 442,
+      "asosiy": 375,
+      "ikkinchi": 67,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 1962,
+      "greenPct": 85.9,
+      "prd": 1.12,
+      "prdP90": 1.2,
+      "sport": 0,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 36,
+      "irrHi": 48,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 0,
+      "other": 11934
+    },
+    "length": 441.9603519214484,
+    "trees": 52,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 882827100,
+    "missing": [
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Yerga koʻmilgan batut",
+      "Tabiiy oʻyin (xoda, tosh)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "85.9 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "1.39 ga",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "9 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "1 / 1",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "1 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "4 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "06A": {
+    "name": "Parc Monceau",
+    "id": "A",
+    "metrics": {
+      "gates": 6,
+      "pathLen": 3515,
+      "asosiy": 849,
+      "ikkinchi": 967,
+      "soqmoq": 1699,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 11844,
+      "greenPct": 83.7,
+      "prd": 1.24,
+      "prdP90": 1.36,
+      "sport": 243,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 885,
+      "irrHi": 1180,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 56439,
+      "other": 12816
+    },
+    "length": 3515.1200104560776,
+    "trees": 308,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 4896441100,
+    "missing": [
+      "Suv oʻyin maydoni (favvora, drenaj)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Yerga koʻmilgan batut",
+      "Quruq favvora (yer sathida)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "83.7 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "8.28 ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "14 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "2 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "3 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "06B": {
+    "name": "Parc Monceau",
+    "id": "B",
+    "metrics": {
+      "gates": 10,
+      "pathLen": 3451,
+      "asosiy": 636,
+      "ikkinchi": 1514,
+      "soqmoq": 1133,
+      "sohil": 169,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 16083,
+      "greenPct": 78.5,
+      "prd": 1.2,
+      "prdP90": 1.41,
+      "sport": 3069,
+      "meadow": 12555,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 722,
+      "irrHi": 962,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 43884,
+      "other": 8577
+    },
+    "length": 3451.4944878854953,
+    "trees": 310,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 6254602600,
+    "missing": [
+      "Skeyt-park (beton)",
+      "Suv oʻyin maydoni (favvora, drenaj)",
+      "It sayr maydoni (toʻsiq, qoplama)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Kafe paviloni",
+      "Axborot stendi (xarita)",
+      "Ijara punkti (velo, qayiq)",
+      "Samokat va ijara joyi",
+      "Tennis toʻri (ustunlari bilan)",
+      "Voleybol toʻri (ustunlari bilan)",
+      "Yerga koʻmilgan batut",
+      "Quruq favvora (yer sathida)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "78.5 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "8.28 ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "25 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "2 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Shovqinli va sokin elementlar orasi",
+        "v": "≥ 35 m",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Sport maydonlari oʻqi",
+        "v": "shimol–janub oraligʻida",
+        "s": "ok",
+        "t": "A",
+        "n": "xalqaro qoʻllanmalar: 285°–20°"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "3 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "06C": {
+    "name": "Parc Monceau",
+    "id": "C",
+    "metrics": {
+      "gates": 10,
+      "pathLen": 3174,
+      "asosiy": 632,
+      "ikkinchi": 1463,
+      "soqmoq": 873,
+      "sohil": 206,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 9900,
+      "greenPct": 86,
+      "prd": 1.2,
+      "prdP90": 1.41,
+      "sport": 243,
+      "meadow": 26739,
+      "wetland": 1188,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 570,
+      "irrHi": 760,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 29700,
+      "other": 14760
+    },
+    "length": 3173.7881562912553,
+    "trees": 305,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 5130054900,
+    "missing": [
+      "Botqoq qirgʻoq (qamish, gil, tosh)",
+      "It sayr maydoni (toʻsiq, qoplama)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Kafe paviloni",
+      "Axborot stendi (xarita)",
+      "Ijara punkti (velo, qayiq)",
+      "Samokat va ijara joyi",
+      "Yerga koʻmilgan batut",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "86.0 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "8.28 ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "19 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "2 / 2",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "2 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Shovqinli va sokin elementlar orasi",
+        "v": "≥ 35 m",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "3 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "07A": {
+    "name": "28 гвардия-панфиловшылар атын. саябақ",
+    "id": "A",
+    "metrics": {
+      "gates": 18,
+      "pathLen": 8577,
+      "asosiy": 1200,
+      "ikkinchi": 2300,
+      "soqmoq": 5071,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 6,
+      "hard": 33390,
+      "greenPct": 82.5,
+      "prd": 1.24,
+      "prdP90": 1.46,
+      "sport": 0,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 526,
+      "irrHi": 701,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 4590,
+      "other": 152361
+    },
+    "length": 8576.716431847337,
+    "trees": 600,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 4861044300,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Suv oʻyin maydoni (favvora, drenaj)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Axborot stendi (xarita)",
+      "Yerga koʻmilgan batut",
+      "Quruq favvora (yer sathida)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "82.5 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "19.03 ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "6 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "18 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "4 / 4",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "1 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "6 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "07B": {
+    "name": "28 гвардия-панфиловшылар атын. саябақ",
+    "id": "B",
+    "metrics": {
+      "gates": 20,
+      "pathLen": 7657,
+      "asosiy": 1537,
+      "ikkinchi": 3223,
+      "soqmoq": 2891,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 6,
+      "hard": 36072,
+      "greenPct": 81,
+      "prd": 1.24,
+      "prdP90": 1.46,
+      "sport": 2844,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 518,
+      "irrHi": 691,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 4590,
+      "other": 149679
+    },
+    "length": 7657.33817872247,
+    "trees": 600,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 6725684900,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "Skeyt-park (beton)",
+      "Suv oʻyin maydoni (favvora, drenaj)",
+      "It sayr maydoni (toʻsiq, qoplama)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Kafe paviloni",
+      "Axborot stendi (xarita)",
+      "Ijara punkti (velo, qayiq)",
+      "Samokat va ijara joyi",
+      "Tennis toʻri (ustunlari bilan)",
+      "Voleybol toʻri (ustunlari bilan)",
+      "Yerga koʻmilgan batut",
+      "Quruq favvora (yer sathida)",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "81.0 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "19.03 ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "6 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "29 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "4 / 4",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "1 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Shovqinli va sokin elementlar orasi",
+        "v": "1 ta sokin element 35 m dan yaqin",
+        "s": "ogoh",
+        "t": "T"
+      },
+      {
+        "k": "Sport maydonlari oʻqi",
+        "v": "shimol–janub oraligʻida",
+        "s": "ok",
+        "t": "A",
+        "n": "xalqaro qoʻllanmalar: 285°–20°"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "6 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "07C": {
+    "name": "28 гвардия-панфиловшылар атын. саябақ",
+    "id": "C",
+    "metrics": {
+      "gates": 20,
+      "pathLen": 7136,
+      "asosiy": 1416,
+      "ikkinchi": 3601,
+      "soqmoq": 2113,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 6,
+      "hard": 27702,
+      "greenPct": 85.4,
+      "prd": 1.24,
+      "prdP90": 1.46,
+      "sport": 0,
+      "meadow": 252,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 540,
+      "irrHi": 720,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 4338,
+      "other": 158049
+    },
+    "length": 7135.801052952487,
+    "trees": 600,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 5493689400,
+    "missing": [
+      "Zina va rampalar (beton, tosh)",
+      "It sayr maydoni (toʻsiq, qoplama)",
+      "Hojatxona moduli",
+      "Ichimlik favvorasi",
+      "Kafe paviloni",
+      "Axborot stendi (xarita)",
+      "Ijara punkti (velo, qayiq)",
+      "Samokat va ijara joyi",
+      "Yerga koʻmilgan batut",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi",
+        "v": "85.4 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 491-band: ≥ 70 %"
+      },
+      {
+        "k": "Bogʻ maydoni",
+        "v": "19.03 ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 490-band: ≥ 8 ga"
+      },
+      {
+        "k": "Yoʻllar tarmogʻi",
+        "v": "bitta tarmoq",
+        "s": "ok",
+        "t": "T",
+        "n": "har darvozadan bogʻning istalgan joyiga yoʻldan chiqmay boriladi"
+      },
+      {
+        "k": "Bir vaqtdagi tashrifchilar zichligi",
+        "v": "100 kishi/ga",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 501-band: ≤ 100 kishi/ga"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Zinalar",
+        "v": "6 m",
+        "s": "ogoh",
+        "t": "T",
+        "n": "har zina yonida muqobil rampa yoki aylanma yoʻl boʻlsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "23 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "4 / 4",
+        "s": "ok",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Saqlanadigan obyektlar (haykal, favvora)",
+        "v": "1 ta — tegilmagan",
+        "s": "ok",
+        "t": "T",
+        "n": "joyi oʻzgarmaydi, atrofi boʻsh qoladi"
+      },
+      {
+        "k": "Shovqinli va sokin elementlar orasi",
+        "v": "1 ta sokin element 35 m dan yaqin",
+        "s": "ogoh",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "P",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m (turar joy hududi, oʻxshashlik boʻyicha)"
+      },
+      {
+        "k": "Oʻyin jihozlari xavfsizlik zonalari",
+        "v": "6 zona — toza",
+        "s": "ok",
+        "t": "A",
+        "n": "EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi"
+      }
+    ]
+  },
+  "08A": {
+    "name": "yt:1",
+    "id": "A",
+    "metrics": {
+      "gates": 9,
+      "pathLen": 318,
+      "asosiy": 199,
+      "ikkinchi": 119,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2118,
+      "greenPct": 61.3,
+      "prd": 1.44,
+      "prdP90": 1.9,
+      "sport": 774,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 49,
+      "irrHi": 65,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 3238,
+      "other": 112
+    },
+    "length": 317.9336337139728,
+    "trees": 40,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 849247500,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "61.3 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "427 / 369 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 53 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "753 / 1054 m²",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "160 / 158 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "7 / 7",
+        "s": "ok",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "talab qilinmaydi: binolar 28 m dan past (666-band)",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "joylanmadi: Streetbol (3×3)",
+        "s": "ogoh",
+        "t": "T",
+        "n": "boʻsh joy topilmadi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "08B": {
+    "name": "yt:1",
+    "id": "B",
+    "metrics": {
+      "gates": 9,
+      "pathLen": 355,
+      "asosiy": 162,
+      "ikkinchi": 193,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2174,
+      "greenPct": 60.2,
+      "prd": 1.31,
+      "prdP90": 1.62,
+      "sport": 774,
+      "meadow": 656,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 40,
+      "irrHi": 54,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 2526,
+      "other": 112
+    },
+    "length": 354.8875417637824,
+    "trees": 34,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 859504600,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "60.2 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "427 / 369 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 53 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "753 / 1054 m²",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "160 / 158 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "7 / 7",
+        "s": "ok",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "talab qilinmaydi: binolar 28 m dan past (666-band)",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "joylanmadi: Streetbol (3×3)",
+        "s": "ogoh",
+        "t": "T",
+        "n": "boʻsh joy topilmadi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "08C": {
+    "name": "yt:1",
+    "id": "C",
+    "metrics": {
+      "gates": 9,
+      "pathLen": 297,
+      "asosiy": 189,
+      "ikkinchi": 108,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2074,
+      "greenPct": 62.1,
+      "prd": 1.47,
+      "prdP90": 1.94,
+      "sport": 774,
+      "meadow": 856,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 39,
+      "irrHi": 52,
+      "earth": null,
+      "mgnOver": 0,
+      "lawn": 2426,
+      "other": 112
+    },
+    "length": 296.93399301052625,
+    "trees": 37,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 846563800,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "62.1 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "427 / 369 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 53 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "753 / 1054 m²",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "160 / 158 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "7 / 7",
+        "s": "ok",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "talab qilinmaydi: binolar 28 m dan past (666-band)",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "joylanmadi: Streetbol (3×3)",
+        "s": "ogoh",
+        "t": "T",
+        "n": "boʻsh joy topilmadi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "09A": {
+    "name": "yt:3",
+    "id": "A",
+    "metrics": {
+      "gates": 10,
+      "pathLen": 189,
+      "asosiy": 78,
+      "ikkinchi": 112,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2239,
+      "greenPct": 50.3,
+      "prd": 1.62,
+      "prdP90": 2.54,
+      "sport": 540,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 34,
+      "irrHi": 45,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 2269,
+      "other": 0
+    },
+    "length": 189.38336986697126,
+    "trees": 16,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 825935300,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "50.3 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "462 / 398 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 57 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "591 / 1136 m²",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "0 / 170 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "8 / 8",
+        "s": "ok",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "Master rejadagi shaklda, eni 4,2 m, toʻsiq yoʻq (bino 29,7 m)",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "joylanmadi: Basketbol maydoni, Gulzor",
+        "s": "ogoh",
+        "t": "T",
+        "n": "boʻsh joy topilmadi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "09B": {
+    "name": "yt:3",
+    "id": "B",
+    "metrics": {
+      "gates": 10,
+      "pathLen": 182,
+      "asosiy": 61,
+      "ikkinchi": 121,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2224,
+      "greenPct": 50.7,
+      "prd": 1.54,
+      "prdP90": 2.28,
+      "sport": 540,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 34,
+      "irrHi": 46,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 2284,
+      "other": 0
+    },
+    "length": 181.79865511797567,
+    "trees": 14,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 833885000,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "50.7 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "462 / 398 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 57 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "591 / 1136 m²",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "0 / 170 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "8 / 8",
+        "s": "ok",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "Master rejadagi shaklda, eni 4,2 m, toʻsiq yoʻq (bino 29,7 m)",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "joylanmadi: Basketbol maydoni, Gulzor",
+        "s": "ogoh",
+        "t": "T",
+        "n": "boʻsh joy topilmadi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "09C": {
+    "name": "yt:3",
+    "id": "C",
+    "metrics": {
+      "gates": 10,
+      "pathLen": 147,
+      "asosiy": 42,
+      "ikkinchi": 105,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2156,
+      "greenPct": 52.2,
+      "prd": 1.75,
+      "prdP90": 2.44,
+      "sport": 540,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 35,
+      "irrHi": 47,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 2352,
+      "other": 0
+    },
+    "length": 147.02319494048444,
+    "trees": 18,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 820202000,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "52.2 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "462 / 398 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 57 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "591 / 1136 m²",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "0 / 170 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "8 / 8",
+        "s": "ok",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "Master rejadagi shaklda, eni 4,2 m, toʻsiq yoʻq (bino 29,7 m)",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "joylanmadi: Basketbol maydoni, Gulzor",
+        "s": "ogoh",
+        "t": "T",
+        "n": "boʻsh joy topilmadi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "10A": {
+    "name": "mu:0",
+    "id": "A",
+    "metrics": {
+      "gates": 14,
+      "pathLen": 196,
+      "asosiy": 81,
+      "ikkinchi": 116,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2179,
+      "greenPct": 60.2,
+      "prd": 1.46,
+      "prdP90": 2.1,
+      "sport": 0,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 48,
+      "irrHi": 64,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 3191,
+      "other": 112
+    },
+    "length": 196.35398873352855,
+    "trees": 21,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 879507700,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "60.2 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "707 / 615 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 88 m²",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "0 / 1756 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "0 / 263 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "12 / 12",
+        "s": "ok",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "Master rejadagi shaklda, eni 4,2 m, toʻsiq yoʻq (bino 33,0 m)",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "joylanmadi: Basketbol maydoni, Streetbol (3×3)",
+        "s": "ogoh",
+        "t": "T",
+        "n": "boʻsh joy topilmadi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "10B": {
+    "name": "mu:0",
+    "id": "B",
+    "metrics": {
+      "gates": 14,
+      "pathLen": 181,
+      "asosiy": 57,
+      "ikkinchi": 125,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2144,
+      "greenPct": 60.9,
+      "prd": 1.42,
+      "prdP90": 1.99,
+      "sport": 0,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 49,
+      "irrHi": 65,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 3226,
+      "other": 112
+    },
+    "length": 181.43350821124068,
+    "trees": 22,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 879779800,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "60.9 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "707 / 615 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 88 m²",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "0 / 1756 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "0 / 263 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "12 / 12",
+        "s": "ok",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "Master rejadagi shaklda, eni 4,2 m, toʻsiq yoʻq (bino 33,0 m)",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "joylanmadi: Basketbol maydoni, Streetbol (3×3)",
+        "s": "ogoh",
+        "t": "T",
+        "n": "boʻsh joy topilmadi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "10C": {
+    "name": "mu:0",
+    "id": "C",
+    "metrics": {
+      "gates": 14,
+      "pathLen": 174,
+      "asosiy": 57,
+      "ikkinchi": 117,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2138,
+      "greenPct": 61,
+      "prd": 1.44,
+      "prdP90": 2.01,
+      "sport": 0,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 49,
+      "irrHi": 65,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 3232,
+      "other": 112
+    },
+    "length": 174.2805470924172,
+    "trees": 21,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 884891300,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "61.0 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "707 / 615 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 88 m²",
+        "s": "ogoh",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "0 / 1756 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "0 / 263 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "12 / 12",
+        "s": "ok",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "Master rejadagi shaklda, eni 4,2 m, toʻsiq yoʻq (bino 33,0 m)",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "joylanmadi: Basketbol maydoni, Streetbol (3×3)",
+        "s": "ogoh",
+        "t": "T",
+        "n": "boʻsh joy topilmadi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "11A": {
+    "name": "mu:1",
+    "id": "A",
+    "metrics": {
+      "gates": 14,
+      "pathLen": 233,
+      "asosiy": 42,
+      "ikkinchi": 191,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2262,
+      "greenPct": 57.9,
+      "prd": 1.47,
+      "prdP90": 2.15,
+      "sport": 0,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 47,
+      "irrHi": 62,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 3114,
+      "other": 0
+    },
+    "length": 233.41556114194603,
+    "trees": 19,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 864189200,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "57.9 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "647 / 566 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 81 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "0 / 1616 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "99 / 242 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "12 / 12",
+        "s": "ok",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "Master rejadagi shaklda, eni 4,2 m, toʻsiq yoʻq (bino 29,7 m)",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "joylanmadi: Basketbol maydoni, Streetbol (3×3), Workout maydonchasi, Gulzor",
+        "s": "ogoh",
+        "t": "T",
+        "n": "boʻsh joy topilmadi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "11B": {
+    "name": "mu:1",
+    "id": "B",
+    "metrics": {
+      "gates": 14,
+      "pathLen": 220,
+      "asosiy": 24,
+      "ikkinchi": 196,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2233,
+      "greenPct": 58.5,
+      "prd": 1.45,
+      "prdP90": 2.15,
+      "sport": 0,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 47,
+      "irrHi": 63,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 3142,
+      "other": 0
+    },
+    "length": 220.44202780219067,
+    "trees": 18,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 860514000,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "58.5 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "647 / 566 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 81 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "0 / 1616 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "99 / 242 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "12 / 12",
+        "s": "ok",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "Master rejadagi shaklda, eni 4,2 m, toʻsiq yoʻq (bino 29,7 m)",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "joylanmadi: Basketbol maydoni, Streetbol (3×3), Workout maydonchasi, Gulzor",
+        "s": "ogoh",
+        "t": "T",
+        "n": "boʻsh joy topilmadi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "11C": {
+    "name": "mu:1",
+    "id": "C",
+    "metrics": {
+      "gates": 14,
+      "pathLen": 227,
+      "asosiy": 46,
+      "ikkinchi": 180,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 2251,
+      "greenPct": 58.1,
+      "prd": 1.51,
+      "prdP90": 2.15,
+      "sport": 0,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 47,
+      "irrHi": 62,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 3125,
+      "other": 0
+    },
+    "length": 226.7184957445822,
+    "trees": 18,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 859549700,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "58.1 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "647 / 566 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 81 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "0 / 1616 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "99 / 242 m²",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "12 / 12",
+        "s": "ok",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "Master rejadagi shaklda, eni 4,2 m, toʻsiq yoʻq (bino 29,7 m)",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "joylanmadi: Basketbol maydoni, Streetbol (3×3), Workout maydonchasi, Gulzor",
+        "s": "ogoh",
+        "t": "T",
+        "n": "boʻsh joy topilmadi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "12A": {
+    "name": "sintetik:0",
+    "id": "A",
+    "metrics": {
+      "gates": 6,
+      "pathLen": 498,
+      "asosiy": 288,
+      "ikkinchi": 160,
+      "soqmoq": 51,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 4504,
+      "greenPct": 89.3,
+      "prd": 2.49,
+      "prdP90": 4.27,
+      "sport": 1134,
+      "meadow": 0,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 564,
+      "irrHi": 752,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 37564,
+      "other": 112
+    },
+    "length": 498.41408389849215,
+    "trees": 169,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 3043392100,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "89.3 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "429 / 375 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 54 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "1073 / 1072 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "161 / 161 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "3 / 4",
+        "s": "xato",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "eni 3,3 m, kerak ≥ 4,2 m (bino 33,0 m)",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "2 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "0 / 1",
+        "s": "ogoh",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "12B": {
+    "name": "sintetik:0",
+    "id": "B",
+    "metrics": {
+      "gates": 6,
+      "pathLen": 506,
+      "asosiy": 288,
+      "ikkinchi": 186,
+      "soqmoq": 32,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 4519,
+      "greenPct": 89.3,
+      "prd": 2.45,
+      "prdP90": 4.27,
+      "sport": 1134,
+      "meadow": 7301,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 476,
+      "irrHi": 635,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 30248,
+      "other": 112
+    },
+    "length": 505.8608690902625,
+    "trees": 172,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 3016456200,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "89.3 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "429 / 375 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 54 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "1073 / 1072 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "161 / 161 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "3 / 4",
+        "s": "xato",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "eni 3,3 m, kerak ≥ 4,2 m (bino 33,0 m)",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "2 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "0 / 1",
+        "s": "ogoh",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  },
+  "12C": {
+    "name": "sintetik:0",
+    "id": "C",
+    "metrics": {
+      "gates": 6,
+      "pathLen": 354,
+      "asosiy": 285,
+      "ikkinchi": 69,
+      "soqmoq": 0,
+      "sohil": 0,
+      "rampa": 0,
+      "zina": 0,
+      "hard": 4259,
+      "greenPct": 89.9,
+      "prd": 2.77,
+      "prdP90": 4.62,
+      "sport": 1134,
+      "meadow": 15714,
+      "wetland": 0,
+      "rain": 0,
+      "conflict": 0,
+      "conflictBig": 0,
+      "irrLo": 379,
+      "irrHi": 505,
+      "earth": 0,
+      "mgnOver": 0,
+      "lawn": 22095,
+      "other": 112
+    },
+    "length": 353.5641834015081,
+    "trees": 178,
+    "existing": {
+      "saqlanadi": 0,
+      "kochiriladi": 0,
+      "yol_suriladi": 0,
+      "kesiladi": 0
+    },
+    "total": 2948984800,
+    "missing": [
+      "Ichimlik favvorasi",
+      "Shaxmat stoli"
+    ],
+    "check": [
+      {
+        "k": "Koʻkalamzor ulushi (hovli)",
+        "v": "89.9 %",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %"
+      },
+      {
+        "k": "Bolalar oʻyin maydonchalari",
+        "v": "429 / 375 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,7 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Kattalar dam olish maydonchalari",
+        "v": "80 / 54 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,1 m²/kishi; sokin bogʻ va piknik joyi ham hisoblanadi (T). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Sport maydonchalari",
+        "v": "1073 / 1072 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 2 m²/kishi. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Xoʻjalik maydonchalari",
+        "v": "161 / 161 m²",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: 0,3 m²/kishi; Master rejada qoʻyiladi (chiqindi konteynerlari). 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin"
+      },
+      {
+        "k": "Podyezdlar yoʻlakka ulangan",
+        "v": "3 / 4",
+        "s": "xato",
+        "t": "T",
+        "n": "har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)"
+      },
+      {
+        "k": "Yongʻin-qutqaruv oʻtish yoʻli",
+        "v": "eni 3,3 m, kerak ≥ 4,2 m (bino 33,0 m)",
+        "s": "xato",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi"
+      },
+      {
+        "k": "Yirik daraxtlar (≥ 40 sm) bilan ziddiyat",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi"
+      },
+      {
+        "k": "Koʻchiriladigan daraxtlar (< 40 sm)",
+        "v": "0 ta",
+        "s": "ok",
+        "t": "T",
+        "n": "iloji boricha kam; har biri uchun koʻchirish joyi"
+      },
+      {
+        "k": "Nishabi 5 % dan katta yoʻllar (zina va rampasiz)",
+        "v": "0 m",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.02-24: MGN yoʻllari ≤ 5 %. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin"
+      },
+      {
+        "k": "Dastur bajarilishi",
+        "v": "2 element joylandi",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Hojatxonalar",
+        "v": "0 / 1",
+        "s": "ogoh",
+        "t": "T",
+        "n": "1 ta / 500 bir vaqtdagi tashrifchi; 1 ga dan katta bogʻda kamida 1 ta, har 3 ga ga bittadan oshmaydi"
+      },
+      {
+        "k": "Yoʻlga ulanmagan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T",
+        "n": "har element yoʻl tarmogʻiga ulanadi"
+      },
+      {
+        "k": "Chegaradan chiqqan, suv yoki bino ustidagi elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Bir-birining ustiga tushgan elementlar",
+        "v": "yoʻq",
+        "s": "ok",
+        "t": "T"
+      },
+      {
+        "k": "Atrofdagi binolargacha masofa",
+        "v": "yetarli",
+        "s": "ok",
+        "t": "N",
+        "n": "ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m"
+      }
+    ]
+  }
+}
