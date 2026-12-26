@@ -20,3 +20,6 @@ Keyingi qadam: aralash lokal nusxadagi Master reja importlarini GitHub bilan sol
 
 Qoʻshimcha 3 sinov yiqildi va tuzatishdan keyin oʻtdi. Sportga joy yetishmasa avval rad etilmagan va dasturda yoʻq trenajyor taklif etiladi. 11 % nishabda sokin bogʻga terrasa tavsiya qilinadi. Daraxt bilan eng yaqin devor oraligʻi tekshiriladi. Tarmoq va soya Ctx da berilmagan.
 Master rejaning kerakli importlari 232d897 nusxasidan olindi, ular shoxga qoʻshilmadi. Qayta oʻlchangan boshlangʻich 36 ta reja va raqam mos. 08B oraliq 4,26 → 13,97 m. Navbatda 9-bosqich, tsc va hook.
+
+5-bosqichga qaytildi. 10A da bolalar maydoni va yoʻlak oraligʻida 2,54 m davomida 7,53 mm maysa qolgan. Sinov qizil → yashil. Qoplama hisobida yoylarning aniqligi pasayganda ham maydon konturi millimetrda qoladi. Eski zaxira yoʻli saqlandi. 08C va 10A qoplamasi oʻzgardi. 10A qattiq yuza 2179 → 2184 m², maysa 3191 → 3186 m², smeta 879507700 → 881128500 soʻm. 08C hisoblari oʻzgarmadi. Park yoʻllari ochiq.
+9. Brauzerda majburiy uzilgan Worker va bgS=-1, bgK=999 qayta chiqarildi. #763 sabab main.ts oʻzgartirilmadi. Keyingi qadam qurilma va til tekshiruvlarini tugatish.

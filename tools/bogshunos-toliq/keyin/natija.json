@@ -4333,7 +4333,7 @@
       "sohil": 0,
       "rampa": 0,
       "zina": 0,
-      "hard": 2179,
+      "hard": 2184,
       "greenPct": 60.2,
       "prd": 1.46,
       "prdP90": 2.1,
@@ -4347,7 +4347,7 @@
       "irrHi": 64,
       "earth": 0,
       "mgnOver": 0,
-      "lawn": 3191,
+      "lawn": 3186,
       "other": 112
     },
     "length": 196.35398873352855,
@@ -4358,7 +4358,7 @@
       "yol_suriladi": 0,
       "kesiladi": 0
     },
-    "total": 879507700,
+    "total": 881128500,
     "missing": [
       "Ichimlik favvorasi",
       "Shaxmat stoli"
