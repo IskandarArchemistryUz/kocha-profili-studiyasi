@@ -3628,19 +3628,21 @@ export class Scene3D {
     const prev = { look: this.look, style: this.style, album: this.album, liteOff: this.liteOff, selected: this.selected,
       selBlock: this.selBlock, paint: this.paint, shotWin: this.shotWin, aptView: this.aptView };
     const overlays = [this.aptG, this.aptBoxes, this.insol, this.hoverG].filter(o => o?.visible);
-    const redraw = () => {
-      if (prev.aptView) this.applyIsoCtx();
-      this.applyStyle(); if (this.lastDoc) this.update(this.lastDoc);
-    };
     try {
       this.selected = null; this.selBlock = null; this.paint = null; this.shotWin = null; this.aptView = null;
       for (const o of overlays) o!.visible = false;
-      this.liteOff = true; this.look = STYLE2.fasad; this.syncBase(); redraw();
+      this.liteOff = true; this.look = STYLE2.fasad; this.syncBase();
+      if (prev.aptView) this.applyIsoCtx();
+      this.applyStyle();
+      if (this.lastDoc) this.update(this.lastDoc);
       return fn();
     } finally {
       Object.assign(this, prev);
       for (const o of overlays) o!.visible = true;
-      redraw();
+      // Atrofning asl materiallariga muharrir rangini qaytarib, keyin ularni xonadon koʻrinishida yashiramiz.
+      this.applyStyle();
+      if (prev.aptView) this.applyIsoCtx();
+      if (this.lastDoc) this.update(this.lastDoc);
     }
   }
 

@@ -64,3 +64,30 @@ test('Render kadri — fasad va tom ranglari qadamga bogʻliq emas, muharrir hol
   })).rejects.toThrow('kadr sinovi');
   expect(await holat()).toEqual(xonadon);
 });
+
+test('Renderdan soʻng xonadon koʻrinishidan chiqilganda atrof ranglari tiklanadi', async ({ page, context }) => {
+  const geometry = [[69.281, 41.311], [69.2812, 41.311], [69.2812, 41.3111], [69.281, 41.3111], [69.281, 41.311]].map(([lon, lat]) => ({ lon, lat }));
+  await context.route(/overpass|interpreter/, r => r.fulfill({ json: { elements: [
+    { type: 'way', id: 1, tags: { building: 'house', 'building:levels': '1' }, geometry },
+  ] } }));
+  await context.route(/elevation-tiles|arcgisonline|openfreemap\.org/, r => r.fulfill({ status: 404, body: '' }));
+  await page.goto('./'); await page.click('#newP'); await page.click('#newP-mr'); await page.click('#ctxLoad');
+  await page.waitForFunction(() => !!(window as any).__mr.scene.ctx?.group.getObjectByName('binolar'));
+  for (const look of ['nozik', 'studiya']) {
+    const { before, hidden, after } = await page.evaluate(id => {
+      const s = (window as any).__mr.scene;
+      s.setLook(id);
+      const objects = s.ctx.group.children.filter((o: any) => o.name === 'binolar' || o.name === 'tomlar');
+      const colors = () => objects.map((o: any) => o.material.color.getHex());
+      const before = colors();
+      s.setAptView(new Map());
+      s.joriyKadr(16 / 9);
+      const hidden = objects.map((o: any) => o.userData.isoM.color.getHex());
+      s.setAptView(null);
+      return { before, hidden, after: colors() };
+    }, look);
+    expect(before).toHaveLength(2);   // devor va qiya tom
+    expect(hidden).toEqual(before);
+    expect(after).toEqual(before);
+  }
+});
