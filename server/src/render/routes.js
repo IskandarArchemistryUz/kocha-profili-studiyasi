@@ -215,7 +215,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       if (typeof x.key !== 'string' || !x.key.startsWith(pre) || !/^[\w/.-]{8,200}$/.test(x.key) || x.key.includes('..')) throw new RenderError(400, 'bad_input', 'kirish rasmi notoʻgʻri');
       if (x.role === 'ref' && !(mask && x.refRole === 'belgi') && !(film && x.refRole === 'film') && !REF_ROLES.includes(x.refRole)) throw new RenderError(400, 'bad_refs', 'referens roli notoʻgʻri');
     }
-    const prompt = vup ? `Video → ${ENGINES[engine].label}` : up ? `${ENGINES[engine].label} ×${ENGINES[engine].factor}` : mask ? editPrompt(marks, { guide: !!b.guide?.key }) : film ? filmPrompt({ shots: shots.map((x) => x?.kind), dur, extra: b.extra }) : vid ? videoPrompt({ subj: b.subj, motion: b.motion, life: b.life, extra: b.extra }) : compilePrompt({ subj: b.subj, style: b.style || '', fid: b.fid, refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra, facts: b.facts, view: b.view || '', hint: b.hint });   // 16.12: rakurs va xizmat tavsifi (Bogʻshunos)
+    const prompt = vup ? `Video → ${ENGINES[engine].label}` : up ? `${ENGINES[engine].label} ×${ENGINES[engine].factor}` : mask ? editPrompt(marks, { guide: !!b.guide?.key }) : film ? filmPrompt({ shots: shots.map((x) => x?.kind), dur, extra: b.extra }) : vid ? videoPrompt({ engine, dur, subj: b.subj, hint: b.source === 'mr' ? b.hint : undefined, motion: b.motion, life: b.life, extra: b.extra }) : compilePrompt({ subj: b.subj, style: b.style || '', fid: b.fid, refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra, facts: b.facts, view: b.view || '', hint: b.hint });   // 16.12: rakurs va xizmat tavsifi (Bogʻshunos)
     const source = up || vup ? fromJob.source : ['mr', 'joy', 'ks', 'chz', 'bg', 'fayl', 'natija'].includes(b.source) ? b.source : 'fayl';
     const project = typeof b.project === 'string' && /^[\w-]{1,64}$/.test(b.project) ? b.project : null;
     // brauzerdagi manba belgisi (IndexedDB dagi asos rasm id si) — tarixni shu asosga bogʻlash uchun
@@ -328,7 +328,8 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       const row = r.rows[0]; if (!row) return null;
       const e = ENGINES[row.engine];
       if (!e || e.kind === 'vid' || e.kind === 'vup' || e.kind === 'mask') return null;
-      if (e.kind !== 'up') return row.r2_key ?? null;
+      // Yangi rakursda tomonlar nisbati bir xil bo‘lsa ham chizma detallari boshqa piksellarga tushadi.
+      if (e.kind !== 'up') return row.params?.view ? null : row.r2_key ?? null;
       id = row.params?.from ?? null;
     }
     return null;
