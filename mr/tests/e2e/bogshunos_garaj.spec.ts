@@ -43,7 +43,7 @@ test('D-2: yerosti konturi, daraxtlar va ekish paneli', async ({page}) => {
   await expect.soft(page.locator('#bgLegend')).toContainText('Yer osti avtoturargohi',{timeout:1500});
   expect.soft(mapData.garages).toBe(1);
   expect.soft(mapData.trees.sort()).toEqual(['kesiladi','kochiriladi','protect','review']);
-  for(const label of ['Mavjud — kesiladi','Mavjud — koʻchiriladi','Saqlanishi shart obyektlar','tekshirilsin']){
+  for(const label of ['Mavjud — kesiladi (Jami)','Mavjud — koʻchiriladi (Jami)','Saqlanishi shart obyektlar','tekshirilsin']){
     await expect.soft(page.locator('.bg-row').filter({hasText:label}).locator('b')).toContainText('1',{timeout:1000});
   }
 });

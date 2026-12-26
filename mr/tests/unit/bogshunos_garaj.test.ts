@@ -1,3 +1,4 @@
+import { retainedTrees } from '../../src/bogshunos/geojson';
 import { handle, type WOut } from '../../src/bogshunos/worker';
 import { inventoryBalance } from '../../src/bogshunos/garaj';
 import { expect, it } from 'vitest';
@@ -111,7 +112,12 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   const geo = messages.find(m => m.t === 'analyzed')!.geo;
   const panel = messages.find(m => m.t === 'planted')!.P;
   const parkSite = { ...site, src: 'MR park:1' };
-  const park = buildAlbom({ ...only, site: parkSite }).find(s => s.id === 'saqlash');
+  const sheets = buildAlbom({ ...only, site: parkSite });
+  const plantSvg = sheets.find(s => s.id === 'ekish')?.svg ?? '';
+  expect.soft(plantSvg.match(/data-garage="protect"/g)).toHaveLength(1);
+  expect.soft(plantSvg.match(/data-garage="review"/g)).toHaveLength(1);
+  expect.soft(retainedTrees(geo.trees)?.features.map(f => f.properties.garage).sort()).toEqual(['protect','review']);
+  const park = sheets.find(s => s.id === 'saqlash');
   expect.soft(geo.trees).toHaveProperty('features.length', 4);
   expect.soft(geo).toHaveProperty('garages.features.length', 1);
   expect.soft(panel.counts).toMatchObject({ kesiladi: 1, kochiriladi: 1, protect: 1, review: 1, saqlanadi: 0 });

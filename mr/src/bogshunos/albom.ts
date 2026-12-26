@@ -262,6 +262,11 @@ function bogAlbom(S: AlbomSrc): AlbomSheet[] {
       const code = new Map(spp.map((s, i) => [s.lat, i + 1]));
       let m = plan(S, V, P, { gates: false }).replace(/<circle[^>]*fill-opacity="\.25"\/>/g, '');
       C.trees.forEach((t, i) => { if (PLT.decisions[i] === 'kesiladi' || PLT.decisions[i] === 'kochiriladi') return; const [x, y] = P.p(t.p); m += sym('mavjud', x, y, Math.max(0.4, Math.max(1.5, t.c / 2) * P.k), '#9c9a94', 'none'); });
+      for (const { tree: t, action } of inventoryBalance(C, PLT).rows) {
+        if (action !== 'protect' && action !== 'review') continue;
+        const [x, y] = P.p(t.p);
+        m += `<g data-garage="${action}">` + sym('mavjud', x, y, Math.max(0.4, Math.max(1.5, t.c / 2) * P.k), '#9c9a94', 'none') + '</g>';
+      }
       for (const t of PLT.trees) { const [x, y] = P.p(t.p), rr = t.crown / 2 * P.k; m += csym(symOf(t.sp), x, y, rr, { sh: rr * 0.18, fc: PHEN[t.sp.lat]?.fc, line: rr > 2 }) + T(x, y + 0.5, code.get(t.sp.lat), { s: Math.max(1.1, Math.min(1.8, rr * 0.8)), a: 'middle', w: 700, c: rr > 1.2 ? '#ffffff' : '#1d3a20' }); }
       for (const s of PLT.shrubs) { const [x, y] = P.p(s.p); m += csym('butaGuruh', x, y, 3 * P.k + 0.6, { fc: PHEN[s.sp.lat]?.fc }) + T(x + 3 * P.k + 1.4, y + 0.6, code.get(s.sp.lat), { s: 1.4, w: 700, c: '#5b4a2f' }); }
       let g = clip(r, m + border(S, P)) + north(r.x + r.w - 6, r.y + 2) + scaleBar(r.x + 4, r.y + r.h - 8, P);

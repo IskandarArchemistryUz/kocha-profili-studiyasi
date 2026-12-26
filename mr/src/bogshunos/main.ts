@@ -4,6 +4,7 @@
  * Xarita toʻliq ekranda; ogʻir hisob — worker.ts (tahlil, uch variant, albom). Albom — Bogʻshunosning oʻz varaqlari (albom.ts), PDF — ui/pdf.
  * Holat: IndexedDB (cachePut), loyiha ichida — loyiha kaliti bilan (core/projctx scoped). Maʼlumot manbalari har bosqichda koʻrsatiladi.
  */
+import { retainedTrees } from './geojson';
 import { parkNorm } from './parknorm';
 import { projNorm } from '../core/projnorm';
 import { NOT_DBN } from '../core/uanum';
@@ -491,7 +492,7 @@ function stepMods(): Node[] {
   else if (cur === 'ekish') {
     if (!PLT) body.push(kutNote(busy || tr('Ekish rejasi hisoblanmoqda…')));
     else { const P = PLT; body.push(
-      sec('Mavjud daraxtlar'), row(tr('Saqlanadi'), fmt(P.counts.saqlanadi)), row(P.hasGarageTrees ? tr('Mavjud — koʻchiriladi') : tr('Koʻchiriladi (< 40 sm)'), fmt(P.counts.kochiriladi), 'T'), row(tr('Yoʻl suriladi (≥ 40 sm)'), fmt(P.counts.yol_suriladi), 'N'), row(P.hasGarageTrees ? tr('Mavjud — kesiladi') : tr('Kesiladi — Ailanthus'), fmt(P.counts.kesiladi), 'T'),
+      sec('Mavjud daraxtlar'), row(tr('Saqlanadi'), fmt(P.counts.saqlanadi)), row(P.hasGarageTrees ? `${tr('Mavjud — koʻchiriladi')} (${tr('Jami')})` : tr('Koʻchiriladi (< 40 sm)'), fmt(P.counts.kochiriladi), 'T'), row(tr('Yoʻl suriladi (≥ 40 sm)'), fmt(P.counts.yol_suriladi), 'N'), row(P.hasGarageTrees ? `${tr('Mavjud — kesiladi')} (${tr('Jami')})` : tr('Kesiladi — Ailanthus'), fmt(P.counts.kesiladi), 'T'),
       ...(P.counts.protect ? [row(tr('Saqlanishi shart obyektlar'), fmt(P.counts.protect))] : []),
       ...(P.counts.review ? [row(tr('tekshirilsin'), fmt(P.counts.review))] : []),
       sec('Yangi ekish'), row(tr('Daraxtlar / buta guruhlari'), `${P.nTrees} / ${P.nShrubs}`), row(tr('Toj qoplami'), `${fmt(P.canopy0, 1)} → ${fmt(P.canopy1, 1)} %`, 'A'), row(tr('Mahalliy turlar'), `${fmt(P.native)} %`), row(tr('Kam suv talab qiladigan'), `${fmt(P.lowWater)} %`),
@@ -745,7 +746,7 @@ async function open3d(): Promise<void> {
   const Yd = mrX.yard, pl = (k: string) => (Yd?.play ?? []).filter(p => p.kind === k).reduce((t, p) => t + p.area, 0);
   // 2-tur (egasi: «Bogʻshunos varianti ham shu 3D ga»): 5-bosqichdan boshlab, variant bor boʻlsa — variant (yoʻllar, zonalar, ekish); aks holda Master reja hovlisi
   const vv = S.step >= 5 && V ? geo.v?.[S.chosen] as { paths: unknown; prog: unknown; furn: unknown } | undefined : undefined, vName = vv ? (V![S.chosen]?.name ?? S.chosen) : '';
-  const variant = vv ? { name: vName, paths: vv.paths, prog: vv.prog, pave: (vv as { pave?: unknown }).pave, furn: vv.furn, plant: geo.plant, exist: geo.trees && { ...geo.trees, features: geo.trees.features.filter(f => !f.properties.garage) }, pcol: PROG_COL, tcol: TIER_COL } as import('./mr3d').VarIn : undefined;
+  const variant = vv ? { name: vName, paths: vv.paths, prog: vv.prog, pave: (vv as { pave?: unknown }).pave, furn: vv.furn, plant: geo.plant, exist: retainedTrees(geo.trees), pcol: PROG_COL, tcol: TIER_COL } as import('./mr3d').VarIn : undefined;
   const v0 = vv ? V![S.chosen] : null;
   const facts: [string, string][] = vv && v0 ? [[tr('Seksiyalar'), fmt(mrX.blds.length)], [tr('Aholi'), fmt(mrX.pop)], [tr('Koʻkalamzor'), `${fmt(v0.m.greenPct, 1)} %`], [tr('Yoʻllar'), `${fmt(v0.m.pathLen)} m`], [S.site?.ua ? `${tr('Maydonchalar')} (${pNorm().playTab})` : tr('Maydonchalar (4-jadval)'), `${fmt(progPlay(v0))} / ${fmt(mrX.pop * pNorm().playSum)} m²`]]
     : Yd ? [[tr('Seksiyalar'), fmt(mrX.blds.length)], [tr('Aholi'), fmt(mrX.pop)], [tr('Maysa'), `${fmt(Yd.areas.green)} m²`], [tr('Maydonchalar'), `${fmt(Yd.areas.play)} m²`], [tr('Bolalar'), `${fmt(pl('bolalar'))} m²`], [tr('Sport'), `${fmt(pl('sport'))} m²`]] : [];
@@ -1332,7 +1333,7 @@ async function qurMalumot(): Promise<void> { osmXato = false; await loadData(); 
 async function qurilmaOch(): Promise<void> {
   const hk = () => S.site?.src ?? '', p = ctxProject();
   const host: BgHost = {
-    root, site: () => S.site, data: () => data, mrX: () => mrX, V: () => V, tanlangan: () => S.chosen, ekish: () => PLT, mod: () => MODR, geo: () => ({ trees: geo.trees, plant: geo.plant, tarmoq: modGeo.tarmoq }),
+    root, site: () => S.site, data: () => data, mrX: () => mrX, V: () => V, tanlangan: () => S.chosen, ekish: () => PLT, mod: () => MODR, geo: () => ({ trees: retainedTrees(geo.trees), plant: geo.plant, tarmoq: modGeo.tarmoq }),
     band: () => busy, xato: () => (osmXato ? tr('Maʼlumot yuklanmadi. Internetni tekshiring.') : designErr), tayyor: () => !qurIsh && !busy,
     hovlilar: () => (mrC ?? []).map(c => ({ c, nom: mrTitle(c), shu: hk() === `MR ${c.id}` })), hovli: c => { if (hk() === `MR ${c.id}`) return; qurKerak = false; PLT = null; MODR = null; geo = {}; modGeo = {}; A = null; designErr = ''; useMr(c); void qurMalumot(); },
     qayta: () => { designErr = ''; void (data ? runAnalyze().then(() => qurHisob(true)) : qurMalumot()); }, variant: k => { if (k === S.chosen || !V?.[k]) return; Object.assign(S, pickVar(S, k)); redo = []; save(); void qurHisob(false); },

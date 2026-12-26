@@ -11,6 +11,12 @@ import { contour, distLine } from './grid';
 import { furnById, FCATS } from './library';
 import { box, inBox } from './masofa';
 
+/** Koʻchirish yoki kesish belgilanmaguncha daraxt loyihada qoladi. */
+export function retainedTrees(trees: ReturnType<ReturnType<typeof toGeo>['trees']> | undefined) {
+  return trees && { ...trees, features: trees.features.filter(({ properties: p }) =>
+    p.garage !== 'kesiladi' && p.garage !== 'kochiriladi') };
+}
+
 type FC = { type: 'FeatureCollection'; features: unknown[] };
 const fc = (features: unknown[]): FC => ({ type: 'FeatureCollection', features });
 
