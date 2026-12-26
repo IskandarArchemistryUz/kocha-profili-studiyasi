@@ -48,3 +48,12 @@ Narxsiz bandlar — zina va rampa, hojatxona moduli, ichimlik favvorasi, axborot
 - mr/src/bogshunos/ ichida dastur.ts, nazorat.ts, pave.ts, tarmoq.ts.
 - mr/tests/unit/ ichida bogshunos_aylanma.test.ts, bogshunos_chegara.test.ts, bogshunos_chok.test.ts, bogshunos_sokin.test.ts, bogshunos_taklif.test.ts.
 - tools/bogshunos-toliq/ ichida HOLAT.md, HISOBOT.md, .gitignore, olchov.test.ts, rasm.mjs, oldin/, keyin/, tekshiruv/. Oʻlchov skripti mr/tests/unit ichida, rasm skripti mr ichida ishlaydi. OUT alohida natija papkasiga, PW_CHROMIUM brauzerga yoʻnaltiriladi. 51 varaq PNG mahalliy albom/ papkasida.
+
+
+## 26.12.2026 · Yerosti avtoturargohi va mavjud daraxtlar
+
+81967fc · Master rejada core/sheet.ts va core/trees.ts yer_osti konturini hisobga oladi. Bogʻshunosda kontur uzatilmas edi. frommr.ts, analyze.ts va nazorat.ts tuzatildi. Inventar oʻzgarmaydi. Kontur ichida va chetida turgan mavjud daraxtlar alohida ziddiyatga chiqadi. Muhofazadagi daraxt boʻlsa, loyiha qayta koʻriladi. Nomaʼlum tur va diametr tekshirishga qoladi. Reyestr tanimagan lotincha nomlarni avtomatik tasniflamadik.
+
+bogshunos_garaj.test.ts avval yiqildi. Yangi Toshkent D-2 dagi sinovda 4 ta daraxtdan 1 tasi oʻz joyida qoldi, 3 tasi nazoratga oʻtdi. 2 sm tashqaridagi daraxt saqlandi. Ustma-ust ikkita kontur ikki marta hisoblanmadi. Yerusti turiga qaytarilganda 4 tasi ham qaytdi. A/B/C tekshirildi. [Oldin](garage-oldin.png) va [keyin](garage-keyin.png) sinov koordinatalaridan chizilgan sxemalar. 13 faylda 180 unit oʻtdi, 0 yiqildi. 4 ta oʻzgargan TS fayl boʻyicha diagnostika toza. Bu qoʻshimchadan keyin e2e, toʻliq tsc va bash qayta bajarilmadi. Git fetch DNS xatosi tufayli GitHub shoxi va mahalliy diagnostika nusxasidan foydalanildi.
+
+Chegara bogʻcha panjarasi deb talqin qilindi. Bino devori uchun masofa tekshiruvi bor. Alohida panjara geometriyasi daraxt qaroriga uzatilishi tasdiqlanmadi. Master reja manbasini aniqlash keyingi qadam. Asosiy qatlamga va #763 fayllariga tegilmadi. Shu sabab umumiy kesish smetasi, variant kartasidagi ziddiyatlar soni va avtomatik koʻchirish joyi bu tuzatishga kirmaydi.

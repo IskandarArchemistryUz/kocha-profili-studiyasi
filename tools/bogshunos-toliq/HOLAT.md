@@ -29,3 +29,12 @@ Master rejaning kerakli importlari 232d897 nusxasidan olindi, ular shoxga qoʻsh
 Asosiy natija GitHub codex/bogshunos-toliq shoxida. Kod commitlari 43d016e, 15b497d, 1f13776, e583fb9 va a50d473. GitHub tarixini tekshir, lokal eski worktree ni push qilma. Batafsil dalillar HISOBOT.md da.
 179 unit va 15 e2e oʻtdi. 36 ta qoʻshimcha holatda albom ochildi, shu jumladan telefonda toʻliq koʻrinish. 2 diagnostika qizil. tsc da 53 ta boshqa modul xatosi, bash ishga tushmadi. Qoʻlda ekilgan daraxt uchun tarmoq va soya qolgan.
 Keyingi aniq qadam — git fetch origin ishlaydigan muhitda shoxni yangidan ochish, #763, #1179 va #1199 fayllarini qayta tekshirish. Bandlik tugasa worker xatosi, kiritish, tahrir va zonadan boshlash. Qolgan kamchiliklar va tekshirilmagan joylar HISOBOT.md da.
+
+
+## 26.12.2026 · Yerosti avtoturargohi va mavjud daraxtlar
+
+81967fc · Master rejada core/sheet.ts va core/trees.ts yer_osti konturini hisobga oladi. Bogʻshunosda kontur uzatilmas edi. frommr.ts, analyze.ts va nazorat.ts tuzatildi. Inventar oʻzgarmaydi. Kontur ichida va chetida turgan mavjud daraxtlar alohida ziddiyatga chiqadi. Muhofazadagi daraxt boʻlsa, loyiha qayta koʻriladi. Nomaʼlum tur va diametr tekshirishga qoladi. Reyestr tanimagan lotincha nomlarni avtomatik tasniflamadik.
+
+bogshunos_garaj.test.ts avval yiqildi. Yangi Toshkent D-2 dagi sinovda 4 ta daraxtdan 1 tasi oʻz joyida qoldi, 3 tasi nazoratga oʻtdi. 2 sm tashqaridagi daraxt saqlandi. Ustma-ust ikkita kontur ikki marta hisoblanmadi. Yerusti turiga qaytarilganda 4 tasi ham qaytdi. A/B/C tekshirildi. [Oldin](garage-oldin.png) va [keyin](garage-keyin.png) sinov koordinatalaridan chizilgan sxemalar. 13 faylda 180 unit oʻtdi, 0 yiqildi. 4 ta oʻzgargan TS fayl boʻyicha diagnostika toza. Bu qoʻshimchadan keyin e2e, toʻliq tsc va bash qayta bajarilmadi. Git fetch DNS xatosi tufayli GitHub shoxi va mahalliy diagnostika nusxasidan foydalanildi.
+
+Chegara bogʻcha panjarasi deb talqin qilindi. Bino devori uchun masofa tekshiruvi bor. Alohida panjara geometriyasi daraxt qaroriga uzatilishi tasdiqlanmadi. Master reja manbasini aniqlash keyingi qadam. Asosiy qatlamga va #763 fayllariga tegilmadi. Shu sabab umumiy kesish smetasi, variant kartasidagi ziddiyatlar soni va avtomatik koʻchirish joyi bu tuzatishga kirmaydi.
