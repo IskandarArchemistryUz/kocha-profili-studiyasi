@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { etalon, hovliMalumot, OPT } from './bog_lib';
+import { parkNorm } from '../../src/bogshunos/parknorm';
 import { qc } from '../../src/bogshunos/nazorat';
 import { design, VARS, type DesignOut } from '../../src/bogshunos/design';
 import { targets } from '../../src/bogshunos/od';
@@ -92,6 +93,9 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   const ua = { ...all, ua: true };
   expect(quantities({ C: ua, DO: full.DO.A, PL: null, N: null, hovli: true }).some(x => ['kochirish', 'kesish'].includes(x.k))).toBe(false);
   expect(qc(ua, full.A, full.DO.A, { hovli: true }).filter(r => r.n === 'Yer osti avtoturargohi').map(r => [r.k, r.v])).toEqual([['tekshirilsin', '4']]);
+  // Loyihaning inventari bir xil, tashqaridan berilgan boshqa norma uni almashtirmaydi.
+  const mismatch = qc(ua, full.A, full.DO.A, { hovli: true, norm: parkNorm({ ...site, ua: false }, true) });
+  expect(mismatch.filter(r => r.n === 'Yer osti avtoturargohi').map(r => [r.k, r.v])).toEqual([['tekshirilsin', '4']]);
   // Botiq kontur ichidagi boʻshliq garajga kirmaydi.
   const concave: XY[] = [[19,-5],[30,-5],[30,5],[25,5],[25,-1],[23,-1],[23,5],[19,5]];
   doc.garages = [{ ...garage, ring: concave.map(F.toGeo) }];
