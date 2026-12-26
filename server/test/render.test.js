@@ -464,6 +464,7 @@ describe('render — Animatsiya (video, 12.12)', () => {
     expect(call.body).toMatchObject({ duration: 10, aspect_ratio: '16:9', generate_audio: false, enable_prompt_expansion: false });
     expect(call.body.image_url).toMatch(/\/get\/in\//);
     expect(call.body.image_urls).toBeUndefined();
+    expect(call.body.prompt).toContain('10-second');
     expect(call.body.prompt).toContain('drone flight');
     expect(call.body.prompt).toContain('pedestrians walk');
     expect(call.body.prompt).toContain('sway gently');
@@ -732,7 +733,7 @@ describe('render — kattalashtirish va tiniqlashtirish', () => {
 describe('render — Realizm (boʻlaklab NB3; 17.12 dan hammaga)', () => {
   let tileCalls;
   /** fal: render va kattalashtirish — haqiqiy makeFal; boʻlak (webhooksiz nb3) — soxta, darhol tayyor */
-  async function tileApp({ failFirst = 0, guideImg = null } = {}) {
+  async function tileApp({ failFirst = 0, guideImg = null, view } = {}) {
     tileCalls = [];
     const base = makeFal({ key: 'fal-test', fetchImpl: falFetch, now: () => clock });
     let n = 0, fails = failFirst;
@@ -743,7 +744,7 @@ describe('render — Realizm (boʻlaklab NB3; 17.12 dan hammaga)', () => {
     };
     await app.close(); app = await makeApp(renderCfg({ fal, tilePollMs: 0 }));
     const own = await login('boss@mail.uz');
-    const j = (await job(own, { engine: 'nb3' })).json();
+    const j = (await job(own, { engine: 'nb3', view })).json();
     if (guideImg) { const k = (await db.query(`SELECT r2_key FROM render_assets WHERE job_id = $1 AND role = 'input'`, [j.id])).rows[0].r2_key; r2.objs.set(k, { bytes: guideImg.length, type: 'image/png', buf: guideImg }); }
     await hook({ ...okPayload((await jobRow(j.id)).fal_request_id), payload: { images: [{ url: 'https://v3.fal.media/files/out.png', width: 1600, height: 900 }] } });
     await app.render.flush();
@@ -783,6 +784,16 @@ describe('render — Realizm (boʻlaklab NB3; 17.12 dan hammaga)', () => {
     const out = [...r2.objs.keys()].find((k) => k.startsWith('out/') && k.endsWith(`${r.json().id}.jpg`));
     expect((await sharp(r2.objs.get(out).buf).metadata())).toMatchObject({ width: 4800, height: 2700, format: 'jpeg' });
     expect([...r2.objs.keys()].filter((k) => k.includes('/real-'))).toEqual([]);
+  }, 30_000);
+  it('yangi rakursdan keyin eski kamera chizmasi Realizmga qoʻshilmaydi', async () => {
+    const { own, from } = await tileApp({ guideImg: png, view: 'dron' });
+    const up = await post('/render/jobs', { engine: 'up2', from }, own);
+    await hook(okPayload((await jobRow(up.json().id)).fal_request_id)); await app.render.flush();
+    const r = await post('/render/jobs', { engine: 'real3', from: up.json().id }, own);
+    await app.render.flush();
+    expect((await jobRow(r.json().id)).params.real.guide).toBe(false);
+    expect(tileCalls.length).toBeGreaterThan(0);
+    expect(tileCalls.every(c => c.input.image_urls.length === 1)).toBe(true);
   }, 30_000);
   it('loyiha chizmasi (zanjir boshidagi kirish rasmi) har boʻlakka ikkinchi rasm boʻlib boradi, kattalashtirilgan natijadan ham', async () => {
     const guideImg = await sharp({ create: { width: 800, height: 450, channels: 3, background: '#ffffff' } }).png().toBuffer();
