@@ -23,3 +23,9 @@ Master rejaning kerakli importlari 232d897 nusxasidan olindi, ular shoxga qoʻsh
 
 5-bosqichga qaytildi. 10A da bolalar maydoni va yoʻlak oraligʻida 2,54 m davomida 7,53 mm maysa qolgan. Sinov qizil → yashil. Qoplama hisobida yoylarning aniqligi pasayganda ham maydon konturi millimetrda qoladi. Eski zaxira yoʻli saqlandi. 08C va 10A qoplamasi oʻzgardi. 10A qattiq yuza 2179 → 2184 m², maysa 3191 → 3186 m², smeta 879507700 → 881128500 soʻm. 08C hisoblari oʻzgarmadi. Park yoʻllari ochiq.
 9. Brauzerda majburiy uzilgan Worker va bgS=-1, bgK=999 qayta chiqarildi. #763 sabab main.ts oʻzgartirilmadi. Keyingi qadam qurilma va til tekshiruvlarini tugatish.
+
+## Yakuniy holat
+
+Asosiy natija GitHub codex/bogshunos-toliq shoxida. Kod commitlari 43d016e, 15b497d, 1f13776, e583fb9 va a50d473. GitHub tarixini tekshir, lokal eski worktree ni push qilma. Batafsil dalillar HISOBOT.md da.
+179 unit va 15 e2e oʻtdi. 36 ta qoʻshimcha holatda albom ochildi, shu jumladan telefonda toʻliq koʻrinish. 2 diagnostika qizil. tsc da 53 ta boshqa modul xatosi, bash ishga tushmadi. Qoʻlda ekilgan daraxt uchun tarmoq va soya qolgan.
+Keyingi aniq qadam — git fetch origin ishlaydigan muhitda shoxni yangidan ochish, #763, #1179 va #1199 fayllarini qayta tekshirish. Bandlik tugasa worker xatosi, kiritish, tahrir va zonadan boshlash. Qolgan kamchiliklar va tekshirilmagan joylar HISOBOT.md da.
