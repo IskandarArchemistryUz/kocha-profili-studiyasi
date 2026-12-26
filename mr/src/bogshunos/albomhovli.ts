@@ -8,7 +8,7 @@
  *  · yuzalar vektordan (balans.ts), narxlar kitobi va tekshiruvlar paneldagi bilan bitta manbadan;
  *  · mazmunsiz varaq chiqmaydi, belgilarda faqat rejada bor narsa.
  */
-import { garageInventory, garageRings } from './garaj';
+import { inventoryBalance, garageRings } from './garaj';
 import type { MPoly, Ring, Variant, XY } from './types';
 import { bbox, chaikin, distSeg, ptInPoly, simplify } from './grid';
 import { plant, type Planting } from './planting';
@@ -452,10 +452,8 @@ export function hovliAlbom(S0: AlbomSrc): AlbomSheet[] {
   /* 9. Mavjud daraxtlar (boʻlsa) */
   if (C.trees.length || C.garageTrees?.length) {
     const QR: Record<string, [string, string]> = { saqlanadi: ['#7fa874', 'Saqlanadi'], yol_suriladi: ['#7a3fa8', 'Saqlanadi, yoʻl suriladi'], kochiriladi: ['#b5651d', 'Koʻchiriladi'], kesiladi: [RED, 'Kesiladi'] }; let g = reja(P, { jihoz: false });
-    const garage = garageInventory(C);
-    const counts: Record<string, number> = { ...D.counts, protect: garage.counts.protect, review: garage.counts.review };
-    counts.kesiladi += garage.counts.kesiladi;
-    counts.kochiriladi += garage.counts.kochiriladi;
+    const garage = inventoryBalance(C, D);
+    const counts: Record<string, number> = garage.counts;
     QR.protect = ['#a22078', 'Saqlanishi shart obyektlar'];
     QR.review = ['#485c72', 'Tekshirilsin'];
     if (garage.rows.length) for (const ring of garageRings(S.data)) {

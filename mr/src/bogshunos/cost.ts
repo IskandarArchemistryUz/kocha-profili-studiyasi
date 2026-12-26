@@ -8,7 +8,7 @@
  * 22.12 (bir narsa ikki marta sanalmaydi): bir kalitdagi hajmlar qoʻshiladi; hojatxona, ichimlik favvorasi va yoritkich faqat tarmoqlar modulidan
  * sanaladi (jihoz roʻyxatidagisi ham oʻsha yerda isteʼmolchi yoki yoritkich); maydoncha jihozi yo alohida satrlarda, yo m² narxida.
  */
-import { garageInventory } from './garaj';
+import { inventoryBalance } from './garaj';
 import type { MPoly } from './types';
 import type { Ctx } from './analyze';
 import type { DesignOut } from './design';
@@ -53,8 +53,8 @@ export function quantities(S: CostSrc): { k: string; grp: string; q: number }[] 
   add('maysa', 'yashil', B.maysa); add('otloq', 'yashil', B.otloq);
   const yirik = (t: (typeof T)[number]) => t.sp.size.startsWith('Д1') || t.sp.size.startsWith('Д2');
   add('daraxt_yirik', 'yashil', T.filter(t => t.sp.g !== 'igna' && yirik(t)).length); add('daraxt_kichik', 'yashil', T.filter(t => t.sp.g !== 'igna' && !yirik(t)).length); add('igna', 'yashil', T.filter(t => t.sp.g === 'igna').length);
-  const garage = garageInventory(C).counts;
-  add('buta', 'yashil', (S.PL?.shrubs ?? []).reduce((s, b) => s + b.n, 0)); add('kochirish', 'yashil', (S.PL?.counts.kochiriladi ?? 0) + garage.kochiriladi); add('kesish', 'yashil', (S.PL?.counts.kesiladi ?? 0) + garage.kesiladi);
+  const { counts } = inventoryBalance(C, S.PL);
+  add('buta', 'yashil', (S.PL?.shrubs ?? []).reduce((s, b) => s + b.n, 0)); add('kochirish', 'yashil', counts.kochiriladi); add('kesish', 'yashil', counts.kesiladi);
   add('yer', 'dastur', V.m.earth + (S.earth ?? 0));
   // tarmoqlar
   const R = (k: string) => N?.routes.find(r => r.kind === k)?.len ?? 0, kl = (N?.cons ?? []).filter(c => c.id.startsWith('irr')).length;

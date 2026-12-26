@@ -1,3 +1,4 @@
+import { inventoryBalance } from '../../src/bogshunos/garaj';
 import { expect, it } from 'vitest';
 import { etalon, hovliMalumot, OPT } from './bog_lib';
 import { parkNorm } from '../../src/bogshunos/parknorm';
@@ -62,6 +63,10 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   doc.garages = old;
   for (const variant of Object.values(DO)) {
     const PL = plant(C, A, variant, cls);
+    const balance = inventoryBalance(C, PL);
+    expect(Object.values(balance.counts).reduce((sum, n) => sum + n, 0)).toBe(A.trees.n);
+    expect(balance.counts.protect).toBe(1);
+    expect(balance.counts.review).toBe(1);
     const q = quantities({ C, DO: variant, PL, N: null, hovli: true });
     expect.soft(q.find(x => x.k === 'kesish')?.q).toBe(1);
     const rows = qc(C, A, variant, { hovli: true }).filter(r => r.n === 'Yer osti avtoturargohi');
@@ -87,7 +92,13 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   const only = { ...src, C: all, A: full.A, D: full.DO, cls: full.cls };
   const inventory = buildAlbom(only).find(s => s.id === 'saqlash');
   expect(inventory?.svg).toMatch(/>Jami<\/text><text[^>]*>4<\/text>/);
-  const total = quantities({ C: all, DO: full.DO.A, PL: plant(all, full.A, full.DO.A, full.cls), N: null, hovli: true });
+  const planting = plant(all, full.A, full.DO.A, full.cls);
+  const before = { ...planting.counts };
+  expect(inventoryBalance(all, planting).counts).toEqual({
+    saqlanadi: 0, yol_suriladi: 0, kochiriladi: 1, kesiladi: 1, protect: 1, review: 1,
+  });
+  expect(planting.counts).toEqual(before);
+  const total = quantities({ C: all, DO: full.DO.A, PL: planting, N: null, hovli: true });
   expect(total.find(x => x.k === 'kochirish')?.q).toBe(1);
   expect(total.find(x => x.k === 'kesish')?.q).toBe(1);
   const ua = { ...all, ua: true };

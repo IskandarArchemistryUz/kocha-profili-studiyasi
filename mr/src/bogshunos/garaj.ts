@@ -1,3 +1,4 @@
+import type { Planting } from './planting';
 import { decide } from '../core/treelaw';
 import type { BgData, MPoly, Ring } from './types';
 import type { Ctx } from './analyze';
@@ -15,6 +16,23 @@ export function garageInventory(C: Ctx) {
     return { tree, action, law };
   });
   return { counts, rows };
+}
+
+/** Inventar ikki guruhdan iborat. Ekish qarorlarining indekslari faqat C.trees ga tegishli. */
+export function inventoryBalance(C: Ctx, planting: Pick<Planting, 'counts'> | null) {
+  const { rows, counts } = garageInventory(C);
+  const regular = planting?.counts;
+  return {
+    rows,
+    counts: {
+      saqlanadi: regular?.saqlanadi ?? 0,
+      yol_suriladi: regular?.yol_suriladi ?? 0,
+      kochiriladi: (regular?.kochiriladi ?? 0) + counts.kochiriladi,
+      kesiladi: (regular?.kesiladi ?? 0) + counts.kesiladi,
+      protect: counts.protect,
+      review: counts.review,
+    },
+  };
 }
 
 /** Albom va DXF bir xil konturlarni chizadi. Bir xil nusxa ikki marta chizilmaydi. */
