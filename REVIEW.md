@@ -11,7 +11,7 @@ Bu fayl PR ni koʻrib chiquvchi uchun: inson boʻlsin yoki Claude. Umumiy ish ta
 ## Bu repoda «xato» hisoblanadi
 | # | Xato | Qayerga qarash kerak | CI ushlaydimi |
 |---|---|---|---|
-| 1 | Norma raqami yoki bandi **manbasiz** oʻzgargan | `mr/src/norms/*`, `source: { doc, clause, edition }`. PR matnida hujjat va band boʻlishi kerak | Yoʻq |
+| 1 | Norma raqami yoki bandi **manbasiz** oʻzgargan | `mr/src/norms/*`, `source: { doc, clause, edition }`. PR matnida hujjat va band boʻlishi kerak | Qisman (`norma_manba.test.ts`): band borligi va matni — ha, raqamning oʻzi — yoʻq (`docs/NORMS.md` §5) |
 | 2 | Etalon yoki seksiya kutilgan natijasi **sababsiz** yangilangan | `mr/tests/fixtures/**/*.expected.json`. PR matnida «nega» yoki «X % → Y %» boʻlishi kerak (`CLAUDE.md` §7) | Qisman: raqamni tekshiradi, sababni emas |
 | 3 | Lugʻat kalitlari tartibi buzilgan yoki uch tildan (uz, en, ru) biri yoʻq | `mr/src/i18n/strings.json`, `lang/*.json` (`CLAUDE.md` §5) | Format — ha, tarjima borligi — yoʻq |
 | 4 | `ui/` yoki `*sheet*` fayllarida toʻgʻridan-toʻgʻri `derive(` ishlatilgan | `deriveMemo(` boʻlishi kerak | Ha (`snapshot_guard`) |
