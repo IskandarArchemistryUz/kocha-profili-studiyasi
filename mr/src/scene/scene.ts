@@ -3226,15 +3226,11 @@ export class Scene3D {
     this.invalidate();
   }
 
-  /**
-   * 22.12: «Nozik» siyoh chiziqlari kameraga qaragan tasma, tojlari — yassi doira: boshqa dasturda (GLB, OBJ) va AI render asosida (toza kadr)
-   * ular model emas. Shuning uchun fn davomida sahna «Yengil»da quriladi, keyin uslub qaytadi. Boshqa uslublarda — hech narsa oʻzgarmaydi.
-   * 23.12 (egasi: «Fasaddagi rangli aksonometriya Renderga rangsiz oʻtyapti»): «Fasad va tom» qadamida Render kadri (kadr) «Fasad»da quriladi — material rangi saqlanadi.
-   */
-  private solid<T>(fn: () => T, kadr = false): T {
-    const L = this.look, mat = kadr && this.fineMat; if (!L?.fine) return fn();
+  /** GLB va OBJ uchun «Nozik»ning kameraga qaragan chiziq va daraxt tojlari oʻrniga «Yengil» geometriyasi. */
+  private solid<T>(fn: () => T): T {
+    const L = this.look; if (!L?.fine) return fn();
     const set = (l: StyleDef) => { this.look = l; this.syncBase(); this.applyStyle(); if (this.lastDoc) this.update(this.lastDoc); };
-    set(mat ? STYLE2.fasad : STYLE2.yengil); try { return fn(); } finally { set(L); }
+    set(STYLE2.yengil); try { return fn(); } finally { set(L); }
   }
   /** GLB: loyiha qatlami (binolar, uchastka, koʻchalar); withCtx — atrofdagi kontekst ham. Y — yuqori, metr */
   async exportGLB(withCtx = false): Promise<Blob> {
@@ -3626,7 +3622,31 @@ export class Scene3D {
     return out;
   }
 
-  rakursKadrlari(ratio = 16 / 9, qosh = false): { cam: RkCam; img: string }[] { return this.solid(() => this.rakursKadrlari0(ratio, qosh), true); }   // 24.12: toʻplamda ham «Fasad va tom» material rangi (joriy kadrdagi kabi)
+  /** Renderga har bir qadamdan «Fasad va tom» materiallarini beramiz. Butun toʻplam uchun uslub bir marta almashadi. */
+  private withRenderMaterials<T>(fn: () => T): T {
+    this.stopLong();   // albom surati tugasin, soʻng muharrir holatini saqlaymiz
+    const prev = { look: this.look, style: this.style, album: this.album, liteOff: this.liteOff, selected: this.selected,
+      selBlock: this.selBlock, paint: this.paint, shotWin: this.shotWin, aptView: this.aptView };
+    const overlays = [this.aptG, this.aptBoxes, this.insol, this.hoverG].filter(o => o?.visible);
+    try {
+      this.selected = null; this.selBlock = null; this.paint = null; this.shotWin = null; this.aptView = null;
+      for (const o of overlays) o!.visible = false;
+      this.liteOff = true; this.look = STYLE2.fasad; this.syncBase();
+      if (prev.aptView) this.applyIsoCtx();
+      this.applyStyle();
+      if (this.lastDoc) this.update(this.lastDoc);
+      return fn();
+    } finally {
+      Object.assign(this, prev);
+      for (const o of overlays) o!.visible = true;
+      // Atrofning asl materiallariga muharrir rangini qaytarib, keyin ularni xonadon koʻrinishida yashiramiz.
+      this.applyStyle();
+      if (prev.aptView) this.applyIsoCtx();
+      if (this.lastDoc) this.update(this.lastDoc);
+    }
+  }
+
+  rakursKadrlari(ratio = 16 / 9, qosh = false): { cam: RkCam; img: string }[] { return this.withRenderMaterials(() => this.rakursKadrlari0(ratio, qosh)); }
   private rakursKadrlari0(ratio: number, qosh: boolean): { cam: RkCam; img: string }[] {
     const d = this.lastDoc; if (!d) return [];
     const fr = frame(d.origin), fl = new Map(d.buildings.map(b => [b.id, b]));
@@ -3651,7 +3671,7 @@ export class Scene3D {
         this.setSection(c.cut ? { kind: 'v', a: c.cut.a, b: c.cut.b } : sec0);
         const fg = c.fg ? (c.fg.kind === 'xona' ? this.xonaOldPlan(c.fg) : this.balkonOldPlan(c.fg)) : c.cut ? this.kesimYuza(c.cut, tops, bld.map(b => b.floors)) : null; if (fg) this.scene.add(fg);
         if (c.axo) this.grid.forEach(g => g.visible = false);
-        try { const k = this.renderKadr(ratio, c.id === 'kirish'); out.push({ cam: { ...c, hint: hintBilan(c.hint, d, k.bor) }, img: k.img }); }
+        try { const k = this.renderKadr0(ratio, c.id === 'kirish'); out.push({ cam: { ...c, hint: hintBilan(c.hint, d, k.bor) }, img: k.img }); }
         finally { if (fg) { this.scene.remove(fg); fg.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose(); }); } }
       }
     } finally { this.ground.scale.copy(gs); this.setSection(sec0); this.setCamera(prev); this.grid.forEach(g => g.visible = gv.shift() ?? g.visible); }
@@ -3748,9 +3768,8 @@ export class Scene3D {
    * 22.12 (egasi: «renderlar geometriya bilan birga-bir chiqsin»): Renderga ketadigan toza kadr — chizma belgilarisiz, har yuza oʻz rangida
    * (scene/tozakadr.ts), uchastkaning boʻsh yeri maysa, ochiq kanal — suv, yerda soyalar. bor — kadrdagi yuza turlari (loyiha pasporti uchun)
    */
-  renderKadr(ratio = 0, kirish = false): { img: string; bor: Set<string> } { return this.solid(() => this.renderKadr0(ratio, kirish), true); }
+  renderKadr(ratio = 0, kirish = false): { img: string; bor: Set<string> } { return this.withRenderMaterials(() => this.renderKadr0(ratio, kirish)); }
   private renderKadr0(ratio: number, kirish: boolean): { img: string; bor: Set<string> } {
-    this.stopLong();   // albom surati olinayotgan boʻlsa — avval sahna oʻz holatiga qaytadi
     const live = this.liveSh, qosh = this.tozaYer(); this.setLiveShadows(true); if (this.shCatch) this.shCatch.position.y = -0.45;   // soya ushlagich yerga yaqin: past kamerada soya siljimasin
     const kocha = this.tozaKocha(), t = tozala(this.scene, kirish); if (qosh.userData.suv) t.bor.add('suv'); if (qosh.children.length) t.bor.add('yashil');
     const yuz = tozala(qosh); this.scene.add(qosh);
