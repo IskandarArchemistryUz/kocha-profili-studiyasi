@@ -262,8 +262,10 @@ function bogAlbom(S: AlbomSrc): AlbomSheet[] {
       const code = new Map(spp.map((s, i) => [s.lat, i + 1]));
       let m = plan(S, V, P, { gates: false }).replace(/<circle[^>]*fill-opacity="\.25"\/>/g, '');
       C.trees.forEach((t, i) => { if (PLT.decisions[i] === 'kesiladi' || PLT.decisions[i] === 'kochiriladi') return; const [x, y] = P.p(t.p); m += sym('mavjud', x, y, Math.max(0.4, Math.max(1.5, t.c / 2) * P.k), '#9c9a94', 'none'); });
+      let hasExisting = C.trees.length > 0;
       for (const { tree: t, action } of inventoryBalance(C, PLT).rows) {
         if (action !== 'protect' && action !== 'review') continue;
+        hasExisting = true;
         const [x, y] = P.p(t.p);
         m += `<g data-garage="${action}">` + sym('mavjud', x, y, Math.max(0.4, Math.max(1.5, t.c / 2) * P.k), '#9c9a94', 'none') + '</g>';
       }
@@ -276,7 +278,7 @@ function bogAlbom(S: AlbomSrc): AlbomSheet[] {
       g += ustun(W.y, W.y + W.h, [
         (fs, y) => { const q = qism.map((sq, i) => jadval(x2 + i * (wt + 5), y, [['№', 8, 'c'], ['Tur', wt - 50], ['Boʻyi, m', 14, 'r'], ['Suv', 15], ['Soni', 13, 'r']], sq.map(s => [String(code.get(s.lat)), `${turNomi(s)}${s.native ? '*' : ''}${s.user ? '†' : ''}, ${asl(s.lat)}`, YETUK[s.size] ? fmt(YETUK[s.size]) : '—', s.water === 'НТ' ? 'kam' : 'koʻp', fmt(cnt(s.lat))]), fs * 0.92, 0.26)); return { g: q.map(a => a.g).join(''), h: Math.max(...q.map(a => a.h)) }; },
         (fs, y) => jadval(x2, y, [['Koʻrsatkich', w2 - 50], ['Qiymat', 50, 'r']], [['Toj qoplami: hozir va daraxtlar yetilganda', `${fmt(PLT.canopy0, 1)} va ${fmt(PLT.canopy1, 1)} %`], ['Yangi daraxtlar va buta guruhlari', `${fmt(PLT.trees.length)} va ${fmt(PLT.shrubs.length)}`], ['Tabiiy oʻsadigan turlar ulushi', `${fmt(PLT.native)} %`], ['Kam suv talab qiladigan turlar ulushi', `${fmt(PLT.lowWater)} %`]], fs * 0.92, 0.26),
-        nomli(x2, 'Shartli belgilar', (fs, y) => belgilar(x2, y, [...tojBelgi(new Set(PLT.trees.map(t => symOf(t.sp))), PLT.shrubs.length > 0, PHEN[PLT.trees.find(t => symOf(t.sp) === 'gul')?.sp.lat ?? '']?.fc), ...(C.trees.length ? [{ t: 'dot' as const, c: 'none', s: '#9c9a94', l: 'Mavjud daraxt, saqlanadi' }] : []), { t: 'line' as const, c: RED, l: 'Loyiha chegarasi' }], w2, fs * 0.92)),
+        nomli(x2, 'Shartli belgilar', (fs, y) => belgilar(x2, y, [...tojBelgi(new Set(PLT.trees.map(t => symOf(t.sp))), PLT.shrubs.length > 0, PHEN[PLT.trees.find(t => symOf(t.sp) === 'gul')?.sp.lat ?? '']?.fc), ...(hasExisting ? [{ t: 'dot' as const, c: 'none', s: '#9c9a94', l: 'Mavjud daraxt, saqlanadi' }] : []), { t: 'line' as const, c: RED, l: 'Loyiha chegarasi' }], w2, fs * 0.92)),
         matn(x2, w2, `* Oʻzbekistonda tabiiy oʻsadigan tur (POWO). Boʻyi — daraxt yetilganda. Joylashuv qoidasi: yoʻl chetidan 2–6 m, bolalar maydoniga 15 m gacha, suv boʻyiga 20 m gacha; uy devoridan kamida 5 m (${ua ? 'ДБН В.2.3-5:2018, табл. 11.1' : 'ShNQ 2.07.01-23, 35-jadval'}). ${ASSORT_CITE}.${user ? ` † Foydalanuvchi qoʻshgan turlar: ${user}.` : ''}`, { c: K.mut, k: 0.86 }),
       ]).g;
       push('ekish', 'Ekish rejasi va vedomost', g, `1:${fmt(P.N)}`);

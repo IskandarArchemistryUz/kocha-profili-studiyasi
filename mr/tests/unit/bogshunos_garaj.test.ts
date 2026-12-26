@@ -117,6 +117,7 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   expect.soft(plantSvg.match(/data-garage="protect"/g)).toHaveLength(1);
   expect.soft(plantSvg.match(/data-garage="review"/g)).toHaveLength(1);
   expect.soft(retainedTrees(geo.trees)?.features.map(f => f.properties.garage).sort()).toEqual(['protect','review']);
+  expect.soft(plantSvg).toContain('Mavjud daraxt, saqlanadi');
   const park = sheets.find(s => s.id === 'saqlash');
   expect.soft(geo.trees).toHaveProperty('features.length', 4);
   expect.soft(geo).toHaveProperty('garages.features.length', 1);
@@ -135,4 +136,9 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   data.trees[2] = { ...data.trees[2], sp: 'Tut', d: 30 };
   doc.garages = [{ ...garage, kind: 'yer_usti' }];
   expect((await refresh()).trees).toEqual(base.trees);
+  const ordinary = await refresh(), regular = calculate(ordinary);
+  const sheetRegular = buildAlbom({ ...src, site: parkSite, C: ordinary, A: regular.A, D: regular.DO, cls: regular.cls }).find(s => s.id === 'saqlash');
+  expect(sheetRegular).toBeDefined();
+  expect.soft(sheetRegular?.svg).not.toContain('Yer osti avtoturargohi');
+  expect.soft(sheetRegular?.svg).not.toContain('Saqlanishi shart obyektlar');
 }, 60000);
