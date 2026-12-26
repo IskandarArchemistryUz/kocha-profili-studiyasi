@@ -127,6 +127,9 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   expect(quantities({ C: ua, DO: full.DO.A, PL: null, N: null, hovli: true }).some(x => ['kochirish', 'kesish'].includes(x.k))).toBe(false);
   expect(qc(ua, full.A, full.DO.A, { hovli: true }).filter(r => r.n === 'Yer osti avtoturargohi').map(r => [r.k, r.v])).toEqual([['tekshirilsin', '4']]);
   // Loyihaning inventari bir xil, tashqaridan berilgan boshqa norma uni almashtirmaydi.
+  const uaPlant = buildAlbom({ ...only, site: { ...parkSite, ua: true }, C: ua }).find(s => s.id === 'ekish')?.svg ?? '';
+  expect.soft(uaPlant).toContain('Tekshirilsin');
+  expect.soft(uaPlant).not.toContain('Mavjud daraxt, saqlanadi');
   const mismatch = qc(ua, full.A, full.DO.A, { hovli: true, norm: parkNorm({ ...site, ua: false }, true) });
   expect(mismatch.filter(r => r.n === 'Yer osti avtoturargohi').map(r => [r.k, r.v])).toEqual([['tekshirilsin', '4']]);
   // Botiq kontur ichidagi boʻshliq garajga kirmaydi.
