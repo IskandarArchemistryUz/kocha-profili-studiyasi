@@ -54,7 +54,7 @@ export const ENGINES = Object.freeze({
   nbpro: { item: 'ren.pro', lab: true, model: 'fal-ai/nano-banana-pro/edit', usd: 0.15, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: p.aspect ?? 'auto', output_format: 'png' }) },
   /* 11.12.2026: Nano Banana 3 (Google, 08.12.2026) — hammaga, oʻz nomi bilan «Nano Banana 3» (egasi 11.12). aspect 'auto' = kirish kadri nisbati (3:1 dan uzun kesim ham).
      Prototip (7 sahna + 13 uslub, fal usage.cost): 2K ≈ $0.07–0.12, oʻrtacha ~30 s; masshtab barcha uslublarda saqlangan */
-  nb3: { item: 'ren.pro', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: 'auto', output_format: 'png' }) },
+  nb3: { item: 'ren.pro', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: p.sayr ? '16:9' : 'auto', output_format: 'png' }) },
   /* 16.12 prototip — «Belgilab tahrirlash» (kind: 'mask'): images[0] — asos, images[1] — raqamli yo'l-yo'riq, mask — oq/qora PNG (asos o'lchamida).
      Niqob rejimida resolution / aspect_ratio berilmaydi — natija asos o'lchamida. Egasi ko'rib chiqquncha faqat egasiga (lab). */
   nb3m: { item: 'ren.pro', kind: 'mask', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, mask_url: p.mask, num_images: 1, output_format: 'png' }) },
@@ -86,7 +86,9 @@ export const ENGINES = Object.freeze({
     input: (p) => ({ prompt: p.prompt, image_url: p.images[0], duration: p.dur ?? 5, aspect_ratio: magiAR(p.w, p.h), generate_audio: false, enable_prompt_expansion: false }) },
   /* Happy Wan (Alibaba, 7.12): fal $0.20 / s 1080p (5 s = $1.00; 14.01.2027 gacha −50 %), 2–45 s, boshlangʻich kadr — start_image_url. 12.12 egasi: hammaga ochiq */
   hwan: { item: 'ren.hwan', kind: 'vid', refs: false, model: 'alibaba/happy-wan/image-to-video', usd: 1.0, p: 1080,
-    input: (p) => ({ prompt: p.prompt, start_image_url: p.images[0], resolution: '1080p', aspect_ratio: 'adaptive', duration: p.dur ?? 5, audio: false }) },
+    input: (p) => ({ prompt: p.prompt, start_image_url: p.images[0], duration: p.dur ?? 5, audio: false,
+      ...(p.sayr ? { end_image_url: p.images[1] ?? p.images[0], resolution: '720p', aspect_ratio: '16:9' }
+        : { resolution: '1080p', aspect_ratio: 'adaptive' }) }) },
   /* 17.12 (egasi: «muse 2 bor yoʻqligini tekshir va saytga chiqar»): Muse Video 2 (Meta, 16.12.2026) — fal $0.08 / s 720p (5 s = $0.40), 4–30 s.
      Ovoz har doim bor (oʻchirish parametri yoʻq). aspect_ratio — Magi 2 bilan bir xil roʻyxat, kirish kadriga eng yaqini */
   muse2: { item: 'ren.muse2', kind: 'vid', refs: false, model: 'meta/muse-video-2/image-to-video', usd: 0.4, p: 720,
