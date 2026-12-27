@@ -149,6 +149,15 @@ rsDock.prepend(DSIM.past, DSIM.svg); rsDock.append(DSIM.ust);
 rs.append(rsMain, rsDock);
 root.append(header, oldBody, rs, over, fileIn);
 
+const tourName = () => getLang() === 'uz' ? 'AI Sayr' : getLang() === 'ru' ? 'ИИ-тур' : 'AI Tour';
+async function openTour(): Promise<void> {
+  const project = ctxProject();
+  if (!project || !CFG?.owner || document.getElementById('ai-sayr')) return;
+  try {
+    const { openSayr } = await import('./sayr/dialog');
+    await openSayr(project, SRC);
+  } catch { toast(tr('Render vaqtincha ishlamayapti')); }
+}
 function renderHeader(): void {
   header.replaceChildren(
     mrBackBtn('render'),
@@ -157,6 +166,7 @@ function renderHeader(): void {
     xizmatlarNav('ren'),
     h('span', { class: 'sp' }),
     ...(SODDA ? [h('div', { class: 'rs-modes', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'rsMode' }, ...([['sahna', 'Sahna'], ['taxta', 'Taxta']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': MODE === k, 'data-mode': k, onclick: () => setMode(k) }, tr(n))))] : []),
+    ...(CFG?.owner && ctxProject() ? [h('button', { type: 'button', class: 'btn btn-sm', id: 'ren-sayr', onclick: () => void openTour() }, ic(IC2.slides), tourName())] : []),
     ...(SODDA ? [sahnaBtn()] : []),
     // 08.12 (egasi: bitta Sozlamalar): til, tema va hisob — bitta tugma (ui/settings.ts)
     userMenu('ren', { onLang: l => setLang(l) }),
@@ -1280,7 +1290,8 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
         tl('video', IC2.film, 'Yana animatsiya', () => enterVid(o.par ?? ''), { narx: narx(coinsOf(vidEng0())) }),
         ...(vupOn(o) ? [tl('vup', ICON.up, '1080p ga kattalashtirish', vupBusy ? null : () => void vidUp(o), { title: narx(coinsOf('vup')) ?? '', narx: narx(coinsOf('vup')) })] : []),
         ...(vupOn(o, 'vup4k') ? [tl('vup4k', ICON.up, '4K ga kattalashtirish', vupBusy ? null : () => void vidUp(o, 'vup4k'), { title: narx(coinsOf('vup4k')) ?? '', narx: narx(coinsOf('vup4k')) })] : []),
-        tl('taqdimot', IC2.slides, 'Taqdimotga', null, { soon: true }),
+        own && ctxProject() ? tl('ai-sayr', IC2.slides, tourName(), () => void openTour(), {})
+          : tl('taqdimot', IC2.slides, 'Taqdimotga', null, { soon: true }),
         h('div', { class: 'rs-tks' },
           h('a', { class: 'rs-tk', 'data-tool': 'mp4', href: o.job ? fileUrl(o.job, 'out', true) : o.vid, download: `${o.name.replace(/[^\p{L}\p{N} ._-]+/gu, '')}.mp4`, target: '_blank', rel: 'noopener', title: tr('Yuklab olish') }, ic(IC2.dl), h('span', {}, tr('Yuklab olish'))),
           tk('more', IC2.more, 'Batafsil', () => openViewer(o.id), tr('soʻrov matni, oʻchirish'))),
@@ -1605,7 +1616,7 @@ async function boot(): Promise<void> {
   else if (!base() && SRC[0]) setBase(SRC[0].id);
   if (SODDA && lastOut()) view = 'natija';
   renderAll();
-  if (await loadCfg()) { renderRight(); void syncHistory(); }
+  if (await loadCfg()) { renderHeader(); renderRight(); void syncHistory(); }
 }
 /* ---------------- telefon va planshet ekrani (23.12) ---------------- */
 const HOST: RenHost = {
