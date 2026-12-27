@@ -363,7 +363,7 @@ export async function buildApp({ db, pepper, secret, send, google = null, google
 
   /* ---------- Render navbati (13.11): fal.ai + R2; kalitlar boʻlmasa /render/* → 503 ---------- */
   registerRender(app, {
-    db, wallet, requireUser, isOwner, limited, cfg: render, now: now ?? (() => new Date()),
+    db, wallet, requireUser, isOwner, limited, cfg: render, sayrSecret: secret, now: now ?? (() => new Date()),
     optionalUser: (req) => auth.userByToken(req.cookies[COOKIE]),
   });
 
