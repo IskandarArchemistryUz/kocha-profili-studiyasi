@@ -263,7 +263,12 @@ function apply0(doc: Project, c: Command, now: Date): Project {
     case 'setSections': { if (c.sections.length) d.sections = c.sections.map(x => ({ ...x, a: [x.a[0], x.a[1]], b: [x.b[0], x.b[1]] })); else delete d.sections; return d; }
     case 'applyProfile': {   // Koʻchasozdan: profil loyihaga yoziladi (bor boʻlsa almashtiriladi) va koʻrsatilgan koʻchalarga beriladi — bitta qadam
       const list = (doc.profiles ?? []).filter(p => p.id !== c.profile.id); list.push(c.profile); d.profiles = list;
-      const ids = new Set(c.streets); d.streets = doc.streets.map(s => (ids.has(s.id) ? { ...s, profile: c.profile.id } : s)); return d;
+      // Koʻchaga biriktirilmagan andozani saqlash eski loyiha hisobini oʻzgartirmaydi.
+      const ids = new Set(c.streets);
+      if (doc.streets.some(s => ids.has(s.id) || s.profile === c.profile.id)) {
+        d.streets = doc.streets.map(s => (ids.has(s.id) ? { ...s, profile: c.profile.id } : s));
+      }
+      return d;
     }
     case 'setTreeInv': { if (c.trees.length) d.treeInv = c.trees.map(t => ({ ...t, at: [t.at[0], t.at[1]] })); else delete d.treeInv; return d; }
     case 'updateStreets': {   // bir nechta koʻcha — bitta oʻzgarish (sahna bir marta qayta quriladi)

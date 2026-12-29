@@ -131,6 +131,26 @@ function computePlanRaw(doc: Project): PlanGeo {
     return { rings, area: a, use: lab?.z.use ?? 'turar', labelId: lab?.z.id ?? null, centroid: center(rings), blockKey: 0 } as Block;
   }).filter(b => b.area > MIN_BLOCK_M2).sort((a, b) => b.area - a.area);   // 05.12 (qayta sinov 23): koʻcha va chegara orasidagi parchalar (0,00–0,02 ga) daha emas
   whole.forEach((b, i) => { b.blockKey = i; });
+  // Yoy eski daha belgisini kesib qolsa, belgini ham, qoʻlda chizilgan parselni ham siljitmaymiz.
+  // Eski hisobda shu belgi turgan dahaga eng katta maydon bilan mos kelgan boʻlakni topamiz.
+  if (footprint.length && labels.length && whole.some(b => !b.labelId)) {
+    const assigned = new Set(whole.map(b => b.labelId));
+    const clipped = new Set(labels.filter(({ z, p }) => !assigned.has(z.id) && footprint.some(r => pointIn(p, r))).map(l => l.z.id));
+    if (clipped.size) {
+      const previous = computePlanRaw({ ...doc, streetGeometry: undefined, parcels: [] });
+      for (const old of previous.blocks) {
+        if (!old.labelId || !clipped.has(old.labelId)) continue;
+        const parent = old.rings.map(close);
+        let best: Block | undefined, overlap = 0;
+        for (const b of whole) {
+          if (b.area <= overlap) break; // maydon boʻyicha kamayish tartibida
+          const a = tryOp(() => area(polygonClipping.intersection(parent, b.rings.map(close))), 0);
+          if (a > overlap) { best = b; overlap = a; }
+        }
+        if (best && !best.labelId) { best.labelId = old.labelId; best.use = old.use; }
+      }
+    }
+  }
   // parsellarga boʻlingan kvartallar — parsellar bilan almashtiriladi (kvartal chegarasiga qirqib)
   const blocks: Block[] = [];
   for (const b of whole) {

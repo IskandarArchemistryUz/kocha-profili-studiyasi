@@ -5,7 +5,7 @@ import { computePlan, computeWhole, drawingFaces, pointIn } from '../../src/core
 import { profileById } from '../../src/core/profiles';
 import { addEskiz, switchEskiz } from '../../src/core/eskiz';
 import { Store } from '../../src/core/store';
-import { projectStreetsGeo, type StreetIn } from '../../src/scene/streets3d';
+import { projectStreetsGeo, streetsGeo, type StreetIn } from '../../src/scene/streets3d';
 
 const street = (axis: XY[], id = 'a', profile = 'mahalla-15') => ({ axis, id, parts: profileById(profile).parts });
 const osm: StreetIn[] = [{ pts: [[-150, 0], [150, 0]], cls: 'residential', w: 7 }];
@@ -88,7 +88,40 @@ describe('Qizil chiziq yoyi va yer uchastkalari', () => {
   });
 });
 
+/** Sahna uchburchaklari (x, balandlik, −y). Faqat uchlarini tekshirsak, oʻrtadagi dogʻni oʻtkazib yuboramiz. */
+function covered(mesh: number[], [x,y]: XY): boolean {
+  const side = (a: number, b: number) => (mesh[a] - x) * (-mesh[b+2] - y) - (mesh[b] - x) * (-mesh[a+2] - y);
+  for (let i = 0; i < mesh.length; i += 9) {
+    const a = side(i, i+3), b = side(i+3, i+6), c = side(i+6, i);
+    if (Math.abs(a+b+c) > 1e-8 && (Math.max(a,b,c) <= 1e-8 || Math.min(a,b,c) >= -1e-8)) return true;
+  }
+  return false;
+}
+
 describe('Mavjud yoʻlga ulanish', () => {
+  const arm = (end: XY): StreetIn => ({ pts: [[0,0], end], cls: 'residential', w: 7 });
+  it('ikkita OSM yoʻli uchiga uchinchi koʻcha ulanganda asfaltning yumaloq uchini trotuar yopmaydi', () => {
+    const roads = [arm([100,0]), arm([0,100])], p: XY = [-1.2,-1.5];
+    const g = projectStreetsGeo([street([[0,-100], [0,0]])], () => 0, roads);
+    expect(covered(streetsGeo(roads, () => 0).asphalt, p)).toBe(true);
+    expect(covered(g.layers.qatnov, p)).toBe(false);
+    expect(covered(g.layers.trotuar, p)).toBe(false);
+    expect(g.base.some(rings => pointIn(p, rings))).toBe(false);
+    expect(covered(g.layers.trotuar, [-6,-30])).toBe(true);
+  });
+
+  it.each(['T', 'X'])('OSM %s chorrahasida asfalt uzilmaydi, yoʻl chiziqlari tugundan tashqarida qoladi', kind => {
+    const roads = [arm([100,0]), arm([-100,0]), arm([0,100])];
+    if (kind === 'X') roads.push(arm([0,-100]));
+    const g = streetsGeo(roads, () => 0);
+    for (const p of [[0,0], [-4.3,4.3], [4.3,4.3]] as XY[]) {
+      expect(covered(g.asphalt, p)).toBe(true);
+      expect(covered(g.marks, p)).toBe(false);
+    }
+    expect(covered(g.asphalt, [0,-10])).toBe(kind === 'X');
+    expect(covered(g.marks, [25,0])).toBe(true);
+  });
+
   it.each([
     ['T', 0, 0, 'mahalla-15'], ['X', 0, 80, 'mahalla-15'],
     ['qiya T', 80, 0, 'mahalla-15'], ['qiya magistral', 80, 0, 'tuman-40'],

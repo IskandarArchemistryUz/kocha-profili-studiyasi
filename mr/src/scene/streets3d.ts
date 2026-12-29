@@ -37,7 +37,7 @@ export class Buf {
   }
   /** c markazli yelpigʻich: c → arc[k] → arc[k+1] */
   fan(c: XY, arc: XY[]) { for (let k = 1; k < arc.length; k++) this.tri(c, arc[k - 1], arc[k]); }
-  disc(c: XY, r: number) { const n = r > 5 ? 16 : 10; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2; this.tri(c, [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r], [c[0] + Math.cos(b) * r, c[1] + Math.sin(b) * r]); } }
+  disc(c: XY, r: number) { const ring = discRing(c, r); for (let i = 0; i < ring.length; i++) this.tri(c, ring[i], ring[(i + 1) % ring.length]); }
   /** caps=false — uchlar toʻgʻri kesilgan (loyiha koʻchalari), true — yumaloq (OSM: uzilgan boʻlaklar ulansin) */
   ribbon(pts: XY[], r: number, caps = true) {
     for (let i = 1; i < pts.length; i++) { this.band(pts[i - 1], pts[i], -r, r); if (caps || i < pts.length - 1) this.disc(pts[i], r); }
@@ -169,7 +169,7 @@ export function streetsGeo(list: StreetIn[], H: HeightFn, curbR = OSM_CURB_R): S
 
 /* ---------- loyiha koʻchalari (profil boʻyicha) ---------- */
 import type { Part } from '../core/profiles';
-import { corridorUnion, cutCorridors, open, offsetLine } from '../core/corridor';
+import { corridorUnion, cutCorridors, discRing, open, offsetLine } from '../core/corridor';
 import type { MultiPolygon } from 'polygon-clipping';
 import { ShapeUtils, Vector2 } from 'three';
 export { offsetLine };

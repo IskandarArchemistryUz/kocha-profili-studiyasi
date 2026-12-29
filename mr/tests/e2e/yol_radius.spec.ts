@@ -104,4 +104,22 @@ test('eski hisobdan oʻtganda va undo/redo paytida ayni parsel tanlanadi', async
   });
   expect(results[0][0]).toMatch(/^pz/);
   for (const r of results) expect(r).toEqual([results[0][0], true, null, true]);
+
+  // Ikkinchi tahrirda hujjat allaqachon yangi hisobda. Maydon tartibiga qarab tanlamaslik kerak.
+  const shifted = geo([[12,-150],[12,150]]);
+  const changes = await page.evaluate(axis => {
+    const ed = (window as any).__mr;
+    const selected = () => [ed.plan().blocks[ed.selBlock]?.parcelId, ed.scene.selBlock === ed.selBlock];
+    const ids = [selected()];
+    for (const command of [
+      { type: 'setSettings', patch: { recon: true } },
+      { type: 'updateStreet', id: 's1', patch: { axis } },
+    ]) {
+      ed.store.dispatch(command); ids.push(selected());
+      ed.store.undo(); ids.push(selected());
+      ed.store.redo(); ids.push(selected());
+    }
+    return ids;
+  }, shifted);
+  for (const state of changes) expect(state).toEqual([results[0][0], true]);
 });

@@ -50,12 +50,47 @@ export function corridorUnion(list: { axis: XY[]; half: number }[], extra: XY[][
   return corr.length ? safeUnion(corr) : [];
 }
 
+/** Mavjud yoʻlning yumaloq uchi sahnada ham, kesishda ham bir xil. */
+const unitDisc = (n: number) => Array.from({ length: n }, (_, i): XY => {
+  const a = i / n * Math.PI * 2;
+  return [Math.cos(a), Math.sin(a)];
+});
+const smallDisc = unitDisc(10), largeDisc = unitDisc(16);
+export const discRing = (c: XY, r: number): XY[] =>
+  (r > 5 ? largeDisc : smallDisc).map(([x,y]) => [c[0] + x * r, c[1] + y * r]);
+
+function subtract(u: MultiPolygon, cut: MultiPolygon[]): MultiPolygon {
+  if (!cut.length) return u;
+  try { return polygonClipping.difference(u, ...cut); }
+  catch { try { return polygonClipping.difference(u, safeUnion(cut)); } catch { return u; } }
+}
+
 export function cutCorridors(u: MultiPolygon, cutters: { axis: XY[]; half: number }[]): MultiPolygon {
   if (!u.length || !cutters.length) return u;
-  // mavjud (OSM) yoʻllar zonasi (qatnov + trotuar) koridorlardan olib tashlanadi — qizil chiziq yoʻl chetida tugaydi, uni kesib oʻtmaydi
-  const cut = cutters.map(c => corridor(c.axis, c.half)).filter(m => m.length);
-  if (cut.length) { try { u = polygonClipping.difference(u, safeUnion(cut)); } catch { /* aniqlik xatosi — kesilmagan kontur */ } }
-  return u;
+  // Avval yoʻl tanalarini kesamiz. Tutashuvda bir necha OSM yoʻli tugasa,
+  // toʻgʻri uchlar orasida qolgan trotuar asfaltning yumaloq uchini yopadi.
+  u = subtract(u, cutters.map(c => corridor(c.axis, c.half)).filter(m => m.length));
+  if (!u.length) return u;
+  const boxes = u.map(([outer]) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x,y] of outer) {
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }
+    return { x0, y0, x1, y1 };
+  });
+  // Faqat qolgan maydonlarga yetadigan doiralarni kesamiz, har birini bir marta.
+  const ends = new Set<string>(), cut: MultiPolygon[] = [];
+  for (const { axis, half } of cutters) {
+    if (axis.length < 2) continue;
+    for (const p of [axis[0], axis[axis.length - 1]]) {
+      if (!boxes.some(b => p[0] > b.x0 - half && p[0] < b.x1 + half && p[1] > b.y0 - half && p[1] < b.y1 + half)) continue;
+      const id = `${p[0]},${p[1]},${half}`;
+      if (ends.has(id)) continue;
+      ends.add(id);
+      cut.push([[close(discRing(p, half))]]);
+    }
+  }
+  return subtract(u, cut);
 }
 
 /** Birlashtirish; aniqlik xatosida — bittadan qoʻshib, muammoli boʻlakni biroz kattalashtirib qayta */

@@ -713,8 +713,9 @@ export class Editor {
     if (p.buildings !== doc.buildings && this.apt.stats) this.clearApt();
     (this.el.name as HTMLInputElement).value = doc.name;
     if (p.eskizActive !== doc.eskizActive || p.eskizlar !== doc.eskizlar) { paintEskizBtn(this.el.eskiz, doc); this.eskCards.changed(); }
-    if (this.selBlock != null && p.streetGeometry !== doc.streetGeometry) {
-      // Yoy qoʻshilganda maydon boʻyicha tartib almashishi mumkin. Undo/redo ham shu yoʻldan oʻtadi.
+    if (this.selBlock != null && (p.streetGeometry !== doc.streetGeometry || p.settings.recon !== doc.settings.recon ||
+      p.streets !== doc.streets || p.rounds !== doc.rounds || p.profiles !== doc.profiles || p.site !== doc.site)) {
+      // Koʻcha yoki radius oʻzgarsa, maydon boʻyicha tartib almashadi. Undo/redo ham shu yoʻldan oʻtadi.
       const prev = p.id === doc.id && p.eskizActive === doc.eskizActive ? computePlan(p).blocks[this.selBlock] : undefined;
       const next = prev ? this.plan().blocks.findIndex(b => prev.parcelId ? b.parcelId === prev.parcelId :
         !b.parcelId && (prev.labelId ? b.labelId === prev.labelId : pointIn(prev.centroid, b.rings))) : -1;
@@ -6892,7 +6893,7 @@ export class Editor {
     else {
       const fr = frame(this.store.doc.origin);
       const old = this.store.doc.zones.find(z => z.id === b.labelId) ?? this.store.doc.zones.find(z => pointIn(fr.toLocal(z.at), b.rings));
-      const zones = this.store.doc.zones.filter(z => !pointIn(fr.toLocal(z.at), b.rings));
+      const zones = this.store.doc.zones.filter(z => z.id !== old?.id && !pointIn(fr.toLocal(z.at), b.rings));
       zones.push({ ...(old ?? {}), id: old?.id ?? uid('z_'), at: fr.toGeo(b.centroid), use });
       this.run(() => this.store.dispatch({ type: 'setZones', zones }));
     }

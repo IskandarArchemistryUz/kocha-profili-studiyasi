@@ -1,1 +1,0 @@
-export{a as Scene3D}from"./scene-CiNKOO6N.js";
