@@ -19,7 +19,9 @@ test.beforeAll(async () => {
 test.afterAll(() => { srv?.close(); });
 const och = async (page: Page, til = 'uz'): Promise<void> => {
   await page.route(/fonts\.g|gc\.zgo/, r => r.abort()); await page.addInitScript(t => localStorage.setItem('mr-lang', t), til);
-  await page.goto(URL0, { waitUntil: 'domcontentloaded' }); await expect(page.locator('#ornat')).toBeVisible();
+  await page.goto(URL0, { waitUntil: 'domcontentloaded' });
+  if (await page.locator('#phoneMenu').isVisible()) await page.tap('#phoneMenu');
+  await expect(page.locator('#ornat')).toBeVisible();
 };
 
 test('Chrome saytni oʻrnatsa boʻladigan ilova deb taniydi', async ({ page, context }) => {
