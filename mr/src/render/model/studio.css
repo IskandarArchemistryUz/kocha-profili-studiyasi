@@ -1,0 +1,40 @@
+#model-studio{box-sizing:border-box;width:min(1120px,96vw);max-width:96vw;max-height:96dvh;overflow:auto;border:1px solid var(--hairline);padding:0;border-radius:var(--r-panel);color:var(--ink);background:var(--surface);box-shadow:var(--sh-pop);font:14px/1.45 var(--sans)}
+#model-studio::backdrop{background:rgb(0 0 0 / .42);backdrop-filter:blur(5px)}
+#model-studio [hidden]{display:none!important}
+#model-studio :is(header,footer,.md-tools){display:flex;align-items:center;gap:10px;padding:12px 18px;flex-wrap:wrap}
+#model-studio header{border-bottom:1px solid var(--hairline);flex-wrap:nowrap}
+#model-studio b{font-size:16px;white-space:nowrap}
+#model-studio .md-filename{flex:1;color:var(--muted);min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#model-studio .md-size{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+#model-studio :is(button,select){color:var(--ink);font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--hairline);border-radius:var(--r-ctl);background:var(--surface);min-height:var(--h-md);padding:7px 12px}
+#model-studio button:disabled{opacity:.46;cursor:default}
+#model-studio button:not(:disabled):hover{background:var(--fill-2)}
+#model-studio :is(button,select):focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+#model-studio .md-primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+#model-studio .md-primary:not(:disabled):hover{background:var(--ink-2)}
+#model-studio .md-close{font-size:23px;line-height:1;border:none;padding:4px 8px}
+#model-studio .md-hero{margin:20px;min-height:min(50vh,430px);border:1px dashed var(--faint);border-radius:var(--r-tile);background:radial-gradient(var(--hairline) 0.8px,transparent .85px) center/18px 18px,var(--grouped);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:22px;text-align:center}
+#model-studio .md-glyph{padding:14px 0 18px;perspective:400px}
+#model-studio .md-glyph div{width:45px;height:45px;transform:rotateX(53deg) rotateZ(45deg);transform-style:preserve-3d;border-radius:3px;background:color-mix(in srgb,var(--brand) 52%,var(--surface))}
+#model-studio .md-glyph div:before,#model-studio .md-glyph div:after{position:absolute;content:'';inset:0;background:var(--brand);transform-origin:bottom;transform:rotateX(-90deg)}
+#model-studio .md-glyph div:after{background:var(--svc-ren);transform-origin:right;transform:rotateY(90deg)}
+#model-studio .md-hero h2{font-size:22px;letter-spacing:-.6px;margin:0}
+#model-studio .md-hero p,#model-studio small{color:var(--muted);margin:0}
+#model-studio .md-view{aspect-ratio:16/9;margin:auto;width:min(100%,max(44vw,calc((100dvh - 320px)*16/9)));background:var(--fill);overflow:hidden}
+#model-studio .md-work{background:var(--grouped)}
+#model-studio canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#model-studio canvas:active{cursor:grabbing}
+#model-studio .md-tools{background:var(--surface);justify-content:center;gap:12px 18px;border-bottom:1px solid var(--hairline)}
+#model-studio label{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:13px}
+#model-studio select{min-height:30px;padding:4px 5px}
+#model-studio .md-strip{display:flex;overflow-x:auto;gap:9px;padding:12px 18px}
+#model-studio .md-shot{position:relative;flex:0 0 120px}
+#model-studio .md-shot img{display:block;width:100%;aspect-ratio:16/9;border-radius:7px}
+#model-studio .md-shot :is(button,span){position:absolute;border-radius:20px;line-height:20px;min-height:20px;width:20px;text-align:center;font-size:13px;border:none;padding:0;background:rgb(0 0 0 / .68);color:white;top:4px}
+#model-studio .md-shot button{right:4px}
+#model-studio .md-shot button:hover{color:var(--ink)}
+#model-studio .md-shot span{left:4px}
+#model-studio .md-space{flex:1}
+#model-studio [role]{padding:8px 20px;margin:0}
+#model-studio [role=alert]{color:var(--bad)}
+@media(max-width:820px){#model-studio .md-size{display:none}#model-studio .md-view{width:100%}#model-studio :is(header,footer,.md-tools){gap:6px;padding:9px}#model-studio button{font-size:12px;padding:6px 8px}}
