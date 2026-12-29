@@ -1683,7 +1683,7 @@ export class Editor {
   private toretsPanel(doc: Project, b: Project['buildings'][number], r: XY[], upd: (p: Partial<Omit<Project['buildings'][number], 'id'>>, key?: string) => void): Node[] {
     const es = withPN(projNorm(doc), () => endStates(doc)).get(b.id) ?? []; if (!es.length) return [];
     const ccw = signedArea(r) > 0, dir = (k: number) => { const a = r[k], q = r[(k + 1) % r.length], ox = (ccw ? 1 : -1) * (q[1] - a[1]), oy = (ccw ? -1 : 1) * (q[0] - a[0]); return tr(['shimol', 'shimoli-sharq', 'sharq', 'janubi-sharq', 'janub', 'janubi-gʻarb', 'gʻarb', 'shimoli-gʻarb'][Math.round(((Math.atan2(ox, oy) * 180 / Math.PI + 360) % 360) / 45) % 8]); };
-    const why = (e: EndState) => e.why === 'tutash' ? tr(e.mavjud ? 'mavjud binoga tutash' : 'qoʻshni seksiyaga tutash') : [e.why === 'qolda' ? tr('qoʻlda') : e.why === 'navbat' ? tr('roʻparadagisi oynali') : '', e.d != null ? tf(e.mavjud ? 'mavjud binogacha ${d} m' : 'qoʻshnigacha ${d} m', { d: fmt(e.d, 1) }) : tr('oldi ochiq'), e.need && !e.win ? tf(e.mavjud ? 'oynali boʻlishi uchun ${n} m' : 'ikkalasi oynali boʻlishi uchun ${n} m', { n: fmt(e.need, 1) }) : '', e.kam ? tr('masofa meʼyordan kam') : '', e.u && !e.win ? tr('qoʻshni vazifasi nomaʼlum') : '', e.g && !e.win ? tr('balandligi taxminiy') : ''].filter(Boolean).join(' · ');
+    const why = (e: EndState) => e.why === 'tutash' ? tr(e.mavjud ? 'mavjud binoga tutash' : 'qoʻshni seksiyaga tutash') : [e.why === 'qolda' ? tr('qoʻlda') : e.why === 'navbat' ? tr('roʻparadagisi oynali') : '', e.d != null ? tf(e.mavjud ? 'mavjud binogacha ${d} m' : 'qoʻshnigacha ${d} m', { d: fmt(e.d, e.win && e.kam ? 2 : 1) }) : tr('oldi ochiq'), e.need && (!e.win || e.kam) ? tf(e.mavjud ? 'oynali boʻlishi uchun ${n} m' : 'ikkalasi oynali boʻlishi uchun ${n} m', { n: fmt(e.need, 1) }) : '', e.kam ? tr('masofa meʼyordan kam') : '', e.u && !e.win ? tr('qoʻshni vazifasi nomaʼlum') : '', e.g && !e.win ? tr('balandligi taxminiy') : ''].filter(Boolean).join(' · ');
     const set = (k: number, v: string) => { const { [k]: _x, ...rest } = b.ends ?? {}; void _x; const n = v === 'avto' ? rest : { ...rest, [k]: v as 'oynali' | 'oynasiz' }; upd({ ends: Object.keys(n).length ? n : undefined }); };
     return [h('div', { class: 'glabel' }, h('span', {}, tr('Toretslar (yon devorlar)'))),
       h('div', { class: 'group', id: 'iEnds' }, ...es.map(e => h('div', { class: 'li', style: 'flex-wrap:wrap;gap:6px', 'data-end': e.k, 'data-win': e.win ? 1 : 0 }, h('span', { class: 'k', style: 'flex:1 1 100%' }, `${dir(e.k)}: ${tr(e.win ? 'oynali' : 'oynasiz')}`, h('span', { class: 'sub' }, why(e))),
@@ -4435,7 +4435,14 @@ export class Editor {
     const doc = this.store.doc, fr = frame(doc.origin), keep = new Set(doc.keep);
     const gone = new Set(staleGen(doc, grp, area, []).bids);
     const out: Obstacle3[] = this.scene.inSite.filter(x => keep.has(x.id)).map(x => ({ ring: x.rings[0], h: x.h }));
-    for (const b of doc.buildings) { if (b.gen?.grp === grp || gone.has(b.id)) continue; out.push({ ring: b.footprint.map(fr.toLocal), h: bLevels(doc.settings, b).top }); }
+    const uaEnds = this.genNorms() === 'UA' ? withPN('UA', () => endStates(doc)) : undefined;
+    for (const b of doc.buildings) {
+      if (b.gen?.grp === grp || gone.has(b.id)) continue;
+      const residential = useDef(b.use).res > 0 && b.nonRes < b.floors;
+      const ua = uaEnds && b.use !== 'yakka' && !['uy','taunhaus'].includes(b.gen?.kind ?? '') ?
+        { floors: b.floors + (b.z0 ?? 0), residential, blind: uaEnds.get(b.id)?.filter(e=>!e.win).map(e=>e.k) } : {};
+      out.push({ ring: b.footprint.map(fr.toLocal), h: bLevels(doc.settings, b).top, ...ua });
+    }
     // 04.11 (egasi): ELU muhofaza zonasi kvartalda qoladi (koʻkalam, yoʻl), lekin bino qoʻyilmaydi — VMQ 1050, 15 «ж»
     if (doc.limits?.length) { const z = limitZones(doc); for (const p of [...z.elu, ...z.yopiq]) out.push({ ring: p[0], h: 0, gap: 0 }); }   // 23.12: usti yopilgan suv ham
     // 23.12: uchastkadan tashqaridagi mavjud binolar — ≥ 6 m; balandlikka bogʻliq masofa chekinishda (nbrSetbacks) va meʼyorga moslashda (normfix)

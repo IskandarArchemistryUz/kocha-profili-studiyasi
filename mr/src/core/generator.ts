@@ -13,6 +13,7 @@ import { freeRect } from './labels';
 import type { XY } from './geo';
 import { signedArea, isSimple } from './geo';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
+import { uaFacadeGap } from './uafacade';
 import { squareSections, avoidObstacles, assignEnds, type Obstacle3, dbnPairs } from './genfix';
 import { lowriseBlock } from './lowrise';
 import { logiLayout } from './logigen';
@@ -1024,8 +1025,8 @@ function rows(A: XY[], g: GenParams, floorH: number, notes: string[]): GenResult
   // kenglik boʻylab qatorlar (uzun oʻqi sharq–gʻarb): SanQvaN 0102-25, 3-band — turar joy obyektlari janubiy, janubi-sharqiy, sharqiy, shimoli-sharqiy yoʻnalishda;
   // 15-band — xona derazalari gʻarbga (200–290°) yoʻnaltirilmaydi, bu joylashuvda fasadlar janub va shimolga qaraydi
   // izoh 8: seysmik 8+ ballda ≥ 2·Hmax; 04.11 (audit): 7 ballda — Hmax·kʏ (2-jadval, 2-ilova; qatorlar shimol–janub yoʻnalishida qaraydi)
-  const s8 = (g.seismic ?? 8) >= 8, D = g.depth, H = g.maxF * floorH + dgOf(g, floorH), gk = (s8 ? 2 : kyOf(0)) * rk(g), intl = g.norms === 'intl', ua = g.norms === 'UA', gap = ua ? Math.max(g.gapMin ?? 0, sepH(g, H)) : intl ? (g.gapMin ?? intlRowGap(H)) : Math.max(gk * H, g.recon || insOn(g) ? 6 : 20, g.gapMin ?? 0);
-  if (ua) notes.push(`Qatorlar sharq–gʻarb yoʻnalishida; orasi ${Math.round(gap)} m (ДБН Б.2.2-12:2019, 6.1.18: kamida ${dbnSep(H)} m, qolgani — quyosh uchun)`);
+  const s8 = (g.seismic ?? 8) >= 8, D = g.depth, H = g.maxF * floorH + dgOf(g, floorH), gk = (s8 ? 2 : kyOf(0)) * rk(g), intl = g.norms === 'intl', ua = g.norms === 'UA', gap = ua ? Math.max(g.gapMin ?? 0, uaFacadeGap(g.maxF + (g.stylobate ?? 0)), kH(g)*H) : intl ? (g.gapMin ?? intlRowGap(H)) : Math.max(gk * H, g.recon || insOn(g) ? 6 : 20, g.gapMin ?? 0);
+  if (ua) notes.push(`Qatorlar sharq–gʻarb yoʻnalishida; orasi ${Math.round(gap)} m (ДБН Б.2.2-12:2019, 6.1.18: kamida ${uaFacadeGap(g.maxF + (g.stylobate ?? 0))} m, qolgani — quyosh uchun)`);
   else if (intl) notes.push(g.gapMin !== undefined ? `Qatorlar sharq–gʻarb yoʻnalishida; orasi ${Math.round(gap)} m (uchastka sharti)` : `Qatorlar sharq–gʻarb yoʻnalishida; orasi ${Math.round(gap)} m (xalqaro andoza: ${ADG_SRC})`);
   else if (g.recon) notes.push(`Qatorlar sharq–gʻarb yoʻnalishida (SanQvaN 0102-25, 3 va 15-bandlar); orasi ${Math.round(gap)} m — rekonstruksiya rejimi: jadval masofasining yarmi (ShNQ 2.07.01-23, 79-band 2-jadval, 7-izoh; 8-izohga ham qoʻllandi — TALQIN), insolyatsiya hisobi bilan asoslansin`);
   else notes.push(s8 ? `Qatorlar sharq–gʻarb yoʻnalishida (SanQvaN 0102-25, 3 va 15-bandlar); orasi ${Math.round(gap)} m = 2·Hmax (ShNQ 2.07.01-23, 79-band 2-jadval, izoh 8)`
@@ -1136,15 +1137,15 @@ function typoCore(block: XY[], t: Typology, g: GenParams, floorH: number): GenRe
       return { sections: houses.map(h => ({ ring: h.ring, floors: h.floors, kind: h.kind as SecKind, nonRes: 0, plot: h.plot, ...(h.joint ? { joint: true } : {}) })), capFloors: null, notes: [...notes, ...n2] };
     }
     case 'villa': {
-      const H = g.maxF * floorH + dgOf(g, floorH), gap = Math.max(18, 0.6 * H);
+      const H = g.maxF * floorH + dgOf(g, floorH), gap = Math.max(18, 0.6 * H, g.norms === 'UA' ? uaFacadeGap(g.maxF) : 0);
       const sq = points(A, 20, gap);
-      notes.push(`Villalar orasi ${Math.round(gap)} m — derazali toretslar orasi (H1+H2)·0,3 (79-band 2-jadval) va ≥ 18 m`);
+      notes.push(g.norms === 'UA' ? `Villalar orasi ${Math.round(gap)} m (ДБН Б.2.2-12:2019, 6.1.26)` : `Villalar orasi ${Math.round(gap)} m — derazali toretslar orasi (H1+H2)·0,3 (79-band 2-jadval) va ≥ 18 m`);
       return { sections: sq.map(ring => ({ ring, floors: g.maxF, kind: 'villa' as SecKind, nonRes: 0 })), capFloors: null, notes };
     }
     case 'minora': {
       const H = tf * floorH + dgOf(g, floorH), gap = Math.max(25, 0.6 * H);
       const sq = points(A, 24, gap);
-      notes.push(g.norms === 'UA' ? `Minoralar orasi ${Math.round(gap)} m (ANDOZA; ДБН Б.2.2-12:2019, 6.1.18 boʻyicha kamida 20 m)` : `Minoralar orasi ${Math.round(gap)} m — (H1+H2)·0,3 (79-band 2-jadval), ≥ 25 m`);
+      notes.push(g.norms === 'UA' ? `Minoralar orasi ${Math.round(gap)} m (ANDOZA; ДБН Б.2.2-12:2019, 6.1.18 boʻyicha kamida ${uaFacadeGap(tf + (g.stylobate ?? 0))} m)` : `Minoralar orasi ${Math.round(gap)} m — (H1+H2)·0,3 (79-band 2-jadval), ≥ 25 m`);
       return { sections: sq.map(ring => ({ ring, floors: tf, kind: 'minora' as SecKind, nonRes: g.nonRes })), capFloors: null, notes };
     }
     case 'pogona': {
@@ -1160,7 +1161,8 @@ function typoCore(block: XY[], t: Typology, g: GenParams, floorH: number): GenRe
     case 'taroq': {
       const tq = taroqGen(A, g, floorH);
       if (!tq.length) return { sections: [], capFloors: null, notes: ['Taroq sigʻmadi — kvartal tor (umurtqa 15 m + qanot ≥ 20 m kerak)'] };
-      notes.push(`Taroq: chet boʻylab umurtqa (${g.maxF} q.) va sharq–gʻarb qanotlari (${Math.max(g.minF, g.maxF - 2)} q.), qanotlar orasi ${Math.round(g.depth + sepH(g, Math.max(g.minF, g.maxF - 2) * floorH))} m`);
+      const wf = Math.max(g.minF, g.maxF - 2);
+      notes.push(`Taroq: chet boʻylab umurtqa (${g.maxF} q.) va sharq–gʻarb qanotlari (${Math.max(g.minF, g.maxF - 2)} q.), qanotlar orasi ${Math.round(g.norms === 'UA' ? Math.max(uaFacadeGap(wf), kH(g)*wf*floorH) : g.depth + sepH(g, wf * floorH))} m`);
       return { sections: tq, capFloors: null, notes };
     }
     case 'ochiq': case 'uklaster': case 'siniq': {
@@ -1266,7 +1268,7 @@ function typoCore(block: XY[], t: Typology, g: GenParams, floorH: number): GenRe
       const r = generateBase(block, { ...g, typology: 'perimetr' }, floorH);
       const court = inset(A, g.depth + 20);
       if (court) {
-        const v = points(court, 18, Math.max(18, 0.6 * 5 * floorH), r.sections.map(s => s.ring));
+        const v = points(court, 18, Math.max(18, 0.6 * 5 * floorH, g.norms === 'UA' ? uaFacadeGap(Math.min(5,g.maxF)) : 0), r.sections.map(s => s.ring));
         r.sections.push(...v.map(ring => ({ ring, floors: Math.min(5, g.maxF), kind: 'villa' as SecKind, nonRes: 0 })));
         if (v.length) r.notes.push(`Hovli ichida ${v.length} ta villa (≤ 5 qavat)`);
       }
@@ -1475,7 +1477,7 @@ function generateOne(block0: XY[], g0: GenParams, floorH: number, opts: GenOpts)
   // notekis parsel: oʻtkir uchlar tik qirqiladi, tor boʻlaklar olinadi; mavjud binolar — toʻsiq (ustiga qurilmaydi, masofa saqlanadi)
   if (t !== 'siniq') r.sections = squareSections(r.sections, g.depth, r.notes);   // 11.12: siniq lamel boʻlaklari ataylab qiya (bissektrisa tutashuvi)
   const uaUp = g.norms === 'UA' && ['perimetr', 'qatorlar', 'minora', 'blok_minora'].includes(t) ? Math.max(0, Math.round(g.stylobate ?? 0)) : 0;   // stilobat ustidagi bino balandroq
-  if (opts.avoid?.length) r.sections = avoidObstacles(r.sections, opts.avoid, g.minF, floorH, r.notes, 6, kH(g), g.norms, { up: uaUp, dg: Math.max(0, (g.groundH ?? floorH) - floorH) });
+  if (opts.avoid?.length) r.sections = avoidObstacles(r.sections, opts.avoid, g.minF, floorH, r.notes, 6, kH(g), g.norms, { use: opts.use, up: uaUp, dg: Math.max(0, (g.groundH ?? floorH) - floorH) });
   // yupqa qismlar (31.10, egasi: «yupqa qatlam ajralib chiqyapti»): eni 6 m dan tor uch va oyoqlar olinadi (morfologik ochish)
   { let fixed = 0, gone = 0; r.sections = r.sections.flatMap(s => { if (s.kind === 'stilobat' || s.kind === 'arka' || s.kind === 'savdo' || okRect(s.ring, 6)) return [s]; const a0 = aOf(s.ring), o = openRing(s.ring, 6); if (!o) { const d = despike(s.ring); return [d.length !== s.ring.length ? (fixed++, { ...s, ring: d }) : s]; } /* hisob xatosi — tikansiz asl shakl */ if (aOf(o) < 90) { gone++; return []; } if (a0 - aOf(o) > 1) { fixed++; return [{ ...s, ring: o }]; } return [s]; });
     if (fixed) r.notes.push(`${fixed} ta seksiyada eni 6 m dan tor uch yoki boʻlak olib tashlandi`); if (gone) r.notes.push(`${gone} ta juda tor seksiya olib tashlandi (eni < 6 m)`); }
@@ -1492,7 +1494,7 @@ function generateOne(block0: XY[], g0: GenParams, floorH: number, opts: GenOpts)
   if (!(far > 0 && !['yakka', 'taunhaus', 'juft', 'hovli', 'klaster'].includes(t))) varyScheme(r, g, t, far);   // UMN shoxobchasida sxema allaqachon qoʻllangan
   // 11.12: 7-izoh doim — insolyatsiya oʻtmasa (toʻsuvchini pasaytirib ham) toʻliq jadval masofasi (2·H) bilan qayta generatsiya
   // 11.12 (egasi «ok»): minoralar — toʻr oʻzgarmaydi (0,6·H ≥ 25 m), lekin insolyatsiya tekshiriladi: oʻtmasa janubdagi minora pasaytiriladi, boʻlmasa olinadi
-  if (g.norms === 'UA') r.sections = dbnPairs(r.sections, g.minF, floorH, r.notes, uaUp);
+  if (g.norms === 'UA') r.sections = dbnPairs(r.sections, g.minF, floorH, r.notes, uaUp, opts.use);
   if (g.norms === 'UA' && g.insol !== false && (!opts.use || useDef(opts.use).res > 0) && ['minora', 'perimetr', 'qatorlar', 'blok_minora', 'pogona', 'taroq', 'ochiq', 'uklaster', 'siniq'].includes(t)) UA_BAD.set(r, insolFix(r, g, floorH, opts, t === 'minora'));
   if (insOn(g) && t === 'minora') insolFix(r, g, floorH, opts, true);
   if (insOn(g) && !g.recon && ['perimetr', 'qatorlar', 'blok_minora', 'pogona', 'taroq', 'ochiq', 'uklaster'].includes(t) && insolFix(r, g, floorH, opts) > 0) {
@@ -1627,13 +1629,16 @@ export const PARK_NAME: Record<ParkingKind, string> = { yoq: 'Yoʻq', yer_osti: 
 function taroqGen(A: XY[], g: GenParams, floorH: number): GenSection[] {
   let th = 0, bl = 0; for (let i = 0; i < A.length; i++) { const a = A[i], b = A[(i + 1) % A.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); let d = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; d = ((d % 180) + 270) % 180 - 90; if (Math.abs(d) <= 30 && L > bl) { bl = L; th = d; } }
   const a = th * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), to = (p: XY): XY => [p[0] * c + p[1] * sn, -p[0] * sn + p[1] * c], back = (p: XY): XY => [p[0] * c - p[1] * sn, p[0] * sn + p[1] * c];
-  const AR = A.map(to), D = g.depth, TF = g.maxF, WF = Math.max(g.minF, g.maxF - 2), H = WF * floorH, step = D + sepH(g, H);
+  const AR = A.map(to), D = g.depth, TF = g.maxF, WF = Math.max(g.minF, g.maxF - 2), H = WF * floorH, step = D + (g.norms === 'UA' ? Math.max(uaFacadeGap(WF), kH(g) * H) : sepH(g, H));
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of AR) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
   const rr = (x: number, y: number, w: number, h: number): XY[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
   const fits = (q: XY[]) => { for (let i = 0; i < 4; i++) { const p = q[i], n = q[(i + 1) % 4]; for (let t = 0; t <= 1.0001; t += 0.25) if (!inside([p[0] + (n[0] - p[0]) * t, p[1] + (n[1] - p[1]) * t], AR)) return false; } return !AR.some(p => p[0] > Math.min(q[0][0], q[2][0]) + 0.1 && p[0] < Math.max(q[0][0], q[2][0]) - 0.1 && p[1] > Math.min(q[0][1], q[2][1]) + 0.1 && p[1] < Math.max(q[0][1], q[2][1]) - 0.1); };
   // 22.12 (egasi, L2.3 va L7.40 belgilari: E shaklning oʻrta qanoti chizib tashlangan, qolgani — U): faqat umurtqa uchidagi qanot unga taqaladi (burchak
   // seksiyasi), oʻrtadagisi torets oraligʻida alohida turadi — umurtqada derazasiz joy qolmaydi. ek — qanotlar teng taqsimlanadi, oxirgisi ham burchakda
   const midGap = Math.max(FIRE_SIDE, 0.3 * kH(g) * TF * floorH), corners = g.norms !== 'UA';
+  // 6.1.26: qanotning derazali uchi ham umurtqa fasadiga qaraydi.
+  // Oraliqni oldindan qoldirish oxirgi tekshiruvda butun seksiyani yoʻqotmaydi.
+  const spineGap = g.norms === 'UA' ? uaFacadeGap(Math.max(TF, WF)) : 0;
   const one = (west: boolean, gap: number, ek = false) => {
     const out: { ring: XY[]; floors: number; wing: boolean }[] = [], sp: XY[][] = [];
     // umurtqa: chet boʻylab D × secLen boʻlaklar (oxirgisi qisqaroq, ≥ 9 m)
@@ -1654,7 +1659,7 @@ function taroqGen(A: XY[], g: GenParams, floorH: number): GenSection[] {
       let Lf = 0; for (let L = 18; L <= x1 - x0; L += 2) { if (fits(west ? rr(fx, wy, L, D) : rr(fx - L, wy, L, D))) Lf = L; else break; }
       // 19.12: umurtqa ≥ 28 m, qanot pastroq — burchakda yoʻlak 675-band masofalariga sigʻmaydi: birinchi qanot seksiyasi umurtqadan FIRE_SIDE ga suriladi
       const flush = !corners || wy < sy0 + 0.6 || wy + D > sy1 - 0.6;
-      for (let t = Math.max(gap, g.passages && TF * floorH >= 28 && H < 28 ? FIRE_SIDE : 0, flush ? 0 : midGap); t + 18 <= Lf; t += g.secLen) { const w = Math.min(g.secLen, Lf - t); out.push({ ring: west ? rr(fx + t, wy, w, D) : rr(fx - t - w, wy, w, D), floors: WF, wing: true }); }
+      for (let t = Math.max(spineGap, gap, g.passages && TF * floorH >= 28 && H < 28 ? FIRE_SIDE : 0, flush ? 0 : midGap); t + 18 <= Lf; t += g.secLen) { const w = Math.min(g.secLen, Lf - t); out.push({ ring: west ? rr(fx + t, wy, w, D) : rr(fx - t - w, wy, w, D), floors: WF, wing: true }); }
     }
     return out;
   };

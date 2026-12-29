@@ -34,3 +34,29 @@ test('toretslar: yaqin seksiyalar uchi oynasiz, uzoqlashsa oynali; qoʻlda belgi
   await page.evaluate(() => (window as any).__mr.store.undo());
   await expect(near).toHaveAttribute('data-win', '0');
 });
+
+test('DBN: ikki derazali yon devor orasidagi 9 m va 20 m talab inspektorda koʻrinadi', async ({ page }) => {
+  await page.goto('./'); await page.click('#newP'); await page.click('#newP-mr');
+  await page.waitForFunction(() => !!(window as any).__mr?.store?.doc?.origin);
+  await page.getByRole('button', { name: 'Qoʻyish' }).first().click();
+  const id = await page.evaluate(() => {
+    const { store } = (window as any).__mr, [lng, lat] = store.doc.origin;
+    store.dispatch({ type:'setSettings', patch:{ normSet:'UA' } });
+    for (const dx of [0,39]) {
+      const footprint = [[0,0],[30,0],[30,15],[0,15]].map(([x,y]) => [lng+(dx+x)/(111320*Math.cos(lat*Math.PI/180)), lat+y/110574]);
+      store.dispatch({ type:'addBuilding', footprint, floors:9 });
+    }
+    return store.doc.buildings[0].id as string;
+  });
+  await page.locator('[data-step=hajm]').first().click();
+  await page.evaluate(i => { const mr = (window as any).__mr; mr.sel = i; mr.scene.select(i); mr.renderAll(); }, id);
+  const near = page.locator('#iEnds [data-end="1"]');
+  await expect(near).toHaveAttribute('data-win','1');
+  await expect(near).toContainText('9');
+  await expect(near).toContainText('20');
+  await expect(near).toContainText('masofa meʼyordan kam');
+  await near.locator('[data-endset=oynasiz]').click();
+  await expect(near).not.toContainText('masofa meʼyordan kam');
+  await near.locator('[data-endset=avto]').click();
+  await expect(near).toContainText('20');
+});
