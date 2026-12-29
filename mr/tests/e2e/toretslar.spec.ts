@@ -36,6 +36,8 @@ test('toretslar: yaqin seksiyalar uchi oynasiz, uzoqlashsa oynali; qoʻlda belgi
 });
 
 test('DBN: ikki derazali yon devor orasidagi 9 m va 20 m talab inspektorda koʻrinadi', async ({ page }) => {
+  // Ilk kirishda izohlar yopiq. Ogohlantirishni matn bilan birga ekranda ham tekshiramiz.
+  await page.addInitScript(() => { sessionStorage.setItem('sodda-test','1'); localStorage.removeItem('lab-izoh'); });
   await page.goto('./'); await page.click('#newP'); await page.click('#newP-mr');
   await page.waitForFunction(() => !!(window as any).__mr?.store?.doc?.origin);
   await page.getByRole('button', { name: 'Qoʻyish' }).first().click();
@@ -52,6 +54,8 @@ test('DBN: ikki derazali yon devor orasidagi 9 m va 20 m talab inspektorda koʻr
   await page.evaluate(i => { const mr = (window as any).__mr; mr.sel = i; mr.scene.select(i); mr.renderAll(); }, id);
   const near = page.locator('#iEnds [data-end="1"]');
   await expect(near).toHaveAttribute('data-win','1');
+  await expect(page.locator('html')).not.toHaveClass(/\bizohli\b/);
+  await expect(near.locator('.sub')).toBeVisible();
   await expect(near).toContainText('9');
   await expect(near).toContainText('20');
   await expect(near).toContainText('masofa meʼyordan kam');
@@ -59,4 +63,5 @@ test('DBN: ikki derazali yon devor orasidagi 9 m va 20 m talab inspektorda koʻr
   await expect(near).not.toContainText('masofa meʼyordan kam');
   await near.locator('[data-endset=avto]').click();
   await expect(near).toContainText('20');
+  await expect(near.locator('.sub')).toBeVisible();
 });
