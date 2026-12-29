@@ -166,6 +166,11 @@ export class CommandError extends Error {}
  */
 export function apply(doc: Project, c: Command, now = new Date()): Project {
   const d = apply0(doc, c, now);
+  // Faqat yoʻl va parsel tahriri eski maydon hisobini yangilaydi. Undo hujjatning oldingi nusxasini tiklaydi.
+  if (d !== doc && !doc.streetGeometry && (
+    (c.type !== 'moveProject' && (d.streets !== doc.streets || d.rounds !== doc.rounds)) ||
+    c.type === 'setParcels' || c.type === 'updateParcel'
+  )) d.streetGeometry = 2;
   if (!d.garages?.length) return d;
   const live = new Set<string>(); for (const b of d.buildings) if (b.gen) live.add(b.gen.grp);
   // 09.12: alohida «Avtoturargoh» parselidagi ochiq avtoturargoh — binosiz; parsel (yoki daha yorligʻi) oʻsha funksiyada qolsa saqlanadi

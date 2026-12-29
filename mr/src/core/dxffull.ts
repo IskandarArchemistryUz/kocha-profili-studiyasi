@@ -16,7 +16,7 @@ import type { Project } from './doc';
 import type { SheetCtx } from './sheet';
 import { bLevels } from './levels';
 import { frame, centroid, type XY } from './geo';
-import { computePlan } from './plan';
+import { computePlan, drawingFaces } from './plan';
 import { useDef } from './uses';
 import { limitZones, isActive, LIMIT_NAMES } from './limits';
 import { profileById } from './profiles';
@@ -90,10 +90,10 @@ export async function toDxfFull({ doc, ctx, kept = [], t }: FullDxfIn): Promise<
     for (const poly of z.polys) { fill(ly, poly, mixW(c, 0.72)); poly.forEach(r => pl(ly, r, true, c)); }
   }
 
+  const adopted = new Set([...doc.streets.filter(s => s.osm != null).map(s => s.osm!), ...(doc.removedRoads ?? [])]);
   // 2. atrof (OSM)
   if (ctx) {
     const keep = new Set(doc.keep), rmv = new Set(doc.removed ?? []);
-    const adopted = new Set([...doc.streets.filter(s => s.osm != null).map(s => s.osm!), ...(doc.removedRoads ?? [])]);
     const lyGr = L(G.atrof, 'Yashil hududlar', 0x9cc27f), lyWd = L(G.atrof, 'Oʻrmon, butazor', 0x7fa865);
     for (const a of ctx.green) if (a.rings[0]) { const wd = /wood|forest|scrub/.test(a.kind); fill(wd ? lyWd : lyGr, a.rings, wd ? 0xcfe0bf : 0xdfeacd); }
     const lyW = L(G.atrof, 'Suv', 0x7fb3d5);
@@ -132,21 +132,24 @@ export async function toDxfFull({ doc, ctx, kept = [], t }: FullDxfIn): Promise<
 
   // 4. loyiha: dahalar va yer uchastkalari (funksiya rangida toʻldirma), kodi va maydoni
   const plan = computePlan(doc), idx = new Map<number, number>();
+  const osmR = (ctx?.roads ?? []).filter(r => !adopted.has(r.id));
+  const sg = doc.streets.length ? projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), () => 0, osmR, { curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }) : undefined;
+  const faces = drawingFaces(plan, doc.streetGeometry === 2 && !osmR.length ? undefined : sg?.footprint);
   const lyLbl = L(G.loyiha, 'Yer uchastkalari yozuvlari', 0x1d1d1b);
   for (const b of plan.blocks) {
     const n = (idx.get(b.blockKey) ?? 0) + 1; idx.set(b.blockKey, n);
     const u = useDef(b.use), c = u.color, ly = L(G.loyiha, `Yer uchastkalari - ${u.name}`, c);
-    fill(ly, b.rings, mixW(c, 0.55));
-    b.rings.forEach(r => pl(ly, r, true, c));
+    for (const face of faces) if (plan.blocks[face.index] === b) {
+      fill(ly, face.rings, mixW(c, 0.55));
+      face.rings.forEach(r => pl(ly, r, true, c));
+    }
     const code = b.parcelId ? `D-${b.blockKey + 1}.${n}` : `D-${b.blockKey + 1}`;
     text(lyLbl, [b.centroid[0], b.centroid[1] + 2.5], 4, code);
     text(lyLbl, [b.centroid[0], b.centroid[1] - 2.5], 3, `${(b.area / 1e4).toFixed(2)} ${t('ga')}`, 0x4a4844);
   }
 
   // 5. loyiha koʻchalari — sahna geometriyasi (qatnov, trotuar, yashil …) toʻldirma; qizil chiziqlar; oʻqlar
-  if (doc.streets.length) {
-    const osmR = (ctx?.roads ?? []).map(r => ({ pts: r.pts, cls: r.cls, w: r.w }));
-    const sg = projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), () => 0, osmR, { curbR: doc.settings.recon ? CURB_R_RECON : CURB_R });
+  if (sg) {
     const site: Polygon | null = doc.site ? doc.site.rings.map(r => { const q = r.map(fr.toLocal).map(p => [p[0], p[1]] as [number, number]); return [...q, q[0]]; }) : null;
     for (const k of ['trotuar', 'yashil', 'velo', 'parkovka', 'avtobus', 'tramvay', 'qatnov', 'ajratuvchi']) {
       const arr = sg.layers[k]; if (!arr?.length) continue;

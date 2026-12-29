@@ -26,6 +26,10 @@ const tegilmadi = (a: Project, b: Project, q: Qulf): string[] => {
 };
 
 describe('obyektga buyruq: MU etaloni', () => {
+  it('yoʻl yoki parsel oʻzgarmasa, hisob belgisini alohida almashtirib boʻlmaydi', () => {
+    const old = { ...doc, streetGeometry: undefined };
+    expect(begona(old, { ...old, streetGeometry: 2 }, qulf({ kocha: [doc.streets[0].id] }), boshJurnal())).toContain('streetGeometry');
+  });
   let doc: Project, asl: Hisob; beforeAll(() => { doc = och('etalon-mu'); asl = hisob(doc, true); }, 60_000);
   const bino = (i: number, amal: AmalX, q: Partial<Qulf> = {}) => { const Q = qulf({ bino: [doc.buildings[i].id], ...q }); return qur(asl, [amal], Q).then(r => ({ ...r, Q }), (e: Error) => ({ e, Q })); };
   const AMAL: [string, AmalX, Partial<Qulf>?][] = [

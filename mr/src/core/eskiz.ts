@@ -13,7 +13,7 @@ import { migrate, uid, type EskizEntry, type EskizKpi, type Project, type Settin
 export const ESKIZ_MAX = 6;
 /** Har eskizda oʻziniki boʻlgan hujjat maydonlari */
 /** 09.12 (egasi): mavjud (OSM) yoʻllarni olib tashlash va kesish ham eskizga xos — bir eskizda yoʻl buziladi, boshqasida saqlanadi */
-export const ESKIZ_KEYS = ['buildings', 'streets', 'cuts', 'sections', 'rounds', 'zones', 'garages', 'parcels', 'removedRoads', 'roadEdits', 'pads', 'settings'] as const;
+export const ESKIZ_KEYS = ['buildings', 'streets', 'streetGeometry', 'cuts', 'sections', 'rounds', 'zones', 'garages', 'parcels', 'removedRoads', 'roadEdits', 'pads', 'settings'] as const;
 /** 10.12: relyef tahriri maydonchalari (terrasa) — loyiha yechimi, eskizga xos; toposyomka (`topo`) — mavjud yer, umumiy */
 /** Sozlamalardan joyga bogʻliqlari — hamma eskizda bitta (faol eskizniki olinadi) */
 export const SHARED_SETTINGS = ['norms', 'seismic', 'seismicSet', 'seismicPga', 'seisPlace', 'normSet', 'normV', 'siteCond', 'normOn', 'district'] as const satisfies readonly (keyof Settings)[];
@@ -36,7 +36,7 @@ function unpack(doc: Project, data: Record<string, unknown>): Pick<Project, type
   const m = migrate({ ...base, ...data, settings: { ...((data.settings as object) ?? doc.settings) } });
   const settings = { ...m.settings } as Settings & Record<string, unknown>;
   for (const k of SHARED_SETTINGS) { const v = doc.settings[k]; if (v === undefined) delete settings[k]; else settings[k] = v as never; }
-  return { buildings: m.buildings, streets: m.streets, cuts: m.cuts, sections: m.sections, rounds: m.rounds, zones: m.zones, garages: m.garages, parcels: m.parcels, removedRoads: m.removedRoads, roadEdits: m.roadEdits, pads: m.pads, settings };
+  return { buildings: m.buildings, streets: m.streets, streetGeometry: m.streetGeometry, cuts: m.cuts, sections: m.sections, rounds: m.rounds, zones: m.zones, garages: m.garages, parcels: m.parcels, removedRoads: m.removedRoads, roadEdits: m.roadEdits, pads: m.pads, settings };
 }
 
 /** Hujjatga eskiz maydonlarini qoʻyish; yoʻq (undefined) ixtiyoriy maydon — olib tashlanadi */
@@ -85,7 +85,7 @@ export function addEskiz(doc0: Project, mode: 'nusxa' | 'toza', kpi?: EskizKpi, 
   const stored = L.map(e => e.id === cur.id ? { ...e, data: pack(doc), ...(kpi ? { kpi } : {}) } : e);
   const nm = (name ?? '').trim().slice(0, 60) || (mode === 'nusxa' ? `${nextName(L)} (${src})` : nextName(L));
   const entry: EskizEntry = { id, name: nm, created: new Date().toISOString(), ...(mode === 'nusxa' && kpi ? { kpi } : {}) };
-  const next = mode === 'nusxa' ? doc : put(doc, { buildings: [], streets: [], zones: [], garages: [], parcels: [], settings: doc.settings });
+  const next = mode === 'nusxa' ? doc : put(doc, { buildings: [], streets: [], streetGeometry: 2, zones: [], garages: [], parcels: [], settings: doc.settings });
   return { ...next, eskizlar: [...stored, entry], eskizActive: id, eskizBase: doc.eskizBase ?? cur.id };
 }
 

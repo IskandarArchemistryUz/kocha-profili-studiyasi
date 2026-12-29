@@ -175,9 +175,43 @@ function spansRaw(c0: number, c1: number, len: number, exact: boolean, maxLen?: 
   XS.full += m - 1; XS.stretch++; return out;
 }
 
+/** Yoy oxiridagi urinma nuqtani olish butun bino qatorini burib yuboradi.
+ * Zich qavariq yoylarda markaziy nuqtani olamiz, oddiy qirralarni saqlaymiz. */
+function arcCorners(r: XY[], minEdge: number): XY[] | null {
+  const n = r.length;
+  if (n < 7) return null;
+  const at = (i: number) => r[i % n], edge = (i: number) => sub(at(i + 1), at(i));
+  const sides = r.map((_, i) => i).filter(i => len(edge(i)) >= minEdge);
+  if (sides.length < 3 || n - sides.length < 3) return null;
+  const corners: XY[] = [];
+  for (const [k, i] of sides.entries()) {
+    const start = i + 1, count = (sides[(k + 1) % sides.length] - start + n) % n;
+    let arc = count >= 3;
+    for (let j = start; arc && j < start + count - 1; j++) {
+      const a = unit(edge(j)), b = unit(edge(j + 1)), turn = cross(a, b);
+      arc = turn > 0 && turn < 0.5 && a[0] * b[0] + a[1] * b[1] > 0;
+    }
+    if (arc) {
+      const m = start + Math.floor(count / 2);
+      corners.push(count % 2 ? mul(add(at(m), at(m + 1)), 0.5) : at(m));
+    } else for (let j = start; j <= start + count; j++) corners.push(at(j));
+  }
+  return corners.length < n ? corners : null;
+}
+
+/** Yoyli kvartalda chekinish avval haqiqiy chegaradan oʻlchanadi. */
+function blockInset(block: XY[], d: number): XY[] | null {
+  if (block.length >= 7) {
+    const r = signedArea(block) < 0 ? block.slice().reverse() : block;
+    if (arcCorners(r, 6)) return inset(r, d) ?? inset(clean(r), d);
+  }
+  return inset(clean(block), d);
+}
+
 /** CCW halqa; qisqa qirralar va deyarli toʻgʻri burchaksiz uchlarni olib tashlash */
 export function clean(r0: XY[], minEdge = 6): XY[] {
-  let r = signedArea(r0) < 0 ? r0.slice().reverse() : r0.slice();
+  const ccw = signedArea(r0) < 0 ? r0.slice().reverse() : r0.slice();
+  const r = arcCorners(ccw, minEdge) ?? ccw;
   for (let guard = 0; guard < 50 && r.length > 3; guard++) {
     let changed = false;
     for (let i = 0; i < r.length && r.length > 3; i++) {
@@ -231,7 +265,7 @@ export const archF = (g: Pick<GenParams, 'groundH'>, floorH: number): number => 
 
 export function generateBase(block: XY[], g: GenParams, floorH = FLOOR_H): GenResult {
   const notes: string[] = [];
-  const outer0 = (g.setbackRing ?? inset(clean(block), g.setback));
+  const outer0 = (g.setbackRing ?? blockInset(block, g.setback));
   if (!outer0) return { sections: [], capFloors: null, notes: ['Kvartal juda tor yoki shakli murakkab — chekinishdan keyin joy qolmadi'] };
   const A = clean(outer0, Math.max(6, g.depth * 0.6));
   if (g.typology === 'qatorlar') return PV.ra ? rowsTurned(A, g, floorH, notes) : rows(A, g, floorH, notes);
@@ -1091,7 +1125,7 @@ const rectAt = (R: PRect, w: number, h: number, dx: number, dy: number): XY[] =>
 function typoCore(block: XY[], t: Typology, g: GenParams, floorH: number): GenResult {
   XS = { full: 0, short: 0, gap: 0, stretch: 0 };
   const notes: string[] = [];
-  const outer0 = (g.setbackRing ?? inset(clean(block), g.setback));
+  const outer0 = (g.setbackRing ?? blockInset(block, g.setback));
   if (!outer0) return { sections: [], capFloors: null, notes: ['Kvartal juda tor — chekinishdan keyin joy qolmadi'] };
   const A = clean(outer0, 6), tf = Math.max(g.towerF ?? 16, g.minF);
   switch (t) {
@@ -1420,12 +1454,12 @@ function generateOne(block0: XY[], g0: GenParams, floorH: number, opts: GenOpts)
     r = best ?? typoCore(block, t, g, floorH); if (best) XS = bx;
   } else if (t === 'ombor' && opts.use === 'logistika') {
     // 02.11: logistika — tur boʻyicha bino + apron + doklar + tirkamalar (+ temir yoʻl shoxobchasi); sigʻmasa — oddiy ombor bloki
-    const o0 = g.setbackRing ?? inset(clean(block), g.setback), lo = o0 ? logiLayout(clean(o0, 6), opts.logi, opts.rails) : null;
+    const o0 = g.setbackRing ?? blockInset(block, g.setback), lo = o0 ? logiLayout(clean(o0, 6), opts.logi, opts.rails) : null;
     r = lo ? { sections: lo.sections.map(x => ({ ring: x.ring, floors: 1, kind: 'savdo' as SecKind, nonRes: 1, hall: lo.hall, ...(x.docks.length ? { docks: x.docks } : {}) })), capFloors: null, notes: lo.notes,
       parking: { kind: 'yer_usti', ring: clean(o0!, 6), levels: 1, spaces: lo.trailers.length, stalls: lo.trailers, aisles: lo.apron, truck: true, ...(lo.spur ? { spur: lo.spur } : {}) } } : typoCore(block, t, g, floorH);
   } else if (t === 'ombor' && opts.use === 'sanoat' && sanoatType(opts.sanoat)) {
     // 25.12: sanoat turi — parallel korpuslar, BCR va FAR boʻyicha; sigʻmasa — oddiy ombor bloki
-    const o0 = g.setbackRing ?? inset(clean(block), g.setback), so = o0 ? sanoatLayout(clean(o0, 6), site, sanoatType(opts.sanoat)!, { bcr: opts.sanoatBcr, far: opts.sanoatFar }) : null;
+    const o0 = g.setbackRing ?? blockInset(block, g.setback), so = o0 ? sanoatLayout(clean(o0, 6), site, sanoatType(opts.sanoat)!, { bcr: opts.sanoatBcr, far: opts.sanoatFar }) : null;
     r = so ? { sections: so.sections.map(x => ({ ring: x.ring, floors: x.floors, kind: 'savdo' as SecKind, nonRes: x.floors, ...(x.hall ? { hall: x.hall } : {}) })), capFloors: null, notes: so.notes } : typoCore(block, t, g, floorH);
   } else r = typoCore(block, t, g, floorH);
   r.typology = t;
@@ -1468,7 +1502,7 @@ function generateOne(block0: XY[], g0: GenParams, floorH: number, opts: GenOpts)
   }
   // 22.12: hajm va quyosh tekshirilgandan keyin choklar qanotga qarab koʻchiriladi (bino izi oʻzgarmaydi): burilish joyi — burchak seksiyasi
   if (g.norms !== 'UA' && (t === 'uklaster' || t === 'taroq')) r.sections = wingCut(r.sections, { secLen: g.secLen, maxLen: g.maxLen, proj: Math.min(CORNER_ARM, g.maxProj ?? CORNER_ARM), floorH }).map(({ corner, ...x }) => corner ? { ...x, kind: 'burchak' } : x);
-  const st = Math.max(0, Math.round(g.stylobate ?? 0)), outer = (g.setbackRing ?? inset(clean(block), g.setback));
+  const st = Math.max(0, Math.round(g.stylobate ?? 0)), outer = (g.setbackRing ?? blockInset(block, g.setback));
   const podiumOk = st > 0 && outer && ['perimetr', 'qatorlar', 'minora', 'blok_minora', 'ofis_plita'].includes(t);
   if (podiumOk) {
     r.sections = r.sections.map(s => ({ ...s, z0: st, nonRes: 0 }));
