@@ -29,7 +29,7 @@ import { projectStreetsGeo, CURB_R, CURB_R_RECON, clipLineToRings, tashqiYollar 
 import { siteMask, outsideAs, siteFogUniforms, withSiteFog } from './siteFade';
 import { fogField, fogLimit, fogRange, FOG_R, insideRings } from './fog';
 import { CC } from './context3d';
-import { computePlan, interiorPoint, corridor, offsetLine } from '../core/plan';
+import { computePlan, drawingFaces, pointIn, interiorPoint, corridor, offsetLine } from '../core/plan';
 import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
 import { limitZones, hatchSegs, isActive, bufferLocal, szzOf, type Limit } from '../core/limits';
 import { profileById, profileWidth } from '../core/profiles';
@@ -1092,7 +1092,7 @@ export class Scene3D {
     this.detIds = ids; this.lodKey = [...ids].sort().join('|');
   }
   /** Tanlovni sahnani qayta qurmasdan oʻrnatish (keyin baribir update chaqiriladigan joylar uchun) */
-  setSelection(id: string | null): void { this.selected = id; }
+  setSelection(id: string | null, block = this.selBlock): void { this.selected = id; this.selBlock = block; }
   /** 09.12 (egasi, Hektar g‘oyasi 3): ko‘rsatkich qatori ustida — unga kiradigan binolar sahnada ko‘k (yarim shaffof qobiq + kontur) */
   private hoverG: THREE.Group | null = null;
   setHoverBuildings(doc: Project, ids: string[] | null): void {
@@ -1120,6 +1120,9 @@ export class Scene3D {
   get limitHidden(): ReadonlySet<string> { return this.limHide; }
   setLimitHidden(kinds: Iterable<string>): void { this.limHide = new Set(kinds); if (this.lastDoc) this.update(this.lastDoc); }
   selectLimit(id: string | null): void { if (this.selLimit === id) return; this.selLimit = id; if (this.lastDoc) this.update(this.lastDoc); }
+  // Chizilgan yuzaning oʻzi tanlanadi. Eski hisobdagi burchaklar va OSM ogʻizlari bosilmaydi.
+  private blockFaces: ReturnType<typeof drawingFaces> = [];
+  blockAt(p: XY): number | null { return this.blockFaces.find(b => pointIn(p, b.rings))?.index ?? null; }
   selectBlock(i: number | null): void { this.selBlock = i; if (this.lastDoc) this.update(this.lastDoc); }
   setFacade(st: FacadeStyle): void { this.facade = st; if (this.lastDoc) this.update(this.lastDoc); }
   selectStreet(id: string | null): void { this.selStreet = id; if (this.lastDoc) this.update(this.lastDoc); }
@@ -1132,7 +1135,7 @@ export class Scene3D {
     return hit ? (hit.object.userData.cid as number) : null;
   }
 
-  private streetGeoKey: { streets: Project['streets']; origin: Project['origin']; ctx: ContextScene | null; H: HeightFn; curbR: number; sg: ReturnType<typeof projectStreetsGeo> } | null = null;
+  private streetGeoKey: { roadKey: string; profiles: Project['profiles']; streets: Project['streets']; origin: Project['origin']; ctx: ContextScene | null; H: HeightFn; curbR: number; sg: ReturnType<typeof projectStreetsGeo> } | null = null;
   /** Binolar qismini qayta qurish uchun kontekst (oxirgi update dan); tanlov va LOD oʻzgarganda faqat tegishli binolar qayta quriladi */
   private bctx: BCtx | null = null;
   /* ---------- 10-band: ishlanayotgan hududni izolyatsiya qilish ----------
@@ -2126,7 +2129,7 @@ export class Scene3D {
     // 09.12: koʻchalar va parkovkalar qatlamlari — kalit oʻzgarmasa qayta qurilmaydi (183 binoli loyihada 40–50 + 25–35 ms edi)
     const isoS = this.isoLocal ? JSON.stringify(this.isoLocal) : '', yardsNow = doc.settings.yards ? this.yardsOf(doc) : null;
     { const pk = doc.buildings.filter(b => b.use === 'avtoturargoh'); if (!(this.parkPrev && pk.length === this.parkPrev.length && pk.every((x, i) => x === this.parkPrev![i]))) this.parkVer++; this.parkPrev = pk; }
-    const kS: unknown[] = [doc.streets, doc.origin, doc.site, doc.settings, doc.sections ?? null, doc.cuts ?? null, doc.keep, doc.treeInv ?? null, doc.treeInv?.length ? existTrees(doc) : null, this.ctx, this.H, st, this.album, this.paint, this.inShot, this.selStreet, this.hideGone, this.entryMarks, this.pvVisible(), isoS, yardsNow, this.ctx?.inSite.length ?? 0, this.ctx?.roads?.length ?? 0, this.finePal];
+    const kS: unknown[] = [doc.streets, doc.profiles, doc.rounds, this.ctxRoad, doc.origin, doc.site, doc.settings, doc.sections ?? null, doc.cuts ?? null, doc.keep, doc.treeInv ?? null, doc.treeInv?.length ? existTrees(doc) : null, this.ctx, this.H, st, this.album, this.paint, this.inShot, this.selStreet, this.hideGone, this.entryMarks, this.pvVisible(), isoS, yardsNow, this.ctx?.inSite.length ?? 0, this.ctx?.roads?.length ?? 0, this.finePal];
     // 10.12: razmetka binolar iziga bogʻliq (nogironlar joylari — oʻz binolariga eng yaqin; rejada garaj ustidagi bino konturi) — iz oʻzgarsa qatlam qayta quriladi
     { const fp = doc.buildings.map(b => b.footprint); if (!(this.fpPrev && fp.length === this.fpPrev.length && fp.every((x, i) => x === this.fpPrev![i]))) this.fpVer++; this.fpPrev = fp; }
     const kG: unknown[] = [doc.garages, doc.origin, doc.settings, this.H, !!this.ctx, st, this.entryMarks, this.pvVisible(), isoS, this.parkVer, this.fpVer, this.lk?.fine ?? null];
@@ -2134,11 +2137,22 @@ export class Scene3D {
     if (reuseY) { this.detach(this.yardC!.objs); for (const o of this.yardC!.objs) this.reused.add(o); }
     else this.yardC = null;
     retireGroup(this.world);
+    // Rangli dahalar ham, yoʻl tagligi ham ayni tutashuv geometriyasidan olinadi.
+    const sk = this.streetGeoKey, curbR = doc.settings.recon ? CURB_R_RECON : CURB_R;
+    let sg = sk && sk.streets === doc.streets && sk.profiles === doc.profiles && sk.origin === doc.origin &&
+      sk.ctx === this.ctx && sk.roadKey === this.ctxRoad && sk.H === this.H && sk.curbR === curbR ? sk.sg : null;
+    if (!sg && doc.streets.length) {
+      sg = projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), this.H, this.ctx?.roads ?? [], { curbR });
+      this.streetGeoKey = { roadKey: this.ctxRoad, streets: doc.streets, profiles: doc.profiles, origin: doc.origin, ctx: this.ctx, H: this.H, curbR, sg };
+    }
+    this.blockFaces = [];
     if (doc.site) {
       const rings = doc.site.rings.map(r => r.map(fr.toLocal));
       // kvartallar (uchastka − koʻcha koridorlari), funksiya rangida
       const plan = computePlan(doc);
-      plan.blocks.forEach((b, i) => {
+      this.blockFaces = drawingFaces(plan, doc.streetGeometry === 2 && !this.ctx?.roads.length ? undefined : sg?.footprint);
+      this.blockFaces.forEach(b => {
+        const i = b.index;
         const sh = new THREE.Shape(b.rings[0].map(toV2)); b.rings.slice(1).forEach(h => sh.holes.push(new THREE.Path(h.map(toV2))));
         const g = drape(new THREE.ShapeGeometry(sh), this.H, 0.3, this.ctx ? 8 : 1e9);
         const sel = i === this.selBlock, out = !this.inIso(b.rings[0]);
@@ -2167,12 +2181,7 @@ export class Scene3D {
     this.secBuild('streets', kS, hS, () => {
     const streetN0 = this.world.children.length;
     // loyiha koʻchalari: profil boʻlaklari, chiziqlar, daraxtlar, qizil chiziqlar
-    if (doc.streets.length) {
-      // koʻcha geometriyasi (OSM yoʻllar bilan ulanish, qizil chiziqlar) qimmat — koʻchalar, markaz yoki kontekst oʻzgarmasa keshdan
-      const sk = this.streetGeoKey;
-      const curbR = doc.settings.recon ? CURB_R_RECON : CURB_R;
-      let sg = sk && sk.streets === doc.streets && sk.origin === doc.origin && sk.ctx === this.ctx && sk.H === this.H && sk.curbR === curbR ? sk.sg : null;
-      if (!sg) { sg = projectStreetsGeo(doc.streets.map(st => ({ id: st.id, axis: st.axis.map(fr.toLocal), parts: profileById(st.profile).parts })), this.H, this.ctx?.roads ?? [], { curbR }); this.streetGeoKey = { streets: doc.streets, origin: doc.origin, ctx: this.ctx, H: this.H, curbR, sg }; }
+    if (sg) {
       // 06.11 (egasi): geometriya kesilmaydi — uchastka ichidagi qismi tiniq, tashqarisi xira (sheyder niqobi); qizil chiziq va daraxtlar faqat ichida
       const siteR = doc.site ? doc.site.rings.map(r => r.map(fr.toLocal)) : null, mask = siteMask(siteR);
       // 23:10 (egasi): tashqi qism — atrofdagi mavjud koʻchalar uslubida (kontekst yoʻli rangi, joriy uslubda)
@@ -2183,10 +2192,9 @@ export class Scene3D {
       const OUT = mask ? { asph: ctxCol('yoʻllar', FP ? hexN(FP.road) : CC.asphalt, 3.1), walk: ctxCol('trotuarlar', FP ? hexN(FP.walk) : CC.sidewalk), mark: ctxCol('chiziqlar', FP ? hexN(FP.mark) : CC.mark) } : null;
       const outKind = (k: string): 'asph' | 'walk' | 'mark' => k === 'chiziq' ? 'mark' : ASPH_K.test(k) ? 'asph' : 'walk';
       const fz = <T extends THREE.Mesh>(m: T, k: string): T => { m.userData.part = k; if (mask && OUT) { outsideAs(m.material as THREE.Material, mask, OUT[outKind(k)]); m.userData.siteOut = outKind(k); m.userData.sfC = OUT[outKind(k)]; } return m; };   // c77: part, sfC — varaq aksonometriyasi muharriri (yoʻl rangi)
-      // 05.11 (egasi skrinshoti: chorrahada kulrang/qora «choʻqqi»): qizil chiziq ichidagi butun koridor (kvartallar shundan kesiladi) avval
-      // trotuar rangida — koʻcha qatlamlari qoplamagan burchak (masalan burilish boʻgʻinining tashqi burchagi) ostidan fon koʻrinmasin
+      // Relyefdagi taglik ham trotuar singari mavjud yoʻl chegarasida tugaydi.
       { const pal = (st === 'arctic' ? PART_ARC : st === 'minimal' ? PART_MIN : this.album ? PART_ALB : PART_COL);
-        for (const poly of computePlan(doc).corridors) { if (!poly[0] || poly[0].length < 3) continue;
+        for (const poly of sg.base) { if (!poly[0] || poly[0].length < 3) continue;
           const sh = new THREE.Shape(poly[0].map(toV2)); poly.slice(1).forEach(hh => sh.holes.push(new THREE.Path(hh.map(toV2))));
           const m = new THREE.Mesh(drape(new THREE.ShapeGeometry(sh), this.H, 0.06, this.ctx ? 8 : 1e9), new THREE.MeshBasicMaterial({ color: pal.trotuar, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
           m.renderOrder = 8.9; m.userData.corrBase = true; this.world.add(fz(m, 'trotuar')); } }

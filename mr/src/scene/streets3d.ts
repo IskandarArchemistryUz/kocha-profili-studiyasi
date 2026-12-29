@@ -37,7 +37,7 @@ export class Buf {
   }
   /** c markazli yelpigʻich: c → arc[k] → arc[k+1] */
   fan(c: XY, arc: XY[]) { for (let k = 1; k < arc.length; k++) this.tri(c, arc[k - 1], arc[k]); }
-  disc(c: XY, r: number) { const n = r > 5 ? 16 : 10; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2; this.tri(c, [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r], [c[0] + Math.cos(b) * r, c[1] + Math.sin(b) * r]); } }
+  disc(c: XY, r: number) { const ring = discRing(c, r); for (let i = 0; i < ring.length; i++) this.tri(c, ring[i], ring[(i + 1) % ring.length]); }
   /** caps=false — uchlar toʻgʻri kesilgan (loyiha koʻchalari), true — yumaloq (OSM: uzilgan boʻlaklar ulansin) */
   ribbon(pts: XY[], r: number, caps = true) {
     for (let i = 1; i < pts.length; i++) { this.band(pts[i - 1], pts[i], -r, r); if (caps || i < pts.length - 1) this.disc(pts[i], r); }
@@ -169,11 +169,17 @@ export function streetsGeo(list: StreetIn[], H: HeightFn, curbR = OSM_CURB_R): S
 
 /* ---------- loyiha koʻchalari (profil boʻyicha) ---------- */
 import type { Part } from '../core/profiles';
-import { corridorOutlines, offsetLine } from '../core/plan';
+import { corridorUnion, cutCorridors, discRing, open, offsetLine } from '../core/corridor';
+import type { MultiPolygon } from 'polygon-clipping';
+import { ShapeUtils, Vector2 } from 'three';
 export { offsetLine };
 
 export interface ProjStreet { id: string; axis: XY[]; parts: Part[] }
-export interface ProjStreetGeo { layers: Record<string, number[]>; trees: XY[]; red: XY[][] }
+export interface ProjStreetGeo {
+  /** Kvartallar uchun toʻliq yoʻl hududi. Taglik uchun undan mavjud yoʻllar kesib tashlanadi. */
+  footprint: MultiPolygon;
+  base: XY[][][];
+  layers: Record<string, number[]>; trees: XY[]; red: XY[][] }
 
 const segDist = (p: XY, a: XY, b: XY) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9; const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]); };
 const lineDist = (p: XY, l: XY[]) => { let m = Infinity; for (let i = 1; i < l.length; i++) m = Math.min(m, segDist(p, l[i - 1], l[i])); return m; };
@@ -540,7 +546,11 @@ function redChains(list: ProjStreet[]): { s: ProjStreet; mem: Set<ProjStreet> }[
       grow = false;
       for (const k of [0, 1] as const) {
         const e = k === 0 ? ax[0] : ax[ax.length - 1]; if (ax.length > 2 && dist(ax[0], ax[ax.length - 1]) < 0.05) continue;
-        const d2 = deg.get(key(e)) === 2, base = (o: ProjStreet) => o.id.split('#')[0];
+        // X tugunida bir oʻqning ikki yelkasini birlashtirish keng yoʻlning
+        // tashqi burchagini tor koʻchalarning burilish yoyidan chiqarib yuboradi.
+        const degree = deg.get(key(e)) ?? 0;
+        if (degree >= 4) continue;
+        const d2 = degree === 2, base = (o: ProjStreet) => o.id.split('#')[0];
         const nx = list.find(o => !used.has(o) && W(o) === W(s0) && (d2 || base(o) === base(s0)) && (key(o.axis[0]) === key(e) || key(o.axis[o.axis.length - 1]) === key(e)));
         if (!nx) continue;
         used.add(nx); mem.add(nx); grow = true;
@@ -570,10 +580,9 @@ export function tashqiYollar(roads: StreetIn[], site: XY[][], axes: XY[][]): Str
   return ozg ? out : null;
 }
 
-export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetIn[] = [], opt: { curbR?: number } = {}): ProjStreetGeo {
-  const R0 = opt.curbR ?? CURB_R, R = R0;
-  const L: Record<string, Buf> = {}, layer = (k: string, lift: number) => (L[k] ??= new Buf(H, lift));
-  const trees: XY[] = [];
+/** Bir xil tugun, oʻq va yoylar — maydon hisobi ham, qizil chiziq ham shu yerdan.
+ * Hisob uchun asfalt uchburchaklari, balandlik va bezak qatlamlari kerak emas. */
+function streetLayout(list0: ProjStreet[], osm: StreetIn[], R0: number, q?: Buf) {
   const half = (s: ProjStreet) => s.parts.reduce((a, p) => a + p.w, 0) / 2;
   const asph = (s: ProjStreet) => s.parts.filter(p => ASPH.test(p.k)).reduce((a, p) => a + p.w, 0);
   /** s uchun ulanish nishonlari: OSM yoʻllari + boshqa loyiha koʻchalari (qatnov kengligi va qizil chiziqgacha masofa bilan) */
@@ -618,7 +627,7 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
     }
   }
   const at = (j: JEnd, sd: number, off: number): XY => [j.e[0] + j.o[0] * sd + j.n[0] * off, j.e[1] + j.o[1] * sd + j.n[1] * off];
-  const q = layer('qatnov', 0.12), used = new Set<JEnd>();
+  const used = new Set<JEnd>();
   for (const j0 of jends) {
     if (used.has(j0)) continue;
     const grp = jends.filter(j => !used.has(j) && Math.hypot(j.e[0] - j0.e[0], j.e[1] - j0.e[1]) <= 1.5);
@@ -641,7 +650,7 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
         // deyarli toʻgʻri davom (yoki burchak juda katta) — yoysiz: chetlar uchidan qoʻshiladi
         A.sCcw = Math.max(isNaN(A.sCcw) ? -1 : A.sCcw, -1); B.sCw = Math.max(isNaN(B.sCw) ? -1 : B.sCw, -1);
         // 06.11: burilishning tashqi tomoni (ikki koʻcha uchma-uch, burchak > 180°) — qatnov qismi tugun atrofida yumaloq ulanadi
-        if (ang > Math.PI * 1.03 && !VIRT.has(A.s) && !VIRT.has(B.s)) {
+        if (q && ang > Math.PI * 1.03 && !VIRT.has(A.s) && !VIRT.has(B.s)) {
           const a1 = Math.atan2(PA[1] - c[1], PA[0] - c[0]); let a2 = Math.atan2(PB[1] - c[1], PB[0] - c[0]);
           while (a2 < a1) a2 += 2 * Math.PI;
           const r1 = Math.hypot(PA[0] - c[0], PA[1] - c[1]), r2 = Math.hypot(PB[0] - c[0], PB[1] - c[1]), nS = 12;
@@ -670,10 +679,9 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
           for (let m = 1; m < 12; m++) { const g = b1 + (b2 - b1) * m / 12; poly.push([Or[0] + Math.cos(g) * Rr, Or[1] + Math.sin(g) * Rr]); }
           poly.push([RB[0] + B.n[0] * 0.05, RB[1] + B.n[1] * 0.05]);
           redCorners.push(poly);
-          // kesilgan burchak ham koʻcha hududi — trotuar (yelpigʻich XR dan: yoy XR dan koʻrinadigan qismi)
-          const tw0 = layer('trotuar', 0.08); for (let m = 1; m < poly.length - 1; m++) tw0.tri(poly[0], poly[m], poly[m + 1]);
         }
       }
+      if (!q) continue;
       const TA: XY = [X[0] + A.o[0] * tau, X[1] + A.o[1] * tau], TB: XY = [X[0] + B.o[0] * tau, X[1] + B.o[1] * tau];
       const O: XY = [X[0] + bis[0] * R / Math.sin(ang / 2), X[1] + bis[1] * R / Math.sin(ang / 2)];
       let a1 = Math.atan2(TA[1] - O[1], TA[0] - O[0]), a2 = Math.atan2(TB[1] - O[1], TB[0] - O[0]);
@@ -686,6 +694,7 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
       const xA = (X[0] - A.e[0]) * A.o[0] + (X[1] - A.e[1]) * A.o[1], xB = (X[0] - B.e[0]) * B.o[0] + (X[1] - B.e[1]) * B.o[1];
       A.sCore = Math.max(A.sCore, xA); B.sCore = Math.max(B.sCore, xB);
     }
+    if (!q) continue;
     // markaz: c dan yelpigʻich (bir-birini qoplashi zarar qilmaydi — bitta rang)
     // mavjud yoʻl tugunida yoʻl asfalti ustiga loyiha asfalti chizilmaydi (rangi farq qiladi) — faqat yoylar va kiruvchi qatnov
     const onOsm = grp.some(j => VIRT.has(j.s));
@@ -694,10 +703,58 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
     for (const j of grp) {
       if (VIRT.has(j.s)) continue;
       const rd = T.get(j.s)!.road, re = j.k === 0 ? rd[0] : rd[rd.length - 1], r0 = (re[0] - j.e[0]) * j.o[0] + (re[1] - j.e[1]) * j.o[1];
-      q.band(onOsm ? at(j, r0, 0) : j.e, at(j, Math.max(j.sCore, r0) + 0.5, 0), j.cmin, j.cmax);
+      const far = Math.max(j.sCore, r0) + 0.5;
+      if (!onOsm) { q.band(j.e, at(j, far, 0), j.cmin, j.cmax); continue; }
+      // Qiya tutashuvda ikki chet mavjud asfaltga turli masofada yetadi.
+      // Keng koʻchada bir chet oʻq uchidan ham nariga oʻtishi mumkin.
+      const mouth = (off: number): XY => {
+        const p = at(j, 0, off);
+        let d = r0;
+        for (const v of grp) {
+          if (!VIRT.has(v.s)) continue;
+          const dot = j.o[0] * v.n[0] + j.o[1] * v.n[1];
+          if (Math.abs(dot) < 0.05) continue;
+          const h = (p[0] - v.e[0]) * v.n[0] + (p[1] - v.e[1]) * v.n[1];
+          const t = ((dot > 0 ? v.cmax : v.cmin) - h) / dot, x = at(j, t, off);
+          if ((x[0] - v.e[0]) * v.o[0] + (x[1] - v.e[1]) * v.o[1] >= -0.05) d = Math.min(d, t);
+        }
+        return at(j, Math.max(-3 * half(j.s), d), off);
+      };
+      q.quad(mouth(j.cmin), at(j, far, j.cmin), at(j, far, j.cmax), mouth(j.cmax));
     }
   }
   const jOf = (s: ProjStreet, k: 0 | 1) => jends.find(j => j.s === s && j.k === k && j.jc);
+  const free: { e: XY; h: number }[] = [], rc = redChains(list);
+  const redAxis = (s: ProjStreet, mem: Set<ProjStreet>): XY[] => {
+    // oʻq kesilmaydi: mavjud yoʻl zonasi keyin cutters bilan olib tashlanadi (qiya koʻchada ham ogʻiz yoʻl cheti boʻylab toʻgʻri)
+    let ax = s.axis;
+    for (const k of [0, 1] as const) {
+      const e = k === 0 ? s.axis[0] : s.axis[s.axis.length - 1];
+      if (osmT.some(r => !outBB(e, r) && lineDist(e, r.pts) <= r.w / 2 + r.sw)) continue;
+      const others = list.filter(o => !mem.has(o) && (dist(o.axis[0], e) <= 0.05 || dist(o.axis[o.axis.length - 1], e) <= 0.05 || o.axis.some(v => dist(v, e) <= 0.05)));
+      if (!others.length) { free.push({ e, h: half(s) }); continue; }
+      // tugundan oʻtuvchi koʻcha bor (T, burilishdagi T) — choʻzish shart emas (aks holda qiya uch qizil chiziqdan chiqib qoladi)
+      if (others.length >= 3 || rc.some(c => c.s !== s && c.s.axis.slice(1, -1).some(v => dist(v, e) <= 0.05))) continue;
+      const ext = Math.max(...others.map(half)), pv = k === 0 ? ax[1] : ax[ax.length - 2], dl = dist(e, pv); if (dl < 1e-6) continue;
+      const q: XY = [e[0] + (e[0] - pv[0]) / dl * ext, e[1] + (e[1] - pv[1]) / dl * ext];
+      ax = k === 0 ? [q, ...ax] : [...ax, q];
+    }
+    return ax;
+  };
+  const chains = rc.map(c => ({ axis: redAxis(c.s, c.mem), half: half(c.s) }));
+  return { footprint: corridorUnion(chains, redCorners), list, half, jOf, nearOther, T, osmT, free };
+}
+
+export function streetFootprint(streets: ProjStreet[], curbR: number): MultiPolygon {
+  return streetLayout(streets, [], curbR).footprint;
+}
+
+export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetIn[] = [], opt: { curbR?: number } = {}): ProjStreetGeo {
+  const R = opt.curbR ?? CURB_R;
+  const L: Record<string, Buf> = {}, layer = (k: string, lift: number) => (L[k] ??= new Buf(H, lift));
+  const trees: XY[] = [];
+  const q = layer('qatnov', 0.12);
+  const { footprint, list, half, jOf, nearOther, T, osmT, free } = streetLayout(list0, osm, R, q);
   /** chiziqni uchidan d masofagacha qisqartirish (k = 0 — boshi, 1 — oxiri) */
   const cutEnd = (ax: XY[], k: 0 | 1, d: number): XY[] => {
     const a = k === 0 ? ax : [...ax].reverse(); let acc = 0;
@@ -706,11 +763,9 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
   };
   for (const s of list) try {
     const W = half(s) * 2, { body, road, hit } = T.get(s)!;
-    const J: [JEnd | undefined, JEnd | undefined] = [jOf(s, 0), jOf(s, 1)];
+    const J = [jOf(s, 0), jOf(s, 1)];
     // oʻrtasi OSM yoʻlni kesib oʻtsa — yoʻl zonasida trotuar/yashil yoʻq (uchlari allaqachon qisqartirilgan)
     const bodies = splitOutside(body, osmT);
-    // asos: butun kenglik — trotuar rangida (boʻgʻinlarda doira); chorraha uchida qizil chiziqqacha (burchakdan aylanib davom etadi)
-    for (const bp of bodies) layer('trotuar', 0.08).ribbon(bp, W / 2, false);
     /** chorraha uchida qism qayergacha: tomonga qarab (yoy boshlanishi); yoʻq boʻlsa — tana (qizil chiziq) */
     const partAxis = (o0: number, o1: number, med: boolean): XY[][] => {
       let ax = s.axis;
@@ -768,60 +823,15 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
       for (const poly of curbFillets(end, prev, aL, aR, tgt, R)) for (let i = 1; i < poly.length - 1; i++) q.tri(poly[0], poly[i], poly[i + 1]);
     }
   } catch (e) { console.warn('[L1] buzuq koʻcha geometriyasi oʻtkazib yuborildi', s.id, e); }   // 11.11: bitta buzuq koʻcha butun sahnani (va panelni) toʻxtatmasin
-  // chorraha burchaklari — qoʻshni ikki koʻcha tanasi chetlari orasidagi joy trotuar bilan (qizil chiziqlar burchagigacha); asfalt ostida qoladi
+  // Oʻqni qisqartirish keng yoki qiya koʻchaning burchagini asfaltda qoldiradi.
+  // Trotuar, uning tagligi va qizil chiziq bitta kesilgan koʻpburchakdan, teshiklari bilan.
+  const base = cutCorridors(footprint, osmT.map(r => ({ axis: r.pts, half: r.w / 2 + r.sw }))).map(p => p.map(open));
   const tw = layer('trotuar', 0.08);
-  const done = new Set<XY>();
-  for (const j0 of jends) {
-    if (!j0.jc || done.has(j0.jc)) continue; const c = j0.jc; done.add(c);
-    const ord = jends.filter(j => j.jc === c).sort((a, b) => Math.atan2(a.o[1], a.o[0]) - Math.atan2(b.o[1], b.o[0]));
-    for (let i = 0; i < ord.length; i++) {
-      const A = ord[i], B = ord[(i + 1) % ord.length], hA = half(A.s), hB = half(B.s);
-      const EA = at(A, A.bd, hA), EB = at(B, B.bd, -hB), vA = VIRT.has(A.s), vB = VIRT.has(B.s);
-      if (!ord.some(j => VIRT.has(j.s))) tw.tri(c, at(A, A.bd, -hA), EA);
-      let ang = Math.atan2(B.o[1], B.o[0]) - Math.atan2(A.o[1], A.o[0]); while (ang <= 1e-6) ang += 2 * Math.PI;
-      if (vA || vB) {
-        // mavjud yoʻl yonidagi burchak: trotuar faqat qatnov chetlari kesishmasidan qizil chiziqlar burchagigacha (yoʻl asfaltini qoplamaydi)
-        if (vA && vB || ang > Math.PI * 0.95) continue;
-        const PA = at(A, 0, A.cmax), PB = at(B, 0, B.cmin), d1 = A.o[0] * B.o[1] - A.o[1] * B.o[0];
-        const tA = ((PB[0] - PA[0]) * B.o[1] - (PB[1] - PA[1]) * B.o[0]) / d1, XA: XY = [PA[0] + A.o[0] * tA, PA[1] + A.o[1] * tA];
-        const t2 = ((EB[0] - EA[0]) * B.o[1] - (EB[1] - EA[1]) * B.o[0]) / d1, XR: XY = [EA[0] + A.o[0] * t2, EA[1] + A.o[1] * t2];
-        if (!Number.isFinite(tA) || !Number.isFinite(t2)) continue;
-        const ring: XY[] = [XA, at(A, Math.max(A.bd, tA), A.cmax), at(A, Math.max(A.bd, t2), hA), XR, at(B, Math.max(B.bd, (XR[0] - B.e[0]) * B.o[0] + (XR[1] - B.e[1]) * B.o[1]), -hB), at(B, Math.max(B.bd, (XA[0] - B.e[0]) * B.o[0] + (XA[1] - B.e[1]) * B.o[1]), B.cmin)];
-        for (let m = 1; m < ring.length - 1; m++) tw.tri(ring[0], ring[m], ring[m + 1]);
-        continue;
-      }
-      if (ang > Math.PI * 1.03) {
-        // burilishning tashqi burchagi: qizil chiziqlar kesishmasigacha (miter) trotuar
-        const A0 = at(A, 0, hA), B0 = at(B, 0, -hB), d2 = A.o[0] * B.o[1] - A.o[1] * B.o[0], tm = ((B0[0] - A0[0]) * B.o[1] - (B0[1] - A0[1]) * B.o[0]) / d2, M: XY = [A0[0] + A.o[0] * tm, A0[1] + A.o[1] * tm];
-        const ring: XY[] = Number.isFinite(tm) && Math.hypot(M[0] - c[0], M[1] - c[1]) < 3 * Math.max(hA, hB) ? [EA, A0, M, B0, EB] : [EA, A0, B0, EB];
-        for (let m = 1; m < ring.length; m++) tw.tri(c, ring[m - 1], ring[m]);
-        continue;
-      }
-      if (ang > Math.PI * 0.95) { tw.tri(c, EA, EB); continue; }
-      const den = A.o[0] * B.o[1] - A.o[1] * B.o[0], t = ((EB[0] - EA[0]) * B.o[1] - (EB[1] - EA[1]) * B.o[0]) / den, X: XY = [EA[0] + A.o[0] * t, EA[1] + A.o[1] * t];
-      if (!Number.isFinite(t) || Math.hypot(X[0] - c[0], X[1] - c[1]) > 3 * Math.max(hA, hB)) { tw.tri(c, EA, EB); continue; }
-      tw.tri(c, EA, X); tw.tri(c, X, EB);
-    }
+  for (const poly of base) {
+    const [outer, ...holes] = poly.map(r => r.map(([x, y]) => new Vector2(x, y))), points = poly.flat();
+    for (const [a, b, c] of ShapeUtils.triangulateShape(outer, holes)) tw.tri(points[a], points[b], points[c]);
   }
-  const free: { e: XY; h: number }[] = [], rc = redChains(list);
-  const redAxis = (s: ProjStreet, mem: Set<ProjStreet>): XY[] => {
-    // oʻq kesilmaydi: mavjud yoʻl zonasi keyin cutters bilan olib tashlanadi (qiya koʻchada ham ogʻiz yoʻl cheti boʻylab toʻgʻri)
-    let ax = s.axis;
-    for (const k of [0, 1] as const) {
-      const e = k === 0 ? s.axis[0] : s.axis[s.axis.length - 1];
-      if (osmT.some(r => !outBB(e, r) && lineDist(e, r.pts) <= r.w / 2 + r.sw)) continue;
-      const others = list.filter(o => !mem.has(o) && (dist(o.axis[0], e) <= 0.05 || dist(o.axis[o.axis.length - 1], e) <= 0.05 || o.axis.some(v => dist(v, e) <= 0.05)));
-      if (!others.length) { free.push({ e, h: half(s) }); continue; }
-      // tugundan oʻtuvchi koʻcha bor (T, burilishdagi T) — choʻzish shart emas (aks holda qiya uch qizil chiziqdan chiqib qoladi)
-      if (rc.some(c => c.s !== s && c.s.axis.slice(1, -1).some(v => dist(v, e) <= 0.05))) continue;
-      const ext = Math.max(...others.map(half)), pv = k === 0 ? ax[1] : ax[ax.length - 2], dl = dist(e, pv); if (dl < 1e-6) continue;
-      const q: XY = [e[0] + (e[0] - pv[0]) / dl * ext, e[1] + (e[1] - pv[1]) / dl * ext];
-      ax = k === 0 ? [q, ...ax] : [...ax, q];
-    }
-    return ax;
-  };
-  const chains = rc.map(c => ({ axis: redAxis(c.s, c.mem), half: half(c.s) }));
-  const redRings = corridorOutlines(chains, osmT.map(r => ({ axis: r.pts, half: r.w / 2 + r.sw })), redCorners);
+  const redRings = base.flat();
   /* 06.11 (egasi genplanida yashil «×»): qizil chiziq koʻcha ogʻzini yopmaydi — mavjud yoʻl zonasi chegarasidagi va berk uchdagi
      (koʻndalang) qirralar olib tashlanadi; natija — ochiq siniq chiziqlar (yopiq halqa boʻlsa — birinchi nuqta oxirida takrorlanadi) */
   const dropEdge = (a: XY, b: XY) => {
@@ -845,5 +855,5 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
     if (cur.length >= 2) red.push(cur);
   }
   const layers: Record<string, number[]> = {}; for (const k in L) layers[k] = L[k].p;
-  return { layers, trees, red };
+  return { layers, trees, red, base, footprint };
 }

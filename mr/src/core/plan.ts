@@ -4,78 +4,17 @@
  */
 import polygonClipping, { type MultiPolygon, type Polygon } from 'polygon-clipping';
 import type { Project, Use } from './doc';
-import { frame, type XY } from './geo';
+import { centroid, frame, type XY } from './geo';
 import { profileById, profileWidth } from './profiles';
 import { endShapes } from './streetends';
 import { limitZones } from './limits';
+import { close, open, corridor, safeUnion, jitter } from './corridor';
+import { streetFootprint, CURB_R, CURB_R_RECON } from '../scene/streets3d';
+export { corridor, offsetLine, corridorOutlines, safeUnion } from './corridor';
 
 /** Rejaning birligi: butun kvartal yoki uning parseli. grp — generator guruhi (parsel id si yoki kvartal belgisi id si) */
 export interface Block { rings: XY[][]; area: number; use: Use; labelId: string | null; centroid: XY; parcelId?: string; blockKey: number }
 export interface PlanGeo { corridors: XY[][][]; corridorArea: number; blocks: Block[] }
-
-const close = (r: XY[]): [number, number][] => [...r, r[0]].map(p => [p[0], p[1]]);
-const open = (r: [number, number][]): XY[] => r.slice(0, -1).map(p => [p[0], p[1]] as XY);
-
-/** Siniq chiziq atrofidagi koridor (segment toʻrtburchaklari + boʻgʻinlarda doira), toʻgʻri uchlar */
-export function corridor(axis: XY[], half: number): MultiPolygon {
-  // burchaklari kesishgan (miter) yaxlit koʻpburchak — qizil chiziqlar toʻgʻri burchakli; oʻz-oʻzini kessa polygon-clipping normallashtiradi
-  if (axis.length >= 2) {
-    try {
-      const L = offsetLine(axis, half), Rr = offsetLine(axis, -half).reverse();
-      const ring = [...L, ...Rr]; if (ring.length >= 3) { const u = polygonClipping.union([close(ring)]); if (u.length) return u; }
-    } catch { /* zaxira: toʻrtburchak + doira */ }
-  }
-  const parts: Polygon[] = [];
-  for (let i = 1; i < axis.length; i++) {
-    const a = axis[i - 1], b = axis[i], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.01) continue;
-    const nx = -dy / L * half, ny = dx / L * half;
-    parts.push([close([[a[0] + nx, a[1] + ny], [a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]])]);
-    // boʻgʻin doirasi: uchlari toʻrtburchak burchaklari bilan ustma-ust tushmasin (polygon-clipping aniqligi uchun)
-    if (i < axis.length - 1) { const c: XY[] = []; for (let k = 0; k < 24; k++) { const t = (k + 0.37) / 24 * Math.PI * 2; c.push([b[0] + Math.cos(t) * half * 1.003, b[1] + Math.sin(t) * half * 1.003]); } parts.push([close(c)]); }
-  }
-  if (!parts.length) return [];
-  return safeUnion(parts);
-}
-
-/** Qizil chiziq: oʻqdan ±d siljigan siniq chiziq (boʻgʻinlarda burchak kesishmasi, oʻtkir burchakda cheklangan) */
-export function offsetLine(axis: XY[], d: number): XY[] {
-  const n = axis.length, out: XY[] = [];
-  const nrm = (a: XY, b: XY): XY => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [-dy / L, dx / L]; };
-  for (let i = 0; i < n; i++) {
-    const n0 = i > 0 ? nrm(axis[i - 1], axis[i]) : null, n1 = i < n - 1 ? nrm(axis[i], axis[i + 1]) : null;
-    let m: XY = n0 && n1 ? [n0[0] + n1[0], n0[1] + n1[1]] : (n0 ?? n1)!;
-    const ml = Math.hypot(m[0], m[1]) || 1; m = [m[0] / ml, m[1] / ml];
-    const cos = n0 && n1 ? Math.max(0.35, m[0] * n0[0] + m[1] * n0[1]) : 1;
-    out.push([axis[i][0] + m[0] * d / cos, axis[i][1] + m[1] * d / cos]);
-  }
-  return out;
-}
-
-/** Koʻchalar koridorlari birlashmasining konturlari (qizil chiziqlar): chorrahada kesishmaydi, T-ulanishda uzilib ulanadi */
-export function corridorOutlines(list: { axis: XY[]; half: number }[], cutters: { axis: XY[]; half: number }[] = [], extra: XY[][] = []): XY[][] {
-  const corr = [...list.map(s => corridor(s.axis, s.half)), ...extra.filter(r => r.length >= 3).map(r => [[close(r)]] as MultiPolygon)].filter(m => m.length);
-  if (!corr.length) return [];
-  let u = safeUnion(corr);
-  // mavjud (OSM) yoʻllar zonasi (qatnov + trotuar) koridorlardan olib tashlanadi — qizil chiziq yoʻl chetida tugaydi, uni kesib oʻtmaydi
-  const cut = cutters.map(c => corridor(c.axis, c.half)).filter(m => m.length);
-  if (cut.length) { try { u = polygonClipping.difference(u, safeUnion(cut)); } catch { /* aniqlik xatosi — kesilmagan kontur */ } }
-  return u.flatMap(p => p.map(open)).filter(r => r.length >= 3);
-}
-
-/** Birlashtirish; aniqlik xatosida — bittadan qoʻshib, muammoli boʻlakni biroz kattalashtirib qayta */
-export function safeUnion(parts: (Polygon | MultiPolygon)[]): MultiPolygon {
-  try { return polygonClipping.union(parts[0] as Polygon, ...(parts.slice(1) as Polygon[])); }
-  catch {
-    let acc: MultiPolygon = [];
-    for (const p of parts) {
-      try { acc = acc.length ? polygonClipping.union(acc, p as Polygon) : polygonClipping.union(p as Polygon); }
-      catch { try { acc = acc.length ? polygonClipping.union(acc, jitter(p)) : jitter(p); } catch { /* boʻlak tashlab ketildi */ } }
-    }
-    return acc;
-  }
-}
-const jr = (r: [number, number][]) => r.map(([x, y]) => [x + 1e-4 * Math.sin(y * 7), y + 1e-4 * Math.cos(x * 7)] as [number, number]);
-const jitter = (p: Polygon | MultiPolygon): MultiPolygon => typeof (p as Polygon)[0][0][0] === 'number' ? [(p as Polygon).map(jr)] : (p as MultiPolygon).map(q => q.map(jr));
 
 /** ikki halqaning umumiy chegara uzunligi (taxminiy: birinchi halqa segmentlari oʻrtasi ikkinchisiga ≤ 5 sm) */
 function sharedLen(A: XY[], B: XY[]): number {
@@ -139,16 +78,34 @@ let planMemo: { k: unknown[]; v: PlanGeo } | null = null;
 /** 05.12: bundan kichik qoldiq (m²) daha hisoblanmaydi — «Koʻchalar va boshqa» ga qoladi (TALQIN: eng kichik ijtimoiy maydoncha ~300 m²) */
 export const MIN_BLOCK_M2 = 300;
 export function computePlan(doc: Project): PlanGeo {
-  const k = [doc.site, doc.streets, doc.zones, doc.parcels, doc.origin, doc.rounds, doc.limits];
+  const k = [doc.site, doc.streets, doc.zones, doc.parcels, doc.origin, doc.rounds, doc.limits, doc.streetGeometry, doc.settings.recon, doc.profiles];
   if (planMemo && planMemo.k.every((x, i) => x === k[i])) return planMemo.v;
   const v = computePlanRaw(doc); planMemo = { k, v }; return v;
 }
+// Yoyda koʻp nuqta bor. Oddiy oʻrtacha qiymat yozuvni yoʻl tomon tortadi.
+function blockCenter(rings: XY[][]): XY {
+  const c = centroid(rings[0]);
+  return pointIn(c, rings) ? c : interiorPoint(rings);
+}
+
+function planFootprint(doc: Project): MultiPolygon {
+  const fr = frame(doc.origin);
+  return doc.streets.length ? streetFootprint(doc.streets.map(s => ({
+    id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts,
+  })), doc.settings.recon ? CURB_R_RECON : CURB_R) : [];
+}
+
 function computePlanRaw(doc: Project): PlanGeo {
   const fr = frame(doc.origin);
-  const corr: MultiPolygon[] = doc.streets.map(s => corridor(s.axis.map(fr.toLocal), profileWidth(profileById(s.profile)) / 2)).filter(m => m.length);
+  const rounded = doc.streetGeometry === 2;
+  const center = rounded ? blockCenter : interiorPoint;
+  const footprint = rounded ? planFootprint(doc) : [];
+  const corr: MultiPolygon[] = rounded
+    ? (footprint.length ? [footprint] : [])
+    : doc.streets.map(s => corridor(s.axis.map(fr.toLocal), profileWidth(profileById(s.profile)) / 2)).filter(m => m.length);
   // berk koʻcha burilish joylari va chorraha aylanmalari ham qizil chiziq ichida (57-band; 27-band)
   for (const e of endShapes(doc)) corr.push([[close(e.outer)]]);
-  const corrU: MultiPolygon = corr.length ? safeUnion(corr) : [];
+  const corrU: MultiPolygon = corr.length === 1 ? corr[0] : corr.length ? safeUnion(corr) : [];
   if (!doc.site) return { corridors: corrU.map(p => p.map(open)), corridorArea: 0, blocks: [] };
   const site: Polygon = doc.site.rings.map(r => close(r.map(fr.toLocal)));
   const tryOp = <T>(f: () => T, fb: T): T => { try { return f(); } catch { return fb; } };
@@ -171,9 +128,29 @@ function computePlanRaw(doc: Project): PlanGeo {
     const rings = p.map(open);
     const a = Math.abs(ringArea(rings[0])) - rings.slice(1).reduce((s, h) => s + Math.abs(ringArea(h)), 0);
     const lab = labels.find(l => pointIn(l.p, rings));
-    return { rings, area: a, use: lab?.z.use ?? 'turar', labelId: lab?.z.id ?? null, centroid: interiorPoint(rings), blockKey: 0 } as Block;
+    return { rings, area: a, use: lab?.z.use ?? 'turar', labelId: lab?.z.id ?? null, centroid: center(rings), blockKey: 0 } as Block;
   }).filter(b => b.area > MIN_BLOCK_M2).sort((a, b) => b.area - a.area);   // 05.12 (qayta sinov 23): koʻcha va chegara orasidagi parchalar (0,00–0,02 ga) daha emas
   whole.forEach((b, i) => { b.blockKey = i; });
+  // Yoy eski daha belgisini kesib qolsa, belgini ham, qoʻlda chizilgan parselni ham siljitmaymiz.
+  // Eski hisobda shu belgi turgan dahaga eng katta maydon bilan mos kelgan boʻlakni topamiz.
+  if (footprint.length && labels.length && whole.some(b => !b.labelId)) {
+    const assigned = new Set(whole.map(b => b.labelId));
+    const clipped = new Set(labels.filter(({ z, p }) => !assigned.has(z.id) && footprint.some(r => pointIn(p, r))).map(l => l.z.id));
+    if (clipped.size) {
+      const previous = computePlanRaw({ ...doc, streetGeometry: undefined, parcels: [] });
+      for (const old of previous.blocks) {
+        if (!old.labelId || !clipped.has(old.labelId)) continue;
+        const parent = old.rings.map(close);
+        let best: Block | undefined, overlap = 0;
+        for (const b of whole) {
+          if (b.area <= overlap) break; // maydon boʻyicha kamayish tartibida
+          const a = tryOp(() => area(polygonClipping.intersection(parent, b.rings.map(close))), 0);
+          if (a > overlap) { best = b; overlap = a; }
+        }
+        if (best && !best.labelId) { best.labelId = old.labelId; best.use = old.use; }
+      }
+    }
+  }
   // parsellarga boʻlingan kvartallar — parsellar bilan almashtiriladi (kvartal chegarasiga qirqib)
   const blocks: Block[] = [];
   for (const b of whole) {
@@ -189,10 +166,29 @@ function computePlanRaw(doc: Project): PlanGeo {
     fillGaps(bp, got);
     for (const g of got) {
       const rings = g.poly.map(open), a = Math.abs(ringArea(rings[0])) - rings.slice(1).reduce((s, h) => s + Math.abs(ringArea(h)), 0);
-      if (a > 20) blocks.push({ rings, area: a, use: g.p.use, labelId: b.labelId, centroid: interiorPoint(rings), parcelId: g.p.id, blockKey: b.blockKey });
+      if (a > 20) blocks.push({ rings, area: a, use: g.p.use, labelId: b.labelId, centroid: center(rings), parcelId: g.p.id, blockKey: b.blockKey });
     }
   }
   return { corridors: corrU.map(p => p.map(open)), corridorArea: area(inSite), blocks };
+}
+
+/** Ustma-ust qirralarda suzuvchi nuqta xatosi bo‘lsa ikkala tomonni bir xil toʻrga yaxlitlaymiz. */
+function clipBlock(rings: XY[][], footprint: MultiPolygon): XY[][][] {
+  const poly = rings.map(close);
+  const cut = (b: Polygon, streets: MultiPolygon) => polygonClipping.difference(b, streets).map(p => p.map(open));
+  try { return cut(poly, footprint); }
+  catch {
+    const snap = (p: Polygon): Polygon => p.map(r => r.map(([x, y]) => [Math.round(x * 1e6) / 1e6, Math.round(y * 1e6) / 1e6]));
+    try { return cut(snap(poly), footprint.map(snap)); } catch { return [rings]; }
+  }
+}
+
+/** OSM tutashuvlari chizmada maʼlum. Qirqish bo‘laklari yangi parsel emas. */
+export function drawingFaces(plan: PlanGeo, footprint?: MultiPolygon) {
+  return plan.blocks.flatMap((b, index) => {
+    const faces = footprint?.length ? clipBlock(b.rings, footprint) : [b.rings];
+    return faces.map(rings => ({ ...b, index, rings }));
+  });
 }
 
 /** koordinatalarni mm ga yaxlitlash — polygon-clipping aniqlik xatolarini kamaytiradi */
@@ -295,5 +291,12 @@ function splitByRay(R: XY[], v: XY, d: XY): XY[][] | null {
 /** Butun kvartal (parsellarsiz) — blockKey boʻyicha */
 export function computeWhole(doc: Project, key: number): { rings: XY[][]; centroid: XY } | null {
   const d = { ...doc, parcels: [] }, b = computePlan(d).blocks.find(x => x.blockKey === key);
-  return b ? { rings: b.rings, centroid: b.centroid } : null;
+  if (!b) return null;
+  if (doc.streetGeometry !== 2 && doc.streets.length) {
+    // Birinchi boʻlishda eski indeks boʻyicha topamiz, yangi parsel esa darhol yoyga mos.
+    const faces = clipBlock(b.rings, planFootprint(doc));
+    const rings = faces.find(r => pointIn(b.centroid, r)) ?? faces[0];
+    return rings ? { rings, centroid: blockCenter(rings) } : null;
+  }
+  return { rings: b.rings, centroid: b.centroid };
 }

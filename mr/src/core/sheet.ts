@@ -12,7 +12,7 @@ import type { Project } from './doc';
 import { frame, centroid, area, type XY } from './geo';
 import { treeStatus, mergeTrees, factTrees } from './trees';
 import { decide, balance, minDist, type TreeOut, type Balance } from './treelaw';
-import { computePlan } from './plan';
+import { computePlan, drawingFaces } from './plan';
 import { stageOfEff, stageApts } from './phasing';
 import { planApartments } from './apartments';
 import { useDef, USES } from './uses';
@@ -441,6 +441,15 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   // 1. atrof (yoʻllar va yashil hududlar uchastka ichida chizilmaydi — u yer qayta loyihalanadi)
   const outside = site ? ' mask="url(#tashqari)"' : '';
   const keep = new Set(doc.keep), adopted = new Set([...doc.streets.filter(s => s.osm != null).map(s => s.osm!), ...(doc.removedRoads ?? [])]);
+  const ps = doc.streets.map(s => ({ s, axis: s.axis.map(fr.toLocal), prof: profileById(s.profile) }));
+  let sg: ReturnType<typeof projectStreetsGeo> | undefined;
+  if (ps.length && K !== 'figura') {
+    const curbR = doc.settings.recon ? CURB_R_RECON : CURB_R, rd = ctx?.roads ?? NOROAD;
+    sg = SG0 && SG0.st === doc.streets && ps.every((x, i) => x.prof === SG0!.pf[i]) && SG0.rm === doc.removedRoads && SG0.og === doc.origin && SG0.rd === rd && SG0.curbR === curbR ? SG0.sg
+      : projectStreetsGeo(ps.map(x => ({ id: x.s.id, axis: x.axis, parts: x.prof.parts })), () => 0, rd.filter(r => !adopted.has(r.id)).map(r => ({ pts: r.pts, cls: r.cls, w: r.w })), { curbR });
+    SG0 = { st: doc.streets, pf: ps.map(x => x.prof), rm: doc.removedRoads, og: doc.origin, rd, curbR, sg };
+  }
+  const faces = drawingFaces(plan, doc.streetGeometry === 2 && !ctx?.roads.length ? undefined : sg?.footprint);
   const lG = Ly('green'), lW = Ly('water'), lC = Ly('ctx'), lD = Ly('demo');
   if (ctx && S.context) {
     if (K !== 'figura' && !XK) {
@@ -490,22 +499,22 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   const plotFill = (u: string) => lP.fill === 'none' ? 'none' : lP.fill === 'one' ? (lP.light ? '#f4f3f0' : '#ecebe7') : mix(ucol(u), lP.light ? 0.45 : GS ? 0.05 : 0.15);
   if (lP.on && !VZ) {
     if (K === 'zona') {
-      g('Zonalar', plan.blocks.map(b => `<path d="${polyD(b.rings)}" fill="${plotFill(b.use)}"${lP.outline ? ` stroke="#ffffff" stroke-width="${lw(Math.max(lP.mm, 0.35) * LW)}"` : ''} fill-rule="evenodd"/>`).join(''));
+      g('Zonalar', faces.map(b => `<path d="${polyD(b.rings)}" fill="${plotFill(b.use)}"${lP.outline ? ` stroke="#ffffff" stroke-width="${lw(Math.max(lP.mm, 0.35) * LW)}"` : ''} fill-rule="evenodd"/>`).join(''));
       for (const u of USES) if (plan.blocks.some(b => b.use === u.id)) legend.push({ type: 'fill', fill: plotFill(u.id), label: tr(u.name) });
     } else if (PR) {
       // parsellar rejasi (06.11): toʻliq funksiya rangi, qora kontur; ichida binolar, daraxtlar, maydonchalar yoʻq
       const pS = grey ? '#ffffff' : INK;
-      g('Parsellar', plan.blocks.map(b => `<path d="${polyD(b.rings)}" fill="${parcelFill(b.use)}" stroke="${pS}" stroke-width="${lw(Math.max(lP.mm, 0.35) * (grey ? 1.4 : LW))}" stroke-linejoin="round" fill-rule="evenodd"/>`).join(''));
+      g('Parsellar', faces.map(b => `<path d="${polyD(b.rings)}" fill="${parcelFill(b.use)}" stroke="${pS}" stroke-width="${lw(Math.max(lP.mm, 0.35) * (grey ? 1.4 : LW))}" stroke-linejoin="round" fill-rule="evenodd"/>`).join(''));
       if (grey) { if (plan.blocks.length) legend.push({ type: 'fill', fill: PG, stroke: '#1d1d1b', label: tr('Yer uchastkalari') }); }
       else for (const u of USES) if (plan.blocks.some(b => b.use === u.id)) legend.push({ type: 'fill', fill: parcelFill(u.id), stroke: INK, label: tr(u.name) });
     } else if (K === 'cheklov') {
-      g('Kvartallar', plan.blocks.map(b => `<path d="${polyD(b.rings)}" fill="${mix(ucol(b.use), 0.62)}" stroke="#b9b5ab" stroke-width="${lw(lP.mm)}" fill-rule="evenodd"/>`).join(''));
+      g('Kvartallar', faces.map(b => `<path d="${polyD(b.rings)}" fill="${mix(ucol(b.use), 0.62)}" stroke="#b9b5ab" stroke-width="${lw(lP.mm)}" fill-rule="evenodd"/>`).join(''));
     } else if (LS) {
-      g('Yashil_kvartallar', plan.blocks.filter(b => b.use === 'yashil' || b.use === 'himoya' || b.use === 'sport' || b.use === 'maydon').map(b => `<path d="${polyD(b.rings)}" fill="${b.use === 'yashil' || b.use === 'himoya' ? '#bcd9a3' : b.use === 'sport' ? '#cfe6ef' : '#efe9dc'}" fill-rule="evenodd"/>`).join(''));
-      if (lP.outline) g('Kvartal_chegaralari', plan.blocks.map(b => `<path d="${polyD(b.rings)}" fill="none" stroke="#b9b5ab" stroke-width="${lw(lP.mm)}"/>`).join(''));
+      g('Yashil_kvartallar', faces.filter(b => b.use === 'yashil' || b.use === 'himoya' || b.use === 'sport' || b.use === 'maydon').map(b => `<path d="${polyD(b.rings)}" fill="${b.use === 'yashil' || b.use === 'himoya' ? '#bcd9a3' : b.use === 'sport' ? '#cfe6ef' : '#efe9dc'}" fill-rule="evenodd"/>`).join(''));
+      if (lP.outline) g('Kvartal_chegaralari', faces.map(b => `<path d="${polyD(b.rings)}" fill="none" stroke="#b9b5ab" stroke-width="${lw(lP.mm)}"/>`).join(''));
     } else if (K !== 'figura' && lP.outline) {
       // c74: shablonda loyiha hududi rangli (kvartallar funksiya rangining och tusida), atrof oq
-      g('Kvartal_chegaralari', plan.blocks.map(b => `<path d="${polyD(b.rings)}" fill="${GS && K === 'bosh' && lP.fill === 'use' ? mix(ucol(b.use), 0.72) : 'none'}" stroke="#b9b5ab" stroke-width="${lw(lP.mm)}"${GS ? ' fill-rule="evenodd"' : ''}/>`).join(''));
+      g('Kvartal_chegaralari', faces.map(b => `<path d="${polyD(b.rings)}" fill="${GS && K === 'bosh' && lP.fill === 'use' ? mix(ucol(b.use), 0.72) : 'none'}" stroke="#b9b5ab" stroke-width="${lw(lP.mm)}"${GS ? ' fill-rule="evenodd"' : ''}/>`).join(''));
     }
   }
 
@@ -638,12 +647,7 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   // 3. loyiha koʻchalari — 06.11: sahna bilan bir xil geometriya (tugunlar, bordyur yoylari, trotuar burchakda aylanadi, qizil chiziq
   //    burchagi yoy bilan, koʻcha ogʻzi va berk uch ochiq); varaqda faqat uchastka (loyiha chegarasi) ichida — tashqarisi kesiladi
   const lS = Ly('streets');
-  const ps = doc.streets.map(s => ({ s, axis: s.axis.map(fr.toLocal), prof: profileById(s.profile) }));
-  if (ps.length && K !== 'figura' && lS.on) {
-    const curbR = doc.settings.recon ? CURB_R_RECON : CURB_R, rd = ctx?.roads ?? NOROAD;
-    const sg = SG0 && SG0.st === doc.streets && ps.every((x, i) => x.prof === SG0!.pf[i]) && SG0.rm === doc.removedRoads && SG0.og === doc.origin && SG0.rd === rd && SG0.curbR === curbR ? SG0.sg
-      : projectStreetsGeo(ps.map(x => ({ id: x.s.id, axis: x.axis, parts: x.prof.parts })), () => 0, rd.filter(r => !adopted.has(r.id)).map(r => ({ pts: r.pts, cls: r.cls, w: r.w })), { curbR });
-    SG0 = { st: doc.streets, pf: ps.map(x => x.prof), rm: doc.removedRoads, og: doc.origin, rd, curbR, sg };
+  if (sg && K !== 'figura' && lS.on) {
     const clip = site ? '<g clip-path="url(#ichki)">' : '', clipE = site ? '</g>' : '';
     /** uchburchaklar (Buf: x, h, −y) → bitta path; hammasi bir yoʻnalishda (nonzero — ustma-ust joyda teshik boʻlmaydi) */
     const triD = (arr: number[] | undefined) => {

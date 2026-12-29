@@ -713,7 +713,17 @@ export class Editor {
     if (p.buildings !== doc.buildings && this.apt.stats) this.clearApt();
     (this.el.name as HTMLInputElement).value = doc.name;
     if (p.eskizActive !== doc.eskizActive || p.eskizlar !== doc.eskizlar) { paintEskizBtn(this.el.eskiz, doc); this.eskCards.changed(); }
-    this.scene.setSelection(this.sel); this.safeSceneUpdate(doc);
+    // Ichki koʻcha generatori yangi rejadagi kvartalni oʻzi tanlaydi.
+    // Shu amalda uni eski rejadan yana izlash tanlovni yoʻqotadi.
+    if (this.genDepth === 0 && this.selBlock != null && (p.streetGeometry !== doc.streetGeometry || p.settings.recon !== doc.settings.recon ||
+      p.streets !== doc.streets || p.rounds !== doc.rounds || p.profiles !== doc.profiles || p.site !== doc.site)) {
+      // Koʻcha yoki radius oʻzgarsa, maydon boʻyicha tartib almashadi. Undo/redo ham shu yoʻldan oʻtadi.
+      const prev = p.id === doc.id && p.eskizActive === doc.eskizActive ? computePlan(p).blocks[this.selBlock] : undefined;
+      const next = prev ? this.plan().blocks.findIndex(b => prev.parcelId ? b.parcelId === prev.parcelId :
+        !b.parcelId && (prev.labelId ? b.labelId === prev.labelId : pointIn(prev.centroid, b.rings))) : -1;
+      this.selBlock = next < 0 ? null : next;
+    }
+    this.scene.setSelection(this.sel, this.selBlock); this.safeSceneUpdate(doc);
     if (p.userLayers !== doc.userLayers || p.origin !== doc.origin || p.settings.floorHeight !== doc.settings.floorHeight) this.ul.sync(doc);
     if (p.topo !== doc.topo || p.pads !== doc.pads) void this.syncTopo();
     this.renderAll(); this.recompute(); this.buyruq?.changed(); this.quti?.changed();
@@ -6885,7 +6895,7 @@ export class Editor {
     else {
       const fr = frame(this.store.doc.origin);
       const old = this.store.doc.zones.find(z => z.id === b.labelId) ?? this.store.doc.zones.find(z => pointIn(fr.toLocal(z.at), b.rings));
-      const zones = this.store.doc.zones.filter(z => !pointIn(fr.toLocal(z.at), b.rings));
+      const zones = this.store.doc.zones.filter(z => z.id !== old?.id && !pointIn(fr.toLocal(z.at), b.rings));
       zones.push({ ...(old ?? {}), id: old?.id ?? uid('z_'), at: fr.toGeo(b.centroid), use });
       this.run(() => this.store.dispatch({ type: 'setZones', zones }));
     }
@@ -6912,8 +6922,7 @@ export class Editor {
     this.renderLblBar(); this.renderPanel();
   }
   private blockIndexAt(p: XY | null): number | null {
-    if (!p) return null;
-    const i = this.plan().blocks.findIndex(b => pointIn(p, b.rings)); return i < 0 ? null : i;
+    return p ? this.scene.blockAt(p) : null;
   }
   private isoBtn(i: number | null): HTMLElement | string {
     if (i == null && !this.scene.isolated) return '';
@@ -8701,7 +8710,7 @@ export class Editor {
         }
         const p = this.scene.pickRoadPoint(e.clientX, e.clientY);
         { const rid = p ? this.osmRoadAt(p) : null; if (rid != null && !(p && this.plan().blocks.some(b => pointIn(p, b.rings)))) { this.setMarked([], [], this.store.doc, [rid]); return; } }
-        if (p) { const i = this.plan().blocks.findIndex(b => pointIn(p, b.rings)), was = this.selBlock; this.selBlock = i >= 0 ? i : null; this.scene.selectBlock(this.selBlock); this.renderPanel(); if (i >= 0 && i === was) this.usePop(e.clientX, e.clientY, i); }   // birinchi bosish — tanlaydi, tanlanganini yana bosish — funksiya oynasi
+        if (p) { const i = this.blockIndexAt(p) ?? -1, was = this.selBlock; this.selBlock = i >= 0 ? i : null; this.scene.selectBlock(this.selBlock); this.renderPanel(); if (i >= 0 && i === was) this.usePop(e.clientX, e.clientY, i); }   // birinchi bosish — tanlaydi, tanlanganini yana bosish — funksiya oynasi
         return;
       }
       if (this.step.id === 'kocha') {
@@ -8739,7 +8748,7 @@ export class Editor {
       this.sel = id; this.scene.select(id);
       if (!id && this.step.id === 'hajm') {
         const p = this.scene.pick(e.clientX, e.clientY);
-        if (p) { const i = this.plan().blocks.findIndex(b => pointIn(p, b.rings)); this.selBlock = i >= 0 ? i : null; this.scene.selectBlock(this.selBlock); }
+        if (p) { const i = this.blockIndexAt(p) ?? -1; this.selBlock = i >= 0 ? i : null; this.scene.selectBlock(this.selBlock); }
       }
       if (id && this.step.id === 'fasad') this.lookTarget = 'sel';
       else if (id && ['uchastka', 'kocha', 'yashil'].includes(this.step.id) && !this.locked(HAJM()) && !needsLogin(HAJM().id)) { this.step = HAJM(); this.scene.setPvStep(!this.sahna); this.scene.setPadsOn(false); }

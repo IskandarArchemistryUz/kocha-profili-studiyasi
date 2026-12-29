@@ -499,6 +499,11 @@ export function begona(a: Project, b: Project, q: Qulf, J: Jurnal): string[] {
   const royxat = (p: number[] | undefined, r: number[] | undefined, ok: Set<number>, nom: string) => { const P = new Set(p ?? []), R = new Set(r ?? []); if ([...P].some(x => !R.has(x) && !ok.has(x)) || [...R].some(x => !P.has(x) && !ok.has(x))) out.push(nom); };
   royxat(a.keep, b.keep, new Set(q.atrof), 'saqlanadigan binolar'); royxat(a.removed, b.removed, new Set(q.atrof), 'atrofdagi binolar'); royxat(a.removedRoads, b.removedRoads, new Set([...q.yol, ...J.yolRuxsat]), 'atrofdagi yoʻllar');
   const alohida = new Set(['buildings', 'streets', 'zones', 'parcels', 'garages', 'cuts', 'keep', 'keepAt', 'keepRings', 'removed', 'removedAt', 'removedRoads', 'ctxUse', ...VAQT]);
+  // Birinchi yoʻl/parsel tahririning hisob belgisi. Obyektlarning oʻzi yuqorida tekshirildi.
+  if (!out.length && a.streetGeometry === undefined && b.streetGeometry === 2 &&
+    (JSON.stringify(a.streets) !== JSON.stringify(b.streets) || JSON.stringify(a.parcels) !== JSON.stringify(b.parcels))) {
+    alohida.add('streetGeometry');
+  }
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!alohida.has(k) && (a as any)[k] !== (b as any)[k] && JSON.stringify((a as any)[k]) !== JSON.stringify((b as any)[k])) out.push(k);
   { const p = a.ctxUse ?? {}, r = b.ctxUse ?? {}, ok = new Set(q.atrof.map(String)); if ([...new Set([...Object.keys(p), ...Object.keys(r)])].some(k => p[k] !== r[k] && !ok.has(k))) out.push('atrofdagi bino vazifasi'); }
   return [...new Set(out)];

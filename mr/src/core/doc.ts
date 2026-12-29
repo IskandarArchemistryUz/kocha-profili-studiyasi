@@ -300,6 +300,8 @@ export interface Project {
   site: Site | null;
   buildings: Building[];
   streets: Street[];
+  /** 2 — kvartal maydoni qizil chiziq yoyi boʻyicha. Eski loyiha birinchi koʻcha yoki parsel tahririgacha avvalgi hisobda qoladi. */
+  streetGeometry?: 2;
   /** Loyiha koʻcha profillari (Koʻchasozda tahrirlangan) — id «u_…» */
   profiles?: Profile[];
   /** Koʻcha kesimlari A–A, B–B … — «Koʻcha profili» varaqlari */
@@ -409,7 +411,7 @@ export function uid(prefix = ''): string {
 export function blankProject(name = 'Yangi loyiha', now = new Date()): Project {
   const t = now.toISOString();
   return {
-    schema: SCHEMA, id: uid('p_'), name, created: t, updated: t,
+    schema: SCHEMA, streetGeometry: 2, id: uid('p_'), name, created: t, updated: t,
     origin: [...DEFAULT_ORIGIN] as LngLat,
     settings: { ...DEFAULT_SETTINGS, normV: 1, aptMix: [...DEFAULT_SETTINGS.aptMix], comp: { ...COMP_DEFAULT }, transit: { ...DEFAULT_SETTINGS.transit } },
     context: { ...DEFAULT_CONTEXT, layers: { ...DEFAULT_CONTEXT.layers } },
@@ -602,7 +604,7 @@ export function migrate(raw: unknown): Project {
   const views: SavedView[] = (Array.isArray(d.views) ? d.views : []).filter((x: any) => x && typeof x.id === 'string' && v3(x.pos) && v3(x.target) && ['plan', 'axo', 'persp'].includes(x.mode))
     .map((x: any) => ({ id: x.id, name: String(x.name ?? 'Koʻrinish').slice(0, 60), mode: x.mode, pos: [...x.pos] as [number, number, number], target: [...x.target] as [number, number, number], zoom: isNum(x.zoom) && x.zoom > 0 ? x.zoom : 1, lens: isNum(x.lens) && x.lens >= 10 && x.lens <= 200 ? x.lens : 35, twoPoint: x.twoPoint === true, frame: typeof x.frame === 'string' ? x.frame : 'erkin', ...(isNum(x.half) && x.half > 0 ? { half: x.half } : {}) }));
   return {
-    schema: SCHEMA, id: d.id, name: d.name,
+    schema: SCHEMA, id: d.id, name: d.name, ...(d.streetGeometry === 2 ? { streetGeometry: 2 as const } : {}),
     created: typeof d.created === 'string' ? d.created : new Date().toISOString(),
     updated: typeof d.updated === 'string' ? d.updated : new Date().toISOString(),
     origin: [d.origin[0], d.origin[1]], settings: s, context, site, buildings, streets, ...(profiles.length ? { profiles } : {}), ...(cuts.length ? { cuts } : {}), ...(sections.length ? { sections } : {}), ...(treeInv.length ? { treeInv } : {}), ...(rounds.length ? { rounds } : {}), zones, keep, ...(Object.keys(keepAt).length ? { keepAt } : {}), ...(Object.keys(keepRings).length ? { keepRings } : {}), parcels, garages, pois, views, ...(removed.length ? { removed } : {}), ...(Object.keys(removedAt).length ? { removedAt } : {}), ...(siteEdges ? { siteEdges } : {}), ...(Object.keys(ctxUse).length ? { ctxUse } : {}), ...(removedRoads.length ? { removedRoads } : {}), ...(roadEdits.length ? { roadEdits } : {}), ...(limits.length ? { limits } : {}),
