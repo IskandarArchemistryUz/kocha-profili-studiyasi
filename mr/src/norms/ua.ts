@@ -8,7 +8,9 @@
 import type { Derived } from '../core/derive';
 import type { Project } from '../core/doc';
 import { frame, type XY } from '../core/geo';
-import { longFacing } from '../core/genfix';
+import { facadeShape, facingGap, uaFacadeGap } from '../core/uafacade';
+import { endStates } from '../core/ends';
+import { withPN } from '../core/plannorm';
 import { profileById, profileWidth } from '../core/profiles';
 import { dbnStreet } from './sets';
 import { capCol, CAP_COL_NAME, ringDist, UA106 } from '../core/mlpark';
@@ -47,7 +49,7 @@ const uaFireCls = (doc: Pick<Project, 'settings'>): 0 | 1 | 2 => Math.min(2, Mat
 /** Bir xil darajali past uylar orasi, m. Generator ShNQ qiymati oʻrniga shuni oladi */
 export const uaLowFire = (doc: Pick<Project, 'settings'>): number => { const c = uaFireCls(doc); return UA_FIRE_152[c][c]; };
 /** п. 6.1.18, 6.1.26 — між фасадами з вікнами: 2–3 поверхи — 15 m, 4 поверхи і більше — 20 m (побутовий розрив; 4 qavat — 6.1.26 va 6.1.16.2: kattasi) */
-export const uaFacadeGap = (floors: number): number => floors <= 3 ? 15 : 20;
+export { uaFacadeGap };
 /** Табл. 10.5 — постійні місця на квартиру (2+ кімнати): центральна 1,00 / серединна 0,80 / периферійна 0,50; гостьові 0,15 */
 export const UA_PARK = { central: 1.0, middle: 0.8, periphery: 0.5, guest: 0.15 } as const;
 /** Табл. 6.4 — майданчики, m²/особу: дитячі 0,7; відпочинку дорослих 0,2 (п. 6.1.36: садибна забудова — до −30 %); фізкультура 2,0/0,2 */
@@ -56,14 +58,14 @@ export const UA_PLAY = { kids: UA_PLAY_NORM.bolalar, adults: UA_PLAY_NORM.kattal
 const live = (doc: Project) => doc.buildings.filter(b => b.floors > 0);
 /** Yakka yoki bloklangan past uy (≤ 3 qavat) */
 const uaLow = (doc: Project, b: Project['buildings'][number]): boolean => b.floors <= 3 && (b.use === 'yakka' || homeIds(doc).has(b.id));
-function pairs(doc: Project, near: number): { a: string; b: string; d: number; seg: [XY, XY]; f: number; face: number }[] {
+function pairs(doc: Project, near: number): { a: string; b: string; d: number; seg: [XY, XY] }[] {
   const touch: [number, number][] = [], idx: [number, number][] = [];
-  const fr = frame(doc.origin), bs = live(doc), loc = bs.map(b => b.footprint.map(fr.toLocal)), out: { a: string; b: string; d: number; seg: [XY, XY]; f: number; face: number }[] = [];
+  const fr = frame(doc.origin), bs = live(doc), loc = bs.map(b => b.footprint.map(fr.toLocal)), out: { a: string; b: string; d: number; seg: [XY, XY] }[] = [];
   for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
     const sg = closestSeg(loc[i], loc[j]), d = Math.hypot(sg[1][0] - sg[0][0], sg[1][1] - sg[0][1]);
     if (d < 0.5) touch.push([i, j]);
     if (d < 0.5 || d > near) continue;   // tutash (bloklangan uylar, bitta bino boʻlaklari) — oraliq yoʻq
-    out.push({ a: bs[i].id, b: bs[j].id, d, seg: sg, f: Math.max(bs[i].floors + (bs[i].z0 ?? 0), bs[j].floors + (bs[j].z0 ?? 0)), face: longFacing(loc[i], loc[j]) }); idx.push([i, j]);
+    out.push({ a: bs[i].id, b: bs[j].id, d, seg: sg }); idx.push([i, j]);
   }
   // 21.12: bitta qatordagi bloklangan uylar — bitta bino: 1- va 3-uy orasida 2-uy turadi, yongʻin va maishiy oraliq oʻlchanmaydi
   // (faqat past uylar; koʻp qavatli seksiyalar uchun hisob avvalgidek)
@@ -172,11 +174,41 @@ export const UA_RULES: Rule[] = [
   {
     id: 'ua-gap-6118', title: 'Derazali fasadlar orasidagi maishiy masofa (DBN)', source: src('п. 6.1.18, 6.1.26'),
     evaluate(_d, doc) {
-      // 21.12: 6.1.26 — «багатосекційні» uylar; ikkalasi ham yakka yoki bloklangan past uy boʻlsa — faqat yongʻin masofasi (15.2-jadval)
-      const lowId = new Set(live(doc).filter(b => uaLow(doc, b)).map(b => b.id)), ps = pairs(doc, 60).filter(p => !(lowId.has(p.a) && lowId.has(p.b))), bad = ps.filter(p => p.face < uaFacadeGap(p.f) - 0.3);
       if (live(doc).length < 2) return { status: 'na', unit: 'juft', limit: '≥ 15 / 20 m' };
-      return { status: bad.length ? 'review' : 'pass', value: bad.length, unit: 'juft', limit: '≥ 15 / 20 m', ...(bad.length ? { where: { bids: [...new Set(bad.flatMap(x => [x.a, x.b]))], segs: bad.map(x => x.seg) } } : {}),
-        note: 'Derazali uzun fasadlar orasi: 2–3 qavat — 15 m, 4 va undan baland — 20 m (6.1.18, 6.1.26). Bir-biriga qaragan uzun (≥ 20 m) fasadlar oʻlchanadi; ularning derazali ekani loyihada berilmagan (TEKSHIRILMAGAN). Insolyatsiya — ДСТУ-Н Б В.2.2-27:2010.' };
+      // 6.1.26: faqat turar joyning bir-biriga qaragan, derazali qismlari.
+      // Yongʻin tekshiruvi (15.2-jadval) derazasiz devorlarda ham alohida qoladi.
+      const fr = frame(doc.origin), states = withPN('UA', () => endStates(doc));
+      const homes = homeIds(doc);
+      const candidates = live(doc).filter(b => useDef(b.use).res > 0 && b.nonRes < b.floors &&
+        !homes.has(b.id) && b.use !== 'yakka' && b.gen?.kind !== 'stilobat' && b.gen?.kind !== 'arka');
+      const facades = candidates.map(b => {
+        const ring = b.footprint.map(fr.toLocal);
+        const ends = states.get(b.id) ?? [];
+        const windows = ring.map((_,k) => {
+          const end = ends.find(e => e.k === k);
+          if (b.ends?.[k]) return b.ends[k] === 'oynali';
+          if (end) return end.win;
+          return b.gen?.blind?.includes(k) ? false : undefined;
+        });
+        return { b, windows, shape: facadeShape(ring, windows.flatMap((win,k) => win === false ? [k] : [])) };
+      });
+      // Oraliqni toʻsib turgan noturar bino ham koʻrish chizigʻini uzadi.
+      const ids = new Set(candidates.map(b => b.id));
+      const shapes = facades.map(f => f.shape);
+      for (const b of live(doc)) if (!ids.has(b.id) && b.gen?.kind !== 'stilobat' && b.gen?.kind !== 'arka')
+        shapes.push(facadeShape(b.footprint.map(fr.toLocal)));
+      const bad: { a: string; b: string; known: boolean; seg: [XY, XY]; need: number }[] = [];
+      for (let i = 0; i < facades.length; i++) for (let j = i+1; j < facades.length; j++) {
+        const a = facades[i], b = facades[j];
+        const floors = Math.max(a.b.floors + (a.b.z0 ?? 0), b.b.floors + (b.b.z0 ?? 0));
+        if (floors < 2) continue;
+        const gap = facingGap(a.shape, b.shape, shapes, uaFacadeGap(floors));
+        if (gap) bad.push({ a: a.b.id, b: b.b.id, seg: gap.seg, need: uaFacadeGap(floors), known: !!(a.windows[gap.i] && b.windows[gap.j]) });
+      }
+      return { status: bad.some(p => p.known) ? 'fail' : bad.length ? 'review' : 'pass', value: bad.length, unit: 'juft',
+        limit: '≥ 15 / 20 m', ...(bad.length ? { where: { bids: [...new Set(bad.flatMap(x => [x.a, x.b]))],
+          segs: bad.map(x => x.seg), need: { segs: bad.map(x => needSeg(x.seg[0], x.seg[1], x.need)) } } } : {}),
+        note: 'Derazali fasadlar orasi 2–3 qavatda kamida 15 m, 4 va undan balandda 20 m. Qisqa tomonlar ham hisobga olinadi. Derazalar nomaʼlum boʻlsa, ularni tekshiring.' };
     },
   },
   {

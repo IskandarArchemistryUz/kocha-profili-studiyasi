@@ -1,1 +1,0 @@
-export{t as binTelefon}from"./telefon-CggRw-fF.js";

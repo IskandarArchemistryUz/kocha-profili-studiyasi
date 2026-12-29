@@ -15,6 +15,7 @@ import { bLevels } from './levels';
 import { useDef } from './uses';
 import { pnUA } from './plannorm';
 import { dbnSep } from '../norms/sets';
+import { GAP_EPS, uaFacadeGap } from './uafacade';
 import type { Project } from './doc';
 import type { Nbr } from './nbrs';
 
@@ -52,7 +53,7 @@ function calc(doc: EndsDoc, ua: boolean): Map<string, EndState[]> {
   interface S { b: B; r: XY[]; z0: number; H: number; res: boolean; bb: number[]; /** mavjud bino */ ex?: Nbr }
   const bs: S[] = doc.buildings.map(b => {
     const r = b.footprint.map(fr.toLocal) as XY[], L = bLevels(doc.settings, b), xs = r.map(p => p[0]), ys = r.map(p => p[1]);
-    return { b, r, z0: L.z0, H: L.top, res: useDef(b.use).res > 0 && b.floors >= 3 && !SKIP.has(b.gen?.kind ?? ''), bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+    return { b, r, z0: L.z0, H: L.top, res: useDef(b.use).res > 0 && b.floors >= (ua ? 2 : 3) && !SKIP.has(b.gen?.kind ?? ''), bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
   });
   for (const n of doc.nbrs ?? []) {
     const r = n.ring.map(fr.toLocal) as XY[], xs = r.map(p => p[0]), ys = r.map(p => p[1]);
@@ -87,11 +88,11 @@ function calc(doc: EndsDoc, ua: boolean): Map<string, EndState[]> {
     if (!e.end) continue;
     if (e.joined) { ts.push({ e, d: 0, c: 0, need: 0, blind: true, st: { k: e.k, win: false, why: 'tutash', nb: e.joined, d: 0, ...(e.joined.startsWith('osm:') ? { mavjud: true as const } : {}) } }); continue; }
     let f: E | undefined, d = Infinity;
-    bs.forEach((y, j) => { if (!near(i, j, 1.2 * Math.max(x.H, y.H) + 6) || y.H <= x.z0 + 0.1 || y.b.gen?.kind === 'stilobat') return; for (const g of es[j]) { const q = face(e, g); if (q && q.d > 0.1 && q.d < d) { d = q.d; f = g; } } });
+    bs.forEach((y, j) => { if (!near(i, j, Math.max(ua ? 20 + GAP_EPS : 0, 1.2 * Math.max(x.H, y.H) + 6)) || y.H <= x.z0 + 0.1 || y.b.gen?.kind === 'stilobat') return; for (const g of es[j]) { const q = face(e, g); if (q && q.d > 0.1 && q.d < d) { d = q.d; f = g; } } });
     const t: T = { e, f, d, c: Infinity, need: 0, st: { k: e.k, win: true, why: 'ochiq' } }; ts.push(t);
     if (!f) continue;
     const y = bs[f.bi], S = x.H + y.H, r1 = (z: number) => Math.round(z * 10) / 10; t.st.nb = y.b.id; t.st.d = r1(d); if (y.ex) { t.st.mavjud = true; if (y.ex.u) t.st.u = true; if (y.ex.g) t.st.g = true; }
-    if (ua) { t.need = dbnSep(x.H, false); t.c = d >= t.need ? 1 : 0; }
+    if (ua) { t.need = dbnSep(x.H, false); t.c = d + GAP_EPS >= t.need ? 1 : 0; }
     else if (y.ex && y.ex.t === 'turar' && !y.res) { t.need = Math.max(6, x.H); t.c = d >= t.need - 0.5 ? 1 : 0; if (d < Math.max(6, x.H / 2) - 0.5) t.st.kam = true; }   // 6-izoh: mavjud past turar uy
     else if (!y.res) { t.need = 6; t.c = d >= 6 ? 1 : 0; }                                     // noturar qoʻshni: 2-jadval yoʻq, faqat 6 m
     else if (f.end && y.ex) { t.need = Math.max(6, S * 0.3); t.c = d >= t.need - 0.05 ? 1 : 0; if (d < Math.max(6, S * 0.25) - 0.05) t.st.kam = true; }   // roʻparadagi mavjud uch — oynali deb olinadi
@@ -107,6 +108,21 @@ function calc(doc: EndsDoc, ua: boolean): Map<string, EndState[]> {
     const o = ts.find(z => z.e === t.f), oBlind = !!o?.blind; if (oBlind) continue;
     const mine = bad(t.e.n), his = bad(t.f!.n), keep = o?.st.why !== 'qolda' && (Math.abs(mine - his) > 1e-6 ? mine < his : t.e.bi < t.f!.bi);
     if (!keep) { t.st.win = false; t.st.why = 'navbat'; t.blind = true; }
+  }
+  // DBN 6.1.26: oynani yashirib eski loyihadagi tor oraliqni berkitmaymiz.
+  // Qoʻlda tanlangan holatni ham hisobga olib, asl talabni koʻrsatamiz.
+  if (ua) {
+    const byEdge = new Map(ts.map(t => [t.e, t.st]));
+    for (const t of ts) {
+      if (!t.f || !t.st.win || !bs[t.f.bi].res || byEdge.get(t.f)?.win === false) continue;
+      const a = bs[t.e.bi].b, b = bs[t.f.bi].b;
+      if (a.use === 'yakka' || b.use === 'yakka' || a.nonRes >= a.floors || b.nonRes >= b.floors || b.ends?.[t.f.k] === 'oynasiz') continue;
+      t.st.need = uaFacadeGap(Math.max(a.floors + (a.z0 ?? 0), b.floors + (b.z0 ?? 0)));
+      if (t.d + GAP_EPS < t.st.need) {
+        t.st.kam = true;
+        if (t.st.d === t.st.need) t.st.d = Math.floor((t.d + GAP_EPS) * 100) / 100;
+      }
+    }
   }
   const out = new Map<string, EndState[]>(); for (const t of ts) { const id = bs[t.e.bi].b.id; out.set(id, [...(out.get(id) ?? []), t.st]); } return out;
 }

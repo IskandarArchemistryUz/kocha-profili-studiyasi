@@ -1,1 +1,0 @@
-export{n as ksTelefon}from"./telefon-HF0V_upX.js";

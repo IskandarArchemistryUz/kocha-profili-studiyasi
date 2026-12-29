@@ -11,11 +11,12 @@ import { adgHalf, adgMaxHHalf, ADG_SRC, dbnMaxH, dbnSep, UA_LOW_H, type NormSet 
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 import type { XY } from './geo';
 import { pnUA } from './plannorm';
+import { facadeShape, facingGap, GAP_EPS, uaFacadeGap } from './uafacade';
 import { signedArea, obb2 } from './geo';
 import { openRing } from './offset';
 import type { GenSection } from './generator';
 
-export interface Obstacle3 { ring: XY[]; h: number; /** 04.11: oʻz bufer masofasi (ELU zonasi — 0: zonadan tashqarida boʻlsa yetarli) */ gap?: number }
+export interface Obstacle3 { ring: XY[]; h: number; floors?: number; residential?: boolean; blind?: number[]; /** 04.11: oʻz bufer masofasi (ELU zonasi — 0: zonadan tashqarida boʻlsa yetarli) */ gap?: number }
 
 const P = (r: XY[]): Polygon => [[...r, r[0]].map(p => [p[0], p[1]] as [number, number])];
 const ringsOf = (mp: MultiPolygon): XY[][] => mp.map(pp => { const r = pp[0].slice(0, -1).map(q => [q[0], q[1]] as XY); return signedArea(r) < 0 ? r.reverse() : r; });
@@ -99,13 +100,20 @@ export function squareSections(S: GenSection[], D: number, notes: string[]): Gen
  * Toʻsiqlar: ulardan 6 m ichidagi qism kesiladi; seksiya fasadidan qarshidagi toʻsiqqacha masofa d boʻyicha:
  * 2·Hmax ≤ d (rekonstruksiyada, 7-izoh — Hmax ≤ d: k2 = 1) boʻlishi uchun qavat kamaytiriladi; toʻsiqning oʻzi d/2 dan baland boʻlsa yoki minF sigʻmasa — seksiya olinadi.
  */
-export function avoidObstacles(S: GenSection[], obs: Obstacle3[], minF: number, floorH: number, notes: string[], gap = 6, k2 = 2, set?: NormSet, ua0: { /** stilobat qavatlari */ up: number; /** baland 1-qavat qoʻshimchasi, m */ dg: number } = { up: 0, dg: 0 }): GenSection[] {
+export function avoidObstacles(S: GenSection[], obs: Obstacle3[], minF: number, floorH: number, notes: string[], gap = 6, k2 = 2, set?: NormSet, ua0: { use?: string; /** stilobat qavatlari */ up: number; /** baland 1-qavat qoʻshimchasi, m */ dg: number } = { up: 0, dg: 0 }): GenSection[] {
   // 11.11 (norms/sets): xalqaro toʻplamda — ADG 3F-1: orasi = ikkala binoning oʻz ulushlari yigʻindisi (6 / 9 / 12 m balandlik boʻyicha)
   // 19.12.2026: UA — DBN 6.1.18 / 6.1.26 (15 / 20 m, balandrogʻi boʻyicha); past (≤ 3 qavat) mavjud uy — sadiba uyi deb olinadi (TAXMIN): masofa ≥ yangi binoning balandligi (6.1.16.1)
   const intl = set === 'intl', ua = set === 'UA';
   // 15 / 20 m — qavatlar boʻyicha (stilobat bilan); 6.1.16.1 — haqiqiy balandlik (baland 1-qavat va stilobat bilan)
-  const uaMax = (d: number, ho: number, s: GenSection) => { const up = ua0.up * floorH, h = dbnMaxH(d + 0.5) - up; return ho > h + up ? 0 : ho <= UA_LOW_H ? Math.min(h, d - up - (s.nonRes > 0 || ua0.up ? ua0.dg : 0)) : h; };
+  const uaMax = (d: number, ho: number, s: GenSection) => {
+    const up = ua0.up * floorH, maxH = dbnMaxH(d);
+    const h = (maxH === UA_LOW_H ? 3 * floorH : maxH) - up;
+    if (ho > UA_LOW_H) return d + GAP_EPS < uaFacadeGap(4) ? 0 : h;
+    return Math.min(h, d - up - (s.nonRes > 0 || ua0.up ? ua0.dg : 0));
+  };
   if (!obs.length) return S;
+  const existing = ua ? obs.filter(o=>o.h > 0).map(o=>({ o, shape:facadeShape(o.ring,o.blind) })) : [];
+  const solids = existing.map(x=>x.shape);
   const bufs: Polygon[] = obs.map(o => P(o.gap === 0 ? o.ring : buffer(o.ring, o.gap ?? gap)));
   let clipped = 0, removed = 0, capped = 0; const out: GenSection[] = [];
   for (const s0 of S) {
@@ -113,12 +121,28 @@ export function avoidObstacles(S: GenSection[], obs: Obstacle3[], minF: number, 
     const hit = bufs.some(b => { try { return polygonClipping.intersection(P(r!), b).length > 0; } catch { return false; } });
     if (hit) { const a0 = aOf(r); r = cut(r, bufs); if (r) r = openRing(r, 6) ?? null; if (!r || aOf(r) < 0.5 * a0 || aOf(r) < 120) { removed++; continue; } clipped++; }
     const s: GenSection = { ...s0, ring: r };
+    // Yon devorlar va s.face berilmagan shakllar ham saqlanadigan uylarga qarashi mumkin.
+    if (ua && uaHousing(s,ua0.use)) {
+      const shape = facadeShape(s.ring, s.blind);
+      let cap = s.floors;
+      for (const { o, shape: other } of existing) {
+        if (o.residential === false) continue;
+        const otherHigh = o.floors != null ? o.floors >= 4 : o.h > UA_LOW_H;
+        const need = uaFacadeGap(Math.max(s.floors + ua0.up, otherHigh ? 4 : 3));
+        const hit = facingGap(shape, other, solids, need);
+        if (!hit) continue;
+        cap = otherHigh || hit.d + GAP_EPS < 15 ? 0 : Math.min(cap, 3 - ua0.up);
+        if (cap < minF) break;
+      }
+      if (cap < minF) { removed++; continue; }
+      if (s.floors > cap) { s.floors = cap; capped++; }
+    }
     if (s.face) {
       let d = Infinity, ho = 0;
-      for (const o of obs) { if (o.h <= 0) continue; const t = rayHitPar(s.face.p, s.face.n, o.ring); if (t < d) { d = t; ho = o.h; } }   // h = 0 — zona (ELU), balandlik talabi yoʻq
+      for (const o of obs) { if (o.h <= 0 || (ua && o.residential != null)) continue; const t = rayHitPar(s.face.p, s.face.n, o.ring); if (t < d) { d = t; ho = o.h; } }   // h = 0 — zona (ELU), balandlik talabi yoʻq
       if (Number.isFinite(d) && d < 200) {
         if (ua ? uaMax(d, ho, s) < minF * floorH : intl ? adgHalf(minF * floorH) + adgHalf(ho) > d + 0.5 : k2 * ho > d + 0.5) { removed++; continue; }
-        const cap = ua ? Math.floor(Math.min(1e4, uaMax(d, ho, s)) / floorH) : intl ? Math.floor(Math.min(1e4, adgMaxHHalf(d - adgHalf(ho))) / floorH) : Math.floor(d / k2 / floorH);
+        const cap = ua ? Math.floor((Math.min(1e4, uaMax(d, ho, s)) + GAP_EPS) / floorH) : intl ? Math.floor(Math.min(1e4, adgMaxHHalf(d - adgHalf(ho))) / floorH) : Math.floor(d / k2 / floorH);
         if (cap < minF) { removed++; continue; }
         if (s.floors > cap) { s.floors = cap; capped++; }
       }
@@ -196,7 +220,7 @@ export function assignEnds(S: GenSection[], obs: Obstacle3[], D: number, floorH:
         if (pin(p, o.ring) || edgeShared(a, b, o.ring)) { best = 0; break; }
         const t = rayAny(m, n, o.ring); if (t < best) { best = t; hb = o.h; }
       }
-      if (best < (pnUA() ? dbnSep(H(s), false) : Math.max(6, (H(s) + hb) * 0.3))) blind.push(i);   // Ukraina: torets — faqat yongʻin oraligʻi (ДБН Б.2.2-12, табл. 15.2)
+      if (best < (pnUA() ? dbnSep(H(s), false) - GAP_EPS : Math.max(6, (H(s) + hb) * 0.3))) blind.push(i);   // Ukraina: torets — faqat yongʻin oraligʻi (ДБН Б.2.2-12, табл. 15.2)
     }
     if (blind.length) s.blind = blind; else delete s.blind;
   });
@@ -230,30 +254,32 @@ function rayAny(p: XY, d: XY, r: XY[]): number {
 /* ---------- 19.12.2026: DBN juftlik tekshiruvi (UA) — tipologiyadan qatʼi nazar yakuniy kafolat ---------- */
 const ptSeg = (p: XY, a: XY, b: XY): number => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
 const ringDist = (A: XY[], B: XY[]): number => { let d = Infinity; for (const [P0, Q] of [[A, B], [B, A]]) for (const p of P0) for (let i = 0; i < Q.length; i++) d = Math.min(d, ptSeg(p, Q[i], Q[(i + 1) % Q.length])); return d; };
-/** bir-biriga qaragan uzun (≥ 20 m) parallel qirralar orasi, m (yoʻq — Infinity) */
-export function longFacing(A: XY[], B: XY[]): number {
-  const E = (r: XY[]) => r.map((p, i) => [p, r[(i + 1) % r.length]] as const).filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) >= 20); let best = Infinity;
-  for (const [a, b] of E(A)) for (const [c, d] of E(B)) {
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, M = Math.hypot(d[0] - c[0], d[1] - c[1]);
-    if (Math.abs(ux * (d[1] - c[1]) - uy * (d[0] - c[0])) / M > 0.05) continue;
-    const t = (p: XY) => (p[0] - a[0]) * ux + (p[1] - a[1]) * uy, tc = t(c), td = t(d);
-    if (Math.min(L, Math.max(tc, td)) - Math.max(0, Math.min(tc, td)) >= 3) best = Math.min(best, Math.abs((c[0] - a[0]) * uy - (c[1] - a[1]) * ux));
-  }
-  return best;
-}
-/** Har juft alohida bino: uzun fasadlar orasi ≥ 15 / 20 m (6.1.18, 6.1.26), qolgani ≥ 6 m (15.2-jadval). 15 m boʻlsa 3 qavatgacha pasayadi, aks holda kichigi olinadi. Tutash seksiyalar (oraliq ≤ 0,5 m) — bitta bino */
-export function dbnPairs(S0: GenSection[], minF: number, floorH: number, notes: string[], up = 0): GenSection[] {
-  const S = [...S0], solid = (x: GenSection) => x.kind !== 'arka' && x.kind !== 'stilobat'; let low = 0, gone = 0;
+const uaHousing = (s: GenSection, use = 'turar') => ['turar', 'aralash'].includes(s.use ?? use)
+  && !['uy','taunhaus','savdo','arka','stilobat'].includes(s.kind) && (s.nonRes ?? 0) < s.floors;
+/** DBN 6.1.26. Dastlab deraza joyi uchun oraliq qoldiramiz. Bitta boʻshliqni
+ * tuzatish uchun avval qavatni pasaytiramiz, eng kichik qavat ham sigʻmasa
+ * kichikroq seksiyani chiqarib, qolgan juftlarni qayta koʻramiz. */
+export function dbnPairs(S0: GenSection[], minF: number, _floorH: number, notes: string[], up = 0, use = 'turar'): GenSection[] {
+  const S = [...S0], solid = (s: GenSection) => s.kind !== 'arka' && s.kind !== 'stilobat';
+  const shapes = S.map(s => facadeShape(s.ring, s.blind)), cap = 3 - up;
+  let low = 0, gone = 0;
   for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
     const a = S[i], b = S[j]; if (!solid(a) || !solid(b)) continue;
-    const d = ringDist(a.ring, b.ring); if (d <= 0.5 || d >= 20) continue;
-    const f = longFacing(a.ring, b.ring), H = (Math.max(a.floors, b.floors) + up) * floorH;   // up — stilobat qavatlari (chegara qavat soni boʻyicha)
-    if (d >= 5.7 && f >= dbnSep(H) - 0.3) continue;
-    const F = Math.floor(UA_LOW_H / floorH) - up;
-    if (d >= 5.7 && f >= 14.7 && F >= minF) { for (const x of [a, b]) if (x.floors > F) { x.floors = F; low++; } continue; }
-    const k = aOf(a.ring) * a.floors < aOf(b.ring) * b.floors ? i : j; S.splice(k, 1); gone++; i = -1; break;
+    const d = ringDist(a.ring, b.ring);
+    if (d >= 20 - GAP_EPS) continue;
+    const need = uaFacadeGap(Math.max(a.floors, b.floors) + up);
+    const gap = uaHousing(a,use) && uaHousing(b,use) && Math.max(a.floors,b.floors) + up >= 2 ? facingGap(shapes[i], shapes[j], shapes, need) : undefined;
+    // Tutash choklar yongʻin oraligʻi emas. Qanotlarning ochiq fasadlari esa tekshiriladi.
+    const fire = d > 0.5 && d + GAP_EPS < dbnSep(0, false);
+    if (!gap && !fire) continue;
+    if (!fire && gap && gap.d + GAP_EPS >= uaFacadeGap(3) && cap >= minF) {
+      for (const s of [a,b]) if (s.floors > cap) { s.floors = cap; low++; }
+      continue;
+    }
+    const k = aOf(a.ring) * a.floors < aOf(b.ring) * b.floors ? i : j;
+    S.splice(k, 1); shapes.splice(k, 1); gone++; i = -1; break;
   }
   if (gone) notes.push(`${gone} ta seksiya olib tashlandi: qoʻshni binogacha masofa yetmaydi (ДБН Б.2.2-12:2019, 6.1.18 va 15.2-jadval)`);
-  if (low) notes.push(`${low} ta seksiya ${Math.floor(UA_LOW_H / floorH) - up} qavatgacha pasaytirildi: fasadlar orasi 20 m dan kam (ДБН Б.2.2-12:2019, 6.1.18)`);
+  if (low) notes.push(`${low} ta seksiya ${cap} qavatgacha pasaytirildi: fasadlar orasi 20 m dan kam (ДБН Б.2.2-12:2019, 6.1.18)`);
   return S;
 }
