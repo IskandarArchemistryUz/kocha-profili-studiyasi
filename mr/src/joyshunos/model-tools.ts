@@ -8,7 +8,7 @@ export const modelLabel = (uz: string, en: string, ru: string) =>
   getLang() === 'uz' ? uz : getLang() === 'ru' ? ru : en;
 
 export function bindModelTools(host: HTMLElement, model: PlacedModel, apply: (options: ModelOptions) => void,
-  focus: () => void, removeDropped?: () => void) {
+  focus: () => void, dropped?: { rotate(): void; remove(): void }) {
   const t = modelLabel;
   const el = h('div', { id: 'joyModelTools', class: 'joy-model-tools' });
   host.append(el);
@@ -51,8 +51,11 @@ export function bindModelTools(host: HTMLElement, model: PlacedModel, apply: (op
     const auto = h('button', { type: 'button', class: 'btn btn-sm', 'data-auto': '', onclick: () => update({}) },
       t('Avtomatik moslash', 'Auto-detect', 'Определить заново'));
     box.append(auto);
-    if (removeDropped) box.append(h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: removeDropped },
-      t('Modelni olib tashlash', 'Remove model', 'Убрать модель')));
+    if (dropped) box.append(
+      h('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'data-rotate': '', onclick: dropped.rotate },
+        t('↻ 15° burish', '↻ Rotate 15°', '↻ Повернуть на 15°')),
+      h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: dropped.remove },
+        t('Modelni olib tashlash', 'Remove model', 'Убрать модель')));
     panel.append(box);
     const label = t('Modelga yaqinlashish', 'Fit model', 'Показать модель целиком');
     const fit = h('button', { type: 'button', id: 'joyModelFit', title: label, 'aria-label': label,

@@ -11,7 +11,10 @@ const obj = [
 test('Joyshunos • markazdan uzoq OBJ avtomatik joylashadi, birlikni almashtirish va qayta ochish', async ({page}) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route(/overpass|kumi\.systems|mail\.ru|private\.coffee/, r => r.fulfill({json:{elements:[]}}));
+  await page.route(/elevation-tiles-prod/, r => r.fulfill({path: 'tests/e2e/fixtures/terrarium.png'}));
   await page.goto('./joyshunos.html?asosiy=1#/axo');
+  await page.waitForFunction(() => !!(window as any).joyAxo?.inp, undefined, {timeout: 45_000});
   const picker = page.waitForEvent('filechooser');
   await page.locator('#axModel').click({timeout: 45_000});
   await (await picker).setFiles({ name: 'Example.obj', mimeType: 'text/plain', buffer: Buffer.from(obj) });
@@ -31,6 +34,16 @@ test('Joyshunos • markazdan uzoq OBJ avtomatik joylashadi, birlikni almashtiri
   });
   expect(pos[0]).toBeCloseTo(0);
   expect(pos[2]).toBeCloseTo(0);
+  const offsets = await page.evaluate(() => {
+    const a = (window as any).joyAxo;
+    return [260, 340, 0].map(gap => {
+      a.setExplode(gap > 0, gap || 260);
+      const root = a.exportState().model;
+      root.updateWorldMatrix(true, false);
+      return Math.abs(a.ctl.target.y - root.matrixWorld.elements[13] - 10.5);
+    });
+  });
+  for (const offset of offsets) expect(offset).toBeLessThan(.01);
   await toolbar.locator('[name=up]').selectOption('y');
   await expect(toolbar.locator('output')).toHaveText('48 × 21 × 20 m');
   await page.reload();
@@ -64,8 +77,11 @@ test('Joyshunos • DXF chizmasini xaritaga tashlash va qayta ochish', async ({p
   await expect(toolbar).toBeVisible({timeout: 20_000});
   await toolbar.locator('summary').click();
   await expect(toolbar.locator('output')).toHaveText('40 × 10 × 0 m');
+  await toolbar.locator('[data-rotate]').click();
+  expect(await page.evaluate(() => (window as any).joyAxo.modelRot)).toBe(15);
   await page.reload();
   await expect(toolbar).toBeVisible({timeout: 45_000});
   await toolbar.locator('summary').click();
   await expect(toolbar.locator('output')).toHaveText('40 × 10 × 0 m');
+  expect(await page.evaluate(() => (window as any).joyAxo.modelRot)).toBe(15);
 });

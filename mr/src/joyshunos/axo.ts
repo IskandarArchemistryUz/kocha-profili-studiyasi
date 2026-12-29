@@ -865,9 +865,15 @@ export class Axo {
         this.placeModel();
         this.fitModel();
         rememberModel(next);
-      }, () => this.fitModel(), dropped ? () => {
-        this.setModel(null);
-        void cacheDel(scoped('joy-model')).catch(() => {});
+      }, () => this.fitModel(), dropped ? {
+        rotate: () => {
+          this.modelRot = (this.modelRot + 15) % 360;
+          this.placeModel();
+        },
+        remove: () => {
+          this.setModel(null);
+          void cacheDel(scoped('joy-model')).catch(() => {});
+        },
       } : undefined);
     }
     this.dirty = this.sdirty = true; this.onChange?.();
@@ -1109,7 +1115,20 @@ export class Axo {
     }
     this.dirty = this.sdirty = true; this.onChange?.();
   }
-  setExplode(on: boolean, gap = this.gap): void { const was = this.exploded; this.exploded = on; this.gap = gap; this.applyLayers(); if (was !== on && this.view === 'axo') { this.placed = false; this.setView('axo'); } this.fitOrtho(); if (this.view !== 'plan') { const dy = this.lift() / 2 - this.ctl.target.y; this.ctl.target.y += dy; this.ortho.position.y += dy; this.persp.position.y += dy; this.ctl.update(); } this.dirty = this.sdirty = true; }
+  setExplode(on: boolean, gap = this.gap): void {
+    const was = this.exploded;
+    this.exploded = on; this.gap = gap; this.applyLayers();
+    if (was !== on && this.view === 'axo') { this.placed = false; this.setView('axo'); }
+    this.fitOrtho();
+    // A close-up follows the building layer as it moves within the stack.
+    if (this.zoomToModel && this.eff('binolar')) this.fitModel();
+    else if (this.view !== 'plan') {
+      const dy = this.lift() / 2 - this.ctl.target.y;
+      this.ctl.target.y += dy; this.ortho.position.y += dy; this.persp.position.y += dy;
+      this.ctl.update();
+    }
+    this.dirty = this.sdirty = true;
+  }
   setTime(day: number, hour: number): void {
     this.day = day; this.hour = hour;
     const inp = this.inp; if (!inp) return;

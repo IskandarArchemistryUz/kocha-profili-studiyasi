@@ -1,6 +1,9 @@
 /* Archemistry Lab — bosh sahifa v4 va narxlar matnlari: oʻzbekcha asl matn → [inglizcha, ruscha].
    js/site.js sahifadagi har bir matn tugunini shu lugʻat (va oʻzining D lugʻati) boʻyicha almashtiradi. */
 window.HOME_D={/* yangi bosh sahifa (22.12) */
+"Hududni tanlang, binolarni joylashtiring va meʼyorlarni tekshiring.":["Select a site, place buildings and check the planning rules.","Выберите участок, разместите здания и проверьте соблюдение норм."],
+"Namunani koʻrish":["View example","Посмотреть пример"],
+"Barcha xizmatlar":["All services","Все сервисы"],
 "Gʻisht":["Brick", "Кирпич"],
 "Terrakota":["Terracotta", "Терракота"],
 "Shisha":["Glass", "Стекло"],
