@@ -713,7 +713,9 @@ export class Editor {
     if (p.buildings !== doc.buildings && this.apt.stats) this.clearApt();
     (this.el.name as HTMLInputElement).value = doc.name;
     if (p.eskizActive !== doc.eskizActive || p.eskizlar !== doc.eskizlar) { paintEskizBtn(this.el.eskiz, doc); this.eskCards.changed(); }
-    if (this.selBlock != null && (p.streetGeometry !== doc.streetGeometry || p.settings.recon !== doc.settings.recon ||
+    // Ichki koʻcha generatori yangi rejadagi kvartalni oʻzi tanlaydi.
+    // Shu amalda uni eski rejadan yana izlash tanlovni yoʻqotadi.
+    if (this.genDepth === 0 && this.selBlock != null && (p.streetGeometry !== doc.streetGeometry || p.settings.recon !== doc.settings.recon ||
       p.streets !== doc.streets || p.rounds !== doc.rounds || p.profiles !== doc.profiles || p.site !== doc.site)) {
       // Koʻcha yoki radius oʻzgarsa, maydon boʻyicha tartib almashadi. Undo/redo ham shu yoʻldan oʻtadi.
       const prev = p.id === doc.id && p.eskizActive === doc.eskizActive ? computePlan(p).blocks[this.selBlock] : undefined;

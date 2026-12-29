@@ -14,6 +14,8 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`past qavat
     // past qavatli: qavat 1–3 (ShNQ 2.07.01-23, 2-band), seksiya parametrlari yoʻq, chiziq boʻylab qator shu yerda
     await expect(page.locator('#lowFl')).toBeVisible(); await expect(page.locator('#gDepth')).toHaveCount(0); await expect(page.locator('#lowDraw')).toBeVisible();
     await page.click('#genGo');
+    // Ichki koʻcha kvartalni boʻlgach yangi boʻlak tanlangan qoladi.
+    await expect(page.locator('#genGo')).toBeEnabled();
     const n = await page.evaluate(() => (window as any).__mr.store.doc.buildings.filter((b: any) => b.gen?.plot).length);
     expect(n).toBeGreaterThan(typ === 'taunhaus' ? 25 : typ === 'klaster' ? 12 : 8);
     // uchastka ≥ 200 m² (74-band), yakka ≥ 400 (75-band)
