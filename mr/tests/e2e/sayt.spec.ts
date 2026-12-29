@@ -97,6 +97,43 @@ test('bosh sahifa · minimal: xizmatlar, Boshlash, fikr, til, tungi rejim', asyn
   expect(errs).toEqual([]);
 });
 
+test('bosh sahifa telefonda: asosiy amallar bir ekranda, ogʻir fayllar faqat kengayganda yuklanadi', async ({ page }) => {
+  const yuk: string[] = [], xato: string[] = [];
+  page.on('pageerror', e => xato.push(e.message));
+  page.on('request', r => {
+    const p = new URL(r.url()).pathname;
+    if (/\/(sahna|chizma(-fasad)?|film-bosh|xizmat|ren-bosh|bayram|harakat|kolba)\.js$|\.(webp|mp4)$|\/(ds2|min|bosh|bayram)\.css$/.test(p)) yuk.push(p);
+  });
+  await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`http://127.0.0.1:${PORT}/index.html`);
+  await expect(page.locator('#ctaNew')).toHaveAttribute('href', 'app/#/');
+  await expect(page.locator('#ctaNamuna')).toHaveAttribute('href', 'app/#/namuna');
+  await expect(page.locator('#quickLinks a')).toHaveAttribute('href', 'app/');
+  for (const sel of ['#ctaNew', '#ctaNamuna', '#quickLinks a', '#phoneServices'])
+    await expect(page.locator(sel)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#phoneOld')).toHaveCount(0);
+  await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
+  await expect(page.locator('#ctaNamuna')).toHaveText('Посмотреть пример');
+  await page.click('#phoneMenu');
+  const theme = await page.locator('html').getAttribute('data-theme');
+  await page.click('#phoneTheme');
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', theme!);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => localStorage.setItem('kps_projects', JSON.stringify({ list: [{ id: 'a' }] })));
+  await page.reload();
+  await page.click('#phoneMenu');
+  await expect(page.locator('#phoneOld')).toHaveAttribute('href', 'haqida.html#loyihalar');
+  await expect(page.locator('#phoneOld')).toBeVisible();
+  expect(yuk).toEqual([]);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.locator('#phoneLinks')).toBeHidden();
+  await expect(page.locator('.xg')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => !!(window as any).SAHNA)).toBe(true);
+  expect(yuk.filter(x => x === '/js/sahna.js')).toHaveLength(1);
+  expect(xato).toEqual([]);
+});
+
 test('narxlar (18.12): Loyiha paketi — maydon → pogʻona va narx, asoschilar narxi, jadval, tanga, til', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
@@ -232,16 +269,19 @@ test('yangi yil bezagi: 15-yanvardan boshlab yoʻqoladi, chegirma belgisi qoladi
   expect(await bayramRang(page)).not.toBe(qish);   // shahar odatdagi rangda chizildi
 });
 
-test('yangi yil bezagi: asoschilar paketlari tugasa −40 % belgisi chiqmaydi, telefonda belgi menyuga sigʻadi', async ({ page }) => {
+test('yangi yil bezagi: asoschilar paketlari tugasa −40 % belgisi chiqmaydi, telefonda narxlar menyuda', async ({ page }) => {
   await bayramOch(page, '2026-12-31T12:00:00+05:00', 0);
   await expect(page.locator('.by-n, .by-tugma')).toHaveCount(0);
   await expect(page.locator('header.mnav a[href="narxlar.html"]')).toHaveText('Narxlar');
   await page.unroute(/\/pass\/founders/); await page.route(/\/pass\/founders/, r => r.abort());   // server javob bermasa belgi turadi
+  await page.reload();
+  await expect(page.locator('.by-n')).toBeVisible();
   for (const w of [360, 390]) {
     await page.setViewportSize({ width: w, height: 800 }); await page.reload();
-    await expect(page.locator('.by-n')).toBeVisible();
-    const m = await page.evaluate(() => { const r = document.querySelector('.by-n')!.getBoundingClientRect(); return { chap: r.left, ong: innerWidth - r.right, tepa: r.top, sigim: document.documentElement.scrollWidth - innerWidth }; });
-    expect(m.chap).toBeGreaterThanOrEqual(0); expect(m.ong).toBeGreaterThanOrEqual(0); expect(m.tepa).toBeGreaterThanOrEqual(0); expect(m.sigim).toBeLessThanOrEqual(0);
+    await expect(page.locator('.by-n, .by-salom, .by-cv')).toHaveCount(0);
+    await page.click('#phoneMenu');
+    await expect(page.locator('#phoneLinks a[href="narxlar.html"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
 });
 
@@ -289,9 +329,9 @@ test('bosh sahifa (24.12): Binokor filmi — faqat bosilganda yuklanadi, tovushi
   expect(errs).toEqual([]);
 });
 
-test('bosh sahifa (24.12): Binokor filmi yuklanmasa muqova va tugma joyida qoladi, telefonda kadr ekranga sigʻadi', async ({ page }) => {
+test('bosh sahifa (24.12): Binokor filmi yuklanmasa muqova va tugma joyida qoladi, kadr planshet ekraniga sigʻadi', async ({ page }) => {
   await page.route(/fonts\.g|goatcounter|gc\.zgo|binokor-film\.mp4/, r => r.abort());
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 900 });
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
   const b = page.locator('section.film'), k = b.locator('.fkadr button');
   await k.scrollIntoViewIfNeeded(); await k.click();
@@ -299,7 +339,7 @@ test('bosh sahifa (24.12): Binokor filmi yuklanmasa muqova va tugma joyida qolad
   expect(await b.locator('video').evaluate((e: HTMLVideoElement) => e.controls)).toBe(false);
   const g = await b.locator('.fkadr').evaluate(e => { const r = e.getBoundingClientRect(); return { l: r.left, r: innerWidth - r.right, nisbat: r.width / r.height, sahifa: document.documentElement.scrollWidth }; });
   expect(g.l).toBeGreaterThanOrEqual(16); expect(g.r).toBeGreaterThanOrEqual(16);
-  expect(Math.abs(g.nisbat - 16 / 9)).toBeLessThan(.03); expect(g.sahifa).toBeLessThanOrEqual(390);
+  expect(Math.abs(g.nisbat - 16 / 9)).toBeLessThan(.03); expect(g.sahifa).toBeLessThanOrEqual(1024);
 });
 
 test('bosh sahifa (07.12, 22.12): keng ekranda hero sahifa ustunida, chizma ham shu ustunda, menyu ochilsa hero yashirinadi', async ({ page }) => {
@@ -326,7 +366,7 @@ test('bosh sahifa (07.12, 22.12): keng ekranda hero sahifa ustunida, chizma ham 
   expect(errs).toEqual([]);
 });
 
-test('bosh sahifa (07.12, 17.12): «tirik» xizmat kartalari — 8 karta, vektor maydon xizmat rangida, doim harakatda, tarjima, telefonda karusel', async ({ page }) => {
+test('bosh sahifa (07.12, 17.12): «tirik» xizmat kartalari — 8 karta, vektor maydon xizmat rangida, doim harakatda, tarjima, telefonda xizmatlar roʻyxati', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
   await page.addInitScript(() => { try { localStorage.setItem('mr-lang', 'uz'); } catch { /* */ } });
@@ -354,10 +394,15 @@ test('bosh sahifa (07.12, 17.12): «tirik» xizmat kartalari — 8 karta, vektor
   await expect(page.locator('#xH')).toHaveText('Сервисы.');
   await expect(page.locator('.xk .xd')).toHaveCount(0);   // 22.12: kartada faqat jonli chizma va nom
   await expect(cards.nth(1).locator('b')).not.toHaveText('Koʻchasoz');
-  // telefon: gorizontal karusel
-  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
-  const sc = await page.locator('.xg').evaluate(e => ({ sw: e.scrollWidth, cw: e.clientWidth, snap: getComputedStyle(e).scrollSnapType }));
-  expect(sc.sw).toBeGreaterThan(sc.cw * 4); expect(sc.snap).toContain('x');
+  // Telefon menyusida joriy tildagi nomlar va xuddi shu havolalar.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.xg')).toBeHidden();
+  await page.click('#phoneServices');
+  const xizmat = page.locator('#phoneTools nav a');
+  await expect(xizmat).toHaveText(await cards.locator('b').allTextContents());
+  expect(await xizmat.evaluateAll(a => a.map(e => (e as HTMLAnchorElement).href))).toEqual(await cards.evaluateAll(a => a.map(e => (e as HTMLAnchorElement).href)));
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#phoneTools')).toBeHidden();
   expect(errs).toEqual([]);
 });
 
