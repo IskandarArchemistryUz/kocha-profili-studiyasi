@@ -5,6 +5,11 @@ import { annualGrid } from './windann';
 import { bahoParts, bahoMix, BAHO_W0, type BahoKey, type BahoParts } from './joybaho';
 import { pickBuilding, binoInfo } from './binoinfo';
 import './axo-bino.css';
+import { frameModel, prepareModel, reframe, rememberModel, type PlacedModel } from './model-placement';
+import { bindModelTools, modelLabel } from './model-tools';
+import { bindDrop } from './model-drop';
+import { scoped } from '../core/projctx';
+import { cacheDel } from '../storage/db';
 import type { CtxBuilding } from '../context/osm';
 /**
  * Joyshunos · Aksonometriya («Joy-B» + «Joy-D» maketlari): bitta sahnada OSM binolari soyasi bilan, masofa halqalari va kompas,
@@ -142,6 +147,10 @@ export class Axo {
   private pinObjs: { key: string; sphere: THREE.Mesh; stem: THREE.Line; lbl: Lbl; label: string; col: string; hgt: number }[] = [];
   private H: (x: number, y: number) => number = () => 0;
   private model: THREE.Object3D | null = null;
+  private imported: PlacedModel | null = null;
+  private detachModelTools?: () => void;
+  private modelDrop: ReturnType<typeof bindDrop>;
+  private zoomToModel = false;
   modelRot = 0;
   modelOff: [number, number] = [0, 0];
   private guides: THREE.LineSegments | null = null;
@@ -193,6 +202,7 @@ export class Axo {
     this.overlay = document.createElement('div'); this.overlay.className = 'axo-ov';
     this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.svg.classList.add('axo-lines');
     host.append(this.svg, this.overlay);
+    this.modelDrop = bindDrop(host, () => this.inp?.center, raw => this.setModel(raw, false, true));
     this.sun.castShadow = true; this.sun.shadow.mapSize.setScalar(LOW_END ? 2048 : 4096);   // 18.11 (T3): telefonda 2048² this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.4;
     this.scene.add(this.sun, this.sun.target, this.hemi);
     for (const l of AX_LAYERS) { const g = new THREE.Group(); g.name = `L-${l.id}`; this.groups.set(l.id, g); this.scene.add(g); }
@@ -256,7 +266,10 @@ export class Axo {
   setData(inp: AxInput): void {
     this.closeBino();
     applyCols(inp.cols);
+    const firstData = !this.inp;
     this.inp = inp; this.R = inp.r;
+    // Rebuilding terrain should not dispose a model that is about to be attached again.
+    this.model?.removeFromParent();
     for (const g of this.groups.values()) { g.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); }); g.clear(); }
     this.labels.forEach(l => l.el.remove()); this.labels = []; this.pinObjs = []; this.pinList = [];
     this.scene.background = new THREE.Color(inp.dark ? 0x17181a : 0xf4f2ee);
@@ -300,6 +313,7 @@ export class Axo {
     // yorugʻlik va soya kamerasi
     const sc = this.sun.shadow.camera; Object.assign(sc, { left: -ctxR * 1.1, right: ctxR * 1.1, top: ctxR * 1.1, bottom: -ctxR * 1.1, near: 1, far: ctxR * 8 }); sc.updateProjectionMatrix();
     this.fitOrtho(); this.setView(this.view, true); this.applyLayers(); this.setTime(this.day, this.hour);
+    if (firstData && this.zoomToModel) this.fitModel();
   }
 
   /** Joriy uslubning ranglari (SVG eksporti va disklar uchun) */
@@ -810,9 +824,25 @@ export class Axo {
 
   /** Foydalanuvchi modeli (OBJ/GLB yoki Master rejadan): binolar qatlamida, koʻk rangda, soya bilan */
   /** keepColors — Master rejadan kelgan model: oʻz ranglari (funksiya ranglari), yorugʻ material; boshqa fayl — bir xil koʻk */
-  setModel(obj: THREE.Object3D | null, keepColors = false): void {
-    if (this.model) { this.model.removeFromParent(); this.model.traverse(o => (o as THREE.Mesh).geometry?.dispose?.()); }
-    this.model = obj;
+  setModel(obj: THREE.Object3D | null, keepColors = false, dropped = false): void {
+    // Master reja supplies its own coordinates and origin. Only external files
+    // should be re-centred at the selected point.
+    let next: PlacedModel | null = null;
+    if (obj && !keepColors) {
+      try { next = prepareModel(obj); }
+      catch { throw Error(modelLabel('Modelda yaroqli shakl topilmadi', 'No valid geometry', 'Нет подходящей геометрии')); }
+    }
+    this.modelDrop.cancel();
+    const resetCamera = this.zoomToModel && !next;
+    if (this.imported && !next) this.modelRot = 0;
+    this.clearModel();
+    if (dropped) this.modelOff = [0, 0];
+    this.model = next?.frame.root ?? obj;
+    this.imported = next;
+    if (next) this.modelRot = next.rotation;
+    if (next && dropped) rememberModel(next);
+    if (!obj) rememberModel(null);
+    if (resetCamera) this.reset();
     if (obj && keepColors) {
       // 18-band: GLTF dagi PBR material (muhit xaritasisiz qorayadi) → Lambert, rangi va shaffofligi saqlanadi; chiziqlar faqat binolarda
       const cache = new Map<string, THREE.Material>(), edge = new THREE.LineBasicMaterial({ color: 0x4a4740, transparent: true, opacity: 0.45 });
@@ -827,19 +857,63 @@ export class Axo {
         if (b) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), edge));
       });
       this.placeModel();
-    } else if (obj) {
-      const mat = new THREE.MeshLambertMaterial({ color: 0x5b7fa8 }), edge = new THREE.LineBasicMaterial({ color: 0x2f4a6b });
-      const edges: THREE.LineSegments[] = [];
-      obj.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = mat; m.castShadow = m.receiveShadow = true; edges.push(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), edge)); m.add(edges[edges.length - 1]); } });
+    } else if (next) {
       this.placeModel();
+      this.fitModel();
+      this.detachModelTools = bindModelTools(this.host, next, options => {
+        this.model = reframe(next, options).root;
+        this.placeModel();
+        this.fitModel();
+        rememberModel(next);
+      }, () => this.fitModel(), dropped ? {
+        rotate: () => {
+          this.modelRot = (this.modelRot + 15) % 360;
+          this.placeModel();
+        },
+        remove: () => {
+          this.setModel(null);
+          void cacheDel(scoped('joy-model')).catch(() => {});
+        },
+      } : undefined);
     }
     this.dirty = this.sdirty = true; this.onChange?.();
+  }
+  private clearModel(): void {
+    this.detachModelTools?.(); this.detachModelTools = undefined;
+    if (this.model) {
+      this.model.removeFromParent();
+      const materials = new Set<THREE.Material>();
+      this.model.traverse(o => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        if (m.material) for (const mat of Array.isArray(m.material) ? m.material : [m.material]) materials.add(mat);
+      });
+      materials.forEach(m => m.dispose());
+    }
+    this.model = this.imported = null;
+    this.zoomToModel = false;
+  }
+  private fitModel(): void {
+    if (!this.imported) return;
+    this.zoomToModel = true;
+    if (!this.vis.binolar) { this.vis.binolar = true; this.applyLayers(); }
+    if (!this.placed) this.setView(this.view);
+    const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight);
+    const width = Math.min(w, Math.max(200, w - this.insets.l - this.insets.r - (this.exploded ? 250 : 0)));
+    const height = Math.min(h, Math.max(200, h - this.insets.t - this.insets.b));
+    frameModel(this.imported, this.view === 'persp' ? this.persp : this.ortho, this.ctl.target, {w, h, width, height});
+    this.ctl.update();
+    this.dirty = this.sdirty = true;
   }
   hasModel(): boolean { return !!this.model; }
   placeModel(): void {
     const m = this.model; if (!m) return;
     const g = this.groups.get('binolar')!; if (m.parent !== g) g.add(m);
     m.rotation.y = this.modelRot * Math.PI / 180; m.position.set(this.modelOff[0], this.H(this.modelOff[0], this.modelOff[1]), -this.modelOff[1]);
+    if (this.imported && this.modelRot !== this.imported.rotation) {
+      this.imported.rotation = this.modelRot;
+      rememberModel(this.imported);
+    }
     this.dirty = this.sdirty = true;
   }
 
@@ -988,7 +1062,7 @@ export class Axo {
 
   /* ---------------- boshqaruv ---------------- */
   setView(v: AxView, keep = false): void {
-    const prevCam = this.cam();
+    const prevCam = this.cam(), switched = this.view !== v;
     this.view = v;
     const R = this.R, cam = this.cam() as THREE.OrthographicCamera | THREE.PerspectiveCamera;
     this.ctl.object = cam;
@@ -1002,11 +1076,19 @@ export class Axo {
     }
     this.ctl.enableRotate = v !== 'plan';
     this.fitOrtho();
+    if (switched && this.zoomToModel) this.fitModel();
     this.ctl.update(); this.dirty = this.sdirty = true; this.onChange?.();
   }
   /** kamerani boshlangʻich holatga */
-  reset(): void { this.ortho.zoom = 1; this.placed = false; this.setView(this.view); }
-  zoomBy(f: number): void { if (this.view === 'persp') { this.persp.position.lerp(this.ctl.target, 1 - 1 / f); } else { this.ortho.zoom = Math.max(0.2, Math.min(12, this.ortho.zoom * f)); this.ortho.updateProjectionMatrix(); } this.ctl.update(); this.dirty = this.sdirty = true; }
+  reset(): void { this.zoomToModel = false; this.ortho.zoom = 1; this.placed = false; this.setView(this.view); }
+  zoomBy(f: number): void {
+    if (this.view === 'persp') this.persp.position.lerp(this.ctl.target, 1 - 1 / f);
+    else {
+      this.ortho.zoom = THREE.MathUtils.clamp(this.ortho.zoom * f, this.imported ? .05 : .2, this.imported ? 5000 : 12);
+      this.ortho.updateProjectionMatrix();
+    }
+    this.ctl.update(); this.dirty = this.sdirty = true;
+  }
   private lift(): number { return this.exploded ? (this.order.filter(id => this.eff(id)).length - 1) * this.gap * this.R / 500 : 0; }
   private bSun = 1.7; private bHemi = 0.85;
   /** Transport oqimi yoqilganda sahna shomga oʻtadi — yoʻllar va mashinalar «yonib» koʻrinadi */
@@ -1033,7 +1115,20 @@ export class Axo {
     }
     this.dirty = this.sdirty = true; this.onChange?.();
   }
-  setExplode(on: boolean, gap = this.gap): void { const was = this.exploded; this.exploded = on; this.gap = gap; this.applyLayers(); if (was !== on && this.view === 'axo') { this.placed = false; this.setView('axo'); } this.fitOrtho(); if (this.view !== 'plan') { const dy = this.lift() / 2 - this.ctl.target.y; this.ctl.target.y += dy; this.ortho.position.y += dy; this.persp.position.y += dy; this.ctl.update(); } this.dirty = this.sdirty = true; }
+  setExplode(on: boolean, gap = this.gap): void {
+    const was = this.exploded;
+    this.exploded = on; this.gap = gap; this.applyLayers();
+    if (was !== on && this.view === 'axo') { this.placed = false; this.setView('axo'); }
+    this.fitOrtho();
+    // A close-up follows the building layer as it moves within the stack.
+    if (this.zoomToModel && this.eff('binolar')) this.fitModel();
+    else if (this.view !== 'plan') {
+      const dy = this.lift() / 2 - this.ctl.target.y;
+      this.ctl.target.y += dy; this.ortho.position.y += dy; this.persp.position.y += dy;
+      this.ctl.update();
+    }
+    this.dirty = this.sdirty = true;
+  }
   setTime(day: number, hour: number): void {
     this.day = day; this.hour = hour;
     const inp = this.inp; if (!inp) return;
@@ -1169,6 +1264,8 @@ export class Axo {
   }
 
   dispose(): void {
+    this.modelDrop.dispose();
+    this.clearModel();
     removeEventListener('keydown', this.onKey); this.closeBino();
     cancelAnimationFrame(this.raf); clearTimeout(this.movT); this.ctl.dispose(); this.ann.job++; this.annW?.terminate(); this.annW = null; this.gpu?.dispose(); this.gpu = null;
     this.scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); });
