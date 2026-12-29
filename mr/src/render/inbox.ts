@@ -40,6 +40,14 @@ export const K_INBOX = 'render-inbox';
 const kS = () => scoped(K_SRC), kO = () => scoped(K_OUT);
 export async function listSrc(): Promise<RenderSrc[]> { return (await cacheGet<RenderSrc[]>(kS())) ?? []; }
 export async function listOut(): Promise<RenderOut[]> { return (await cacheGet<RenderOut[]>(kO())) ?? []; }
+/** One local write for the whole route. The original 3D file stays on the device. */
+export async function addModelViews(shots:{name:string;img:string}[]):Promise<RenderSrc[]> {
+  const key=kS(), t=new Date().toISOString();
+  const added:RenderSrc[]=shots.map(s=>({...s,id:uid('m3'),t,from:'fayl',subj:'bino',w:2048,h:1152}));
+  const old=await cacheGet<RenderSrc[]>(key)??[];
+  await cachePut(key,[...added,...old].slice(0,MAX_SRC));
+  return added;
+}
 export async function addSrc(s: Omit<RenderSrc, 'id' | 't'>): Promise<RenderSrc> {
   const it: RenderSrc = { ...s, id: uid('s'), t: new Date().toISOString() };
   const all = await listSrc(); await cachePut(kS(), [it, ...all].slice(0, MAX_SRC)); return it;

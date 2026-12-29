@@ -150,12 +150,27 @@ rs.append(rsMain, rsDock);
 root.append(header, oldBody, rs, over, fileIn);
 
 const tourName = () => getLang() === 'uz' ? 'AI Sayr' : getLang() === 'ru' ? 'ИИ-тур' : 'AI Tour';
-async function openTour(): Promise<void> {
+const modelLabel=()=>getLang()==='uz'?'3D model':getLang()==='ru'?'3D-модель':'3D model';
+async function openModel() {
+  try {
+    const {openModelStudio}=await import('./model/studio');
+    const project=ctxProject();
+    openModelStudio(!!(project&&CFG?.owner),async(shots,tour)=>{
+      if(project!==ctxProject())throw Error('project');
+      const added=await (await import('./inbox')).addModelViews(shots);
+      SRC=await listSrc();
+      TOPLAM=null;selOut='';startOff=true;VID=null;CHAIN=null;
+      setBase(added[0].id);setMode('sahna');renderAll();
+      if(tour)await openTour(added.map(s=>s.id));
+    });
+  }catch{toast(tr('Render vaqtincha ishlamayapti'));}
+}
+async function openTour(preferred?: string[]): Promise<void> {
   const project = ctxProject();
   if (!project || !CFG?.owner || document.getElementById('ai-sayr')) return;
   try {
     const { openSayr } = await import('./sayr/dialog');
-    await openSayr(project, SRC);
+    await openSayr(project, SRC, preferred);
   } catch { toast(tr('Render vaqtincha ishlamayapti')); }
 }
 function renderHeader(): void {
@@ -166,6 +181,7 @@ function renderHeader(): void {
     xizmatlarNav('ren'),
     h('span', { class: 'sp' }),
     ...(SODDA ? [h('div', { class: 'rs-modes', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'rsMode' }, ...([['sahna', 'Sahna'], ['taxta', 'Taxta']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': MODE === k, 'data-mode': k, onclick: () => setMode(k) }, tr(n))))] : []),
+    h('button', {type:'button',class:'btn btn-sm',id:'ren-model',onclick:()=>void openModel()},ic('<path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/>'),modelLabel()),
     ...(CFG?.owner && ctxProject() ? [h('button', { type: 'button', class: 'btn btn-sm', id: 'ren-sayr', onclick: () => void openTour() }, ic(IC2.slides), tourName())] : []),
     ...(SODDA ? [sahnaBtn()] : []),
     // 08.12 (egasi: bitta Sozlamalar): til, tema va hisob — bitta tugma (ui/settings.ts)

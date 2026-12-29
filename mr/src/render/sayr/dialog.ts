@@ -19,7 +19,7 @@ const name = (s:Shot) => s.view==='custom' ? s.label : label(s.view);
 const taskName = (t:Task, items:Shot[]) => name(items[t.index])+(t.kind==='flight'?' → '+name(items[t.end]):'');
 const blocked = (codes:string[]) => codes.some(c=>c==='decode' || c==='format' || c==='duration');
 
-export async function openSayr(project:string, sources:RenderSrc[]) {
+export async function openSayr(project:string, sources:RenderSrc[], preferred?:string[]) {
   const [cfg,account] = await Promise.all([renderApi.config(), check(true)]);
   if (!canOpen(cfg.owner, project) || !account?.owner || document.getElementById('ai-sayr')) return;
   const el = h('dialog',{id:'ai-sayr','aria-label':tx('AI Sayr','AI Tour','ИИ-тур')});
@@ -46,7 +46,9 @@ export async function openSayr(project:string, sources:RenderSrc[]) {
   if(!el.open) return;
   const title=result.title||tx('Render loyihasi','Render project','Проект визуализации');
   const revision=result.revision;
-  let all=result.items, selected=all.slice(0,5), focus=all[0];
+  const initial=preferred?.map(id=>result.items.find(s=>s.id==='src-'+id)).filter((s):s is Shot=>!!s);
+  const starting=initial?.length?initial:result.items.slice(0,5);
+  let all=result.items, selected=starting.slice(), focus=selected[0];
   let run:Journey|undefined;
   try {run=await Journey.restore(key,all,project,revision);}
   catch {el.close();throw Error('stale');}
@@ -201,7 +203,7 @@ export async function openSayr(project:string, sources:RenderSrc[]) {
     return box;
   }
   function viewData(){
-    return {ids:selected.map(s=>s.id),geo:run?.changed?undefined:result.geo};
+    return {ids:selected.map(s=>s.id),geo:run?.changed||selected.some(s=>s.view==='custom')?undefined:result.geo};
   }
   // Local playback is independent of the paid queue. Require the current route length.
   function localTour(){
@@ -269,7 +271,7 @@ export async function openSayr(project:string, sources:RenderSrc[]) {
     } else if(reset){
       foot.append(div('line',tx('Shu qurilmadagi sayr tanlovi tozalanadi. Serverdagi ishlar saqlanadi.','Reset this tour on this device? Server jobs are kept.','Сбросить тур на устройстве? Задания на сервере сохранятся.')),
         btn(tx('Bekor qilish','Cancel','Отмена'),()=>{reset=false;draw();}),
-        btn(tx('Yangidan boshlash','Start over','Начать заново'),()=>void action(()=>locked(async()=>{await run!.clear();run=undefined;selected=all.slice(0,5);focus=selected[0];raw=false;reset=false;}))));
+        btn(tx('Yangidan boshlash','Start over','Начать заново'),()=>void action(()=>locked(async()=>{await run!.clear();run=undefined;selected=starting.slice();focus=selected[0];raw=false;reset=false;}))));
     }else{
       foot.append(btn(tx('Yangi sayr','New tour','Новый тур'),()=>{reset=true;draw();}));
       const bad=run.tasks().find(t=>run!.state.records[taskKey(t)]?.failed);
