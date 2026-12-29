@@ -1,0 +1,1 @@
+export{n as cleanObj,r as loadModel,i as maxModelBytes}from"./load-C_C4LlQP.js";
