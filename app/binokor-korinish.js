@@ -74,7 +74,7 @@ function balcGeom(M, A, lv) { const L = A.levels[lv]; if (!L) return []; const i
   return M.el.filter(e => e.cat === 'balcony' && e.level === lv).map(e => { const g = L.walls.find(q => q.w.id === e.host && !q.w.arc); if (!g) return { e, bad: true };
     const c = V.add(g.a, V.mul(g.u, e.s)); let n = { x: -g.u.y, y: g.u.x }; if (inR(V.add(c, V.mul(n, (g.t || 300) / 2 + 300)))) n = V.mul(n, -1);
     const off = (g.t || 300) / 2, w = e.w || BAL.w, d = e.d || BAL.d, P0 = V.add(c, V.mul(n, off)), u = g.u;
-    const poly = [V.add(P0, V.mul(u, -w / 2)), V.add(P0, V.mul(u, w / 2)), V.add(V.add(P0, V.mul(u, w / 2)), V.mul(n, d)), V.add(V.add(P0, V.mul(u, -w / 2)), V.mul(n, d))];
+    const Q = e.P && e.P.map(([x, y]) => ({ x, y })), poly = Q ? [Q[0], Q[Q.length - 1], ...Q.slice(1, -1).reverse()] : [V.add(P0, V.mul(u, -w / 2)), V.add(P0, V.mul(u, w / 2)), V.add(V.add(P0, V.mul(u, w / 2)), V.mul(n, d)), V.add(V.add(P0, V.mul(u, -w / 2)), V.mul(n, d))]; // e.P — egilgan devordagi balkonning tayyor chizigʻi
     const door = L.openings.some(o => !o.bad && o.host === g && o.o.cat === 'door' && o.s1 > e.s - w / 2 && o.s0 < e.s + w / 2);
     return { e, g, n, u, w, d, poly, door, area: w * d / 1e6 }; }); }
 function detBalcony(push, B, Lv) { if (B.bad) return; const z1 = Lv.z, z0 = Lv.z - BAL.t, P = B.poly, id = B.e.id, lv = Lv.id, h = B.e.h || BAL.h, rail = B.e.rail || 'glass';
@@ -89,8 +89,9 @@ function detBalcony(push, B, Lv) { if (B.bad) return; const z1 = Lv.z, z0 = Lv.z
     if (rail === 'glass') { side(a, b, z1 + 60, z1 + h - 60, 'glassR'); for (let s = 0; s <= L0 - 30; s += Math.max(600, L0 / Math.max(1, Math.round(L0 / 1200)))) post(s); post(L0 - 30); }
     else { side(a, b, z1 + 80, z1 + 120, 'frame'); side(b, a, z1 + 80, z1 + 120, 'frame'); for (let s = 0; s <= L0 - 20; s += 120) { const p = V.add(a, V.mul(d, s)), q = V.add(p, V.mul(d, 18)); side(p, q, z1 + 80, z1 + h - 45, 'frame'); } } } }
 function balcPlan(M, A, lv, SX, SY, o) { const ink = '#141414'; return balcGeom(M, A, lv).filter(B => !B.bad).map(B => { const on = o.sel && o.sel.has && o.sel.has(B.e.id), P = B.poly, pts = Q => Q.map(p => SX(p.x).toFixed(1) + ',' + SY(p.y).toFixed(1)).join(' ');
-    const R = [V.add(P[0], V.mul(B.n, 0)), V.add(P[3], V.add(V.mul(B.n, -60), V.mul(B.u, 60))), V.add(P[2], V.add(V.mul(B.n, -60), V.mul(B.u, -60))), P[1]];
-    return `<polygon points="${pts(P)}" ${o.live ? `class="hit" data-id="${B.e.id}"` : ''} fill="${on ? 'rgba(229,102,143,.15)' : o.paper ? '#fff' : '#f4f3ef'}" stroke="${on ? '#e5668f' : ink}" stroke-width="${on ? 1.8 : 1}"/><polyline points="${pts([R[0], R[1], R[2], R[3]])}" fill="none" stroke="${ink}" stroke-width=".6"${B.e.rail === 'bar' ? '' : ' stroke-dasharray="4 2"'}/>` + (o.paper || VT_LBL(B, SX, SY) ? `<text x="${SX((P[0].x + P[2].x) / 2).toFixed(1)}" y="${(SY((P[0].y + P[2].y) / 2) + 3).toFixed(1)}" text-anchor="middle" font-size="${o.paper ? 7 : 9}" fill="#555">Balkon ${B.area.toFixed(1).replace('.', ',')} m²</text>` : ''); }).join(''); }
+    const ich = p => { const o = V.sub(V.mul(V.add(P[0], P[1]), .5), p), l = Math.hypot(o.x, o.y) || 1; return V.add(p, V.mul(o, 85 / l)); };
+    const R = B.e.P ? [P[0], ...P.slice(2).reverse().map(ich), P[1]] : [V.add(P[0], V.mul(B.n, 0)), V.add(P[3], V.add(V.mul(B.n, -60), V.mul(B.u, 60))), V.add(P[2], V.add(V.mul(B.n, -60), V.mul(B.u, -60))), P[1]];
+    return `<polygon points="${pts(P)}" ${o.live ? `class="hit" data-id="${B.e.id}"` : ''} fill="${on ? 'rgba(229,102,143,.15)' : o.paper ? '#fff' : '#f4f3ef'}" stroke="${on ? '#e5668f' : ink}" stroke-width="${on ? 1.8 : 1}"/><polyline points="${pts(R)}" fill="none" stroke="${ink}" stroke-width=".6"${B.e.rail === 'bar' ? '' : ' stroke-dasharray="4 2"'}/>` + (o.paper || VT_LBL(B, SX, SY) ? `<text x="${SX((P[0].x + P[2].x) / 2).toFixed(1)}" y="${(SY((P[0].y + P[2].y) / 2) + 3).toFixed(1)}" text-anchor="middle" font-size="${o.paper ? 7 : 9}" fill="#555">Balkon ${B.area.toFixed(1).replace('.', ',')} m²</text>` : ''); }).join(''); }
 const VT_LBL = () => true;
 
 function scene(M, A, opt) {
