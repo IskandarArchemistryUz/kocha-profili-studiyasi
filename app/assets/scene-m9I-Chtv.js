@@ -1,1 +1,0 @@
-export{a as Scene3D}from"./scene-4_BVXtig.js";

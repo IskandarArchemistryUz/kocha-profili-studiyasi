@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-Dny9-dC6.js";
