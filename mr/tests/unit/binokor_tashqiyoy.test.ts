@@ -152,3 +152,111 @@ describe('boshqa shakllar bilan', () => {
     expect(R(`const S = K.bosh(), b = (S, o) => BP.soz(S, o, BP.apply(S, o)); return [b(S, K.doira), b(S, K.oval), b(S, { a: 'tashqi', f: 'K', h: 2000 }), b(K.op(S, K.doira), K.togri)]`)).toEqual(['Bino doira shaklida', 'Bino oval shaklida', 'Koʻcha fasadi yoy boʻlib egildi', 'Tashqi devorlar yana toʻgʻri']);
   });
 });
+
+describe('butun binoning oʻlchami', () => {
+  const uz = (kod: string) => R(`const S = K.op(K.bosh(), ${kod}); return { q: TSD.shakl(S), B: BP.bino(S) }`);
+  it('doira yozilgan uzunlikdagi diametrga oʻtadi', () => {
+    const x = uz(`K.doira, { a: 'uzunlik', t: 'x', v: 26000 }`);
+    expect(x.q.t).toBe('doira');
+    yaqin(x.q.d, 26000, 3);
+  });
+  it('ovalda faqat shu yoʻnalish oʻzgaradi', () => {
+    const x = uz(`{ a: 'tashqi', t: 'oval', eni: 26000, boyi: 16000 }, { a: 'uzunlik', t: 'y', v: 18000 }`);
+    expect(x.q.t).toBe('oval');
+    yaqin(x.q.eni, 26000, 30);
+    yaqin(x.q.boyi, 18000, 30);
+  });
+  it('yoy tomonli binoda chetki oʻq suriladi, egilishi oʻzgarmaydi', () => {
+    const x = uz(`{ a: 'tashqi', f: 'K', h: 2400 }, { a: 'uzunlik', t: 'y', v: 15000 }`);
+    yaqin(x.B.yh - x.B.yl, 15000, 1);
+    yaqin(x.q.h.K, 2400, 20);
+  });
+});
+
+describe('rejada chizish va tortish', () => {
+  const o = `{ px: 20 }`;
+  it('doira markazidan tortiladi yoki radiusi yoziladi', () => {
+    const x = R(`const S = K.bosh(), b = TSD.boshla(S, 'doira', { x: 9100, y: 6050 }, ${o}); return { b, a: TSD.qur(S, b, { x: 9000, y: 16040 }, ${o}), y: TSD.qur(S, b, { x: 9000, y: 9000 }, { px: 20, son: [12500] }) }`);
+    expect([x.b.tur, x.b.x, x.b.y]).toEqual(['doira', 9000, 6000]); // markaziga yaqin bosilsa, unga yopishadi
+    expect(x.a.op).toEqual({ a: 'tashqi', t: 'doira', c: [9000, 6000], d: 20000 });
+    expect(x.y.op.d).toBe(25000);
+  });
+  it('oval eni va boʻyi bilan chiziladi', () => {
+    const x = R(`const S = K.bosh(), b = TSD.boshla(S, 'oval', { x: 9000, y: 6000 }, ${o}); return TSD.qur(S, b, { x: 22000, y: 14000 }, ${o})`);
+    expect([x.op.eni, x.op.boyi, x.matn]).toEqual([26000, 16000, '26 × 16 m']);
+  });
+  it('yoy: eng yaqin tomon koʻrsatkichdan oʻtadigan qilib egiladi, radiusi ham yoziladi', () => {
+    const x = R(`const S = K.bosh(), b = TSD.boshla(S, 'yoy', { x: 9000, y: 11800 }, ${o}), P = TSD.qur(S, b, { x: 9000, y: 14500 }, ${o}); return { b: [b.tur, b.f], op: P.op, r: TSD.qur(S, b, { x: 9000, y: 14500 }, { px: 20, son: [15000] }).op, h: TSD.egi(K.op(S, P.op), 'K').h }`);
+    expect(x.b).toEqual(['tomon', 'K']);
+    expect(x.op).toEqual({ a: 'tashqi', f: 'K', h: 2500 });
+    yaqin(x.h, 2500, 1);
+    expect(x.r).toEqual({ a: 'tashqi', f: 'K', R: 15000, z: 1 });
+  });
+  it('toʻgʻri chiziq ikki tomonni tutashtirsa, burchak qiya kesiladi; egilgan tomon bosilsa, toʻgʻrilanadi', () => {
+    const x = R(`const S = K.bosh(), b = TSD.boshla(S, 'togri', { x: 14000, y: 12000 }, ${o}), y = K.op(S, { a: 'tashqi', f: 'K', h: 2400 }), c = TSD.boshla(y, 'togri', { x: 9000, y: 14400 }, ${o}); return { b: b.tur, op: TSD.qur(S, b, { x: 18000, y: 9000 }, ${o}).op, c: c.tur, t: TSD.bor(K.op(y, TSD.qur(y, c, { x: 9000, y: 14400 }, ${o}).op)) }`);
+    expect(x.b).toBe('kesik');
+    expect(x.op).toEqual({ a: 'qiya', t: 'KO', x: 4000, y: 3000 });
+    expect([x.c, x.t]).toEqual(['togrila', false]);
+  });
+  it('tomonning oʻrtasidan tortiladi: doira butunlay kattalashadi, yoy egiladi', () => {
+    const x = R(`const S = K.bosh(), D = K.op(S, K.doira); return { d: TSD.tort(D, 'K', { x: 9000, y: 18800 }, ${o}), y: TSD.tort(S, 'O', { x: 20000, y: 6000 }, ${o}) }`);
+    expect(x.d.op).toEqual({ a: 'tashqi', t: 'doira', d: 26000 });
+    expect(x.y.op).toEqual({ a: 'tashqi', f: 'O', h: 2000 });
+  });
+  it('yoziladigan oʻlchamlari oʻz amalini beradi', () => {
+    const x = R(`const S = K.bosh(), y = K.op(S, { a: 'tashqi', f: 'K', h: -2000 }); return [TSD.olch(K.op(S, K.doira), 'K'), TSD.olch(y, 'K')].map(L => L.map(r => [r.n, r.v, r.T[0].op]))`);
+    expect(x[0]).toEqual([['Radiusi', Math.round(RD + 200), { a: 'tashqi', t: 'doira' }]]);
+    expect(x[1].map((r: any) => r[0])).toEqual(['Radiusi', 'Ichkariga egilishi']);
+    expect(x[1][1][1]).toBe(2000);
+  });
+});
+
+describe('kesimda', () => {
+  it('chegarasi yoylari bilan birga', () => {
+    const x = R(`const S = K.op(K.bosh(), K.doira); return [KS.chet(S, 'x'), KS.chet(S, 'y')]`);
+    yaqin(x[0][0], 9000 - RD, 60); yaqin(x[0][1], 9000 + RD, 60);
+    yaqin(x[1][0], 6000 - RD, 60); yaqin(x[1][1], 6000 + RD, 60);
+  });
+  it('kesilgan joyining eni shu yerdagi vatar', () => {
+    const x = R(`const S = K.op(K.bosh(), K.doira); return [TSD.boylab(S, 'x', 9000), TSD.boylab(S, 'x', 15000), TSD.boylab(S, 'x', 60000)]`), v = Math.sqrt(RD * RD - 36e6);
+    yaqin(x[0][1] - x[0][0], 2 * RD, 60);
+    yaqin(x[1][1] - x[1][0], 2 * v, 80);
+    expect(x[2]).toBeNull();
+  });
+});
+
+describe('tomi', () => {
+  const tom = (kod: string) => R(`const S = K.op(K.bosh(), ${kod}), X = QB.tom(S).P.flatMap(f => f.P); return { t: TM.tomi(S).t, el: TM.el(S).length, tash: X.filter(([x, z, y]) => !TSD.ichida(S, x, y, 700)).length, el2: TM.el(S).filter(e => TM.sabab(Object.assign({}, S, { tom: Object.assign({}, S.tom, { el: S.tom.el.filter(q => q !== e) }) }), e)).length }`);
+  it('tekis, foydalaniladigan va bogʻ tom konturdan chiqmaydi', () => {
+    for (const s of [`K.doira`, `K.oval`, `{ a: 'tashqi', f: 'K', h: 2400 }`, `{ a: 'tashqi', f: 'K', h: -3400 }`]) for (const t of ['tekis', 'teras', 'bog']) {
+      const x = tom(`${s}, { a: 'tom', t: '${t}' }`);
+      expect([s, t, x.t, x.tash, x.el2]).toEqual([s, t, t, 0, 0]);
+      if (t !== 'tekis') expect(x.el).toBeGreaterThan(3);
+    }
+  });
+  it('avval qoʻyilgan jihoz tashqarida qolmaydi', () => {
+    const x = tom(`{ a: 'tom', t: 'bog' }, { a: 'tashqi', f: 'K', h: -3400 }`);
+    expect([x.t, x.tash, x.el2]).toEqual(['bog', 0, 0]);
+  });
+  it('keng karniz ham egiladi', () => {
+    const x = R(`const S = K.op(K.bosh(), K.doira, { a: 'tom', t: 'tekis', p: { kar: 1200 } }); return Math.max(...QB.tom(S).P.flatMap(f => f.P).map(([x, z, y]) => Math.hypot(x - 9000, y - 6000)))`);
+    yaqin(x, RD + 200 + 1200, 120);
+  });
+  it('nishabli tom hali yoʻq: sababi aytiladi, avvalgisi tekis tomga almashadi', () => {
+    expect(R(`return K.xato(() => K.op(K.bosh(), K.doira, { a: 'tom', t: 'nishab' }))`)).toMatch(/nishabli tom hali/i);
+    const x = R(`const S = K.op(K.bosh(), { a: 'tom', t: 'nishab' }), T = K.op(S, K.doira); return { t: TM.tomi(T).t, s: BP.soz(S, K.doira, T) }`);
+    expect(x).toEqual({ t: 'tekis', s: 'Bino doira shaklida, tomi tekis boʻldi' });
+  });
+});
+
+describe('tayyor fasad', () => {
+  const uf = `{ a: 'fasadT', r: { uslub: 'artdeko' } }`;
+  it('egilgan devorga hali qoʻyilmaydi, sababi aytiladi', () => {
+    expect(R(`return K.xato(() => K.op(K.bosh(), K.doira, ${uf}))`)).toMatch(/tayyor fasad egilgan devorda hali ishlamaydi/i);
+    expect(R(`return K.xato(() => K.op(K.bosh(), ${uf}, K.doira))`)).toMatch(/^Avval tayyor fasadni oddiysiga qaytaring/);
+  });
+  it('deraza, balkon va vitrina har oraliqqa alohida qoʻyiladi', () => {
+    const x = R(`const S = K.op(K.bosh(), K.doira, { a: 'katak', f: 'K', q: [2, 5], o: [2, 2], k: 'balkon' }, { a: 'katak', f: 'K', q: [1, 1], o: [3, 3], k: 'vitrina' }), k = (l, q, o) => { const I = BP.fasInfo(S, 'K', l); return BP.katak(S, I, q, I.bays.find(b => b.o === o)).k; }; return [k('L2', 3, 2), k('L1', 1, 3)]`);
+    expect(x).toEqual(['balkon', 'vitrina']);
+  });
+});
