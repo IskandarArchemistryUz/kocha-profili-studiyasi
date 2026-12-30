@@ -17,6 +17,8 @@ const YOY = (() => {
   function eng(M, w, p) { const Y = aylana(M, w); if (!Y) { const g = BP.pos(M, w), d = V.sub(g.b, g.a), L = V.len(d), s = V.dot(V.sub(p, g.a), V.unit(d)), k = Math.max(0, Math.min(L, s)); return { s, d: V.len(V.sub(p, V.add(g.a, V.mul(V.unit(d), k)))) }; }
     const k = mod((Math.atan2(p.y - Y.c.y, p.x - Y.c.x) - Y.a0) * Math.sign(Y.sw)), K = Math.abs(Y.sw); return k <= K ? { s: k * Y.R, d: Math.abs(V.len(V.sub(p, Y.c)) - Y.R) } : k - K < PI2 - k ? { s: k * Y.R, d: V.len(V.sub(p, Y.b)) } : { s: (k - PI2) * Y.R, d: V.len(V.sub(p, Y.a)) }; }
   const bolagi = (M, w) => w.arc ? arcSegs(M, w) : [Object.assign({ w, s0arc: 0 }, wallGeom(M, w))];
+  // p nuqta w devorida turibdimi: yoyning oʻzida yoki uning 8° li tekis boʻlaklarida (radiusi katta yoyda boʻlak yoydan 15 sm gacha ichkarida yotadi, ichki devorlar shu boʻlakkacha boradi)
+  const tegadi = (M, w, p) => eng(M, w, p).d <= YAQIN || !!w.arc && bolagi(M, w).some(g => { const d = V.sub(p, g.a), s = Math.max(0, Math.min(g.L, V.dot(d, g.u))); return V.len(V.sub(d, V.mul(g.u, s))) <= YAQIN; });
   const uchU = (M, w, i) => { const g = bolagi(M, w); return g[i ? g.length - 1 : 0].u; }; // devor uchidagi yoʻnalishi
 
   /* ================= shakli ================= */
@@ -88,7 +90,7 @@ const YOY = (() => {
     return { L: uzun(M, h), P, T }; }
   // s atrofidagi boʻsh joy (chetidan 60 mm ichkarida): boshJoy va eshikJoy uchun
   function bosh(S, h, s, siz) { const Z = tosiqlar(S, h, siz), { L, P } = Z; let lo = P ? s - P / 2 : 200, hi = P ? s + P / 2 : L - 200; Z.T.forEach(([a, b, tur]) => { const z = tur === 'eshik' ? 40 : 0; (P ? [-P, 0, P] : [0]).forEach(k => { const c = (a + b) / 2 + k; if (c < s) lo = Math.max(lo, b + k + z); else hi = Math.min(hi, a + k - z); }); }); return { lo: lo + 60, hi: hi - 60, yuz: [lo, hi] }; }
-  const tutash = (M, h) => { const Y = bolagi(M, h), L = uzun(M, h), out = []; M.el.forEach(e => { if (e.cat !== 'wall' || e === h || e.level !== h.level || e.yoy && e.yoy === h.yoy) return; const g = BP.pos(M, e); [g.a, g.b].forEach((p, i) => { const z = eng(M, h, p); if (z.d > YAQIN || z.s < 50 || z.s > L - 50) return; const q = Y.find(b => z.s <= b.s0arc + b.L + 1) || Y[Y.length - 1]; out.push({ id: e.id, s: z.s, t: BP.qalin(e.type) / Math.max(.2, Math.abs(V.cross(uchU(M, e, i), q.u))) }); }); }); return out.sort((a, b) => a.s - b.s); };
+  const tutash = (M, h) => { const Y = bolagi(M, h), L = uzun(M, h), out = []; M.el.forEach(e => { if (e.cat !== 'wall' || e === h || e.level !== h.level || e.yoy && e.yoy === h.yoy) return; const g = BP.pos(M, e); [g.a, g.b].forEach((p, i) => { const z = eng(M, h, p); if (!tegadi(M, h, p) || z.s < 50 || z.s > L - 50) return; const q = Y.find(b => z.s <= b.s0arc + b.L + 1) || Y[Y.length - 1]; out.push({ id: e.id, s: z.s, t: BP.qalin(e.type) / Math.max(.2, Math.abs(V.cross(uchU(M, e, i), q.u))) }); }); }); return out.sort((a, b) => a.s - b.s); };
   // devorning ikki yonidagi nuqtalar: n tomonida (1) va teskarisida (−1), t — oʻqdan masofa
   const yonida = (M, w, z, t) => guruh(M, w).flatMap(k => boylab(M, k).map(q => V.add(q.p, V.mul(tikL(q.u), z * t))));
 
@@ -138,5 +140,5 @@ const YOY = (() => {
   // P ga eng yaqin joy h devor boshidan necha mm: halqada qoʻshni boʻlaklar ham hisobga kiradi, s0 ga qisqa tomondan sanaladi
   function yur(M, h, P, s0) { const W = guruh(M, h), i0 = W.findIndex(w => w.id === h.id); if (W.length < 2) return eng(M, h, P).s; const L = W.map(w => uzun(M, w)), B = L.reduce((s, v) => s + v, 0); let off = 0, e = null; for (let i = 0; i < W.length; i++) { const k = (i0 + i) % W.length, z = eng(M, W[k], P), s = off + Math.max(0, Math.min(L[k], z.s)); if (!e || z.d < e.d) e = { d: z.d, s }; off += L[k]; } return e.s + B * Math.round(((s0 == null ? L[i0] / 2 : s0) - e.s) / B); }
 
-  return { chetlari, qirqimli, ichida, silliq, egish, markaz, radius, yur, nuqtalar, qirq, xonasi, N, EGIL, NOM, soz, eshikJoyla, yigHamma, orta: yoyda, aylana, yoymi, halqami, guruh, shakl, joyi, uzun, eng, bolak: bolagi, uchU, orada, chiz, ozgar, yig, tosiqlar, bosh, tutash, yonida, ula, koch, sigmas, chetda };
+  return { chetlari, qirqimli, ichida, silliq, egish, markaz, radius, yur, nuqtalar, qirq, xonasi, N, EGIL, NOM, soz, eshikJoyla, yigHamma, orta: yoyda, aylana, yoymi, halqami, guruh, shakl, joyi, uzun, eng, bolak: bolagi, uchU, orada, chiz, ozgar, yig, tosiqlar, bosh, tegadi, tutash, yonida, ula, koch, sigmas, chetda };
 })();
