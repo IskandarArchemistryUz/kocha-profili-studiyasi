@@ -42,10 +42,20 @@ DOCS = [
          edition='2018 (kirill yozuvida, asl matn)', source='https://lex.uz', coverage='full'),
     dict(id='orq-1149', file='ORQ-1149.txt', doc='OʻRQ-1149', title='Shaharsozlik renovatsiyasi toʻgʻrisida (Qonun, 10.06.2026)',
          edition='10.06.2026 (kuchga kirish 12.12.2026)', source='https://lex.uz', coverage='full', unit='modda', start='all'),
+    # 24.12.2026: egasining normalar papkasidan. Band raqami nuqtali («3.1.1.») — unit='nuqta'
+    dict(id='qmq-2.01.03-19', file='QMQ-2.01.03-19.txt', doc='QMQ 2.01.03-19', title='Сейсмик ҳудудларда қурилиш',
+         edition='2019 (kirill yozuvida, asl matn)', source='PDF (normalar papkasi)', coverage='bandlar va jadvallar; ilovalar yoʻq', unit='nuqta', pdf=True),
+    dict(id='shnq-2.01.02-04', file='ShNQ-2.01.02-04.txt', doc='ShNQ 2.01.02-04', title='Бино ва иншоотларнинг ёнғин хавфсизлиги',
+         edition='2004 (kirill yozuvida, skanerlangan asl matn). Keyingi oʻzgartirishlar (28-son 22.01.2020, 01/2-11, 01/2-19) KIRITILMAGAN', source='PDF (normalar papkasi)', coverage='bandlar; 3.8 — eski tahrir, 6.19¹ yoʻq', unit='nuqta', pdf=True),
+    dict(id='shnq-2.01.06-25', file='ShNQ-2.01.06-25.txt', doc='ShNQ 2.01.06-25', title='Seysmik hududlarda baland binolarni loyihalash',
+         edition='2025 (hisob raqami 375, 01/2-38 buyrugʻi, 15.08.2025)', source='PDF (normalar papkasi)', coverage='full', pdf=True),
     dict(id='vm-101-2011', file='VM-101-2011.txt', doc='VM 101-son qarori (04.04.2011)', title='Дафн этиш жойларини сақлаш … низом (1-илова)',
          edition='amaldagi tahrir (VM 153, 04.04.2022 bilan)', source='https://lex.uz/acts/1763518', coverage='partial (1-ilova, 50-band)', sparse=True),
 ]
 CLAUSE = re.compile(r'^(\d+)\.\s+(\S.*)$')
+NUQTA = re.compile(r'^(\d+\.\d+(?:\.\d+)?)(?:\*?\.\s+(?=\S)|\s+(?=[А-ЯЎҚҒҲ][а-яўқғҳ]))(.*)$')
+TABLE_N = re.compile(r'(?:^|\s)(\d+\.\d+)-?\s?(?:жадвал|jadval)$')
+BET = re.compile(r'^(ҚМҚ|ШНҚ) \d[\d.\-]+ \d+-?\s?бет$')
 MODDA = re.compile(r'^(\d+)-modda\.\s*(.*)$')
 HEAD = re.compile(r'^(\d+¹?-(bob|боб)\.|\d+-§\.)', re.I)
 ANNEX = re.compile(r'^(?:(\d+)-)?(ILOVA|ИЛОВА)$', re.I)
@@ -126,6 +136,25 @@ def parse(text: str, sparse: bool, unit: str = 'band', start_all: bool = False):
     return out, tables, {k: '\n'.join(v) for k, v in annexes.items() if v}
 
 
+def parse_nuqta(text: str):
+    """«3.1.1. matn» raqamlash. Band raqami oldingisidan katta va shu bobda yoki keyingisida boʻlsa — yangi band; aks holda matn ichidagi raqam."""
+    clauses, tables, cur, prev = {}, {}, None, (0,)
+    for l in (re.sub(r' {3,}', '  ', x.strip()) for x in text.splitlines()):
+        if not l or BET.match(l):
+            continue
+        m = NUQTA.match(l)
+        if m:
+            k = tuple(int(x) for x in m.group(1).split('.'))
+            if k > prev and k[0] <= prev[0] + 2 and (len(k) == 3 or k[0] > prev[0] or k[1] <= prev[1] + 3):
+                cur = clauses.setdefault(m.group(1), {'text': []}); prev = k
+        t = TABLE_N.search(l)
+        if t and cur is not None:
+            tables.setdefault(t.group(1), next(k for k, v in clauses.items() if v is cur))
+        if cur is not None:
+            cur['text'].append(l)
+    return {k: {'text': '\n'.join(v['text'])} for k, v in clauses.items()}, tables, {}
+
+
 def main(src: str) -> None:
     res = []
     for d in DOCS:
@@ -134,7 +163,9 @@ def main(src: str) -> None:
             print('yoʻq:', p); continue
         txt = p.read_text(encoding='utf-8')
         if d.get('pdf'): txt = unwrap(txt)
-        cl, tb, an = parse(txt, d.get('sparse', False), d.get('unit', 'band'), d.get('start') == 'all')
+        if d.get('unit') == 'nuqta':
+            cl, tb, an = parse_nuqta(p.read_text(encoding='utf-8'))
+        else: cl, tb, an = parse(txt, d.get('sparse', False), d.get('unit', 'band'), d.get('start') == 'all')
         meta = {k: v for k, v in d.items() if k not in ('file', 'sparse', 'pdf', 'start')}
         res.append({**meta, 'clauses': cl, 'tables': tb, 'annexes': an})
         print(f"{d['doc']}: {len(cl)} band, {len(tb)} jadval, {len(an)} ilova")

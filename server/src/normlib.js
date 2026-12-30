@@ -45,6 +45,14 @@ export function lookup(doc, clause, lib = loadLib()) {
   const p = parseClause(clause);
   const meta = { doc: d.doc, title: d.title, edition: d.edition, source: d.source, coverage: d.coverage };
   if (!p) return { found: false, reason: 'bad_clause', ...meta };
+  // nuqtali raqamlash («3.1.1», «3.1-jadval»): parseClause buni yuqori indeks deb oʻqiydi, shuning uchun avval aynan qidiramiz
+  if (d.unit === 'nuqta') {
+    const m = String(clause).match(/(\d+(?:\.\d+)+)\s*-?\s*(jadval|жадвал)?/), k = m && (m[2] ? d.tables?.[m[1]] : m[1]), c = k && d.clauses[k];
+    if (!c) return { found: false, reason: 'not_in_library', ...meta };
+    // jadval — oʻz sarlavhasidan boshlab: band matni uzun boʻlsa, jadval izohlari kesilib qolmasin
+    const h = m[2] ? c.text.search(new RegExp(`(^|\\n)[^\\n]*${m[1].replace('.', '\\.')}-?\\s?(жадвал|jadval)(?=\\n|$)`)) : -1, t = h > 0 ? c.text.slice(h).trim() : c.text;
+    return { found: true, ...meta, clause: m[2] ? `${m[1]}-jadval (${k}-band)` : `${k}-band`, text: t.length > MAX_TEXT ? t.slice(0, MAX_TEXT) + ' …' : t, amend: [] };
+  }
   const cap = (t) => (t.length > MAX_TEXT ? t.slice(0, MAX_TEXT) + ' …' : t);
   if (p.kind === 'annex') {
     const t = d.annexes?.[p.key];

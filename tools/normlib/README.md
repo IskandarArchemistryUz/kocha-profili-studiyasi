@@ -22,7 +22,11 @@ python3 tools/normlib/build_norms.py tools/normlib/src
 | ShNQ 2.04.15-23 «Фотоэлектрик станциялар (тизимлар)» | PDF matni (`_txt`), kirill | 107 band, 6 ilova (2–3-ilovalar — Toshkent uchun hisob misoli) |
 | VMQ № 1050 (26.12.2018) | lex.uz .doc, kirill | 56 band |
 | OʻRQ-1149 (Shaharsozlik renovatsiyasi toʻgʻrisida) | lex.uz .doc | 61 modda |
+| QMQ 2.01.03-19 | PDF matni, kirill, nuqtali raqamlash | 318 band, 26 jadval; ilovalar yoʻq |
+| ShNQ 2.01.02-04 | PDF matni (skaner), kirill, faqat oʻzbekcha qism | 122 band; 2020–2026-yil oʻzgartirishlari kiritilmagan |
+| ShNQ 2.01.06-25 | PDF matni | 558 band, 23 jadval |
 | VM 101 (04.04.2011), 1-ilova | loyiha hujjati | 50-band |
 
 Matn oʻzgartirilmaydi. PDF matnida qatorlar xatboshiga yigʻiladi (`unwrap`); jadvallar qator boʻyicha (`|` bilan).
 Yangi hujjat: matnni `src/` ga qoʻying, `build_norms.py` dagi `DOCS` roʻyxatiga yozing, skriptni ishga tushiring, `server/test/normlib.test.js` ga uzluksizlik tekshiruvini qoʻshing.
+Kutubxona oʻzgargach: `cd mr && npx vitest run tests/unit/norma_manba.test.ts` — qoidalar tayangan bandlar joyidami. CI bu sinovni faqat `mr/` yoki `app/` oʻzgarganda ishga tushiradi.

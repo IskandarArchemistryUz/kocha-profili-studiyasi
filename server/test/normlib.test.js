@@ -19,7 +19,7 @@ describe('band matnlari kutubxonasi', () => {
     expect(lookup('VM 101-son qarori (04.04.2011)', '1-ilova, 50-band').text).toContain('СҲЗ');
   });
   it('kutubxonada yoʻq — found: false', () => {
-    expect(lookup('QMQ 2.01.03-19', '5')).toMatchObject({ found: false, reason: 'doc_not_in_library' });
+    expect(lookup('QMQ 2.04.03-19', '5')).toMatchObject({ found: false, reason: 'doc_not_in_library' });
     expect(lookup('SHNQ 2.05.07-24', '107')).toMatchObject({ found: false, reason: 'not_in_library' });   // oʻz kuchini yoʻqotgan
   });
   it('13.11: normalar papkasidan qoʻshilgan hujjatlar — uzluksiz', () => {
@@ -46,6 +46,18 @@ describe('band matnlari kutubxonasi', () => {
     expect(lookup('ShNQ 2.03.10-24', '7-ilova').found).toBe(true);
     expect(lookup('ShNQ 2.04.15-23', '93').text).toContain('Кйўқ');
     expect(lookup('ShNQ 2.04.15-23', '2-ilova').text).toContain('1 684');
+  });
+  it('24.12: nuqtali raqamlash — QMQ 2.01.03-19, ShNQ 2.01.02-04; ShNQ 2.01.06-25 uzluksiz', () => {
+    expect(lookup('QMQ 2.01.03-19', '3.7.2-band').text).toContain('3.1-жадвалда келтирилган ўлчамлардан ошмаслиги керак');
+    const t = lookup('QMQ 2.01.03-19', '3.1-jadval');
+    expect(t.clause).toBe('3.1-jadval (3.1.1-band)');
+    expect(t.text).toMatch(/80\(20\)\s+65\(16\)\s+50\(12\)\s+12\(3\)\s+9\(2\)/);
+    expect(t.text).toContain('ҳал қилувчиси қаватлар сони');   // 9-izoh kesilib qolmagan
+    expect(lookup('ShNQ 2.01.02-04', '6.16').found).toBe(true);
+    expect(lookup('ShNQ 2.01.02-04', '6.191')).toMatchObject({ found: false, reason: 'not_in_library' });   // 01/2-11 matni qoʻshilmagan
+    const nums = Object.keys(findDoc('ShNQ 2.01.06-25').clauses).map(Number);
+    expect(Math.max(...nums)).toBe(nums.length); expect(nums.length).toBe(558);
+    expect(lookup('ShNQ 2.01.06-25', '5-jadval').text).toContain('BBS = 1');
   });
   it('band yozuvini ajratish', () => {
     expect(parseClause('86')).toMatchObject({ kind: 'clause', key: '86' });
