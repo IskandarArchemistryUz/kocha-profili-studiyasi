@@ -3,6 +3,9 @@
  * Chiziqlar chorraha ichida chizilmaydi; asosiy koʻchalarda chorraha oldida piyoda oʻtish joyi (zebra).
  * Kenglik va qator soni OSM teglaridan (lanes, oneway, sidewalk); yoʻq boʻlsa — koʻcha toifasi boʻyicha taxmin.
  */
+import { applyRounds, fillPolys, roundLayout } from './roundRoads';
+import { streetEdges } from './edgeRoads';
+import type { EndShape } from '../core/streetends';
 import type { XY } from '../core/geo';
 import type { HeightFn } from './context3d';
 import { insideRings } from './fog';
@@ -57,27 +60,42 @@ export const OSM_CURB_R = 6;
 /** yoy boʻlaklari soni — sahna yengil boʻlsin */
 const ARC_SEG = 6;
 const cross = (a: XY, b: XY) => a[0] * b[1] - a[1] * b[0];
+interface OsmFillet { p: XY; c: XY; arc: XY[]; major: boolean; o: XY; R: number; swA: number; swB: number }
 
 /**
  * OSM tugunlaridagi bordyur yoylari. Har tugunda yoʻnalishlar burchak boʻyicha saralanadi; qoʻshni ikki yoʻnalish orasi 20°–170° boʻlsa
  * (chorrahaning botiq burchagi yoki burilishning ichki tomoni) — ikkala qatnov cheti chizigʻiga urinuvchi R radiusli yoy. Yoy uchlari
- * boʻlakning yarmidan oshsa, R kichraytiriladi (0,6 baravardan, 3 marta), sigʻmasa — yoy qoʻyilmaydi.
+ * keyingi burilish yoki chorrahagacha boʻlgan masofaning yarmidan oshsa, R kichraytiriladi.
  * c — qatnov chetlari kesishgan burchak nuqtasi, arc — urinish nuqtalari orasidagi yoy (c dan yelpigʻich bilan toʻldiriladi).
  */
-export function osmFillets(list: StreetIn[], R0 = OSM_CURB_R): { c: XY; arc: XY[]; major: boolean; o: XY; R: number }[] {
-  type Arm = { u: XY; a: number; r: number; L: number; major: boolean };
+export function osmFillets(list: StreetIn[], R0 = OSM_CURB_R): OsmFillet[] {
+  type Arm = { u: XY; a: number; r: number; L: number; major: boolean; to: string; sw: number };
   const nodes = new Map<string, { p: XY; arms: Arm[] }>();
   for (const s of list) {
     if (FOOT.test(s.cls)) continue;
-    const r = s.w / 2, major = MAJOR.test(s.cls);
+    const r = s.w / 2, major = MAJOR.test(s.cls), sw = sidewalkW(s.cls);
     s.pts.forEach((p, i) => {
       const add = (q: XY) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy); if (L < 0.5) return;
-        const k = key(p), e = nodes.get(k) || { p, arms: [] }; e.arms.push({ u: [dx / L, dy / L], a: Math.atan2(dy, dx), r, L, major }); nodes.set(k, e); };
+        const k = key(p), e = nodes.get(k) || { p, arms: [] }; e.arms.push({ u: [dx / L, dy / L], a: Math.atan2(dy, dx), r, L, major, to: key(q), sw }); nodes.set(k, e); };
       if (i > 0) add(s.pts[i - 1]); if (i < s.pts.length - 1) add(s.pts[i + 1]);
     });
   }
-  const out: { c: XY; arc: XY[]; major: boolean; o: XY; R: number }[] = [];
+  const out: OsmFillet[] = [];
   const MIN = 20 * Math.PI / 180, MAX = 170 * Math.PI / 180;
+  // OSM yoʻli bir nechta yozuvga boʻlingan yoki har 2 m da nuqta qoʻshilgan boʻlishi mumkin.
+  // Faqat eni va yoʻnalishi saqlangan ikki qoʻlli tugundan davom etamiz.
+  const reach = (arm: Arm, need: number) => {
+    let L = arm.L, next = arm.to;
+    while (L < need) {
+      const at = nodes.get(next);
+      if (!at || at.arms.length !== 2) break;
+      const fwd = at.arms.find(x => x.u[0] * arm.u[0] + x.u[1] * arm.u[1] > 0.996);
+      if (!fwd || Math.abs(fwd.r - arm.r) > 0.1) break;
+      L += fwd.L;
+      next = fwd.to;
+    }
+    return L;
+  };
   for (const { p, arms } of nodes.values()) {
     if (arms.length < 2) continue;
     arms.sort((x, y) => x.a - y.a);
@@ -90,14 +108,15 @@ export function osmFillets(list: StreetIn[], R0 = OSM_CURB_R): { c: XY; arc: XY[
       // p + n1·a1 + t·u1 = p + n2·a2 + s·u2
       const sol = (a1: number, a2: number) => { const d: XY = [n2[0] * a2 - n1[0] * a1, n2[1] * a2 - n1[1] * a1]; return { t: cross(d, B.u) / c0, s: cross(d, A.u) / c0 }; };
       const k0 = sol(A.r, B.r), C: XY = [p[0] + n1[0] * A.r + A.u[0] * k0.t, p[1] + n1[1] * A.r + A.u[1] * k0.t];
-      let R = R0, k = sol(A.r + R, B.r + R);
-      for (let g = 0; g < 3 && (k.t > A.L / 2 || k.s > B.L / 2); g++) { R *= 0.6; k = sol(A.r + R, B.r + R); }
-      if (k.t > A.L / 2 || k.s > B.L / 2 || k.t <= 0 || k.s <= 0 || R < 1) continue;
+      const tan = Math.tan(th / 2), tau = R0 / tan;
+      const room = Math.min(reach(A, 2 * (k0.t + tau)) / 2 - k0.t, reach(B, 2 * (k0.s + tau)) / 2 - k0.s);
+      const R = Math.min(R0, room * tan), k = sol(A.r + R, B.r + R);
+      if (k.t <= 0 || k.s <= 0 || R < 1) continue;
       const O: XY = [p[0] + n1[0] * (A.r + R) + A.u[0] * k.t, p[1] + n1[1] * (A.r + R) + A.u[1] * k.t];
       const a0 = Math.atan2(-n1[1], -n1[0]); let da = Math.atan2(-n2[1], -n2[0]) - a0;
       while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
       const arc: XY[] = []; for (let j = 0; j <= ARC_SEG; j++) { const a = a0 + da * j / ARC_SEG; arc.push([O[0] + Math.cos(a) * R, O[1] + Math.sin(a) * R]); }
-      out.push({ c: C, arc, major: A.major && B.major, o: O, R });
+      out.push({ p, c: C, arc, major: A.major && B.major, o: O, R, swA: A.sw, swB: B.sw });
     }
   }
   return out;
@@ -169,7 +188,7 @@ export function streetsGeo(list: StreetIn[], H: HeightFn, curbR = OSM_CURB_R): S
 
 /* ---------- loyiha koʻchalari (profil boʻyicha) ---------- */
 import type { Part } from '../core/profiles';
-import { corridorUnion, cutCorridors, discRing, open, offsetLine } from '../core/corridor';
+import { close, safeUnion, corridorUnion, cutCorridors, discRing, open, offsetLine } from '../core/corridor';
 import type { MultiPolygon } from 'polygon-clipping';
 import { ShapeUtils, Vector2 } from 'three';
 export { offsetLine };
@@ -194,7 +213,7 @@ export function inRings(p: XY, rings: XY[][]): boolean {
   return ins;
 }
 /** Siniq chiziqni halqalar bilan kesish: faqat ichidagi boʻlaklar qoladi (06.11: qizil chiziq sahnada faqat uchastka ichida) */
-export function clipLineToRings(line: XY[], rings: XY[][]): XY[][] {
+export function clipLineToRings(line: XY[], rings: XY[][], outside = false): XY[][] {
   const out: XY[][] = []; let cur: XY[] = [];
   const flush = () => { if (cur.length >= 2) out.push(cur); cur = []; };
   for (let i = 1; i < line.length; i++) {
@@ -210,7 +229,7 @@ export function clipLineToRings(line: XY[], rings: XY[][]): XY[][] {
     for (let j = 1; j < ts.length; j++) {
       const t0 = ts[j - 1], t1 = ts[j]; if (t1 - t0 < 1e-9) continue;
       const P = (t: number): XY => [a[0] + dx * t, a[1] + dy * t], m = P((t0 + t1) / 2);
-      if (inRings(m, rings)) { const p0 = P(t0); if (!cur.length) cur.push(p0); else { const q = cur[cur.length - 1]; if (Math.hypot(q[0] - p0[0], q[1] - p0[1]) > 1e-6) { flush(); cur.push(p0); } } cur.push(P(t1)); }
+      if (inRings(m, rings) !== outside) { const p0 = P(t0); if (!cur.length) cur.push(p0); else { const q = cur[cur.length - 1]; if (Math.hypot(q[0] - p0[0], q[1] - p0[1]) > 1e-6) { flush(); cur.push(p0); } } cur.push(P(t1)); }
       else flush();
     }
   }
@@ -286,15 +305,19 @@ export function curbFillets(end: XY, prev: XY, eL: number, eR: number, tg: RoadT
     const sg = Math.sign((C[0] - X[0]) * v[0] + (C[1] - X[1]) * v[1]) || 1, w2: XY = [v[0] * sg, v[1] * sg];   // yoʻl cheti boʻylab, oʻqdan uzoqlashib
     const cos = back[0] * w2[0] + back[1] * w2[1], th = Math.acos(Math.max(-1, Math.min(1, cos)));
     if (th < 0.3 || th > Math.PI - 0.3) continue;
-    const t = Math.min(Math.max(14, R * 1.6), R / Math.tan(th / 2)), bis: XY = [back[0] + w2[0], back[1] + w2[1]], bl = Math.hypot(bis[0], bis[1]) || 1;
-    const O: XY = [C[0] + bis[0] / bl * R / Math.sin(th / 2), C[1] + bis[1] / bl * R / Math.sin(th / 2)];
+    const room = (C[0] - prev[0]) * u[0] + (C[1] - prev[1]) * u[1];
+    const tan = Math.tan(th / 2), t = Math.min(room, Math.max(14, R * 1.6), R / tan);
+    if (t < 0.1) continue;
+    // Urinma qisqarganda radius ham qisqaradi, aks holda yoy uchida tish hosil boʻladi.
+    const radius = t * tan, bis: XY = [back[0] + w2[0], back[1] + w2[1]], bl = Math.hypot(bis[0], bis[1]) || 1;
+    const O: XY = [C[0] + bis[0] / bl * radius / Math.sin(th / 2), C[1] + bis[1] / bl * radius / Math.sin(th / 2)];
     const T1: XY = [C[0] + back[0] * t, C[1] + back[1] * t], T2: XY = [C[0] + w2[0] * t, C[1] + w2[1] * t];
     // 06.11: yoy yoʻl cheti boʻylab yoʻlning oʻzi tugagan joydan nariga chiqmasin (qisqa boʻlak / tugaydigan yoʻl — «tikan» chiqardi)
     if (lineDist(T2, tg.pts) > tg.w / 2 + 0.6) continue;
     let a1 = Math.atan2(T2[1] - O[1], T2[0] - O[0]), a2 = Math.atan2(T1[1] - O[1], T1[0] - O[0]);
     if (a2 - a1 > Math.PI) a2 -= 2 * Math.PI; if (a1 - a2 > Math.PI) a2 += 2 * Math.PI;
     const poly: XY[] = [C, T2];
-    for (let k = 1; k < 8; k++) { const ang = a1 + (a2 - a1) * k / 8; poly.push([O[0] + Math.cos(ang) * R, O[1] + Math.sin(ang) * R]); }
+    for (let k = 1; k < 8; k++) { const ang = a1 + (a2 - a1) * k / 8; poly.push([O[0] + Math.cos(ang) * radius, O[1] + Math.sin(ang) * radius]); }
     poly.push(T1); out.push(poly);
   }
   return out;
@@ -354,8 +377,9 @@ export function splitAtJunctions(list: ProjStreet[]): ProjStreet[] {
 export const NODE_END_TOL = 3;
 /** Uchni boshqa yoʻl oʻqigacha choʻzish: oʻsha yoʻl yarim kengligi (qizil chiziqgacha) + shu zaxira, m — ANDOZA */
 export const NODE_EXT = 3;
-/** Mavjud (OSM) yoʻl tuguni atrofida chorraha uchun olinadigan yoʻl boʻlagi uzunligi, m */
-const VIRT_L = 30;
+/** Mavjud yoʻl boʻylab hisoblanadigan eng uzoq masofa, m. 40 m li qiya
+ * kirishda burchakning oʻzi tugundan 30 m nariga tushishi mumkin. */
+const VIRT_L = 60;
 const halfOf = (s: ProjStreet) => s.parts.reduce((a, p) => a + p.w, 0) / 2;
 const dist = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /** nur (p + u·t) va segment (a + (b − a)·s) kesishmasi; sin — burchak sinusi */
@@ -387,13 +411,31 @@ function virtStubs(node: XY, tg: RoadTarget[]): { axis: XY[]; t: RoadTarget }[] 
     const pr = projOn(node, r.pts); if (pr.d > 0.5) continue;
     for (const fw of [true, false]) {
       const ax: XY[] = [node]; let acc = 0, cur = node;
-      const idx = fw ? Array.from({ length: r.pts.length - pr.i - 1 }, (_, k) => pr.i + 1 + k) : Array.from({ length: pr.i + 1 }, (_, k) => pr.i - k);
-      for (const k of idx) {
-        const nx = r.pts[k], L0 = dist(cur, nx); if (L0 < 1e-6) continue;
+      // OSM yozuvi tugagani koʻcha tugaganini bildirmaydi. Xuddi shu enli, bir
+      // yoʻnalishdagi keyingi boʻlakka oʻtamiz. Burilish yoki ayrida toʻxtaymiz.
+      let road = r, step = fw ? 1 : -1, k = fw ? pr.i + 1 : pr.i;
+      while (acc < VIRT_L) {
+        if (k < 0 || k >= road.pts.length) {
+          if (!acc) break;
+          const next = tg.filter(o => o !== road && !outBB(cur, o) && o.pts.some(p => dist(cur, p) <= 0.05));
+          if (next.length !== 1 || Math.abs(next[0].w - r.w) > 0.2 || Math.abs(next[0].sw - r.sw) > 0.1) break;
+          road = next[0];
+          if (dist(road.pts[0], cur) <= 0.05) { k = 1; step = 1; }
+          else if (dist(road.pts[road.pts.length - 1], cur) <= 0.05) { k = road.pts.length - 2; step = -1; }
+          else break;
+          if (k < 0 || k >= road.pts.length || dist(cur, road.pts[k]) < 0.05) break;
+        }
+        const nx = road.pts[k]; k += step;
+        const L0 = dist(cur, nx); if (L0 < 1e-6) continue;
+        if (acc > 0.05) {
+          const first = ax[1], dot = (first[0] - node[0]) * (nx[0] - cur[0]) + (first[1] - node[1]) * (nx[1] - cur[1]);
+          if (dot < 0.996 * dist(first, node) * L0) break;
+        }
         if (acc + L0 >= VIRT_L) { const t = (VIRT_L - acc) / L0; ax.push([cur[0] + (nx[0] - cur[0]) * t, cur[1] + (nx[1] - cur[1]) * t]); acc = VIRT_L; break; }
         ax.push(nx); acc += L0; cur = nx;
       }
       if (acc < 3 || ax.length < 2) continue;
+      while (ax.length > 2 && dist(ax[1], node) < 0.5) ax.splice(1, 1);
       const dl = dist(ax[1], node), dir: XY = [(ax[1][0] - node[0]) / dl, (ax[1][1] - node[1]) / dl];
       if (out.some(o => o.dir[0] * dir[0] + o.dir[1] * dir[1] > Math.cos(15 * Math.PI / 180))) continue;
       out.push({ axis: ax, t: r, dir });
@@ -463,7 +505,22 @@ export function buildNet(list0: ProjStreet[], osm: RoadTarget[]): { list: ProjSt
     // tugun burilish boʻgʻini yoki uchga yaqin (≤ yarim kenglik / 1 m) — oʻsha boʻgʻin
     let q = B.q;
     if (B.j >= 0) { const o = S[B.j], h = Math.max(1, Math.min(halfOf(o), 6)); const v = o.axis.find(z => dist(z, q) <= h && (z === o.axis[0] || z === o.axis[o.axis.length - 1] ? dist(z, q) <= 1 : true)); if (v) q = v; }
-    else for (const r of osm) { const v = r.pts.find(z => dist(z, q) <= 2); if (v) { q = v; break; } }
+    else {
+      // Eng yaqin haqiqiy tugun. Toʻgʻri yoʻldagi yordamchi nuqta oʻqni chetga tortmasin.
+      let nearest = 2;
+      for (const r of osm) {
+        if (outBB(B.q, r)) continue;
+        for (let i = 0; i < r.pts.length; i++) {
+          const v = r.pts[i], d = dist(v, B.q);
+          if (d > nearest) continue;
+          if (i > 0 && i + 1 < r.pts.length && d > 0.05) {
+            const a = r.pts[i - 1], b = r.pts[i + 1];
+            if ((v[0] - a[0]) * (b[0] - v[0]) + (v[1] - a[1]) * (b[1] - v[1]) >= 0.996 * dist(a, v) * dist(v, b)) continue;
+          }
+          q = v; nearest = d;
+        }
+      }
+    }
     setP(e, q);
     if (B.j >= 0) insertVertex(S[B.j].axis, q);
   }
@@ -473,7 +530,8 @@ export function buildNet(list0: ProjStreet[], osm: RoadTarget[]): { list: ProjSt
     for (let i = 1; i < A.length; i++) for (let j = 1; j < Bx.length; j++) {
       const dl = dist(A[i - 1], A[i]); if (dl < 1e-6) continue;
       const r = raySeg(A[i - 1], [(A[i][0] - A[i - 1][0]) / dl, (A[i][1] - A[i - 1][1]) / dl], Bx[j - 1], Bx[j]);
-      if (!r || r.t <= 1e-6 || r.t >= dl - 1e-6 || r.s <= 1e-6 || r.s >= 1 - 1e-6) continue;
+      // X aynan bitta koʻchaning oraliq nuqtasiga tushsa ham ikkinchisi boʻlinadi.
+      if (!r || r.t < -1e-6 || r.t > dl + 1e-6 || r.s < -1e-6 || r.s > 1 + 1e-6) continue;
       add.push([0, [A[i - 1][0] + (A[i][0] - A[i - 1][0]) * r.t / dl, A[i - 1][1] + (A[i][1] - A[i - 1][1]) * r.t / dl]]);
     }
     for (const [, q] of add) { insertVertex(A, q); insertVertex(Bx, q); }
@@ -590,7 +648,7 @@ function streetLayout(list0: ProjStreet[], osm: StreetIn[], R0: number, q?: Buf)
      tekshirish katta uchastkada sahnani daqiqalab qotirardi). Har yoʻlda qamrov qutisi — uzoq nuqtalar darhol oʻtkaziladi. */
   let X0 = Infinity, Y0 = Infinity, X1 = -Infinity, Y1 = -Infinity, hm = 0;
   for (const s of list0) { hm = Math.max(hm, half(s)); for (const p of s.axis) { if (p[0] < X0) X0 = p[0]; if (p[1] < Y0) Y0 = p[1]; if (p[0] > X1) X1 = p[0]; if (p[1] > Y1) Y1 = p[1]; } }
-  hm += NODE_EXT;
+  hm = Math.max(hm + NODE_EXT, VIRT_L);
   const osmT = asTargets(osm).map(withBB).filter(r => !(r.bb![2] < X0 - hm || r.bb![0] > X1 + hm || r.bb![3] < Y0 - hm || r.bb![1] > Y1 + hm));
   const net = buildNet(list0, osmT), list = net.list;
   const own = new Map(list.map(o => [o, withBB({ pts: o.axis, w: asph(o), sw: half(o) - asph(o) / 2 })]));
@@ -610,7 +668,8 @@ function streetLayout(list0: ProjStreet[], osm: StreetIn[], R0: number, q?: Buf)
      (ShNQ 2.07.01-23, 341-band: trotuar va ajratuvchi chetidan ≥ 15 m, rekonstruksiyada 5 m gacha); trotuar burchakdan aylanib
      qizil chiziq burchagigacha; yashil tasma, velo, parkovka va daraxtlar yoy boshlanishidan oldin tugaydi; ajratuvchi kesishgan
      qatnovlar chetida yumaloq uch bilan tugaydi. Faqat ≥ 2 loyiha koʻchasi uchi uchrashgan tugunda (T — oʻrtaga ulangan — avvalgidek). */
-  interface JEnd { s: ProjStreet; k: 0 | 1; e: XY; o: XY; n: XY; sg: number; cmin: number; cmax: number; bd: number; sCw: number; sCcw: number; sCore: number; jc?: XY }
+  type Demand = { offset: number; tangent: number };
+  interface JEnd { s: ProjStreet; k: 0 | 1; e: XY; o: XY; n: XY; sg: number; cmin: number; cmax: number; bd: number; sCw: number; sCcw: number; sCore: number; jc?: XY; cw?: Demand; ccw?: Demand }
   const jends: JEnd[] = [];
   const VIRT = new Set(net.virt.map(v => v.s));
   for (const s of [...list, ...VIRT]) {
@@ -627,6 +686,39 @@ function streetLayout(list0: ProjStreet[], osm: StreetIn[], R0: number, q?: Buf)
     }
   }
   const at = (j: JEnd, sd: number, off: number): XY => [j.e[0] + j.o[0] * sd + j.n[0] * off, j.e[1] + j.o[1] * sd + j.n[1] * off];
+  const corner = (A: JEnd, B: JEnd, c: XY) => {
+    let ang = Math.atan2(B.o[1], B.o[0]) - Math.atan2(A.o[1], A.o[0]); while (ang <= 1e-6) ang += 2 * Math.PI;
+    const PA = at(A, 0, A.cmax), PB = at(B, 0, B.cmin), den = cross(A.o, B.o);
+    const d: XY = [PB[0] - PA[0], PB[1] - PA[1]];
+    const tA = cross(d, B.o) / den, tB = cross(d, A.o) / den, X = at(A, tA, A.cmax);
+    const valid = ang >= 0.3 && ang <= Math.PI * 0.95 && dist(X, c) <= 60 && !(VIRT.has(A.s) && VIRT.has(B.s));
+    if (valid) {
+      const tangent = R0 / Math.tan(ang / 2);
+      A.ccw = { offset: Math.max(0, tA), tangent };
+      B.cw = { offset: Math.max(0, tB), tangent };
+    }
+    return { A, B, ang, PA, PB, den, tA, tB, X, valid };
+  };
+  // Bir boʻlakning bir tomonidagi ikki yoy uchun umumiy masofa: chorrahalarning
+  // qatnov kengliklari ayiriladi, qolgani urinma uzunliklariga mutanosib boʻlinadi.
+  // T ning qarshi tomoni ochiq boʻlsa, u yerda ikkinchi yoyga joy ajratilmaydi.
+  const available = (j: JEnd, side: 'cw' | 'ccw') => {
+    const ax = j.s.axis, demand = j[side]!;
+    let L = 0;
+    for (let i = j.k ? ax.length - 1 : 0, step = j.k ? -1 : 1; ax[i + step]; i += step) {
+      const a = ax[i], b = ax[i + step], length = dist(a, b);
+      if ((b[0] - a[0]) * j.o[0] + (b[1] - a[1]) * j.o[1] < 0.996 * length) return L - demand.offset - 0.5;
+      L += length;
+    }
+    const far = jends.find(e => e.s === j.s && e.k !== j.k)?.[side === 'cw' ? 'ccw' : 'cw'];
+    const spare = L - demand.offset - (far?.offset ?? 0) - 0.5;
+    return far && far.tangent > 0 ? spare * demand.tangent / (demand.tangent + far.tangent) : spare;
+  };
+  const groups: { grp: JEnd[]; c: XY; corners: ReturnType<typeof corner>[] }[] = [];
+  // T shaklida kelgan koʻcha uchining ikki cheti OSM oʻqiga alohida yetadi.
+  // Oʻqqa perpendikulyar kesim qiya ulanishda bir tomonda boʻshliq, ikkinchi
+  // tomonda esa yoʻl ortiga chiqib ketgan uchburchak qoldiradi.
+  const caps = new Map<XY, (off: number, asphalt: boolean) => number>();
   const used = new Set<JEnd>();
   for (const j0 of jends) {
     if (used.has(j0)) continue;
@@ -638,15 +730,34 @@ function streetLayout(list0: ProjStreet[], osm: StreetIn[], R0: number, q?: Buf)
     grp.forEach(j => { if (VIRT.has(j.s)) j.bd = hr; });
     const c: XY = [grp.reduce((t, j) => t + j.e[0], 0) / grp.length, grp.reduce((t, j) => t + j.e[1], 0) / grp.length];
     grp.forEach(j => { j.jc = c; });
-    const ord = [...grp].sort((a, b) => Math.atan2(a.o[1], a.o[0]) - Math.atan2(b.o[1], b.o[0]));
+    const incoming = grp.filter(j => !VIRT.has(j.s));
+    if (incoming.length === 1) {
+      const j = incoming[0], sides = grp.filter(v => VIRT.has(v.s) && Math.abs(cross(j.o, v.o)) >= 0.3);
+      if (sides.length === 2 && sides[0].o[0] * sides[1].o[0] + sides[0].o[1] * sides[1].o[1] < -0.9) {
+        caps.set(j.e, (off, asphalt) => {
+          const p = at(j, 0, off);
+          for (const v of sides) {
+            const dot = j.o[0] * v.n[0] + j.o[1] * v.n[1];
+            const h = (p[0] - v.e[0]) * v.n[0] + (p[1] - v.e[1]) * v.n[1];
+            const d = asphalt ? (dot > 0 ? v.cmax - 0.3 : v.cmin + 0.3) : 0;
+            const t = (d - h) / dot, x = at(j, t, off);
+            if ((x[0] - v.e[0]) * v.o[0] + (x[1] - v.e[1]) * v.o[1] >= -0.05) return t;
+          }
+          return 0;
+        });
+      }
+    }
+    // Ustma-ust kelgan loyiha va OSM yoʻnalishi bitta qoʻl. Ikki mavjud yoʻl
+    // orasidagi yoyni esa fon chizadi, loyiha uni takrorlamaydi.
+    const ord = grp.filter(j => !VIRT.has(j.s) || !grp.some(o => !VIRT.has(o.s) && j.o[0] * o.o[0] + j.o[1] * o.o[1] > 0.966))
+      .sort((a, b) => Math.atan2(a.o[1], a.o[0]) - Math.atan2(b.o[1], b.o[0]));
+    groups.push({ grp, c, corners: ord.length < 2 ? [] : ord.map((a, i) => corner(a, ord[(i + 1) % ord.length], c)) });
+  }
+  for (const { grp, c, corners } of groups) {
     const core: XY[] = [];
-    for (let i = 0; i < ord.length; i++) {
-      const A = ord[i], B = ord[(i + 1) % ord.length];
+    for (const { A, B, ang, PA, PB, den, tA, tB, X, valid } of corners) {
       core.push(at(A, 0, A.cmin), at(A, 0, A.cmax));
-      let ang = Math.atan2(B.o[1], B.o[0]) - Math.atan2(A.o[1], A.o[0]); while (ang <= 1e-6) ang += 2 * Math.PI;
-      const PA = at(A, 0, A.cmax), PB = at(B, 0, B.cmin), den = A.o[0] * B.o[1] - A.o[1] * B.o[0];
-      const tA = ((PB[0] - PA[0]) * B.o[1] - (PB[1] - PA[1]) * B.o[0]) / den, X: XY = [PA[0] + A.o[0] * tA, PA[1] + A.o[1] * tA];
-      if (ang > Math.PI * 0.95 || !Number.isFinite(tA) || Math.hypot(X[0] - c[0], X[1] - c[1]) > 60) {
+      if (!valid) {
         // deyarli toʻgʻri davom (yoki burchak juda katta) — yoysiz: chetlar uchidan qoʻshiladi
         A.sCcw = Math.max(isNaN(A.sCcw) ? -1 : A.sCcw, -1); B.sCw = Math.max(isNaN(B.sCw) ? -1 : B.sCw, -1);
         // 06.11: burilishning tashqi tomoni (ikki koʻcha uchma-uch, burchak > 180°) — qatnov qismi tugun atrofida yumaloq ulanadi
@@ -662,9 +773,9 @@ function streetLayout(list0: ProjStreet[], osm: StreetIn[], R0: number, q?: Buf)
       // burchak: ikki qatnov cheti X da kesishadi; R radiusli yoy (tashqi burchak — trotuar tomoni) bilan aylantiriladi
       // 06.11: yoy urinish nuqtasi koʻcha boʻlagining narigi uchidan oshmasin (qisqa boʻlak, keyin yana chorraha — «tikan» chiqardi):
       // sigʻmasa radius kichraytiriladi
-      const avail = (j: JEnd) => j.s.axis.reduce((t, p, i) => i ? t + Math.hypot(p[0] - j.s.axis[i - 1][0], p[1] - j.s.axis[i - 1][1]) : 0, 0) - Math.max(0, (X[0] - j.e[0]) * j.o[0] + (X[1] - j.e[1]) * j.o[1]);
-      const R = Math.max(0.5, Math.min(R0, Math.max(0, Math.min(avail(A), avail(B)) - 0.5) * Math.tan(ang / 2)));
+      const R = Math.min(R0, Math.min(available(A, 'ccw'), available(B, 'cw')) * Math.tan(ang / 2));
       const tau = R / Math.tan(ang / 2), bl = Math.hypot(A.o[0] + B.o[0], A.o[1] + B.o[1]) || 1, bis: XY = [(A.o[0] + B.o[0]) / bl, (A.o[1] + B.o[1]) / bl];
+      if (R < 0.1 || tA + tau < 0 || tB + tau < 0) continue;
       {
         // 06.11 (egasi: qizil chiziq burchagi ham yoy bilan): qizil chiziqlar burchagi bordyur yoyiga parallel — radius R − (qatnov chetidan qizil chiziqgacha)
         const hA = half(A.s), hB = half(B.s), Rr = R - Math.max(hA - A.cmax, hB + B.cmin);
@@ -702,18 +813,32 @@ function streetLayout(list0: ProjStreet[], osm: StreetIn[], R0: number, q?: Buf)
     // har uch: qatnov qismi (butun eni, ajratuvchi oraligʻi bilan) uchdan kesishgan qatnovlar chetigacha (undan nari — oʻz qatnovi va yoylar)
     for (const j of grp) {
       if (VIRT.has(j.s)) continue;
-      const rd = T.get(j.s)!.road, re = j.k === 0 ? rd[0] : rd[rd.length - 1], r0 = (re[0] - j.e[0]) * j.o[0] + (re[1] - j.e[1]) * j.o[1];
+      const trimmed = T.get(j.s)!, rd = trimmed.road, re = j.k === 0 ? rd[0] : rd[rd.length - 1];
+      let r0 = (re[0] - j.e[0]) * j.o[0] + (re[1] - j.e[1]) * j.o[1];
+      const cap = caps.get(j.e);
+      if (cap) {
+        // Toʻgʻri tasma ikki chetdan qisqaroq boʻlganida tugaydi. Qolgan
+        // joyni mavjud asfaltga mos qiya ogʻiz toʻldiradi.
+        const cut = Math.max(cap(j.cmin, true), cap(j.cmax, true));
+        const prev = j.k === 0 ? rd[1] : rd[rd.length - 2];
+        if (cut > r0 && cut < dist(j.e, prev)) {
+          r0 = cut;
+          trimmed.road = rd.slice();
+          trimmed.road[j.k === 0 ? 0 : rd.length - 1] = at(j, cut, 0);
+        }
+      }
       const far = Math.max(j.sCore, r0) + 0.5;
       if (!onOsm) { q.band(j.e, at(j, far, 0), j.cmin, j.cmax); continue; }
       // Qiya tutashuvda ikki chet mavjud asfaltga turli masofada yetadi.
       // Keng koʻchada bir chet oʻq uchidan ham nariga oʻtishi mumkin.
       const mouth = (off: number): XY => {
+        if (cap) return at(j, cap(off, true), off);
         const p = at(j, 0, off);
         let d = r0;
         for (const v of grp) {
           if (!VIRT.has(v.s)) continue;
           const dot = j.o[0] * v.n[0] + j.o[1] * v.n[1];
-          if (Math.abs(dot) < 0.05) continue;
+          if (Math.abs(dot) < 0.3) continue;
           const h = (p[0] - v.e[0]) * v.n[0] + (p[1] - v.e[1]) * v.n[1];
           const t = ((dot > 0 ? v.cmax : v.cmin) - h) / dot, x = at(j, t, off);
           if ((x[0] - v.e[0]) * v.o[0] + (x[1] - v.e[1]) * v.o[1] >= -0.05) d = Math.min(d, t);
@@ -741,7 +866,25 @@ function streetLayout(list0: ProjStreet[], osm: StreetIn[], R0: number, q?: Buf)
     }
     return ax;
   };
-  const chains = rc.map(c => ({ axis: redAxis(c.s, c.mem), half: half(c.s) }));
+  const chains = rc.flatMap(c => {
+    const axis = redAxis(c.s, c.mem), h = half(c.s), end = axis.length - 1;
+    if (!caps.has(axis[0]) && !caps.has(axis[end])) return [{ axis, half: h }];
+    const left = offsetLine(axis, h), right = offsetLine(axis, -h);
+    for (const i of [0, end]) {
+      const e = axis[i], cap = caps.get(e);
+      if (!cap) continue;
+      const p = axis[i ? end - 1 : 1], len = dist(e, p);
+      if (len < 0.5) continue;
+      const shift = (v: XY, off: number): XY => {
+        const t = Math.min(len - 0.1, cap(off, false)) / len;
+        return [v[0] + (p[0] - e[0]) * t, v[1] + (p[1] - e[1]) * t];
+      };
+      left[i] = shift(left[i], i ? -h : h);
+      right[i] = shift(right[i], i ? h : -h);
+    }
+    redCorners.push([...left, ...right.reverse()]);
+    return [];
+  });
   return { footprint: corridorUnion(chains, redCorners), list, half, jOf, nearOther, T, osmT, free };
 }
 
@@ -749,12 +892,21 @@ export function streetFootprint(streets: ProjStreet[], curbR: number): MultiPoly
   return streetLayout(streets, [], curbR).footprint;
 }
 
-export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetIn[] = [], opt: { curbR?: number } = {}): ProjStreetGeo {
+export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetIn[] = [], opt: { curbR?: number; rounds?: EndShape[]; site?: XY[][] } = {}): ProjStreetGeo {
   const R = opt.curbR ?? CURB_R;
   const L: Record<string, Buf> = {}, layer = (k: string, lift: number) => (L[k] ??= new Buf(H, lift));
   const trees: XY[] = [];
   const q = layer('qatnov', 0.12);
   const { footprint, list, half, jOf, nearOther, T, osmT, free } = streetLayout(list0, osm, R, q);
+  const circles = opt.rounds?.filter(e => e.kind === 'halqa') ?? [];
+  // Parkovka sigʻimini halqagacha emas, uning kirish yoʻlagigacha hisoblaymiz.
+  const limits = new Map<ProjStreet, [number, number]>();
+  for (const e of circles) for (const b of roundLayout(e, list, circles).arms) {
+    const pair: [number, number] = limits.get(b.street) ?? [0, 0];
+    pair[b.end] = b.len;
+    limits.set(b.street, pair);
+  }
+  const transit = new Map<XY, Map<ProjStreet, TransitEnd[]>>();
   /** chiziqni uchidan d masofagacha qisqartirish (k = 0 — boshi, 1 — oxiri) */
   const cutEnd = (ax: XY[], k: 0 | 1, d: number): XY[] => {
     const a = k === 0 ? ax : [...ax].reverse(); let acc = 0;
@@ -764,10 +916,12 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
   for (const s of list) try {
     const W = half(s) * 2, { body, road, hit } = T.get(s)!;
     const J = [jOf(s, 0), jOf(s, 1)];
+    // Asfaltning birlashgan qismi (streetLayout): ajratuvchi bu qismga kirib qolmasin.
+    const core = J.map((j, k) => j ? Math.max(j.sCore, dist(j.e, road[k ? road.length - 1 : 0])) : 0);
     // oʻrtasi OSM yoʻlni kesib oʻtsa — yoʻl zonasida trotuar/yashil yoʻq (uchlari allaqachon qisqartirilgan)
     const bodies = splitOutside(body, osmT);
     /** chorraha uchida qism qayergacha: tomonga qarab (yoy boshlanishi); yoʻq boʻlsa — tana (qizil chiziq) */
-    const partAxis = (o0: number, o1: number, med: boolean): XY[][] => {
+    const partAxis = (o0: number, o1: number, med: boolean, bus = false, parking = false): XY[][] => {
       let ax = s.axis;
       for (const k of [1, 0] as const) {
         // 11.11 (L1, 45° toʻr): qisqa boʻlak bir uchidan qisqartirilib boʻsh qolsa — ikkinchi uchi uchun ax[0] yoʻq edi (TypeError, panel boʻsh)
@@ -775,23 +929,47 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
         const j = J[k];
         if (!j) { if (hit[k]) { const be = k === 0 ? body[0] : body[body.length - 1], d = Math.hypot(be[0] - ax[k === 0 ? 0 : ax.length - 1][0], be[1] - ax[k === 0 ? 0 : ax.length - 1][1]); ax = cutEnd(ax, k, d); } continue; }
         const lo = j.sg * o0, hi = j.sg * o1, mid = (lo + hi) / 2;
-        const d = med ? j.sCore + Math.abs(hi - lo) / 2 + 0.5 : mid > j.cmax - 0.01 ? (isNaN(j.sCcw) ? j.bd : j.sCcw + 1) : mid < j.cmin + 0.01 ? (isNaN(j.sCw) ? j.bd : j.sCw + 1) : j.sCore;
-        ax = cutEnd(ax, k, Math.max(0, d));
+        const setback = limits.get(s)?.[k] ?? 0;
+        const d = bus ? Math.max(core[k] + 1.5, setback + 2) : med ? Math.max(core[k] + 0.5, setback + 2) + Math.abs(hi - lo) / 2 : mid > j.cmax - 0.01 ? (isNaN(j.sCcw) ? j.bd : j.sCcw + 1) : mid < j.cmin + 0.01 ? (isNaN(j.sCw) ? j.bd : j.sCw + 1) : j.sCore;
+        ax = cutEnd(ax, k, Math.max(0, d, parking ? setback : 0));
       }
       return ax.length >= 2 ? splitOutside(ax, osmT) : [];
     };
     let o = -W / 2, aL = Infinity, aR = -Infinity;
     for (const p of s.parts) { const o0 = o, o1 = o + p.w; o = o1; if (ASPH.test(p.k)) { aL = Math.min(aL, o0); aR = Math.max(aR, o1); } }
     o = -W / 2;
-    for (const p of s.parts) {
+    for (const [pi, p] of s.parts.entries()) {
       const o0 = o, o1 = o + p.w; o = o1;
       if (p.k === 'trotuar') continue;
-      const b = layer(p.k === 'ajratuvchi' ? 'yashil' : p.k, p.k === 'qatnov' ? 0.12 : 0.1);
-      const med = p.k === 'ajratuvchi', axs = CARR.test(p.k) ? [road] : (J[0] || J[1]) ? partAxis(o0, o1, med) : (ASPH.test(p.k) ? [road] : bodies);
+      const med = p.k === 'ajratuvchi', bus = p.k === 'avtobus' || p.k === 'tramvay';
+      const b = layer(med ? 'yashil' : p.k, bus ? 0.13 : p.k === 'qatnov' ? 0.12 : 0.1);
+      const axs = p.k === 'qatnov' ? [road] : (J[0] || J[1]) ? partAxis(o0, o1, med, bus, p.k === 'parkovka') : bodies;
+      if (p.k === 'parkovka') {
+        const green = s.parts[pi - 1]?.k === 'yashil' || s.parts[pi + 1]?.k === 'yashil';
+        for (const ax of axs) parkingRuns(ax, o0, o1, b, green ? layer('yashil', 0.1) : undefined);
+        continue;
+      }
+      // Transport rangi uzilganida ham qatnov yaxlit. Qisqa oraliqda orolcha sigʻmasa ham asfalt qoladi.
+      if (bus || (med && !axs.length)) for (let i = 1; i < road.length; i++) q.band(road[i - 1], road[i], o0, o1);
       for (const ax of axs) for (let i = 1; i < ax.length; i++) b.band(ax[i - 1], ax[i], o0, o1);
-      // ajratuvchi chorraha kirishida yumaloq uch bilan tugaydi
-      if (med) for (const k of [0, 1] as const) { const j = J[k]; if (!j) continue; const ax = axs.flat(); if (!ax.length) continue; const pe = k === 0 ? axs[0][0] : axs[axs.length - 1][axs[axs.length - 1].length - 1], m = (o0 + o1) / 2 * j.sg;
-        const cc: XY = [pe[0] + j.n[0] * m, pe[1] + j.n[1] * m]; b.disc(cc, p.w / 2); }
+      if ((med || bus) && axs.length) for (const k of [0, 1] as const) {
+        const j = J[k]; if (!j?.jc) continue;
+        const ax = axs[k ? axs.length - 1 : 0], end = ax[k ? ax.length - 1 : 0], next = ax[k ? ax.length - 2 : 1];
+        const len = dist(end, next); if (len < 0.01) continue;
+        const u: XY = [(next[0] - end[0]) / len, (next[1] - end[1]) / len];
+        const m = (o0 + o1) / 2 * j.sg, c: XY = [end[0] - u[1] * m, end[1] + u[0] * m];
+        if (med) {
+          const gap = (end[0] - j.e[0]) * u[0] + (end[1] - j.e[1]) * u[1] - core[k];
+          medianTip(c, u, p.w / 2, gap, b, q);
+        } else {
+          // OSM zonasi yoki burilish kesib tashlagan uzoq tasmani tugunga choʻzmaymiz.
+          if (limits.get(s)?.[k] || dist(end, j.e) > core[k] + 2 || u[0] * j.o[0] + u[1] * j.o[1] < 0.99) continue;
+          const node = transit.get(j.jc) ?? new Map<ProjStreet, TransitEnd[]>();
+          const bands = node.get(s) ?? [];
+          bands.push({ b, c, u, m, w: p.w });
+          node.set(s, bands); transit.set(j.jc, node);
+        }
+      }
       if (p.k === 'qatnov') for (let i = 1; i < road.length - 1; i++) {
         // ichki boʻgʻinda asfalt yaxlit
         const c = road[i], mid = (o0 + o1) / 2, prev = road[i - 1], next = road[i + 1], dx = next[0] - prev[0], dy = next[1] - prev[1], Ln = Math.hypot(dx, dy) || 1;
@@ -823,9 +1001,11 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
       for (const poly of curbFillets(end, prev, aL, aR, tgt, R)) for (let i = 1; i < poly.length - 1; i++) q.tri(poly[0], poly[i], poly[i + 1]);
     }
   } catch (e) { console.warn('[L1] buzuq koʻcha geometriyasi oʻtkazib yuborildi', s.id, e); }   // 11.11: bitta buzuq koʻcha butun sahnani (va panelni) toʻxtatmasin
+  for (const node of transit.values()) joinTransit([...node.values()]);
   // Oʻqni qisqartirish keng yoki qiya koʻchaning burchagini asfaltda qoldiradi.
   // Trotuar, uning tagligi va qizil chiziq bitta kesilgan koʻpburchakdan, teshiklari bilan.
-  const base = cutCorridors(footprint, osmT.map(r => ({ axis: r.pts, half: r.w / 2 + r.sw }))).map(p => p.map(open));
+  const full = circles.length ? safeUnion([footprint, ...circles.map(e => [close(e.outer)])]) : footprint;
+  const base = cutCorridors(full, osmT.map(r => ({ axis: r.pts, half: r.w / 2 + r.sw }))).map(p => p.map(open));
   const tw = layer('trotuar', 0.08);
   for (const poly of base) {
     const [outer, ...holes] = poly.map(r => r.map(([x, y]) => new Vector2(x, y))), points = poly.flat();
@@ -855,5 +1035,83 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
     if (cur.length >= 2) red.push(cur);
   }
   const layers: Record<string, number[]> = {}; for (const k in L) layers[k] = L[k].p;
-  return { layers, trees, red, base, footprint };
+  const sg = { layers, trees, red, base, footprint: full };
+  if (circles.length) applyRounds(sg, list, H, circles);
+  if (opt.site?.length && osm.length) {
+    const edges = streetEdges(opt.site, osm);
+    if (edges.mask.length) {
+      // OSM burchagi faqat chizma uchun. Loyiha yoʻlining ogʻzini qizil chiziq yopmasin.
+      const hide = edges.mask.flat(), planned = full.flat();
+      sg.red = red.flatMap(l => clipLineToRings(l, hide, true))
+        .concat(edges.red.flatMap(l => clipLineToRings(l, planned, true)));
+      sg.footprint = safeUnion([full, edges.mask]);
+      const asphalt = new Buf(H, 0.12);
+      fillPolys(asphalt, edges.asphalt);
+      fillPolys(tw, edges.walk);
+      sg.layers.qatnov = asphalt.p.concat(sg.layers.qatnov);
+    }
+  }
+  return sg;
+}
+
+/** Parkovka sigʻimi profil boʻyicha emas, yoylar va mavjud yoʻllardan keyin qolgan joy boʻyicha.
+ * 6 m — Koʻchasozdagi parallel joy qadami. Yashil qoʻshnisi yoʻq boʻlsa trotuar tagligi qoladi. */
+function parkingRuns(ax: XY[], lo: number, hi: number, parking: Buf, green?: Buf) {
+  let start = 0, length = 0, dir: XY | undefined;
+  const flush = (end: number) => {
+    const b = hi - lo >= 1.8 - 1e-6 && length >= 6 - 1e-6 ? parking : green;
+    if (b) for (let j = start + 1; j <= end; j++) b.band(ax[j - 1], ax[j], lo, hi);
+    start = end; length = 0; dir = undefined;
+  };
+  for (let i = 1; i < ax.length; i++) {
+    const a = ax[i - 1], b = ax[i], l = dist(a, b); if (l < 0.01) continue;
+    const u: XY = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    // Bitta joyni keskin burilishning ikki tomoniga taqsimlab boʻlmaydi.
+    if (dir && dir[0] * u[0] + dir[1] * u[1] < Math.cos(Math.PI / 18)) flush(i - 1);
+    dir ??= u; length += l;
+  }
+  flush(ax.length - 1);
+}
+
+/** Ajratuvchi yarim doira bilan tugaydi. Yon choʻntaklarida trotuar ochilib qolmasin. */
+function medianTip(c: XY, u: XY, r: number, gap: number, green: Buf, asphalt: Buf) {
+  const at = (x: number, y: number): XY => [c[0] + x * u[0] - y * u[1], c[1] + x * u[1] + y * u[0]];
+  if (gap > r) asphalt.band(at(-gap, 0), at(-r, 0), -r, r);
+  for (const side of [-1, 1]) {
+    const arc = Array.from({ length: 7 }, (_, i) => at(-r * Math.sin(i * Math.PI / 12), side * r * Math.cos(i * Math.PI / 12)));
+    green.fan(c, arc); asphalt.fan(at(-r, side * r), arc);
+  }
+}
+
+interface TransitEnd { b: Buf; c: XY; u: XY; m: number; w: number }
+
+/** Faqat qarama-qarshi, turi va joylashuvi mos boʻlgan tasmalarni tutashtiramiz.
+ * Ikki yoʻnalish kesishsa ustuvorlik nomaʼlum — chorraha ichida umumiy asfalt qoladi. */
+function joinTransit(arms: TransitEnd[][]) {
+  for (const arm of arms) arm.sort((a, b) => a.m - b.m);
+  let matches: [TransitEnd, TransitEnd][] | undefined;
+  for (let i = 0; i < arms.length; i++) for (let j = i + 1; j < arms.length; j++) {
+    const a = arms[i], b = arms[j];
+    if (a.length !== b.length) continue;
+    const pairs = a.map((x, k): [TransitEnd, TransitEnd] => [x, b[b.length - 1 - k]]);
+    if (!pairs.every(([x, y]) => x.b === y.b && x.u[0] * y.u[0] + x.u[1] * y.u[1] <= -Math.cos(Math.PI / 6)
+      && Math.abs(x.m + y.m) <= Math.min(x.w, y.w) / 2 && Math.max(x.w, y.w) <= Math.min(x.w, y.w) * 1.35)) continue;
+    if (matches) return;
+    matches = pairs;
+  }
+  for (const [a, b] of matches ?? []) {
+    // Kubik Beze chetlari ikkala kirish yoʻnalishiga urinadi, eni asta almashadi.
+    const d = dist(a.c, b.c) / 3;
+    const edge = (p: TransitEnd, side: number): XY => [p.c[0] - p.u[1] * side * p.w / 2, p.c[1] + p.u[0] * side * p.w / 2];
+    const path = (side: number, t: number): XY => {
+      const l = edge(a, side), r = edge(b, -side), s = 1 - t;
+      const f = (k: 0 | 1) => s * s * (1 + 2 * t) * l[k] + t * t * (1 + 2 * s) * r[k] - 3 * s * t * d * (s * a.u[k] + t * b.u[k]);
+      return [f(0), f(1)];
+    };
+    let lo = path(-1, 0), hi = path(1, 0);
+    for (let k = 1; k <= 8; k++) {
+      const l = path(-1, k / 8), h = path(1, k / 8);
+      a.b.quad(lo, l, h, hi); lo = l; hi = h;
+    }
+  }
 }

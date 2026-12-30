@@ -99,7 +99,7 @@ export function qatlamModel(doc: Project, o: ModelOpts = {}): QModel | null {
 
   /* ---------- 2. koʻchalar ---------- */
   if (kochalar.length) {
-    const g = projectStreetsGeo(kochalar.map(s => ({ id: s.id, axis: s.o, parts: profileById(s.profile).parts })), () => 0, o.yollar ?? [], { curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }), uchlar = endShapes(doc);
+    const g = projectStreetsGeo(kochalar.map(s => ({ id: s.id, axis: s.o, parts: profileById(s.profile).parts })), () => 0, o.yollar ?? [], { site: doc.site ? asos : undefined, rounds: endShapes(doc), curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }), uchlar = endShapes(doc).filter(e => e.kind !== 'halqa');
     const tekis = (rang: RangNom, z: number, ...nom: string[]): Yuza => ({ rang, z, uch: nom.flatMap(n => { const a = g.layers[n] ?? [], u: number[] = []; for (let i = 0; i < a.length; i += 3) u.push(...B([a[i], -a[i + 2]])); return u; }) });
     const shakl = (rang: RangNom, z: number, r: (XY[] | undefined | false)[]): Yuza => ({ rang, z, p: r.filter((x): x is XY[] => !!x).map(x => [x.map(B)]) });
     const ekilgan = streetTrees(g.trees, uchlar, doc.site ? asos : null, yards.flatMap(y => y.z ? [] : (y.fire?.cross ?? []).map(p => p[0]))).filter(p => !bor.near(p)).map(B), hammasi = [...ekilgan, ...qoladi.filter(yoldami)];

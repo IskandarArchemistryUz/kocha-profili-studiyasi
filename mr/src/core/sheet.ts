@@ -1,3 +1,4 @@
+import { endShapes } from './streetends';
 /**
  * Grafika varaqlari: bosh reja, zonalash, figure-ground, landshaft, qavatlar — masshtabli SVG.
  * Koordinatalar millimetrda (varaq), shuning uchun SVG Illustrator/Inkscape da haqiqiy oʻlchamda ochiladi;
@@ -16,14 +17,14 @@ import { computePlan, drawingFaces } from './plan';
 import { stageOfEff, stageApts } from './phasing';
 import { planApartments } from './apartments';
 import { useDef, USES } from './uses';
-import { profileById, profileWidth, type PartKind, type Cat } from './profiles';
+import { profileById, type PartKind, type Cat } from './profiles';
 import { deriveMemo, ringDist } from './derive';
 import { needs } from './aholi';
 import { demoRow } from './demography';
 import { fireLowAccess, fireHigh } from './fireaccess';
 import { NOT_DBN, UA_GREEN, UA_GREEN_SRC, UA_SOC_SRC, uaFireBand } from './uanum';
 import { bLevels } from './levels';
-import { offsetLine, projectStreetsGeo, buildNet, asTargets, CURB_R, CURB_R_RECON } from '../scene/streets3d';
+import { projectStreetsGeo, buildNet, asTargets, CURB_R, CURB_R_RECON } from '../scene/streets3d';
 import { landscape, greenBalance, GREEN_86, docCarriage } from './landscape';
 import { szzGreen } from './szzgen';
 import { entryRing } from './parkentry';
@@ -262,7 +263,7 @@ const SHORT: Record<string, string> = { turar: 'Turar joy', yakka: 'Yakka uylar'
  * 22.12: loyiha koʻchalarining geometriyasi bir loyihaning hamma varaqlarida bir xil — bir marta hisoblanadi (natija faqat oʻqiladi).
  * Atrofi yuklangan katta loyihada har varaqqa ≈0,8 s ketardi: Chizmadon ochilganda 13 reja ketma-ket chizilib, sahifa 10 s qotardi.
  */
-let SG0: { st: Project['streets']; /** koʻchalar profillari: Koʻchasozda oʻzgartirilsa nomi oʻsha, oʻzi yangi */ pf: ReturnType<typeof profileById>[]; rm: Project['removedRoads']; og: Project['origin']; rd: SheetCtx['roads']; curbR: number; sg: ReturnType<typeof projectStreetsGeo> } | null = null;
+let SG0: { site: Project['site']; rounds: Project['rounds']; st: Project['streets']; /** koʻchalar profillari: Koʻchasozda oʻzgartirilsa nomi oʻsha, oʻzi yangi */ pf: ReturnType<typeof profileById>[]; rm: Project['removedRoads']; og: Project['origin']; rd: SheetCtx['roads']; curbR: number; sg: ReturnType<typeof projectStreetsGeo> } | null = null;
 const NOROAD: SheetCtx['roads'] = [];
 
 export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date = new Date(), ai = false, tr: (s: string) => string = s => s, inner?: SheetInner): SheetResult {
@@ -443,11 +444,11 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   const keep = new Set(doc.keep), adopted = new Set([...doc.streets.filter(s => s.osm != null).map(s => s.osm!), ...(doc.removedRoads ?? [])]);
   const ps = doc.streets.map(s => ({ s, axis: s.axis.map(fr.toLocal), prof: profileById(s.profile) }));
   let sg: ReturnType<typeof projectStreetsGeo> | undefined;
-  if (ps.length && K !== 'figura') {
+  if ((ps.length || doc.rounds?.length || (site && ctx?.roads?.length)) && K !== 'figura') {
     const curbR = doc.settings.recon ? CURB_R_RECON : CURB_R, rd = ctx?.roads ?? NOROAD;
-    sg = SG0 && SG0.st === doc.streets && ps.every((x, i) => x.prof === SG0!.pf[i]) && SG0.rm === doc.removedRoads && SG0.og === doc.origin && SG0.rd === rd && SG0.curbR === curbR ? SG0.sg
-      : projectStreetsGeo(ps.map(x => ({ id: x.s.id, axis: x.axis, parts: x.prof.parts })), () => 0, rd.filter(r => !adopted.has(r.id)).map(r => ({ pts: r.pts, cls: r.cls, w: r.w })), { curbR });
-    SG0 = { st: doc.streets, pf: ps.map(x => x.prof), rm: doc.removedRoads, og: doc.origin, rd, curbR, sg };
+    sg = SG0 && SG0.site === doc.site && SG0.rounds === doc.rounds && SG0.st === doc.streets && ps.every((x, i) => x.prof === SG0!.pf[i]) && SG0.rm === doc.removedRoads && SG0.og === doc.origin && SG0.rd === rd && SG0.curbR === curbR ? SG0.sg
+      : projectStreetsGeo(ps.map(x => ({ id: x.s.id, axis: x.axis, parts: x.prof.parts })), () => 0, rd.filter(r => !adopted.has(r.id)).map(r => ({ pts: r.pts, cls: r.cls, w: r.w })), { curbR, rounds: endShapes(doc), site: site ?? undefined });
+    SG0 = { site: doc.site, rounds: doc.rounds, st: doc.streets, pf: ps.map(x => x.prof), rm: doc.removedRoads, og: doc.origin, rd, curbR, sg };
   }
   const faces = drawingFaces(plan, doc.streetGeometry === 2 && !ctx?.roads.length ? undefined : sg?.footprint);
   const lG = Ly('green'), lW = Ly('water'), lC = Ly('ctx'), lD = Ly('demo');
@@ -647,21 +648,21 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   // 3. loyiha koʻchalari — 06.11: sahna bilan bir xil geometriya (tugunlar, bordyur yoylari, trotuar burchakda aylanadi, qizil chiziq
   //    burchagi yoy bilan, koʻcha ogʻzi va berk uch ochiq); varaqda faqat uchastka (loyiha chegarasi) ichida — tashqarisi kesiladi
   const lS = Ly('streets');
+  /** uchburchaklar (Buf: x, h, −y) → bitta path; hammasi bir yoʻnalishda (nonzero — ustma-ust joyda teshik boʻlmaydi) */
+  const triD = (arr: number[] | undefined) => {
+    if (!arr?.length) return '';
+    const out: string[] = [];
+    for (let i = 0; i + 8 < arr.length; i += 9) {
+      let a: XY = [arr[i], -arr[i + 2]], b: XY = [arr[i + 3], -arr[i + 5]]; const c: XY = [arr[i + 6], -arr[i + 8]];
+      const cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(cr) < 1e-6) continue;
+      if (cr < 0) [a, b] = [b, a];
+      if (!vis([a, b, c])) continue;
+      out.push(`M${P(a)}L${P(b)}L${P(c)}Z`);
+    }
+    return out.join('');
+  };
   if (sg && K !== 'figura' && lS.on) {
     const clip = site ? '<g clip-path="url(#ichki)">' : '', clipE = site ? '</g>' : '';
-    /** uchburchaklar (Buf: x, h, −y) → bitta path; hammasi bir yoʻnalishda (nonzero — ustma-ust joyda teshik boʻlmaydi) */
-    const triD = (arr: number[] | undefined) => {
-      if (!arr?.length) return '';
-      const out: string[] = [];
-      for (let i = 0; i + 8 < arr.length; i += 9) {
-        let a: XY = [arr[i], -arr[i + 2]], b: XY = [arr[i + 3], -arr[i + 5]]; const c: XY = [arr[i + 6], -arr[i + 8]];
-        const cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(cr) < 1e-6) continue;
-        if (cr < 0) [a, b] = [b, a];
-        if (!vis([a, b, c])) continue;
-        out.push(`M${P(a)}L${P(b)}L${P(c)}Z`);
-      }
-      return out.join('');
-    };
     const out: string[] = [];
     if (PR) {
       // parsellar rejasi: qizil chiziqlar oraligʻi (koʻcha hududi) — och pushti, qatnov qismi — och kulrang
@@ -672,11 +673,13 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
       if (q) legend.push({ type: 'fill', fill: '#e7e4df', label: tr('Qatnov qismi') });
     } else if (!VZ) {
       const base = triD(sg.layers.trotuar); if (base) out.push(`<path d="${base}" fill="${PART_COL.trotuar}"/>`);
-      if (lS.fill !== 'none') for (const k of ['yashil', 'velo', 'parkovka', 'avtobus', 'tramvay', 'qatnov'] as const) {
+      if (lS.fill !== 'none') for (const k of ['yashil', 'velo', 'parkovka', 'qatnov', 'avtobus', 'tramvay'] as const) {
         const d = triD(sg.layers[k]); if (!d) continue;
         const col2 = LS && k === 'yashil' ? '#bcd9a3' : lS.fill === 'one' ? '#ecebe7' : PART_COL[k];
         out.push(`<path d="${d}" fill="${lite(col2, lS.light)}"/>`);
       }
+      const marks = triD(sg.layers.chiziq);
+      if (marks && lS.fill !== 'none') out.push(`<path d="${marks}" fill="#fff"/>`);
     } else {
       const d = Object.entries(sg.layers).filter(([k]) => k !== 'chiziq').map(([, a]) => triD(a)).join('');
       if (d) out.push(`<path d="${d}" fill="#f6f5f2"/>`);
@@ -866,10 +869,11 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   if (K === 'parkovka') {
     const GK: Record<string, [string, string]> = { yer_osti: ['#cdd6e0', 'Yer osti avtoturargohi'], stilobat: ['#b8bfc6', 'Stilobatdagi avtoturargoh'], yer_usti: ['#e3e6ea', 'Ochiq avtoturargoh'], kop_qavatli: ['#aeb4bb', 'Koʻp qavatli avtoturargoh'] };
     const gs = doc.garages.filter(q => !q.truck);
-    // koʻcha boʻyidagi parkovka (profil qismi «parkovka») — oʻq boʻylab tasma
-    const strip: string[] = [];
-    for (const { axis, prof } of ps) { const W = profileWidth(prof); let off = -W / 2; for (const pt of prof.parts) { const mid = off + pt.w / 2; off += pt.w; if (pt.k === 'parkovka') strip.push(`<path d="${lineD(offsetLine(axis, mid))}" fill="none" stroke="#8fa3b8" stroke-width="${lw(Math.max(0.4, pt.w * k))}" stroke-opacity="0.8"/>`); } }
-    if (strip.length) { g('Koʻcha_parkovka', strip.join('')); legend.push({ type: 'line', stroke: '#8fa3b8', label: tr('Koʻcha boʻyidagi parkovka (profil)') }); }
+    const strip = triD(sg?.layers.parkovka);
+    if (strip) {
+      g('Koʻcha_parkovka', `<path d="${strip}" fill="#8fa3b8" fill-opacity="0.8"/>`);
+      legend.push({ type: 'line', stroke: '#8fa3b8', label: tr('Koʻcha boʻyidagi parkovka (profil)') });
+    }
     if (gs.length) {
       g('Radius_300m', PK_G.map(r => { const c = centroid(r), rr = Math.max(...r.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))); return `<circle cx="${X(c)}" cy="${Y(c)}" r="${n2((PK_R + rr) * k)}" fill="none" stroke="#5f7488" stroke-width="${lw(0.25)}" stroke-dasharray="2 1"/>`; }).join(''));
       g('Avtoturargohlar', gs.map(q => { if (lotHas(q)) return lotSvg(q); const r = q.ring.map(fr.toLocal); return `<path d="${ringD(r)}" fill="${GK[q.kind][0]}" fill-opacity="${q.kind === 'yer_osti' ? 0.55 : 0.9}" stroke="#4b5563" stroke-width="${lw(0.3)}"${q.kind === 'yer_osti' ? ' stroke-dasharray="1.5 0.8"' : ''}/>`; }).join('')
@@ -941,9 +945,11 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     const cats = new Set<Cat>();
     g('Kocha_toifalari', ps.map(({ axis, prof }) => { cats.add(prof.cat); return `<path d="${lineD(axis)}" fill="none" stroke="${CAT_COL[prof.cat]}" stroke-width="${lw(prof.cat === 'otish' || prof.cat === 'piyoda' ? 0.7 : prof.cat === 'mahalliy' ? 1 : 1.4)}" stroke-linecap="round" stroke-linejoin="round"${prof.cat === 'piyoda' ? ' stroke-dasharray="2 1"' : ''}/>`; }).join(''));
     for (const c of CAT_ORDER) if (cats.has(c)) legend.push({ type: c === 'piyoda' ? 'dash' : 'line', stroke: CAT_COL[c], label: tr(CAT_NAME[c]) });
-    const velo: string[] = [];
-    for (const { axis, prof } of ps) { const W = profileWidth(prof); let off = -W / 2; for (const pt of prof.parts) { const mid = off + pt.w / 2; off += pt.w; if (pt.k === 'velo') velo.push(`<path d="${lineD(offsetLine(axis, mid))}" fill="none" stroke="#1f8fd6" stroke-width="${lw(0.45)}" stroke-dasharray="1.2 0.6"/>`); } }
-    if (velo.length) { g('Velo_yolaklar', velo.join('')); legend.push({ type: 'dash', stroke: '#1f8fd6', label: tr('Velo yoʻlak') }); }
+    const velo = triD(sg?.layers.velo);
+    if (velo) {
+      g('Velo_yolaklar', `<path d="${velo}" fill="#1f8fd6"/>`);
+      legend.push({ type: 'fill', fill: '#1f8fd6', label: tr('Velo yoʻlak') });
+    }
     const GK: Record<string, [string, string]> = { yer_osti: ['#cdd6e0', 'Yer osti avtoturargohi'], stilobat: ['#b8bfc6', 'Stilobatdagi avtoturargoh'], yer_usti: ['#e3e6ea', 'Ochiq avtoturargoh'], kop_qavatli: ['#aeb4bb', 'Koʻp qavatli avtoturargoh'] };
     const gs = doc.garages.filter(q => !q.truck);
     if (gs.length) {

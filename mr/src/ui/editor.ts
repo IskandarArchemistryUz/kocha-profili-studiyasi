@@ -1367,7 +1367,7 @@ export class Editor {
       blocks: plan.blocks.map(b => ({ rings: b.rings, use: b.use })), site: doc.site?.rings.map(r => r.map(fr.toLocal)) ?? null,
       roads: (sc?.roads ?? []).filter(r => !doc.streets.some(s => s.osm === r.id) && !(doc.removedRoads ?? []).includes(r.id)), green: sc?.green ?? [], water: sc?.water ?? [],
       yards: yardsL.map(y => ({ green: y.green, hard: [...y.paving, ...y.paths, ...y.play.map(q => [q.ring])] })),
-      trees: [...(sc?.trees ?? []).filter(t => !doc.site || !pointIn(t, doc.site.rings.map(r => r.map(fr.toLocal)))), ...projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), () => 0, [], { curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }).trees, ...yardsL.flatMap(y => y.trees)],
+      trees: [...(sc?.trees ?? []).filter(t => !doc.site || !pointIn(t, doc.site.rings.map(r => r.map(fr.toLocal)))), ...projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), () => 0, [], { rounds: endShapes(doc), curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }).trees, ...yardsL.flatMap(y => y.trees)],
     });
     const T = pts.map((p, i) => surfaceT(cover(p), total ? 1 - sun[i] / total : 0, canopy(p)));
     this.scene.setGroundMap(pts, T.map(heatColor), cell);
@@ -7278,7 +7278,7 @@ export class Editor {
   }
   private streetTrees(): number {
     const doc = this.store.doc, fr = frame(doc.origin);
-    return doc.streets.length ? projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), () => 0, [], { curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }).trees.length : 0;
+    return doc.streets.length ? projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), () => 0, [], { rounds: endShapes(doc), curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }).trees.length : 0;
   }
 
   /* ---------- qadamlar ---------- */
