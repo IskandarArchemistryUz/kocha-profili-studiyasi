@@ -88,7 +88,7 @@ const CK = (() => {
   function joy(S, f, q, o) { const Q = qS(S, q), I = BP.fasInfo(Q, f, BP.guruh(q)), b = I.bays.find(z => (z.oa || z.o) === o) || null; return { S: Q, I, b }; } // umumiy raqamdagi oraliq shu qavatda qayerda
 
   /* ---------- zinaxona minorasi: ichkariga olingan fasadda devori eski joyida qolgan oraliq ---------- */
-  const zinasi = (S, I) => { const x = S.kr[tekis(S.asl).find(z => z.f === I.f).chap] || 0; return zinaOraliq(S.asl, I.f).map(([a, b]) => [a - x, b - x]); };
+  const zinasi = (S, I) => { const x = S.kr[tekis(S.asl).find(z => z.f === I.f).chap] || 0; return zinaOraliq(S.asl, I.f).map(o => Object.assign([o[0] - x, o[1] - x], { z: o.z })); };
   const minora = (S, I) => !S.kr || !S.kr[I.f] || I.g !== 'L2' ? [] : I.mn || (I.mn = zinasi(S, I)), minorada = (S, I, t) => minora(S, I).some(z => t > z[0] - 1 && t < z[1] + 1);
 
   /* ---------- terrasalar: pastki qavatning ochilib qolgan usti ----------

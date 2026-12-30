@@ -302,3 +302,17 @@ describe('tayyor fasad', () => {
     expect(N(`{ a: 'tashqi', f: 'K', h: -2200 }, { a: 'tashqi', f: 'O', h: 2200 }`)).toEqual([]);
   });
 });
+
+describe('zinaxona yorugʻligi (339-band)', () => {
+  J(`K.zina = S => { const X = BP.expand(S, {}); return BP.tekshir(S, X, analyze(X)).map(x => x.matn).filter(m => /zina: deraza/.test(m)); };
+    K.zinali = () => K.op(K.bosh(), { a: 'zina+', t: 'ikki', x: 9000, y: 3000 });`);
+  it('zinaxona bir necha tomonga qarasa, derazalari qoʻshib hisoblanadi: bitta tomoni berk boʻlsa ham yorugʻ', () => {
+    expect(R(`return K.zina(K.op(K.zinali(), { a: 'katak', f: 'O', q: [2, 5], k: 'devor' }))`)).toEqual([]);
+    expect(R(`const S = ['K', 'O', 'H', 'C'].reduce((T, f) => K.op(T, { a: 'katak', f, q: [2, 5], k: 'balkon' }, { a: 'xos', f, q: [2, 5], p: { be: 'tola', bt: 'shisha' } }), K.zinali()); return K.zina(K.op(S, { a: 'tashqi', f: 'O', h: 4500 }, { a: 'tashqi', f: 'C', h: 4500 }))`)).toEqual([]);
+  });
+  it('alohida zinaxona faqat hovliga qarasa va u yer berk boʻlsa, ogohlantirish qoladi', () => {
+    const N = `K.op(K.zinali(), { a: 'devor+', p: [6000, 0], r: [6000, 6000], erkin: 1 }, { a: 'devor+', p: [12000, 0], r: [12000, 6000], erkin: 1 }, { a: 'devor+', p: [6000, 6000], r: [12000, 6000], erkin: 1 })`;
+    expect(R(`return K.zina(${N})`)).toEqual([]);
+    expect(R(`return K.zina(K.op(${N}, { a: 'katak', f: 'H', q: [2, 5], k: 'devor' }))`)).toEqual(['2–5-qavat, zina: deraza yoʻq']);
+  });
+});
