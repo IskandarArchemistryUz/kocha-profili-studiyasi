@@ -27,6 +27,31 @@ const MD = (() => {
     qatlam: { nom: 'Toʻlqin qatlamlar', kalta: 'Qatlam', izoh: 'fasad boʻylab toʻlqinlanadigan yotiq tokchalar', jonli: 'd', p: { d: chiqish(150, 1400, 700), n: { nom: 'Bir qavatda', tanlov: { 1: { nom: '1 ta' }, 2: { nom: '2 ta' }, 3: { nom: '3 ta' }, 4: { nom: '4 ta' }, 6: { nom: '6 ta' } }, v: '3' }, uz: { nom: 'Toʻlqin uzunligi', birlik: 'm', a: 3000, b: 16000, v: 8000, q: 500 }, rang: rang('oq') }, mos: k => k === 'balkon' ? 'Toʻlqin qatlam balkonsiz oraliqqa qoʻyiladi' : TOSIB(k) },
     tok: { nom: 'Yashil parda', kalta: 'Yashil', izoh: 'simga oʻralib oʻsadigan tok yoki pechak', jonli: 'zich', p: { zich: { nom: 'Zichligi', birlik: '%', a: 20, b: 100, v: 70, q: 5 }, d: chiqish(80, 600, 150, { nom: 'Devordan masofasi' }), rang: rang('toq') }, mos: k => k === 'vitrina' ? 'Vitrina oldini yopib qoʻyadi' : TOSIB(k) },
     rolet: { nom: 'Tashqi parda (rolet)', kalta: 'Rolet', teshik: 1, izoh: 'istalgan joygacha tushadi, yozda oynani qizitmaydi', jonli: 'yop', p: { yop: { nom: 'Yopilgani', birlik: '%', a: 0, b: 100, v: 55, q: 5 }, rang: rang('kul') }, mos: k => OYNA(k) || k === 'balkon' ? null : 'Rolet deraza ustiga qoʻyiladi' } };
+  // Katalogdagi fasad qismlari ham oddiy element kabi o‘lchanadi.
+  // Chiqish chegaralari konseptual chizma uchun, qurilish me’yori emas.
+  const QOSHIMCHA = [
+    ['dz-burchak', 'Burchak deraza', 200, 650, 400],
+    ['dz-blok', 'Tayyor deraza bloki', 100, 400, 200],
+    ['bk-galereya', 'Tashqi galereya yoʻlagi', 1100, 2200, 1500],
+    ['zn-tashqi', 'Tashqi ochiq zina', 2200, 3400, 2600],
+    ['zn-yigma', 'Yigʻma marsh va maydoncha', 1300, 2400, 1800],
+    ['zn-amfi', 'Amfiteatr zina', 1200, 3000, 2100],
+    ['kr-tambur', 'Tambur', 1200, 2600, 1800],
+    ['kr-hovlicha', 'Yer qavat hovlichasi', 1500, 3600, 2400],
+    ['kr-peshlavha', 'Peshlavha zonasi', 100, 400, 200],
+  ];
+  for (const [id, nom, a, b, v] of QOSHIMCHA) {
+    const oyna = id.startsWith('dz-');
+    TUR[id] = { nom, kalta: nom, izoh: nom, teshik: oyna || id === 'kr-tambur', jonli: 'd',
+      p: { d: chiqish(a, b, v), rang: rang('toq') },
+      mos(k, q) {
+        if (oyna) return OYNA(k) ? null : 'Deraza yoki vitrinani tanlang';
+        if (id === 'kr-tambur') return k === 'kirish' ? null : 'Kirish eshigini tanlang';
+        if (id === 'kr-peshlavha') return q === 1 ? null : 'Birinchi qavatni tanlang';
+        if (id === 'bk-galereya' || id === 'zn-tashqi') return q > 1 ? TOSIB(k) : 'Yuqori qavatni tanlang';
+        return q === 1 ? TOSIB(k) : 'Birinchi qavatni tanlang';
+      } };
+  }
   /* buklangan qobiq tugunlari: i — oraliq chegarasi, j — qavat chegarasi; 0…1. Qoʻshni kataklar bir xil tugundan oladi, shuning uchun qobiq uzluksiz */
   const TUGUN = { romb: (i, j) => (i + j) % 2, diagonal: (i, j) => [0, .55, 1, .55][(i + j) % 4], tik: i => i % 2, yotiq: (i, j) => j % 2, erkin: (i, j) => Math.round(tasodif(i * 3 + 1, j * 5 + 2) * 4) / 4 };
   const NOLGA = { quti: 1, erker: 1, soyabon: 1, markiza: 1, qirrali: 1 }; // naqshda eng kam qiymat 0 boʻlsa, bu kataklarda element boʻlmaydi
@@ -83,6 +108,72 @@ const MD = (() => {
   function romli(P, e) { const u = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), [A, B, C] = P, a = u(B, C), b = u(A, C), c = u(A, B), s = (a + b + c) / 2, r = Math.sqrt(Math.max(0, s * (s - a) * (s - b) * (s - c))) / s, G = [0, 1, 2].map(i => (a * A[i] + b * B[i] + c * C[i]) / (2 * s)), k = Math.max(.1, 1 - e / r), I = P.map(q => q.map((v, i) => G[i] + (v - G[i]) * k)); return [0, 1, 2].map(i => ({ P: [P[i], P[(i + 1) % 3], I[(i + 1) % 3], I[i]], r: 'rom', L: 1 })).concat([{ P: I, r: 'shisha', L: 0 }]); }
   // balkon hajmi: plita, oynali toʻsiq (old va yon), tutqich
   const balkonJism = (t0, t1, d, bal) => { const n = Math.max(1, Math.round((t1 - t0) / 1200)), J = [quti(t0 - 40, t1 + 40, -180, 0, 0, d, 'plita'), quti(t1 - 25, t1, 0, bal - 60, 0, d - 25, 'tosiq'), quti(t0, t0 + 25, 0, bal - 60, 0, d - 25, 'tosiq'), quti(t0, t1, 0, bal - 60, d - 25, d, 'tosiq')]; for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0 - 30) * i / n; J.push(quti(t, t + 30, 0, bal, d - 30, d + 5, 'rom')); } J.push(quti(t0, t1, bal - 45, bal, d - 45, d + 10, 'rom'), quti(t1 - 45, t1 + 5, bal - 45, bal, 0, d - 45, 'rom')); return J; };
+  // Bitta jismlar ro‘yxatidan reja, fasad va 3D olinadi.
+  for (const [id] of QOSHIMCHA) SHAKL[id] = (c, { d, rang: r }) => {
+    const J = [], a = c.x0, b = c.x1, m = (a + b) / 2, h = c.h;
+    const box = (l, u, z, t, y, v, color = r) => {
+      if (u > l && t > z && v > y) J.push(quti(l, u, z, t, y, v, color));
+    };
+    if (id === 'dz-blok' || id === 'dz-burchak' || id === 'kr-tambur') {
+      if (!c.O) return J;
+      const kir = id === 'kr-tambur', bur = id === 'dz-burchak';
+      const l = bur && c.o === 1 ? a : Math.max(a, c.O.t0 - 120);
+      const u = bur && c.o !== 1 ? b : Math.min(b, c.O.t1 + 120);
+      const z = kir ? 0 : Math.max(0,c.O.z0 - 60), t = Math.min(h - 100, c.O.z1 + 80);
+      box(l,u,t,t+100,0,d);
+      box(l,u,z-75,z,0,d,'plita');
+      for (const x of [l,u-55]) {
+        box(x,x+55,z,t,0,d-55,bur || kir ? 'shisha' : r);
+        box(x,x+55,z,t,d-55,d);
+      }
+      box(l+55,u-55,z,t,d-45,d-25,'shisha');
+      const mid = (l+u)/2;
+      if (kir) {
+        for (const x of [mid-480,mid+440]) box(x,x+40,z,t,d-60,d);
+        box(mid-80,mid-48,850,1280,d-22,d);
+      } else {
+        box(mid-24,mid+24,z,t,d-55,d);
+        if (!bur) box(l,u,t-400,t-360,d-55,d);
+      }
+    } else if (id === 'kr-peshlavha') {
+      const top = h - 120, low = Math.max(top-550,(c.O?.z1 || 0)+40);
+      box(a+40,b-40,Math.min(low,top-120),top,0,d);
+      box(a+80,b-80,top-80,top-40,d-10,d,'oq');
+    } else if (id === 'kr-hovlicha') {
+      box(a,b,-80,0,0,d,'plita');
+      box(a,b,0,450,d-380,d,r);
+      box(a+35,b-35,450,610,d-345,d-35,'yashil');
+      for (const x of [a,b-55]) box(x,x+55,0,750,0,d-380);
+    } else if (id === 'bk-galereya') {
+      box(a,b,-160,0,0,d,'plita');
+      box(a,b,0,980,d-40,d,'tosiq');
+      box(a,b,980,1040,d-55,d);
+      for (const x of [a,b-40]) box(x,x+40,0,980,d-55,d);
+    } else if (id === 'zn-tashqi') {
+      // Ikkita qarama-qarshi marsh va oraliq maydoncha.
+      const en = Math.min(800,(b-a)*.22), n = Math.max(6,Math.round(h/360));
+      box(a,a+en,h/2-140,h/2,0,d,'plita');
+      box(b-en,b,-140,0,0,d,'plita');
+      box(b-en,b,h-140,h,0,d,'plita');
+      const q = (b-a-2*en)/n;
+      for(let i=0;i<n;i++){
+        const x=a+en+i*q, z=h/2*(i+1)/n;
+        box(x,x+q,h/2-z-80,h/2-z+h/(2*n),0,d/2-20);
+        box(x,x+q,h/2+z-h/(2*n)-80,h/2+z,d/2+20,d);
+        box(x,x+30,h/2+z,h/2+z+950,d-35,d);
+        box(x,x+30,h/2-z+h/(2*n),h/2-z+h/(2*n)+950,d/2-55,d/2-20);
+        box(x,x+q,h/2-z+900,h/2-z+h/(2*n)+950,d/2-60,d/2-20);
+        box(x,x+q,h/2+z+900,h/2+z+950,d-40,d);
+      }
+    } else {
+      const amfi=id==='zn-amfi', n=amfi ? 4 : 5, step=d/(amfi?n:n+2);
+      for(let i=0;i<n;i++){
+        const inset=amfi?(n-i-1)*(b-a)*.055:80;
+        box(a+inset,b-inset,0,(n-i)*(amfi?340:150),i?d-(n-i)*step:0,d-(n-i-1)*step,amfi?'yogoch':r);
+      }
+    }
+    return J;
+  };
   function jism(e, c) { const p = Object.assign({}, e.p, { [TUR[e.t].jonli]: e.qiymat }), J = SHAKL[e.t](c, p, e.J || (() => e.qiymat)); return J; }
   const nuqtalar = j => j.s === 'z' ? j.P.flatMap(([t, v]) => j.z.map(z => [t, z, v])) : j.s === 't' ? j.P.flatMap(([v, z]) => j.t.map(t => [t, z, v])) : j.P;
   const chiqqan = J => J.reduce((m, j) => Math.max(m, ...nuqtalar(j).map(q => q[2])), 0); // devor yuzidan eng uzoq nuqta

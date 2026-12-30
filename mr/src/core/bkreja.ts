@@ -31,7 +31,7 @@ export function bkRejasi(R: BkRom, r0: XY[], j: BkReja, so: SecOpts, /** oyoq iz
   for (const [k, ...q] of j.z) sek(k).stairs.push(quti(q));
   const liftDoors: [XY, XY][] = []; for (const [k, x0, y0, x1, y1, t] of j.l) { sek(k).lifts.push(quti([x0, y0, x1, y1])); const c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => P(x, y)); liftDoors.push([c[t], c[(t + 1) % 4]]); }
   const band = [...apts, ...rooms].map(a => a.ring), sections: RuleSection[] = [...S.entries()].sort((a, b) => a[0] - b[0]).map(([, s]) => ({
-    mop: diffK(unionOuter(s.y), [...s.stairs, ...s.lifts, ...band]), stairs: s.stairs, lifts: s.lifts, apts: [], corridorLen: s.q[2] < s.q[0] ? 0 : Math.max(s.q[2] - s.q[0], s.q[3] - s.q[1]) / 100, corner: false }));
+    mop: diffK(unionOuter(s.y), [...s.stairs, ...s.lifts, ...band]), stairs: s.stairs, lifts: s.lifts, apts: [], corridorLen: s.q[2] < s.q[0] ? 0 : Math.max(s.q[2] - s.q[0], s.q[3] - s.q[1]) / 100, corner: !!R.lsh && S.size === 1 }));
   // 1-qavatdagi kirish xolli: tipik qavat yoʻlagidan tashqaridagi qismi, unga tegib turgan seksiyaniki
   for (const g of j.e.flatMap(k => diff([halqa(k)], [...[...S.values()].flatMap(s => unionOuter(s.y)), ...sections.flatMap(s => [...s.stairs, ...s.lifts])], 'none'))) { const s = sections.map(q => ({ q, l: sharedAny(g, q.mop).len })).sort((a, b) => b.l - a.l)[0]; if (Math.abs(signedArea(g)) > 1 && s?.l > 0.6) (s.q.entry ??= []).push(g); }
   const mop = sections.flatMap(s => s.mop), stairs = sections.flatMap(s => s.stairs), lifts = sections.flatMap(s => s.lifts); if (!apts.length || !mop.length) return null;

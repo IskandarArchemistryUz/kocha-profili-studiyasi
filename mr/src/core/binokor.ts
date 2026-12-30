@@ -43,7 +43,7 @@ export function bkTosiq(r: XY[], b: Building): string | null {
   if (b.gen?.kind === 'stilobat' || (b.z0 ?? 0) > 0) return 'Stilobat ustidagi bino hali Binokorda ochilmaydi';
   if (b.tiers?.length || b.slant) return 'Terrasali va qiya kesilgan bino hali Binokorda ochilmaydi';
   if (b.bk?.egri && bkRomi(r, b.bk, null)) return null;   // Binokorda egilgan bino oʻz yozuvi bilan qaytadan ochiladi
-  const R = bkL(r) && bkRomi(r, b.bk, null), q = R?.lsh;
+  const R = bkL(r, true) && bkRomi(r, b.bk, null), q = R?.lsh;
   if (q && R) { const L = R.L * 1000, B = R.B * 1000; return Math.min(q.t === 'O' ? q.x : L - q.x, B - q.y) < 5400 || Math.min(q.t === 'O' ? L - q.x : q.x, q.y) < 3000 ? 'Bu L shaklli binoning qanoti Binokor uchun juda ensiz' : null; }
   const Q = !bkTort(r) && bkRomi(r, b.bk, null);
   if (Q && Q.qiya) { // Binokordagi chegaralar (qiyshiq.js: KAM, CHIZIQ, QOLSIN, YON) tashqi yuzada, devor qalinligi hisobga olingan

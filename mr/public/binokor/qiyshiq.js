@@ -78,9 +78,22 @@ const QSH = (() => {
     return L.map(z => { const uch = N => Math.tan(Math.acos(Math.max(-1, Math.min(1, z.n.x * N.n.x + z.n.y * N.n.y))) / 2); return Object.assign({}, z, { x0: Math.min(z.a.x, z.a.x + z.u.x * z.l) / 1000, x1: Math.max(z.a.x, z.a.x + z.u.x * z.l) / 1000, ichida: L.filter(o => o !== z).map(o => { const A = z.n.x - o.n.x, B = z.n.y - o.n.y, l = Math.hypot(A, B); return [A / l, B / l, (z.w - o.w) / l]; }), ka: uch(QOSH(L, z.a, z)), kb: uch(QOSH(L, { x: z.a.x + z.u.x * z.l, y: z.a.y + z.u.y * z.l }, z)) }); }); }
 
   const AMAL = /^qiya-?$/, apply = (S, op) => op.a === 'qiya' ? kes(S, op) : ['O', 'C'].filter(u => !op.u || op.u === u).reduce(togrila, S);
-  const HALI = 'Qiyshiq binoda pogʻona, qism, L shakli va karkas fasad hali ishlamaydi: avval burchagini toʻgʻrilang';
-  const hali = (S, op) => { if (/^(chekin|qism)$/.test(op.a || '') && (op.a !== 'qism' || op.q && op.q.length) && (bor(S) || LSH.bor(S))) throw new Error(bor(S) ? HALI : LSH.HALI); }; // sabab bitta gapda aytiladi, «xonalar joylashuvi yoʻl bermaydi» deb chalgʻitilmaydi
-  function tekshir(T, S) { if (T === S || !bor(T)) return T; if (LSH.bor(T) || T.chek || T.qism || T.uf && T.uf.uslub === 'karkas') throw new Error(HALI); if (!S || S.M !== T.M) { const B = BP.bino(T); Object.values(kesiklar(T)).forEach(k => rad(B, k)); } return T; }
+  const HALI = 'Qiyshiq binoda bu andoza, qism, L shakli va karkas fasad hali ishlamaydi: avval burchagini toʻgʻrilang';
+  // Tayyor andoza kesikni butunlay yutib yuborsa, qisman bajarib qo‘ymaymiz.
+  function sigadi(S, D) {
+    for (const k of Object.values(kesiklar(S))) {
+      const q = 1 - (D[k.t[0]] || 0) / k.y - (D[k.t[1]] || 0) / k.x
+        - (k.toliq ? (D[k.t[0] === 'K' ? 'H' : 'K'] || 0) / k.y : 0);
+      if (q * Math.hypot(k.x, k.y) < CHIZIQ - 1 || q * Math.min(k.x, k.y) < KAM - 1) return false;
+    }
+    return true;
+  }
+  const hali = (S, op) => {
+    if (!bor(S) && !LSH.bor(S)) return;
+    const mosEmas = op.a === 'chekin' && bor(S) && op.t && CK.TAYYOR[op.t]?.L(BP.nQ(S)).some(([f, q, d]) => q >= CK.quyi(S) && !sigadi(S, { [f]: d }));
+    if (mosEmas || op.a === 'qism' && op.q?.length || op.a === 'fasadT' && op.r?.uslub === 'karkas') throw new Error(bor(S) ? HALI : LSH.HALI);
+  }; // sabab bitta gapda aytiladi, «xonalar joylashuvi yoʻl bermaydi» deb chalgʻitilmaydi
+  function tekshir(T, S) { if (T === S || !bor(T)) return T; if (LSH.bor(T) || T.qism || T.uf && T.uf.uslub === 'karkas') throw new Error(HALI); if (!S || S.M !== T.M) { const B = BP.bino(T); Object.values(kesiklar(T)).forEach(k => rad(B, k)); } return T; }
   const soz = (S, op) => op.a === 'qiya-' ? 'Burchak yana toʻgʻri' : bor(S) ? 'Qiya devor oʻzgardi' : 'Bino uchi qiya kesildi';
-  return { bor, kesiklar, tartib, yarim, yarimlar, boylab, qarash, quti, uzaytma, qutilar, zonalar, tomi, tomoni, cheti, tasma, yolak, tashda, ichida, qiyami, apply, hali, tekshir, soz, AMAL, KAM, QOLSIN, CHIZIQ, YON };
+  return { sigadi, bor, kesiklar, tartib, yarim, yarimlar, boylab, qarash, quti, uzaytma, qutilar, zonalar, tomi, tomoni, cheti, tasma, yolak, tashda, ichida, qiyami, apply, hali, tekshir, soz, AMAL, KAM, QOLSIN, CHIZIQ, YON };
 })();

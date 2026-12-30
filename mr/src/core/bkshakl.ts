@@ -40,11 +40,20 @@ export function bkTort(r: XY[]): [number, number, number, number] | null {
   return e.every((v, k) => Math.abs(v[0] * e[(k + 1) % 4][0] + v[1] * e[(k + 1) % 4][1]) < 0.0105 * l[k] * l[(k + 1) % 4]) ? c as [number, number, number, number] : null;
 }
 /** L shaklimi: oltita toʻgʻri burchak, bittasi ichkariga qaragan */
-export function bkL(r: XY[]): number[] | null {
+export function bkL(r: XY[], moslash = false): number[] | null {
   const c = bkBurchaklar(r); if (c.length !== 6) return null;
   const e = c.map((i, k): XY => [r[c[(k + 1) % 6]][0] - r[i][0], r[c[(k + 1) % 6]][1] - r[i][1]]), l = e.map(v => Math.hypot(v[0], v[1])), s = e.map((v, k) => { const w = e[(k + 1) % 6]; return Math.sign(v[0] * w[1] - v[1] * w[0]); });
   if (Math.min(...l) < 3 || Math.abs(s.reduce((a, b) => a + b, 0)) !== 4) return null;
-  return e.every((v, k) => Math.abs(v[0] * e[(k + 1) % 6][0] + v[1] * e[(k + 1) % 6][1]) < 0.0105 * l[k] * l[(k + 1) % 6]) ? c : null;
+  return e.every((v, k) => Math.abs(v[0] * e[(k + 1) % 6][0] + v[1] * e[(k + 1) % 6][1]) < 0.0105 * l[k] * l[(k + 1) % 6]) ? c : moslash && bkYaqinL(e, l) ? c : null;
+}
+
+/** B-31 da bitta chet 21 m da 0,51 m og‘gan. Besh tomoni bir xil o‘qqa
+ * mos tushgandagina shu chetni soddalashtiramiz. Bu geometrik moslash, me’yor emas. */
+function bkYaqinL(e: XY[], l: number[]): boolean {
+  return e.some(([x, y], i) => {
+    const q = e.map(([a, b], j) => Math.abs((j - i) % 2 ? a * x + b * y : a * y - b * x) / l[i]);
+    return q.every((v, j) => v <= Math.min(0.6, 0.03 * l[j])) && q.filter(v => v > 0.05).length <= 1;
+  });
 }
 /** L shaklining burchaklari, koʻcha tomondagi chap burchakdan boshlab, mm (dir — aylanish tomoni) */
 export function bkLNuqta(L: number, B: number, { t, x, y }: BkLsh, dir: 1 | -1): P2[] {
@@ -54,14 +63,16 @@ export function bkLNuqta(L: number, B: number, { t, x, y }: BkLsh, dir: 1 | -1):
 /** L shaklining ramkasi: d yoʻnalishi maʼlum, chap yoki oʻng tomon ochiqligi konturdan oʻqiladi. Kesilgan burchak hovli tomonda boʻlmasa null */
 function bkLRom(r: XY[], c: number[], u: XY, d: XY): BkRom | null {
   const x = (p: XY) => p[0] * u[0] + p[1] * u[1], y = (p: XY) => p[0] * d[0] + p[1] * d[1], X = c.map(i => x(r[i])), Y = c.map(i => y(r[i])), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y);
-  const bor = (a: number, b: number) => c.findIndex((_, i) => Math.hypot(X[i] - a, Y[i] - b) < 0.3), a = bor(x0, y1); if (a < 0 || bor(x1, y1) < 0) return null;
+  const bor = (a: number, b: number) => c.findIndex((_, i) => Math.hypot(X[i] - a, Y[i] - b) <= 0.6), a = bor(x0, y1); if (a < 0 || bor(x1, y1) < 0) return null;
   const t = bor(x1, y0) < 0 ? 'O' : bor(x0, y0) < 0 ? 'C' : null, q = c.map((_, k) => (a + k) % 6), dir = Math.abs(X[q[1]] - x0) < 0.3 ? 1 : -1, ich = q[t === 'O' ? 3 : dir === 1 ? 2 : 4]; if (!t) return null;
   const mm = (v: number) => Math.round(v * 1000), O: XY = [x0 * u[0] + y0 * d[0], x0 * u[1] + y0 * d[1]];
   return { O, u, d, L: x1 - x0, B: y1 - y0, c: q.map(i => c[i]), dir, lsh: { t, x: mm(X[ich] - x0), y: mm(Y[ich] - y0) } };
 }
 /** Koʻcha tomoni — butun tomonlardan uzuni: ichki burchak doim hovliga qaraydi */
 function bkLRomi(r: XY[], c: number[]): BkRom | null {
-  const yon = (k: number) => { const a = r[c[k]], b = r[c[(k + 1) % 6]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] as XY; }, e = yon(0), D: XY[] = [e, [-e[1], e[0]], [-e[0], -e[1]], [e[1], -e[0]]];
+  const yon = (k: number) => { const a = r[c[k]], b = r[c[(k + 1) % 6]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] as XY; }, // Eng ko‘p parallel va perpendikulyar tomonlarga mos yo‘nalish.
+    E = c.map((_, i) => yon(i)), xato = ([x, y]: XY) => E.reduce((s, [a, b]) => s + Math.min(Math.abs(x*a+y*b), Math.abs(x*b-y*a)), 0),
+    e = E.slice().sort((a, b) => xato(a) - xato(b))[0], D: XY[] = [e, [-e[1], e[0]], [-e[0], -e[1]], [e[1], -e[0]]];
   return D.map(d => bkLRom(r, c, [-d[1], d[0]], d)).filter((R): R is BkRom => !!R).sort((a, b) => b.L - a.L)[0] ?? null;
 }
 /** Qiya kesilgan binoning burchaklari, koʻcha tomondagi chap burchakdan boshlab, mm (dir — aylanish tomoni) */
@@ -109,7 +120,7 @@ function bkEgriRomi(r: XY[], k: { i: number; dir: 1 | -1; L: number; B: number; 
 }
 /** Binoning ramkasi. Koʻcha fasadi — uzun tomonlardan hovli nuqtasidan (court) uzoqrogʻi. Bino toʻrtburchak ham, L shaklli ham boʻlmasa null */
 export function bkRom(r: XY[], court: XY | null): BkRom | null {
-  const l6 = bkL(r); if (l6) return bkLRomi(r, l6);
+  const l6 = bkL(r, true); if (l6) return bkLRomi(r, l6);
   const c = bkTort(r); if (!c) return bkQiyaRomi(r, court);
   const P = c.map(i => r[i]), uz = (k: number) => Math.hypot(P[(k + 1) % 4][0] - P[k][0], P[(k + 1) % 4][1] - P[k][1]), orta = (k: number): XY => [(P[k][0] + P[(k + 1) % 4][0]) / 2, (P[k][1] + P[(k + 1) % 4][1]) / 2];
   const m: XY = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2], h = court ?? [m[0], m[1] + 1], juft = Math.abs(uz(0) - uz(1)) < 0.05 ? [0, 1, 2, 3] : uz(0) > uz(1) ? [0, 2] : [1, 3];
@@ -126,7 +137,9 @@ function romIndeks(r: XY[], c: [number, number, number, number], u: XY, d: XY): 
 export function bkRomi(r: XY[], k: (Pick<Bk, 'i' | 'dir'> & Partial<Pick<Bk, 'L' | 'B' | 'egri'>>) | undefined, court: XY | null): BkRom | null {
   if (k?.egri && k.L && k.B) return bkEgriRomi(r, { i: k.i, dir: k.dir, L: k.L, B: k.B, egri: k.egri });
   if (!k) return bkRom(r, court);
-  const l6 = bkL(r); if (l6) { // koʻcha tomondagi chap burchakdan: bir yoni koʻcha fasadi, ikkinchisi chap yon
+  const l6 = bkL(r, true); if (l6) { // koʻcha tomondagi chap burchakdan: bir yoni koʻcha fasadi, ikkinchisi chap yon
+    const asos = bkLRomi(r, l6);
+    if (asos && asos.c[0] === k.i && asos.dir === k.dir) return asos;
     const n = l6.indexOf(k.i); if (n < 0) return bkRom(r, court); const A = r[k.i], e = r[l6[(n + (k.dir === 1 ? 5 : 1)) % 6]], l = Math.hypot(e[0] - A[0], e[1] - A[1]) || 1, u: XY = [(e[0] - A[0]) / l, (e[1] - A[1]) / l], R = bkLRom(r, l6, u, [u[1], -u[0]]);
     return R && R.c[0] === k.i && R.dir === k.dir ? R : bkRom(r, court);
   }

@@ -147,7 +147,7 @@ const QB = (() => {
         let r = null; Y.forEach(z => { if (z.g.yon) return; const v = [m[0] - z.g.A[0], m[1] - z.g.A[1]], s = v[0] * z.g.d[0] + v[1] * z.g.d[1], d = Math.abs(v[0] * z.g.n[0] + v[1] * z.g.n[1]) + Math.max(0, -s, s - z.g.len); if (!r || d < r.d) r = { d, z, s }; }); if (!r) return;
         const T = TYPES[e.cat][e.type], tur = k === 'kirish' ? 'kirish' : e.cat === 'door' ? 'eshik' : k === 'vitrina' ? 'vitrina' : 'deraza', z = e.cat === 'door' ? 1 : T.sill, h = e.cat === 'door' ? T.h - 1 : T.h; r.z.O.push({ i: i++, cat: e.cat, tur, w: T.w, h, z, s0: r.s - T.w / 2, sh: e.P || shakl(x.osh, T.w, h, tur) }); });
       const el = BP.element(T, I, q, b), y0 = F[0], lodj = k === 'balkon' && y0.h < 0 ? Y.find(z => !z.g.yon) : null, d = (u ? BP.olchov : BP.olchov0)(T, I, q, b), ch = b.ch || null, tepa = oxir && tm.tekis ? tm.ko + tm.par : ch && ch.ust !== 'terrassa' ? BP.PARAPET : 0, ustki = q === 2 && BP.chiqlar(S, f).some(c => b.x1 > c.T0 && b.x0 < c.T1), burch = lodj ? [b.o === 1 && lodj.g.a0 < 0, b.o === I.n && lodj.g.a1 > lodj.g.len] : null;
-      const c = { f, q, o, b, I, dt: I.dt || 0, dv: -BP.chekD(S, q)[f], k, ist: kt.ist, x, h: H, z0, x0: X0, Y, bal, lodj, burch, el, tosiq: !!(d && d.tosiq), tepa, ustki, ch, uf: !meniki, tush: bal && x.tu === 'ustun' ? tushishi(S, f, q, o, bal) : 0 }; const N = g => [g.A[0] - X0, g.A[1], g.B[0] - X0, g.B[1], g.a0, g.a1, g.u0 - X0].map(yax);
+      const c = { f, q, o, b, I, dt: I.dt || 0, dv: -(BP.chekD(S, q)[f] || 0), k, ist: kt.ist, x, h: H, z0, x0: X0, Y, bal, lodj, burch, el, tosiq: !!(d && d.tosiq), tepa, ustki, ch, uf: !meniki, tush: bal && x.tu === 'ustun' ? tushishi(S, f, q, o, bal) : 0 }; const N = g => [g.A[0] - X0, g.A[1], g.B[0] - X0, g.B[1], g.a0, g.a1, g.u0 - X0].map(yax);
       c.kalit = JSON.stringify([q === 1 ? 1 : 0, H, k, x, Y.map(y => [N(y.g), y.g.yon, y.O.map(o => [o.tur, o.w, o.h, o.z, yax(o.s0)])]), bal ? [yax(bal.t0 - X0), yax(bal.t1 - X0), bal.d, x.bsh === 'togri' || x.bsh === 'trapetsiya' || x.bsh === 'yumaloq' ? 0 : x.bsh === 'tolqin' ? [q, o] : (q + o) % 2] : 0, lodj ? burch : 0, el ? [el.t, el.p, el.qiymat, el.n && el.t === 'lamel' || /^(qovurga|bukma|diagonal|qosh|qatlam|tok)$/.test(el.t) ? [q, o, yax(X0), el.n, el.n || el.t === 'qatlam' ? [I.L, tepaZ(S), z0] : 0, [[-1, 0], [1, 0], [0, 1], [0, -1]].map(([i, j]) => +BP.elJoy(T, I, q, b, k).qosh(i, j)), oxir] : 0] : 0, c.tosiq, tepa, ustki, ch ? ch.ust : 0, c.uf ? 1 : 0, c.tush]); return c; }); }); }
   // ustunli balkonning ustuni qayergacha tushadi: pastdagi ustunli balkon, terrasa yoki yer; mm
   function tushishi(S, f, q, o, bal) { let s = 0; for (let p = q - 1; p >= 1; p--) { s += S.M.levels[p - 1].h; if (BP.chekD(S, p + 1)[f] > BP.chekD(S, p)[f] || p === 1 && BP.chiqlar(S, f).some(c => bal.t1 > c.T0 && bal.t0 < c.T1)) return s; if (p === 1) return s + YER; const I = info(S, f, p), b = I.bays.find(z => (z.oa || z.o) === o); if (b && BP.katak(I.S, I, p, b).k === 'balkon' && BP.qiyofa(I.S, I, p, b).tu === 'ustun') return s; } return s; }
@@ -170,10 +170,33 @@ const QB = (() => {
 
   /* ---------- 1-qavatdan chiqqan qismlarning usti: terrasa, yashil tom yoki oddiy tom. Koordinatalar fasadniki, z — 2-qavat polidan ---------- */
   // ichkariga olingan qavat oldidagi terrasa ham shu roʻyxatda (c.chekin): koordinatalar oʻsha qavat fasadiniki
-  function pogonasi(S, f) { return BP.terlar(S, f).map(c => { const I = info(S, f, c.q), m = (c.a + c.b) / 2, b = I.bays.find(z => m >= z.x0 && m <= z.x1) || I.bays[m < 0 ? 0 : I.n - 1], x = BP.qiyofa(I.S, I, c.q, b), kf = UF.karkasmi(S) && !UF.meniki(S, c.q - 1, f); return { kf, f, q: c.q, z0: sath(S, c.q), x0: 0, dt: I.dt || 0, dv: -BP.chekD(S, c.q)[f], c: Object.assign({}, c, { I }), x, a: c.a, b: c.b, L: c.L, kalit: 'p' + JSON.stringify([kf, yax(c.a), yax(c.b), c.d, c.ust, c.chet, c.L.map(g => g.map(yax)), x.bt, x.br, x.gul, x.mat, x.ter, x.rang]) }; }); }
+  // Terrasaning ichki va tashqi chetlarini qiya devorning tashqi yuzasida tugatamiz.
+  function qiyaChet(S, I, c) {
+    if (!QSH.bor(S)) return null;
+    const H = QSH.yarimlar(S, QT);
+    function chet(v) {
+      const p = dun(I, 0, v), r = dun(I, 1, v);
+      let a = c.a, b = c.b;
+      for (const { n, w } of H) {
+        const k = n.x * (r.x - p.x) + n.y * (r.y - p.y);
+        if (Math.abs(k) < 1e-8) continue;
+        const t = (w - n.x * p.x - n.y * p.y) / k;
+        if (k < 0) a = Math.max(a, t);
+        else b = Math.min(b, t);
+      }
+      return [a, b];
+    }
+    return [chet(QT), chet(QT + c.d)];
+  }
+  function pogonasi(S, f) { return BP.terlar(S, f).map(c => { const I = info(S, f, c.q), m = (c.a + c.b) / 2, b = I.bays.find(z => m >= z.x0 && m <= z.x1) || I.bays[m < 0 ? 0 : I.n - 1], x = BP.qiyofa(I.S, I, c.q, b), kf = UF.karkasmi(S) && !UF.meniki(S, c.q - 1, f), qiya = qiyaChet(S, I, c); return { qiya, kf, f, q: c.q, z0: sath(S, c.q), x0: 0, dt: I.dt || 0, dv: -(BP.chekD(S, c.q)[f] || 0), c: Object.assign({}, c, { I }), x, a: c.a, b: c.b, L: c.L, kalit: 'p' + JSON.stringify([qiya, kf, yax(c.a), yax(c.b), c.d, c.ust, c.chet, c.L.map(g => g.map(yax)), x.bt, x.br, x.gul, x.mat, x.ter, x.rang]) }; }); }
   function ustlar(S, f) { return kesh(S, 'u' + f, () => { const C = BP.chiqlar(S, f), PG = pogonasi(S, f); if (!C.length) return PG; const I1 = info(S, f, 1), G = BP.terrassa(S, f), z0 = sath(S, 2);
     return C.map(c => { const x = BP.qiyofa(S, I1, 1, I1.bays[c.o0 - 1]), a = c.T0 - QT, b = c.T1 + QT, L = G.filter(g => g.c.o0 === c.o0).map(g => [g.t0, g.t1]); return { f, q: 2, z0, x0: 0, c, x, a, b, L, kalit: 'u' + JSON.stringify([yax(a), yax(b), c.d, c.ust, c.chap, c.ong, L, x.bt, x.br, x.gul, x.mat, x.ter, x.rang]) }; }).concat(PG); }); }
-  function ustYuz(p) { if (p.kf || p.c.I && UF.uslubmi(p.c.I.S)) return []; let R = XK.get(p.kalit); if (R) return R; R = []; const J = (t, z, v) => [t, z, v], { a, b, c, x } = p, d = c.d + QT, chu = c.d, ch = c.chet || [true, true], i0 = ch[0] ? 0 : 1, i1 = ch[1] ? 3 : 2, B = [[a, QT], [a, d], [b, d], [b, QT]]; // ch — chap va oʻng chetida toʻsiq bormi (minora devori yoki burilib davom etgan terrasa boʻlsa, yoʻq)
+  function ustYuz(p) { if (p.kf || p.c.I && UF.uslubmi(p.c.I.S)) return []; let R = XK.get(p.kalit); if (R) return R; R = []; const J = (t, z, v) => {
+      if (!p.qiya) return [t, z, v];
+      const [ich, tash] = p.qiya, u = (t - a) / (b - a), k = (v - QT) / c.d;
+      const nuqta = L => L[0] + (L[1] - L[0]) * u;
+      return [nuqta(ich) * (1 - k) + nuqta(tash) * k, z, v];
+    }, { a, b, c, x } = p, d = c.d + QT, chu = c.d, ch = c.chet || [true, true], i0 = ch[0] ? 0 : 1, i1 = ch[1] ? 3 : 2, B = [[a, QT], [a, d], [b, d], [b, QT]]; // ch — chap va oʻng chetida toʻsiq bormi (minora devori yoki burilib davom etgan terrasa boʻlsa, yoʻq)
     const to = (z, k, m, col, e = 0) => { const s0 = a + (ch[0] ? e : 0), s1 = b - (ch[1] ? e : 0), U = [[s0, k], [s1, k], [s1, d - e], [s0, d - e]]; R.push({ P: U.map(q => J(q[0], z, q[1])), U, m, c: col }); };
     if (c.ust === 'terrassa') { to(24, QT, 'p', '#d9d1c2'); const S0 = [[a - (ch[0] ? 60 : 0), QT], [a - (ch[0] ? 60 : 0), d + 60], [b + (ch[1] ? 60 : 0), d + 60], [b + (ch[1] ? 60 : 0), QT]], E0 = S0.slice(i0, i1 + 1), old = 1 - i0; for (let i = i0; i < i1; i++) { const T = chiziqda(J, S0[i], S0[i + 1]); R.push(...quti(T, 0, T.len, -PLITA, 26, -70, 0, 'p', PLITA_C)); }
       R.push(...tosiqYuz(J, ichkarilat(E0, 50), 26, TOSIQ + 26, x)); p.L.slice(1).forEach(([t]) => { if (t > a + 300 && t < b - 300) R.push(...quti(J, t - 30, t + 30, 26, 1850, QT, d - 80, 'p', '#e9e4da', '')); });

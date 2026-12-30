@@ -5,9 +5,13 @@
    Amallar: yoy { t, r?, q? }, yoy- . */
 'use strict';
 const EG = (() => {
-  const ICHKI = 5000, T = 200, AYLANA = Math.PI * 2, OCHIQ = 5.76, HTOM = new Set(['tekis', 'teras', 'bog', 'nishab', 'ravoq']), KESH = new WeakMap(), m = v => BP.mtr(v);
+  const ICHKI = 5000, T = 200, AYLANA = Math.PI * 2, OCHIQ = 5.76, HTOM = new Set(['tekis', 'oq', 'teras', 'bog', 'nishab', 'ravoq']), KESH = new WeakMap(), m = v => BP.mtr(v);
   // OCHIQ — yoyning eng katta burchagi (330°), HTOM — halqada uchi boʻlmagani uchun yaraydigan tomlar
-  const aslm = S => S && S.asl || S, bor = S => !!(S && aslm(S).egri), halqami = S => bor(S) && aslm(S).egri.t === 'halqa', yechil = S => { const A = Object.assign({}, S); if (halqami(S)) delete A.qosh; delete A.egri; return A; }; // halqaning ikki uchi bir-biriga tegib turadi: S.qosh ularni toza devor qiladi
+  const aslm = S => S && S.asl || S, bor = S => !!(S && aslm(S).egri), halqami = S => bor(S) && aslm(S).egri.t === 'halqa', yechil = S => { const A = Object.assign({}, S); if (halqami(S)) delete A.qosh; delete A.egri;
+    // Faqat avtomatik kengaygan, keyin qayta chizilmagan rejani qaytaramiz.
+    const old = S.egri && S.egri.avval;
+    if (old && old.iz === MRU.izi(A)) return old.S;
+    return A; }; // halqaning ikki uchi bir-biriga tegib turadi: S.qosh ularni toza devor qiladi
   const eng = B => (B.yh - B.yl) / 2 + T + ICHKI, radius = (e, B) => e.t === 'halqa' ? (B.xr - B.xl) / AYLANA : e.r;
 
   /* ---------- bukish: E = { buk, yoz, bur, ulush, … }, mm ---------- */
@@ -89,8 +93,10 @@ const EG = (() => {
   let tayyor = null; const manba = f => { tayyor = f; };
   function yoy(S, op) { if (LSH.bor(S)) S = BP.apply(S, { a: 'burchak-' }); if (QSH.bor(S)) S = BP.apply(S, { a: 'qiya-' }); const B = BP.bino(S), eski = S.egri || {}, k = eng(B), L = B.xr - B.xl;
     if (halqami(S)) { S = yechil(S); }
-    if (op.t === 'halqa') { if (S.qosh) throw new Error('Bu binoga qoʻshni seksiya tegib turadi, undan halqa boʻlmaydi'); let A = S.egri ? yechil(S) : S; A = tayyor && tayyor(A) || A; const kerak = k * AYLANA, uz = Z => { const b = BP.bino(Z); return b.xr - b.xl; }; if (uz(A) < kerak - 1) { if (!A.oq) throw new Error(`Halqa uchun bino uzunligi kamida ${m(Math.ceil(kerak / 100) * 100)} m boʻlsin`); if (kerak > 90000) throw new Error('Halqa uchun bino eni koʻpi bilan 18 m boʻlsin'); const X = OQ.joy(A, 'x'), d0 = X[X.length - 1] - X[X.length - 2]; for (let i = 0; i < 30 && uz(A) < kerak - 1; i++) A = BP.apply(A, { a: 'oq+', t: 'x', chet: i % 2 ? -1 : 1, d: Math.min(90000 - uz(A), Math.max(d0, A.oq.d ? 6000 : 0, (kerak - uz(A)) / Math.max(1, 22 - OQ.joy(A, 'x').length))) }); /* Master rejadan kelgan binoda oʻqlar zich boʻladi: qatordagi 22 ta oʻqdan oshmasin */ }
-      if (!HTOM.has(BP.tomi(A).t)) A = BP.apply(A, { a: 'tom', t: 'tekis' }); return Object.assign({}, A, { egri: { t: 'halqa' }, qosh: ['O', 'C'] }); }
+    if (op.t === 'halqa') { if (S.qosh) throw new Error('Bu binoga qoʻshni seksiya tegib turadi, undan halqa boʻlmaydi'); const togri = S.egri ? yechil(S) : S; let A = togri; A = tayyor && tayyor(A) || A; const kerak = k * AYLANA, uz = Z => { const b = BP.bino(Z); return b.xr - b.xl; }; if (uz(A) < kerak - 1) { if (!A.oq) throw new Error(`Halqa uchun bino uzunligi kamida ${m(Math.ceil(kerak / 100) * 100)} m boʻlsin`); if (kerak > 90000) throw new Error('Halqa uchun bino eni koʻpi bilan 18 m boʻlsin'); const X = OQ.joy(A, 'x'), d0 = X[X.length - 1] - X[X.length - 2]; for (let i = 0; i < 30 && uz(A) < kerak - 1; i++) A = BP.apply(A, { a: 'oq+', t: 'x', chet: i % 2 ? -1 : 1, d: Math.min(90000 - uz(A), Math.max(d0, A.oq.d ? 6000 : 0, (kerak - uz(A)) / Math.max(1, 22 - OQ.joy(A, 'x').length))) }); /* Master rejadan kelgan binoda oʻqlar zich boʻladi: qatordagi 22 ta oʻqdan oshmasin */ }
+      if (!HTOM.has(BP.tomi(A).t)) A = BP.apply(A, { a: 'tom', t: 'tekis' }); const egri = { t: 'halqa' };
+      if (uz(A) > uz(togri) + 1) egri.avval = { S: togri, iz: MRU.izi(A) };
+      return Object.assign({}, A, { egri, qosh: ['O', 'C'] }); }
     if (S.oq && S.oq.d && S.qosh && !S.egri) throw new Error('Bu binoga qoʻshni seksiya tegib turadi, egilsa undan ajralib qoladi'); const r = op.r == null ? eski.r || Math.ceil(Math.max(L, k + 1000) / 500) * 500 : Math.round(+op.r); if (!isFinite(r)) throw new Error('Yoyning radiusi metrda, son bilan yoziladi'); return Object.assign({}, S, { egri: { t: 'yoy', r, q: (op.q == null ? eski.q : +op.q) === -1 ? -1 : 1 } }); }
   const AMAL = /^yoy-?$/, apply = (S, op) => { if (op.a === 'yoy') return yoy(S, op); if (!bor(S)) return S; return yechil(S); };
   function tekshir(A) { if (!bor(A)) return A; rad(A); if (halqami(A) && !HTOM.has(BP.tomi(A).t)) throw new Error('Halqaning uchi yoʻq, unga bu tom tushmaydi: tekis, ikki nishabli yoki ravoqli tomni tanlang'); return A; }

@@ -57,10 +57,13 @@ describe('Yon uchi qiya kesilgan bino: Master reja ↔ Binokor', () => {
       const w = almash(z.d2, z.b2, `S = Object.assign({}, S, { yad: [] }); S = BP.apply(S, { a: 'qiya', t: 'HC', x: 4000 })`), D = mahalliy(w.b2); expect(D.length).toBe(4); expect(bkTort(D)).toBeNull(); expect(bkShakl(w.b2, D)).toBeTruthy(); }
   }, 60000);
   it('koʻcha fasadi hovli nuqtasidan uzoq tomonda', () => { const { b } = yasa(SHAKL[0][1], 1), r = mahalliy(b), R = bkQiyaRomi(r, null)!, m: XY = [R.O[0] + R.u[0] * 18 + R.d[0] * 7.5, R.O[1] + R.u[1] * 18 + R.d[1] * 7.5]; for (const s of [40, -40]) { const Z = bkRom(r, [m[0] + R.d[0] * s, m[1] + R.d[1] * s])!; expect(Z.d[0] * R.d[0] + Z.d[1] * R.d[1]).toBeCloseTo(-Math.sign(s), 3); } });
-  it('buzuq yozuv rad etiladi, juda kichik kesik va ogʻgan L ochilmaydi', () => {
+  it('buzuq yozuv rad etiladi, juda kichik kesik va koʻp ogʻgan L ochilmaydi', () => {
     const y = almash(doc0, Q[0], ''); for (const qiya of [[], 5, [{ t: 'XO', x: 4000, y: 4000 }], [{ t: 'KO', x: 1e9, y: 4000 }], [{ t: 'KO', x: 4000 }], [{ t: 'KO', x: 4000, y: 4000 }, { t: 'HO', x: 4000, y: 4000 }]]) expect(bkNatija({ ...y.N, qiya })).toBeNull(); expect(bkNatija({ ...y.N, lsh: { t: 'O', x: 9000, y: 6000 } })).toBeNull();
-    expect(bkTosiq(mahalliy(yasa([{ t: 'KO', x: 700, y: 15000 }], 1).b), Q[0])).toMatch(/juda kichik/); expect(bkTosiq(mahalliy(doc0.buildings[30]), doc0.buildings[30])).toMatch(/hali Binokorda ochilmaydi/);
+    expect(bkTosiq(mahalliy(yasa([{ t: 'KO', x: 700, y: 15000 }], 1).b), Q[0])).toMatch(/juda kichik/); expect(bkTosiq(mahalliy(doc0.buildings[30]), doc0.buildings[30])).toBeNull(); /* B-31: 21 m li cheti 0,5 m ogʻgan, endi moslanib ochiladi */ const q31 = mahalliy(doc0.buildings[30]).map((p, i): XY => i === 2 ? [p[0] + 3, p[1] + 3] : p); expect(bkTosiq(q31, doc0.buildings[30])).toMatch(/hali Binokorda ochilmaydi/);
   });
+  it('yoʻlak ichida orol boʻlib turgan ombor chekinishga xalaqit bermaydi (B-14, B-31)', () => {
+    for (const i of [13, 30]) { const b = doc0.buildings[i], p = bkPaket(doc0, b, binoRejasi(doc0, b.id)!, 'B', 1)!; for (const t of ['kocha', 'pogona', 'burchak']) expect(J(`(() => { try { const S = MRU.yasa(${JSON.stringify(p)}), T = BP.apply(S, { a: 'chekin', t: '${t}' }); return !!T.chek; } catch (e) { return e.message; } })()`), `${i} ${t}`).toBe(true); }
+  }, 60000);
   it('Master rejada kesigi oʻzgarsa, loyiha yangi shaklga moslanadi, fasadi qoladi', () => {
     const p = bkPaket(doc0, Q[0], binoRejasi(doc0, Q[0].id)!, 'B', 1)!, qiya = [{ ...p.qiya![0], x: p.qiya![0].x + 1500 }];
     const y = JSON.parse(J(`(() => { const p = ${JSON.stringify(p)}; let S = MRU.yasa(p); S = BP.apply(S, { a: 'fasadT', r: { modul: { tur: 'qovurga', p: { qadam: 700 } } } }); const ox = Object.assign(MRU.chet(S), { n: p.n, h1: p.h1, h: p.h }), y = MRU.moslash(S, Object.assign({}, p, { qiya: ${JSON.stringify(qiya)} }), ox); return JSON.stringify({ qiya: MRU.chet(y.S).qiya, uf: y.S.uf }); })()`)); expect(qiyaBir(y.qiya, qiya, 25)).toBe(true); expect(y.uf?.modul.tur).toBe('qovurga');
