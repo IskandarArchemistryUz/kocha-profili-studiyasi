@@ -61,7 +61,7 @@ const OGOH: [string, string, string][] = [
 for (const til of ['en', 'ru']) describe(`Binokor tarjimada: ${til}`, () => {
   const J: Hisob = yukla(til);
   it('misol buyruqlar tarjimasi ham xuddi shu ishni qiladi', () => {
-    const farq = J(`BYR.MISOL.map(m => { const t = TIL.t(m), o = { nQ: 9 }, a = BYR.oqi(m, o) || UG.oqi(m), b = BYR.oqi(t, o) || UG.oqi(t), y = r => r && [r.j ? r.j.b : r.b, r.nom].join('/');
+    const farq = J(`BYR.MISOL.map(m => { const t = TIL.t(m), o = { S: BP.sample(), f: 'K', q: 2 }, a = GB.top(m, o), b = GB.top(t, o), y = r => r && [r.j ? r.j.b : r.b, r.nom].join('/');
       return a ? (JSON.stringify(a) === JSON.stringify(b) ? null : [t, a, b]) : (y(KTB.qidir(m, 1)[0]) === y(KTB.qidir(t, 1)[0]) && KTB.qidir(t, 1)[0] ? null : [t, y(KTB.qidir(m, 1)[0]), y(KTB.qidir(t, 1)[0])]); }).filter(Boolean)`);
     expect(farq).toEqual([]);
   });

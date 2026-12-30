@@ -191,14 +191,14 @@ test('Gapirib buyruq berish: brauzer nutqi tanigan gap bajariladi', async ({ pag
 
 test('Inglizcha sahifada ham topilgan boshqaruv belgilanadi, raqam yozilganda fokus joyida qoladi', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('mr-lang', 'en'); localStorage.setItem('kps_lang', 'en'); });
-  await yangi(page); await page.locator('#soz').click();
+  await yangi(page);
   // belgi 2,4 soniyada oʻchadi, sekin mashinada esa 3D kadrlari sahifani band qilib, tekshiruv kech qoladi: shuning uchun paydo boʻlgan paytida yozib olinadi
   await page.evaluate(() => { const L: string[] = ((window as unknown as { belgilangan: string[] }).belgilangan = []);
     new MutationObserver(M => M.forEach(m => { const e = m.target as Element; if (e.matches('#panel .topildi')) L.push(e.textContent ?? ''); })).observe(document.body, { subtree: true, attributeFilter: ['class'] }); });
-  await page.locator('#misollar button', { hasText: 'Balcony with glass railing' }).click();
+  await yoz(page, 'Balcony with glass railing');
   await expect.poll(() => page.evaluate(() => (window as unknown as { belgilangan: string[] }).belgilangan.join('\n'))).toContain('glass railing');
   await expect(page.locator('#soz')).toHaveValue('');
-  await yoz(page, 'xyzzy window'); await expect(page.locator('#xabar')).toHaveText('“xyzzy window” not found. For example: Select floor 3');
+  await yoz(page, 'xyzzy window'); await expect(page.locator('#xabar')).toHaveText('“xyzzy window” not found. For example: Make the windows bigger');
   await yoz(page, 'Bino'); const q = page.locator('#panel .qadam input').first(); await q.focus(); const oldin = await q.inputValue();
   await page.keyboard.press('ArrowUp'); await expect.poll(() => page.locator('#panel .qadam input').first().inputValue()).not.toBe(oldin);
   expect(await page.evaluate(() => document.activeElement === document.querySelector('#panel .qadam input'))).toBe(true);

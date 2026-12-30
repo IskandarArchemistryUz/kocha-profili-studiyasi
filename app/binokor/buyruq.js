@@ -19,7 +19,8 @@ const BYR = (() => {
   const OS = '(?:open|show|view)', E = '(\\d+)(?:st|nd|rd|th)?', KOP = '(?:floors|levels|storeys|stories)', SON1 = (a, b) => +(a || b || 1); // inglizcha
   const SHK = '(?: (?:bino|shakl|forma)(?:ni|ga|si|ida|da)?)?', QIL = `(?: (?:qil${ING}|yasa${NG}|bolsin|keltir${ING}))?`, RSH = '(?:sdelay(?:te)? )?(?:(?:zdanie|dom) )?', RSO = '(?: (?:zdanie|dom))?', ENS = '(?:make (?:building )?)?', ENO = '(?: building)?'; // bino shakli: yoy, halqa, toʻgʻri
   const BUYRUQ = [
-    [`(?:bino(?:ni)? )?(?:halqa|aylana|dumaloq|yumaloq|doira)(?:simon)?${SHK}${QIL}|${RSH}(?:koltsom|kolco|koltso|krugl(?:oe|im|iy))${RSO}|${ENS}(?:round|ring|circular)${ENO}`, () => ({ id: 'shakl', v: 'halqa' })],
+    [`(?:bino(?:ni)? )?(?:halqa|aylana)(?:simon)?${SHK}${QIL}|${RSH}(?:koltsom|kolco|koltso)${RSO}|${ENS}ring${ENO}`, () => ({ id: 'shakl', v: 'halqa' })], // oʻrtasi hovli
+    [`(?:bino(?:ni)? )?(?:dumaloq|yumaloq|doira)(?:simon)?${SHK}${QIL}|${RSH}krugl(?:oe|im|iy)${RSO}|${ENS}(?:round|circular)${ENO}`, () => ({ id: 'shakl', v: 'doira' })],
     [`(?:bino(?:ni)? )?(?:yoy|yoysimon|egri|bukilgan)${SHK}${QIL}|${RSH}(?:dugoy|dugoobrazn(?:oe|im)|izognut(?:oe|im))${RSO}|${ENS}(?:curved|arc)${ENO}`, () => ({ id: 'shakl', v: 'yoy' })],
     [`bino(?:ni)? togri(?: burchakli)?${SHK}${QIL}|togri(?: burchakli)?(?: (?:bino|shakl|forma)(?:ni|ga|si|ida|da)?${QIL}| (?:qil${ING}|yasa${NG}|keltir${ING}))|(?:sdelay(?:te)? )?(?:(?:zdanie|dom) pryam(?:im|oe|oy)|pryam(?:im|oe|oy) (?:zdanie|dom))|sdelay(?:te)? pryamim|(?:make )?building straight|make straight|straight building`, () => ({ id: 'shakl', v: 'togri' })],
     [`${NUS}(?:ni|si|sini)? (?:ol|olish|kochir)${ING}|${NUS}la(?:sh|ng)?|s?kopiruy|s?kopirovat`, () => ({ id: 'nusxa' })],
@@ -57,6 +58,6 @@ const BYR = (() => {
   function oqi(gap, z = {}) { const s = yum(gap); if (!s) return null; for (const [r, f] of TAYYOR) { const m = r.exec(s); if (!m) continue; const b = f(...m.slice(1)); if (b.q !== undefined && z.nQ && (b.q < 1 || b.q > z.nQ)) return { id: 'yoq', matn: `Bunday qavat yoʻq: bino ${z.nQ} qavatli` }; return JSON.parse(JSON.stringify(b)); } return null; }
   // gap oxirida «yubor» deyilsa, topshiriq tugma bosilmay joʻnatiladi: undan oldingi qismi qaytadi
   const YUBOR = /(?:^|[\s,.;:!?]+)(?:yubor(?:ing)?|jo[ʻʼ‘’'`´]?nat(?:ing)?|юбор(?:инг)?|жўнат(?:инг)?|отправь(?:те)?|отправляй|send)[\s,.;:!?]*$/i, yubor = gap => YUBOR.test(gap) ? String(gap).replace(YUBOR, '').trim() : null;
-  const MISOL = ['Qavat qoʻsh', '3-qavatni belgila', 'Binoni zamonaviy uslubda yasa', 'Hovli tomondan koʻrsat', 'Shisha toʻsiqli balkon']; // boʻsh qator bosilganda chiqadi: uchtasi buyruq, oxirgisi katalogdan qidiruv
+  const MISOL = ['3-qavatga balkon qoʻsh', 'Derazalarni kattalashtir', 'Tomni qiya qil', 'Binoni zamonaviy uslubda yasa', 'Bino balandligi qancha?']; // boʻsh qator bosilganda chiqadi; rejada va belgilangan narsa ustida — gap.js dagi MISOL
   return { oqi, yubor, yum, MISOL };
 })();
