@@ -103,17 +103,17 @@ test('albom tarkibi: bosh reja va kadastr — «Yuklab toʻldirish» bilan; atro
   await page.click('#apfGo');
   await expect(page.locator('#apfClose')).toBeVisible({ timeout: 120_000 });
   await expect(box.locator('[data-need=layers] .apf-st')).toHaveText('Tayyor');
-  await expect(page.locator('#apfMsg')).toHaveText('2 ta varaq toʻldi');
+  await expect(page.locator('#apfMsg')).toHaveText('3 ta varaq toʻldi');   // 30.12: bosh reja, kadastr va «Qizil chiziqlarni solishtirish» (ikkala qatlamga tayanadi)
   await page.click('#apfClose');
-  expect(await offN(page)).toBe(n0 - 2);
+  expect(await offN(page)).toBe(n0 - 3);
 
   // varaqlar: atrof yoʻq, lekin zonalar va uchastkalar chiziladi
   await pick.locator('[data-pre=taqdimot]').click();
   await pick.locator('[data-g=tahlil] .ap-gb').click();
-  for (const k of ['genplan', 'kadastr']) { const it = pick.locator(`.ap-it[data-item="reja|${k}||"]`); await expect(it.locator('.ap-nd')).toHaveCount(0); if (!(await it.locator('input').isChecked())) await it.click(); }
+  for (const k of ['genplan', 'kadastr', 'qizil']) { const it = pick.locator(`.ap-it[data-item="reja|${k}||"]`); await expect(it.locator('.ap-nd')).toHaveCount(0); if (!(await it.locator('input').isChecked())) await it.click(); }
   await page.click('#apGo');
   await expect(page.locator('[data-sheet]').first()).toBeVisible();
-  for (const [re, has] of [[/bosh rejasi koʻchirmasi/i, 'Aralash foydalanish'], [/Kadastr xaritasi/i, 'open.ngis.uz']] as const) {
+  for (const [re, has] of [[/bosh rejasi koʻchirmasi/i, 'Aralash foydalanish'], [/Kadastr xaritasi/i, 'open.ngis.uz'], [/Qizil chiziqlarni solishtirish/i, 'rasmiy koʻchirma emas']] as const) {
     const names: string[] = await page.evaluate(() => [...document.querySelectorAll('[data-sheet]')].map(e => (e.textContent ?? '').trim()));
     await page.locator('[data-sheet]').nth(names.findIndex(x => re.test(x))).click();
     const view = page.locator('#gxView svg').first();
