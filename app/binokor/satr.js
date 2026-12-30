@@ -13,12 +13,12 @@
 
   // boʻsh qator bosilsa, misollar chiqadi: har biri haqiqatan ishlaydi (sinovi binokor_yangi.test.ts da)
   const qatorlar = (L, bosh) => { mis.innerHTML = (bosh ? `<small>${bosh}</small>` : '') + L.map(t => `<button type="button" data-amal="misol">${t}</button>`).join(''); };
-  const misollar = (on, L, bosh) => { const B = window.BINOKOR; if (on) qatorlar(L || GB.misol(Object.assign({ S: B.holat() }, B.ekran())), bosh); mis.hidden = !on || OVZ.band(); };
+  const misollar = (on, L, bosh) => { const B = window.BINOKOR; if (on) qatorlar(L || GB.misol(Object.assign({ S: B.holat() }, B.ekran())), bosh); mis.hidden = !on || OVZ.band(); document.documentElement.style.setProperty('--mis', mis.hidden ? '0px' : mis.offsetHeight + 8 + 'px'); }; // xabar roʻyxatning ustida turadi
   mis.addEventListener('pointerdown', e => e.preventDefault()); // qator fokusi yoʻqolmaydi, aks holda roʻyxat bosishdan oldin yopiladi
   mis.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; yoz(b.textContent); f.requestSubmit(); });
 
   f.addEventListener('submit', e => { e.preventDefault(); if (OVZ.band()) { OVZ.tugat(); return; } const t = i.value.replace(/\s+/g, ' ').trim(); if (!t) { i.focus(); misollar(true); return; }
-    misollar(false); const c = tushun(t); if (c && c.sabab && !nomi(t)) { i.focus(); i.select(); if (c.id === 'yoq') xabar(c.matn); else misollar(true, c.L, 'Gapning hammasini tushunmadim. Shuni qila olaman:'); return; } // taxmin bilan bajarilmaydi
+    misollar(false); const c = tushun(t); if (c && c.sabab && !nomi(t)) { i.focus(); i.select(); if (c.id === 'yoq') xabar(c.matn); else { $('xabar').classList.remove('bor'); misollar(true, c.L, 'Gapning hammasini tushunmadim. Shuni qila olaman:'); } return; } // taxmin bilan bajarilmaydi
     if (!darhol(t) && !qidir(t)) { xabar(`«${TIL.tayyor(t.length > 40 ? t.slice(0, 40) + '…' : t)}» topilmadi. Masalan: ${BYR.MISOL[1]}`); i.focus(); i.select(); misollar(true); return; } i.blur(); yoz(''); });
   i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });
   i.addEventListener('focus', () => misollar(!i.value)); i.addEventListener('input', () => { boyi(); misollar(!i.value); });
