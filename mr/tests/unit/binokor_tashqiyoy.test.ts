@@ -275,6 +275,11 @@ describe('balkon egilgan devorda', () => {
     x.forEach((c: any) => { expect(c.lodj).toBe(false); expect(c.P).toHaveLength(4); });
     for (let i = 1; i < x.length; i++) { const [a, b] = [x[i - 1].P, x[i].P]; expect(a[3][0]).toBeLessThan(b[0][0]); expect(a[2][0]).toBeLessThan(b[1][0]); } // ichki va tashqi burchaklari
   });
+  it('rejada ham yonma-yon balkonlar oraliqsiz uchrashadi', () => {
+    const x = R(`const S = K.op(K.bosh(), K.doira, { a: 'katak', f: 'K', q: [2, 5], k: 'balkon' }, { a: 'xos', f: 'K', q: [2, 5], p: { be: 'tola' } }), X = BP.expand(S, { q: 3 }), A = analyze(X); return balcGeom(X, A, 'L3').map(B => ({ k: B.e.key, P: B.poly.map(p => [p.x, p.y]) })).sort((a, b) => a.k < b.k ? -1 : 1)`);
+    expect(x.length).toBeGreaterThan(5);
+    for (let i = 1; i < x.length; i++) { const a = x[i - 1].P, b = x[i].P; const d = Math.min(...a.slice(2).flatMap((p: number[]) => b.slice(2).map((q: number[]) => Math.hypot(p[0] - q[0], p[1] - q[1])))); expect(d).toBeLessThan(5); }
+  });
   it('butun oraliqli balkonlar burchakda tutashib, uzluksiz chiziq beradi', () => {
     const x = R(`const S = K.op(K.bosh(), K.doira, { a: 'katak', f: 'K', q: [2, 5], k: 'balkon' }, { a: 'xos', f: 'K', q: [2, 5], p: { be: 'tola' } }), L = QB.kataklar(S, 'K', 3); return L.map(c => QB.balChet(c, 3).map(([t, v]) => { const p = QB.dun(c.I, t, v); return [p.x, p.y]; }))`);
     for (let i = 1; i < x.length; i++) { const a = x[i - 1][2], b = x[i][1]; expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(3); }
@@ -290,5 +295,10 @@ describe('tayyor fasad', () => {
   it('deraza, balkon va vitrina har oraliqqa alohida qoʻyiladi', () => {
     const x = R(`const S = K.op(K.bosh(), K.doira, { a: 'katak', f: 'K', q: [2, 5], o: [2, 2], k: 'balkon' }, { a: 'katak', f: 'K', q: [1, 1], o: [3, 3], k: 'vitrina' }), k = (l, q, o) => { const I = BP.fasInfo(S, 'K', l); return BP.katak(S, I, q, I.bays.find(b => b.o === o)).k; }; return [k('L2', 3, 2), k('L1', 1, 3)]`);
     expect(x).toEqual(['balkon', 'vitrina']);
+  });
+  it('vitrina va keng deraza egilgan devorning har oraligʻiga sigʻadi, qoʻshni boʻlakka kirib ketmaydi', () => {
+    const N = (ops: string) => R(`const S = K.op(K.bosh(), { a: 'katak', f: 'K', q: [1, 1], k: 'vitrina' }, { a: 'olcham', f: 'O', q: [2, 5], k: 'deraza', w: 2500 }, ${ops}), X = BP.expand(S, {}); return analyze(X).checks.filter(c => /^O[1-9]$/.test(c.id) && c.status === 'FAIL').map(c => c.msg)`);
+    expect(N('K.doira')).toEqual([]); expect(N('K.oval')).toEqual([]);
+    expect(N(`{ a: 'tashqi', f: 'K', h: -2200 }, { a: 'tashqi', f: 'O', h: 2200 }`)).toEqual([]);
   });
 });

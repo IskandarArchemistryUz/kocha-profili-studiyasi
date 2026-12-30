@@ -1,0 +1,1 @@
+export{a as Scene3D}from"./scene-R7ocWqs2.js";
