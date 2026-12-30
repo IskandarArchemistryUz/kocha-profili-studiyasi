@@ -76,6 +76,7 @@ export function offReason(opts: Record<string, unknown>, has: AlbumHas): string 
     case 'hand': case 'twi': case 'relyef': case 'vertikal': case 'kartogramma': return has.relief ? null : 'Relyef yuklanmagan — 1-qadamda atrofni yuklang (relyef qatlami bilan)';
     // 11.12 (Qizgʻaldoq sinovi): bosh reja koʻchirmasi va kadastr xaritasi katalogda yoʻq edi — oynada koʻrinmasdi, qoʻshib boʻlmasdi
     case 'genplan': return has.genplan === false ? 'Shahar bosh rejasi qatlami yuklanmagan — 1-qadamda yuklang' : null;
+    case 'qizil': return has.genplan === false ? 'Shahar bosh rejasi qatlami yuklanmagan — 1-qadamda yuklang' : has.kadastr === false ? 'Yer uchastkalari (kadastr) qatlami yuklanmagan — 1-qadamda yuklang' : null;
     case 'kadastr': return has.kadastr === false ? 'Yer uchastkalari (kadastr) qatlami yuklanmagan — 1-qadamda yuklang' : null;
     // 11.12 (albom tekshiruvi 5, egasi): obyekti yoʻq xizmat radiusi, bekatsiz transport, ijtimoiy binosiz va cheklovsiz varaqlar ham — «maʼlumot yoʻq»
     case 'xizmat': return has.svc?.[x.svc ?? 'mtm'] === false ? 'obyekt topilmadi: atrofni yuklang yoki qoʻlda belgilang' : null;
@@ -118,7 +119,7 @@ export function needOf(opts: Record<string, unknown>): FillNeed | null {
     case 'issiq': return 'heat';
     case 'ijtimoiy': return 'social';
     case 'cheklov': return 'limits';
-    case 'genplan': case 'kadastr': return 'layers';
+    case 'genplan': case 'kadastr': case 'qizil': return 'layers';
   }
   return null;
 }

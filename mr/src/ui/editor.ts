@@ -7800,7 +7800,7 @@ export class Editor {
     const GV = kind === 'vertikal' || kind === 'kartogramma';
     const c = this.sheetCtx();
     // 11.12: bosh reja va kadastr varaqlari atrof yuklanmagan boʻlsa ham chiziladi (avval «yuklanmagan» chiqardi)
-    if ((kind === 'genplan' || kind === 'kadastr') && !c) return { buildings: [], roads: [], rails: [], water: [], waterways: [], green: [], trees: [], genplan: this.genplanSheet(), kadastr: this.kadastrSheet() };
+    if ((kind === 'genplan' || kind === 'kadastr' || kind === 'qizil') && !c) return { buildings: [], roads: [], rails: [], water: [], waterways: [], green: [], trees: [], genplan: this.genplanSheet(), kadastr: this.kadastrSheet() };
     if (kind !== 'xizmat' && kind !== 'ijtimoiy' && kind !== 'insol' && kind !== 'shamol' && !GM && !GV) return c;
     const base = c ?? { buildings: [], roads: [], rails: [], water: [], waterways: [], green: [], trees: [] };
     if (GV) return { ...base, grade: this.gradeSheet() };
