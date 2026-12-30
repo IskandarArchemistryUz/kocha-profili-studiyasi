@@ -51,7 +51,7 @@ test('Uch qismli bino qoʻlda ham yasaladi: 15 qavat, «Uch qismli», «Qismli f
   await page.click('[data-amal=tab][data-v=reja]'); expect((await qavatga(page, 5)).trim()).toBe('5–9-qavatlar'); const n0 = await devorlar(page), umumiy = page.locator('#asbob .umumiy'), devor = page.locator('[data-amal=asbob][data-v=devor]');
   await expect(umumiy).toContainText(/Rejasi [12]–4-qavatlar bilan umumiy/); await expect(devor).toHaveCount(0); await umumiy.getByRole('button', { name: 'Alohida qilish' }).click(); await expect(umumiy).toHaveCount(0); expect(await devorlar(page)).toEqual(n0);   // oʻz rejasi pastdagidan nusxa olib boshlanadi
   await devor.click(); await page.waitForTimeout(700); const o = await oqlar(page), H = Object.keys(o).filter(k => !/^\d+$/.test(k)).map(k => o[k].y).sort((a, b) => a - b), x = o['3'].x;
-  for (const y of [H[0], H[H.length - 1]]) { await page.mouse.move(x, y, { steps: 3 }); await page.waitForTimeout(150); await page.mouse.down(); await page.mouse.up(); }
+  for (const y of [(H[0] * 2 + H[1]) / 3, (H[H.length - 1] * 2 + H[H.length - 2]) / 3]) {   /* oʻq ustida, tashqi devordan narida: devorning oʻzi bosilsa, devor shu nuqtadan boshlanadi (30.12) */ await page.mouse.move(x, y, { steps: 3 }); await page.waitForTimeout(150); await page.mouse.down(); await page.mouse.up(); }
   await expect.poll(() => devorlar(page)).toEqual([n0[0], n0[1] + 2, n0[2]]);   // ikki oraliqda ikkita devor
   await page.keyboard.press('Escape'); for (const k of [1, 0]) { await page.keyboard.press('Control+z'); await expect.poll(() => devorlar(page)).toEqual([n0[0], n0[1] + k, n0[2]]); } expect(X).toEqual([]);   // har devor bitta amal
 });
