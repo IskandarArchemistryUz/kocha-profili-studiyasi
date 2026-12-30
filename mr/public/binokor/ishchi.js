@@ -5,7 +5,7 @@
 self.window = self;
 importScripts(
   '../binokor-yadro.js?v=fb8b7fd9', '../binokor-korinish.js?v=8cb3dcfd',
-  './namuna.js?v=a76ac850', './material.js?v=74a2a909', './modul.js?v=2053fa3c', './katalog.js?v=a5bb1b28', './zina.js?v=c7045561', './mebel.js?v=53234ddf', './jihoz.js?v=0458d811', './joylash.js?v=af7a5c5e', './tomlar.js?v=514ad442', './chekin.js?v=d2baa58e', './oqlar.js?v=fd7d3991', './yoydevor.js?v=d0713e96', './tashqiyoy.js?v=d5009995', './burchak.js?v=fa26f1eb', './qiyshiq.js?v=a38735bb', './egri.js?v=8fd688f2', './qism.js?v=2e1843b8', './model.js?v=48bb3644', './tarkib.js?v=0598f58f', './qobiq.js?v=3cc94898', './karkas.js?v=c308ed0a',
+  './namuna.js?v=a76ac850', './material.js?v=74a2a909', './modul.js?v=2053fa3c', './katalog.js?v=a5bb1b28', './zina.js?v=9d4a3c5d', './mebel.js?v=53234ddf', './jihoz.js?v=0458d811', './joylash.js?v=af7a5c5e', './tomlar.js?v=514ad442', './chekin.js?v=d2e082df', './oqlar.js?v=fd7d3991', './yoydevor.js?v=d0713e96', './tashqiyoy.js?v=d5009995', './burchak.js?v=fa26f1eb', './qiyshiq.js?v=a38735bb', './egri.js?v=8fd688f2', './qism.js?v=2e1843b8', './model.js?v=b42f34ee', './tarkib.js?v=0598f58f', './qobiq.js?v=3cc94898', './karkas.js?v=c308ed0a',
   './fasad-ulagich.js?v=72929421', './fasadulash.js?v=21afc9ae', './kesim.js?v=3857ee23', './chizma.js?v=ed97fd98', './olcham.js?v=f85d9e07', './kesimchizma.js?v=021606bb', './kesimoyna.js?v=ed389f21', './ichkari.js?v=3f1ba409', './ushla.js?v=367a60fd', './katalogbor.js?v=492cc8ab', './panel.js?v=35419cec', './varaq.js?v=984de8a0', './nusxa.js?v=359ebee7', './blok.js?v=64ff29e5', './mrulash.js?v=f097a033',
   './earcut.js?v=c32f1f27', './toliq.js?v=5ab02d6c');
 self.onmessage = e => { const { k, m, chek } = e.data; let iz = '', G = null;
