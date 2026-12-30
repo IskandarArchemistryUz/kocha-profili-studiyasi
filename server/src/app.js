@@ -7,6 +7,7 @@ import formbody from '@fastify/formbody';
 import { makePayments } from './payments.js';
 import { makeAuth, AuthError } from './auth.js';
 import { makeWallet, WalletError } from './wallet.js';
+import { registerDwg } from './dwg/routes.js';
 import { registerData } from './data/routes.js';
 import { ownerStats, grantCoins, ownerUser, ownerReveal, geoOf } from './owner.js';
 import { listNotices, markSeen, giftSignupAll } from './notices.js';
@@ -36,6 +37,7 @@ export const COOKIE = 'ks_sess';
  * @param {boolean} [o.secure]    cookie Secure (ishda — true)
  * @param {{cache: object, fetchImpl?: Function, servers?: string[]}|null} [o.data]  hudud ma'lumoti keshi (data/cache.js); null — /data/* yo'q
  * @param {{arcgis?: string|null}} [o.mapKeys]  brauzerga beriladigan ochiq xarita kalitlari (ARCGIS_API_KEY)
+ * @param {string|null} [o.dwgDir] serverdagi DWG oʻquvchi papkasi. Boʻlmasa yoʻnalish oʻchiq.
  * @param {object|null} [o.agent] agent «Maslahatchi» sozlamasi (agent.js: apiKey, services, …); null — agent oʻchiq
  * @param {object|null} [o.render] render navbati (render/routes.js: fal, r2, hookUrl, dailyUsd, notify …); null — «Render vaqtincha ishlamayapti»
  * @param {object|null} [o.speech] ovozni matnga aylantirish (speech.js: fal, r2, userSec, dailyUsd, notify); null — oʻchiq
@@ -43,7 +45,7 @@ export const COOKIE = 'ks_sess';
  * @param {number} [o.signupBonus] yangi hisobga bir martalik sovgʻa tanga (ledger reason 'signup'); 0 — yoʻq
  * @param {string[]} [o.owners]   egasi pochtalari (OWNER_EMAILS): /me da owner: true — ilova suv belgisisiz ishlaydi
  */
-export async function buildApp({ db, pepper, secret, send, google = null, googleClientId = null, payme = null, click = null, multicard = null, fetchImpl, returnUrl, origins, cookieDomain, secure = true, owners = [], data = null, mapKeys = {}, agent = null, render = null, speech = null, projects = null, invite = null, telegram = null, signupBonus = 0, geoip = null, now, logger = false, trustProxy = '127.0.0.1,::1' }) {
+export async function buildApp({ db, pepper, secret, send, google = null, googleClientId = null, payme = null, click = null, multicard = null, fetchImpl, returnUrl, origins, cookieDomain, secure = true, owners = [], data = null, dwgDir = null, mapKeys = {}, agent = null, render = null, speech = null, projects = null, invite = null, telegram = null, signupBonus = 0, geoip = null, now, logger = false, trustProxy = '127.0.0.1,::1' }) {
   // 18.12 (audit C44): faqat oʻz nginx imiz (shu mashina) ishonchli proksi. `true` da mijoz yozgan X-Forwarded-For ning birinchi
   // manzili req.ip boʻlardi — barcha IP chegaralari (kod soʻrash, Overpass, havola) soxta sarlavha bilan chetlab oʻtilardi.
   const app = Fastify({ logger, trustProxy, bodyLimit: 64 * 1024 });
@@ -374,6 +376,7 @@ export async function buildApp({ db, pepper, secret, send, google = null, google
   });
 
   /* ---------- Loyihalar bulutda (14.11): hujjat R2 da; R2 boʻlmasa /projects/* → 503 ---------- */
+  registerDwg(app, { dir: dwgDir, origins, requireUser, limited });
   registerProjects(app, { db, requireUser, isOwner, limited, cfg: projects, now: now ?? (() => new Date()) });
   /* Telegram bot (18.12): jamoa bildirishnomalari; token boʻlmasa oʻchiq */
   const tg = registerTelegram(app, { db, requireUser, limited, cfg: telegram, appUrl: returnUrl, now: now ?? (() => new Date()) });
