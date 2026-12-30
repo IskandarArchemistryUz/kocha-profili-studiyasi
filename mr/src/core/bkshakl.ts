@@ -6,7 +6,7 @@
  * Bino Master rejada surilsa yoki burilsa, shakl oyoq izi bilan birga yuradi: u burchaklardan qayta topiladi (bkRomi).
  */
 import type { Building } from './doc';
-import type { XY } from './geo';
+import { isSimple, type XY } from './geo';
 
 export type P2 = [number, number];
 
@@ -17,8 +17,11 @@ export interface BkLsh { t: 'O' | 'C'; x: number; y: number }
 export interface BkQiya { t: 'KO' | 'HO' | 'KC' | 'HC'; x: number; y: number }
 /** Yoysimon bino va halqa: L va B — toʻgʻrilangan binoning oʻlchami, oʻrta oʻqi boʻylab egilgan. r — oʻrta oʻqning radiusi, mm; q — koʻcha tomoni qavariq (1) yoki botiq (−1). Halqada radius uzunlikdan chiqadi */
 export type BkEgri = { t: 'yoy'; r: number; q: 1 | -1 } | { t: 'halqa' };
+/** Tashqi devori egilgan bino (doira, oval, bitta tomoni yoy). L va B — uni oʻrab turgan toʻrtburchak. p — tashqi yuzning burchaklari [x, y, x, y, …], shu toʻrtburchakning chap va hovli chetidan, mm: fasad yoy boʻylab tekis boʻlaklardan yigʻiladi, oyoq izi ham shu boʻlaklardan. Birinchisi koʻcha tomondagi chap burchakka eng yaqini, keyin chap yon, hovli, oʻng yon, koʻcha.
+ *  h — hovli, oʻng, koʻcha va chap tomonning egilishi (oʻrtasining toʻgʻri chiziqdan uzoqligi, + tashqariga); q — chetki oʻqlar toʻrtburchagi: x, y, eni, boyi. Loyihasi boshqa qurilmada qolgan boʻlsa, Binokor binoni h va q dan qayta yasaydi */
+export interface BkKont { p: number[]; h: [number, number, number, number]; q: [number, number, number, number] }
 /** Toʻgʻri burchakli binoning ramkasi (mahalliy metr): O — oʻrab turgan toʻrtburchakning hovli tomondagi chap burchagi, u — oʻngga, d — koʻchaga */
-export interface BkRom { O: XY; u: XY; d: XY; L: number; B: number; /** oyoq izining burchaklari (footprint raqami): toʻrtburchakda O dan, L shaklida va qiya kesilgan binoda koʻcha tomondagi chap burchakdan boshlanadi (O kesilgan boʻlishi mumkin) */ c: number[]; /** 1 — O dan keyingi burchak oʻngda, −1 — pastda */ dir: 1 | -1; lsh?: BkLsh; qiya?: BkQiya[]; egri?: BkEgri }
+export interface BkRom { O: XY; u: XY; d: XY; L: number; B: number; /** oyoq izining burchaklari (footprint raqami): toʻrtburchakda O dan, L shaklida va qiya kesilgan binoda koʻcha tomondagi chap burchakdan boshlanadi (O kesilgan boʻlishi mumkin) */ c: number[]; /** 1 — O dan keyingi burchak oʻngda, −1 — pastda */ dir: 1 | -1; lsh?: BkLsh; qiya?: BkQiya[]; egri?: BkEgri; kont?: BkKont }
 
 /** konturning haqiqiy burchaklari (toʻgʻri chiziqda yotgan va ustma-ust tushgan nuqtalarsiz) */
 export function bkBurchaklar(r: XY[]): number[] {
@@ -99,12 +102,16 @@ export function bkEgriNuqta(L: number, B: number, e: BkEgri, dir: 1 | -1): P2[] 
   const { R, x0, x1, buk } = bkBuk(L, B, e), n = Math.max(2, 2 * Math.ceil((x1 - x0) / R / 0.2)), X = Array.from({ length: n + 1 }, (_, i) => x0 + (x1 - x0) * i / n), P = [buk(x0, B), ...X.map(x => buk(x, 0)), ...X.slice(1).reverse().map(x => buk(x, B))];
   return dir === 1 ? P : [P[0], ...P.slice(1).reverse()];
 }
-/** Egilgan binoning ramkasi: shakli yozuvdan maʼlum, oʻrni ikki uzoq nuqtadan topiladi va qolganlari bilan tekshiriladi. Kontur oʻzgargan boʻlsa null */
-function bkEgriRomi(r: XY[], k: { i: number; dir: 1 | -1; L: number; B: number; egri: BkEgri }): BkRom | null {
-  const P = bkEgriNuqta(k.L, k.B, k.egri, k.dir), n = P.length; if (r.length !== n) return null;
+/** Tashqi devori egilgan binoning oyoq izi, koʻcha tomondagi chap burchakdan boshlab, mm (dir — aylanish tomoni) */
+export function bkKontNuqta(k: BkKont, dir: 1 | -1): P2[] {
+  const P: P2[] = []; for (let i = 0; i < k.p.length; i += 2) P.push([k.p[i], k.p[i + 1]]); return dir === 1 ? P : [P[0], ...P.slice(1).reverse()];
+}
+/** Egilgan binoning ramkasi: shakli (P, mm) yozuvdan maʼlum, oʻrni ikki uzoq nuqtadan topiladi va qolganlari bilan tekshiriladi. Kontur oʻzgargan boʻlsa null */
+function bkEgriRomi(r: XY[], P: P2[], k: Pick<Bk, 'i' | 'dir' | 'L' | 'B' | 'egri' | 'kont'>): BkRom | null {
+  const n = P.length; if (r.length !== n) return null;
   const q = (j: number) => r[(k.i + j) % n], uz = (p: P2) => Math.hypot(p[0] - P[0][0], p[1] - P[0][1]), m = P.reduce((a, p, j) => (uz(p) > uz(P[a]) ? j : a), 0), v = [(P[m][0] - P[0][0]) / 1000, (P[m][1] - P[0][1]) / 1000], w = [q(m)[0] - q(0)[0], q(m)[1] - q(0)[1]], s = v[0] * v[0] + v[1] * v[1], l = Math.hypot(w[0], w[1]);
   if (Math.abs(l - Math.sqrt(s)) > 0.05) return null; const a = (w[0] * v[0] - w[1] * v[1]) / Math.sqrt(s) / l, b = (w[0] * v[1] + w[1] * v[0]) / Math.sqrt(s) / l, u: XY = [a, b], d: XY = [b, -a];
-  const O: XY = [q(0)[0] - (u[0] * P[0][0] + d[0] * P[0][1]) / 1000, q(0)[1] - (u[1] * P[0][0] + d[1] * P[0][1]) / 1000], R: BkRom = { O, u, d, L: k.L / 1000, B: k.B / 1000, c: P.map((_, j) => (k.i + j) % n), dir: k.dir, egri: k.egri };
+  const O: XY = [q(0)[0] - (u[0] * P[0][0] + d[0] * P[0][1]) / 1000, q(0)[1] - (u[1] * P[0][0] + d[1] * P[0][1]) / 1000], R: BkRom = { O, u, d, L: k.L / 1000, B: k.B / 1000, c: P.map((_, j) => (k.i + j) % n), dir: k.dir, ...(k.egri ? { egri: k.egri } : {}), ...(k.kont ? { kont: k.kont } : {}) };
   return P.every((p, j) => { const z = bkDunyo(R, p[0], p[1]), t = q(j); return Math.hypot(z[0] - t[0], z[1] - t[1]) < 0.05; }) ? R : null;
 }
 /** Binoning ramkasi. Koʻcha fasadi — uzun tomonlardan hovli nuqtasidan (court) uzoqrogʻi. Bino toʻrtburchak ham, L shaklli ham boʻlmasa null */
@@ -123,8 +130,8 @@ function romIndeks(r: XY[], c: [number, number, number, number], u: XY, d: XY): 
   return { O, u, d, L, B, c: q, dir };
 }
 /** Avval qaytarilgan binoda ramka oyoq izi burchaklaridan oʻqiladi: bino surilgan yoki burilgan boʻlsa ham fasadlar oʻz joyida qoladi */
-export function bkRomi(r: XY[], k: (Pick<Bk, 'i' | 'dir'> & Partial<Pick<Bk, 'L' | 'B' | 'egri'>>) | undefined, court: XY | null): BkRom | null {
-  if (k?.egri && k.L && k.B) return bkEgriRomi(r, { i: k.i, dir: k.dir, L: k.L, B: k.B, egri: k.egri });
+export function bkRomi(r: XY[], k: (Pick<Bk, 'i' | 'dir'> & Partial<Pick<Bk, 'L' | 'B' | 'egri' | 'kont'>>) | undefined, court: XY | null): BkRom | null {
+  if ((k?.egri || k?.kont) && k.L && k.B) return bkEgriRomi(r, k.kont ? bkKontNuqta(k.kont, k.dir) : bkEgriNuqta(k.L, k.B, k.egri!, k.dir), { ...k, L: k.L, B: k.B });
   if (!k) return bkRom(r, court);
   const l6 = bkL(r); if (l6) { // koʻcha tomondagi chap burchakdan: bir yoni koʻcha fasadi, ikkinchisi chap yon
     const n = l6.indexOf(k.i); if (n < 0) return bkRom(r, court); const A = r[k.i], e = r[l6[(n + (k.dir === 1 ? 5 : 1)) % 6]], l = Math.hypot(e[0] - A[0], e[1] - A[1]) || 1, u: XY = [(e[0] - A[0]) / l, (e[1] - A[1]) / l], R = bkLRom(r, l6, u, [u[1], -u[0]]);
@@ -158,7 +165,7 @@ export interface BkReja {
   /** yoʻlak va zinaxonalar: seksiya, kontur */ y: number[][]; /** zinalar: seksiya, x0, y0, x1, y1 */ z: number[][]; /** liftlar: seksiya, x0, y0, x1, y1, eshik tomoni (0 — hovli, 1 — oʻng, 2 — koʻcha, 3 — chap) */ l: number[][]; /** raqamli oʻqlar */ x: number[]; /** 1-qavatning oʻz yoʻlaklari: kirish xolli */ e: number[][];
 }
 /** Binoda saqlanadigan yozuv: Binokor loyihasi, yengil shakli va u qaysi burchakdan boshlangani */
-export interface Bk { id: string; y: BkYengil; /** hovli tomondagi chap burchak (footprint raqami) va aylanish tomoni */ i: number; dir: 1 | -1; /** tashqi oʻlchami, mm */ L: number; B: number; /** oyoq izining chap va hovli chetlari Binokor koordinatasida, mm */ x: number; y0: number; /** qaytarilgan toʻliq loyihaning xeshi va vaqti */ iz: string; t: number; /** L shaklli bino */ lsh?: BkLsh; /** yon uchi qiya kesilgan bino */ qiya?: BkQiya[]; /** yoysimon bino yoki halqa: L, B, x, y0 va j — toʻgʻrilangan holida, y — egilgan holida */ egri?: BkEgri; /** qavat rejasi (Binokorda oʻzgargan boʻlsa) */ j?: BkReja; /** 1 — qulfi ochilgan (bkQulf) */ och?: 1 }
+export interface Bk { id: string; y: BkYengil; /** hovli tomondagi chap burchak (footprint raqami) va aylanish tomoni */ i: number; dir: 1 | -1; /** tashqi oʻlchami, mm */ L: number; B: number; /** oyoq izining chap va hovli chetlari Binokor koordinatasida, mm */ x: number; y0: number; /** qaytarilgan toʻliq loyihaning xeshi va vaqti */ iz: string; t: number; /** L shaklli bino */ lsh?: BkLsh; /** yon uchi qiya kesilgan bino */ qiya?: BkQiya[]; /** yoysimon bino yoki halqa: L, B, x, y0 va j — toʻgʻrilangan holida, y — egilgan holida */ egri?: BkEgri; /** tashqi devori egilgan bino */ kont?: BkKont; /** qavat rejasi (Binokorda oʻzgargan boʻlsa) */ j?: BkReja; /** 1 — qulfi ochilgan (bkQulf) */ och?: 1 }
 
 export const son = (v: unknown): v is number => typeof v === 'number' && isFinite(v);
 const sonlar = (v: unknown, k = 1): v is number[] => Array.isArray(v) && v.length % k === 0 && v.length <= 20000 && v.every(son), rang = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -193,6 +200,13 @@ export function bkEgriOqi(d: any, L: number, B: number): BkEgri | null | undefin
   if (d == null) return undefined; const e: BkEgri | null = d.t === 'halqa' ? { t: 'halqa' } : d.t === 'yoy' && son(d.r) && d.r <= 1e7 && (d.q === 1 || d.q === -1) ? { t: 'yoy', r: d.r, q: d.q } : null;
   return e && bkBuk(L, B, e).R >= B / 2 + 4900 && (e.t === 'halqa' || L / e.r < 5.8) ? e : null;
 }
+/** Egilgan tashqi devor yozuvini tekshirish: yoʻq boʻlsa undefined, buzuq boʻlsa null. Kontur oʻzini kesmaydi, L × B ni toʻldiradi */
+export function bkKontOqi(d: any, L: number, B: number): BkKont | null | undefined {
+  if (d == null) return undefined; if (!sonlar(d.p, 2) || d.p.length < 8 || d.p.length > 600 || !sonlar(d.h) || d.h.length !== 4 || !d.h.some((v: number) => Math.abs(v) >= 100) || !d.h.every((v: number) => Math.abs(v) <= 50000) || !sonlar(d.q) || d.q.length !== 4 || d.q[2] < 3000 || d.q[3] < 3000) return null;
+  const k: BkKont = { p: [...d.p], h: [...d.h] as BkKont['h'], q: [...d.q] as BkKont['q'] }, P = bkKontNuqta(k, 1), X = P.map(p => p[0]), Y = P.map(p => p[1]), chet = (V: number[], uz: number) => Math.abs(Math.min(...V)) < 60 && Math.abs(Math.max(...V) - uz) < 60, yuza = P.reduce((s, a, i) => { const b = P[(i + 1) % P.length]; return s + a[0] * b[1] - a[1] * b[0]; }, 0) / 2;
+  return chet(X, L) && chet(Y, B) && yuza > L * B * 0.2 && isSimple(P) ? k : null;
+}
+export const kontBir = (a: BkKont | undefined, b: BkKont | undefined, d: number): boolean => !a || !b ? !a === !b : a.p.length === b.p.length && a.p.every((v, i) => Math.abs(v - b.p[i]) <= d);
 export const egriBir = (a: BkEgri | undefined, b: BkEgri | undefined, d: number): boolean => !a || !b ? !a === !b : a.t === 'halqa' || b.t === 'halqa' ? a.t === b.t : Math.abs(a.r - b.r) <= d && a.q === b.q;
 /** Ikki kesik bir xilmi (tartibidan qatʼi nazar), farqi d mm gacha */
 export const qiyaBir = (a: BkQiya[] | undefined, b: BkQiya[] | undefined, d: number): boolean => !a || !b ? !a === !b : a.length === b.length && a.every(p => b.some(q => p.t === q.t && Math.abs(p.x - q.x) <= d && Math.abs(p.y - q.y) <= d));
@@ -200,7 +214,7 @@ const lshBir = (a: BkLsh | undefined, b: BkLsh | undefined) => (!a || !b ? a ===
 export const IZ = /^[0-9a-z]{1,12}\.[0-9a-z]{1,8}$/;
 export function bkTozala(d: any, n: number): Bk | null {
   if (!d || typeof d.id !== 'string' || !/^s_[A-Za-z0-9]{4,40}$/.test(d.id) || !Number.isInteger(d.i) || d.i < 0 || d.i >= n || (d.dir !== 1 && d.dir !== -1) || ![d.L, d.B, d.x, d.y0, d.t].every(son) || d.L < 3000 || d.B < 3000 || typeof d.iz !== 'string' || !IZ.test(d.iz)) return null;
-  const y = bkYengil(d.y), j = d.j ? bkReja(d.j) : null, lsh = bkLshOqi(d.lsh, d.L, d.B), qiya = bkQiyaOqi(d.qiya, d.L, d.B), egri = bkEgriOqi(d.egri, d.L, d.B); return y && lsh !== null && qiya !== null && egri !== null && [lsh, qiya, egri].filter(Boolean).length < 2 ? { id: d.id, y, i: d.i, dir: d.dir, L: d.L, B: d.B, x: d.x, y0: d.y0, iz: d.iz, t: d.t, ...(lsh ? { lsh } : {}), ...(qiya ? { qiya } : {}), ...(egri ? { egri } : {}), ...(j ? { j } : {}), ...(d.och === 1 ? { och: 1 as const } : {}) } : null;
+  const y = bkYengil(d.y), j = d.j ? bkReja(d.j) : null, lsh = bkLshOqi(d.lsh, d.L, d.B), qiya = bkQiyaOqi(d.qiya, d.L, d.B), egri = bkEgriOqi(d.egri, d.L, d.B), kont = bkKontOqi(d.kont, d.L, d.B); return y && lsh !== null && qiya !== null && egri !== null && kont !== null && [lsh, qiya, egri, kont].filter(Boolean).length < 2 ? { id: d.id, y, i: d.i, dir: d.dir, L: d.L, B: d.B, x: d.x, y0: d.y0, iz: d.iz, t: d.t, ...(lsh ? { lsh } : {}), ...(qiya ? { qiya } : {}), ...(egri ? { egri } : {}), ...(kont ? { kont } : {}), ...(j ? { j } : {}), ...(d.och === 1 ? { och: 1 as const } : {}) } : null;
 }
 export const bkQavati = (y: BkYengil): number => y.q.reduce((s, q) => s + q[0], 0);
 

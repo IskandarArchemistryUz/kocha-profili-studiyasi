@@ -12,7 +12,7 @@
 import polygonClipping, { type MultiPolygon, type Polygon } from 'polygon-clipping';
 import { bLevels } from './levels';
 import type { Building, Garage, LngLat, Project, Ring } from './doc';
-import { bkBuk, bkDunyo, bkShakl } from './bkshakl';
+import { bkBuk, bkDunyo, bkKontNuqta, bkShakl } from './bkshakl';
 import { frame, area, signedArea, type XY } from './geo';
 import { Bins, cen } from './parkgeo';
 import { ringDist } from './mlpark';
@@ -1131,6 +1131,11 @@ const chaikin = (r: XY[], it = 2): XY[] => { let q = r; for (let k = 0; k < it; 
 
 /** Binokordan qaytgan egri bino: hamma tomoni kalta boʻlaklardan iborat, uzun devori yoʻq. Yoysimon binoda podyezd hovli tomonning oʻrtasida, halqada tashqi aylanada */
 function egriEshik(b: Building, r: XY[]): Entry | null {
+  const t = b.bk?.kont && bkShakl(b, r);
+  if (t) {   // tashqi devori egilgan bino: hovli tomonning oʻrtasi, devorning haqiqiy joyi oyoq izidan olinadi
+    const k = b.bk!.kont!, N = bkKontNuqta(k, 1), X = k.q[0] + k.q[2] / 2, Y = Math.min(...N.flatMap((p, i) => { const q = N[(i + 1) % N.length], a = p[0] - X, c = q[0] - X; return a * c > 0 || a === c ? [] : [p[1] + (q[1] - p[1]) * a / (a - c)]; })); if (!isFinite(Y)) return null;
+    return { kind: 'podyezd', p: bkDunyo(t.R, X + b.bk!.x, Y - 1500 + b.bk!.y0), d: [t.R.d[0], t.R.d[1]] };
+  }
   const s = b.bk?.egri && bkShakl(b, r); if (!s) return null; const L = s.R.L * 1000, B = s.R.B * 1000, e = b.bk!.egri!, { buk } = bkBuk(L, B, e), tashqi = e.t === 'halqa', P = (d: number): XY => { const q = buk(L / 2, tashqi ? B + d : -d); return bkDunyo(s.R, q[0] + b.bk!.x, q[1] + b.bk!.y0); }, p = P(1500), i = P(0), l = Math.hypot(i[0] - p[0], i[1] - p[1]) || 1;
   return { kind: 'podyezd', p, d: [(i[0] - p[0]) / l, (i[1] - p[1]) / l] };
 }
