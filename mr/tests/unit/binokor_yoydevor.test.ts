@@ -186,6 +186,10 @@ describe('boshqa boʻlimlar', () => {
     expect([x.en, x.boy]).toEqual([4880, 4880]);
     expect(x.q.r).toEqual([3000, 2500]);
   });
+  it('atrofidagi xonaning oʻlcham chizigʻi doirani kesib oʻtmaydi', () => {
+    const x = R(`const S = K.op(K.bosh(), K.doira), r = BP.xonalar(S.M, 'L2').sort((a, b) => b.net - a.net)[0], X = OL.xona(S, 'L2', r.n), O = r.orol[0]; return { y: X.en.a.y, x: X.boy.a.x, en: X.en.v, oy: [Math.min(...O.map(p => p.y)), Math.max(...O.map(p => p.y))], ox: [Math.min(...O.map(p => p.x)), Math.max(...O.map(p => p.x))] }`);
+    expect(x.y < x.oy[0] || x.y > x.oy[1]).toBe(true); expect(x.x < x.ox[0] || x.x > x.ox[1]).toBe(true); expect(x.en).toBeGreaterThan(17000);
+  });
   it('saqlash uchun yozilgan model oʻzgarmay ochiladi', () => {
     const x = R(`const S = K.op(K.bosh(), K.oval, K.yoy), T = JSON.parse(JSON.stringify(S)); return [K.xona(S), K.xona(T), YOY.shakl(T.M, K.dv(T)[0]).r]`);
     expect(x[0]).toEqual(x[1]);
@@ -224,5 +228,46 @@ describe('koʻrsatkich bilan chizish', () => {
   it('eshik butun aylana boʻylab koʻrsatkichga ergashadi', () => {
     const x = R(`const S = K.op(K.bosh(), K.doira), w = K.dv(S)[0], c = { x: 9000, y: 6000 }, P = t => ({ x: c.x + 2600 * Math.cos(t), y: c.y + 2600 * Math.sin(t) }), s0 = YOY.yur(S.M, w, P(0)); return [1, 2, 3, -1, -2, -3].map(t => YOY.yur(S.M, w, P(t), s0) - s0)`);
     x.forEach((v: number, i: number) => yaqin(v, [1, 2, 3, -1, -2, -3][i] * 2500, 25));
+  });
+});
+
+describe('ichida doira xona turgan xona', () => {
+  it('kesimda xona ikki boʻlakka ajraladi, orqadagi doira devori koʻrinadi va bukilgan joylariga chiziq tushmaydi', () => {
+    const x = R(`const S = K.op(K.bosh(), K.doira), f = v => { const Q = { id: 'k', p: 'y', v, q: 1 }; return KS.kesik(S, Q).X.filter(x => x.q === 2).map(x => Math.round((x.b - x.a) / 10) / 100); };
+      const D = KC.ichi(S, { id: 'k', p: 'y', v: 2500, q: 1 }).find(r => r.q === 2).D, E = KC.ichi(S, { id: 'k', p: 'y', v: 2500, q: -1 }).find(r => r.q === 2).D; return { orta: f(6000), chet: f(2000), n: D.length, silliq: D.filter(d => d.silliq).length, bosh: E.length }`);
+    expect(x.orta).toEqual([6.24, 4.88, 6.24]);
+    expect(x.chet).toEqual([17.6]);
+    expect(Math.max(x.n, x.bosh)).toBeGreaterThan(10); // bir tomonda doira koʻrinadi
+    expect(Math.min(x.n, x.bosh)).toBe(1); // ikkinchisida faqat tekis devor
+    expect(x.silliq).toBeGreaterThanOrEqual(Math.max(x.n, x.bosh) > 10 && x.n > x.bosh ? x.n - 4 : 0);
+  });
+  it('mebel doira devoriga kirmaydi, doiraning oʻzi ham jihozlanadi', () => {
+    const x = R(`const S = K.op(K.bosh(), K.doira), L = BP.xonalar(S.M, 'L2'), tashqi = L.find(r => r.orol), doira = L.find(r => !r.orol), m = (x, y) => ({ id: 'a', t: 'stol', l: 'L2', r: 0, x, y });
+      const j = ['Oshxona', 'Yotoqxona', 'Hammom', 'Kabinet'].map(n => [doira, tashqi].map(r => { r.name = n; const M = JL.jihozla(S, 'L2', r, 0); return [M.length, M.every(z => JZ.sigadi(r, z))]; })); return { orol: JZ.sigadi(tashqi, m(9000, 6000)), chetida: JZ.sigadi(tashqi, m(9000, 8500)), bosh: JZ.sigadi(tashqi, m(3000, 6000)), ichki: JZ.sigadi(doira, m(9000, 6000)), j }`);
+    expect([x.orol, x.chetida, x.bosh, x.ichki]).toEqual([false, false, true, true]);
+    x.j.flat().forEach(([n, ok]: [number, boolean]) => { expect(n).toBeGreaterThan(4); expect(ok).toBe(true); });
+  });
+  it('atrofidagi xonaga berilgan nom doira xonaga tushmaydi', () => {
+    const x = R(`let S = K.op(K.bosh(), K.doira); BP.xonalar(S.M, 'L2').map(r => [r.n, r.orol ? 'Mehmonxona' : 'Kabinet']).forEach(([xona, nom]) => { S = K.op(S, { a: 'xonaNom', xona, nom }); }); const id = S.M.el.filter(e => e.cat === 'zone' && e.level === 'L2').map(e => e.id); return { n: BP.xonalar(S.M, 'L2').map(r => [!!r.orol, r.name]), id: id.length - new Set(id).size }`);
+    expect(x.n).toEqual([[false, 'Kabinet'], [true, 'Mehmonxona']]);
+    expect(x.id).toBe(0);
+  });
+  it('doira xona ajratilgandan keyin ham oldingi xona nomi oʻzida qoladi', () => {
+    const x = R(`let S = K.op(K.bosh(), { a: 'xonaNom', xona: 1, nom: 'Mehmonxona' }, K.doira); const d = BP.xonalar(S.M, 'L2').find(r => !r.orol); S = K.op(S, { a: 'xonaNom', xona: d.n, nom: 'Kabinet' }); const id = S.M.el.filter(e => e.cat === 'zone' && e.level === 'L2').map(e => e.id); return { n: BP.xonalar(S.M, 'L2').map(r => [!!r.orol, r.name]), id: id.length - new Set(id).size }`);
+    expect(x.n).toEqual([[false, 'Kabinet'], [true, 'Mehmonxona']]);
+    expect(x.id).toBe(0);
+  });
+  it('polning uzluksiz chegarasi maydonni saqlaydi, ikki doirada ham', () => {
+    const x = R(`const S = K.op(K.bosh(), { a: 'devor+', c: [5000, 6000], d: [2000, 2000] }, { a: 'devor+', c: [13000, 6000], d: [2500, 1500] }), y = P => Math.abs(P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p.x * q.y - q.x * p.y; }, 0)) / 2e6, r = BP.xonalar(S.M, 'L2').find(r => r.orol); return [r.net, y(YOY.qirqimli(r, r.netPoly)), r.orol.length]`);
+    expect(x[2]).toBe(2);
+    yaqin(x[0], x[1], .02);
+  });
+  it('yoysimon binoda ham maydondan doira xona ayiriladi', () => {
+    const x = R(`const f = (...L) => { const S = BP.apply(K.op(K.bosh(), ...L), { a: 'yoy', b: 90 }); return [BP.xonalar(S.M, 'L2').reduce((s, r) => s + EG.maydon(S, r), 0), EG.ber(S).ulush(3000)]; }; return [f(), f({ a: 'devor+', c: [9000, 3000], d: [2500, 2500] })]`);
+    yaqin(x[0][0] - x[1][0], 2 * Math.PI * 2.5 * .12 * x[1][1], .15); // kamaygani — faqat doira devorining oʻz izi
+  });
+  it('eshik aylana boʻylab ustundan oshib oʻtadi', () => {
+    const x = R(`let S = K.op(K.bosh(), { a: 'devor+', c: [14500, 6500], d: [2550, 2550] }); const w = K.dv(S)[0], L = K.sh(S).L; S = BP.apply(S, { a: 'eshik+', id: w.id, s: L * .6 }); const d = K.eshik(S)[0], P = S => { const d = K.eshik(S)[0]; return YOY.joyi(S.M, S.M.el.find(e => e.id === d.host), d.s).p; }, a = P(S), h = S.M.el.find(e => e.id === d.host), T = BP.apply(S, { a: 'eshik', id: d.id, s: YOY.yur(S.M, h, { x: 14500, y: 9050 }, d.s) }), b = P(T); return { a: [a.x, a.y], b: [b.x, b.y] }`);
+    yaqin(x.b[0], 14500, 60); yaqin(x.b[1], 9050, 30);
   });
 });

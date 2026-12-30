@@ -128,6 +128,9 @@ const YOY = (() => {
   function radius(c, P, o = {}) { const q = qad(o), x = Math.abs(P.x - c.x), y = Math.abs(P.y - c.y), kam = v => Math.max(400, yax(v, q)); if (!o.oval) { const r = kam(Math.hypot(x, y)); return [r, r]; } if (!o.erkin && Math.abs(x - y) <= yopish(o) * .6) { const r = kam(Math.max(x, y)); return [r, r]; } return [kam(x), kam(y)]; }
   // ichida doira xona turgan xonaning hamma chegarasi: P — tashqi cheti, ichkaridagilari teskari yoʻnalishda (yadro: r.orol — orol devorining tashqi yuzasi)
   const maydonI = P => P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p.x * q.y - q.x * p.y; }, 0), chetlari = (r, P) => [P, ...(r.orol || []).map(H => maydonI(H) * maydonI(P) > 0 ? H.slice().reverse() : H)];
+  const ichida = (r, p) => inPoly(p, r.poly) && !(r.orolO || []).some(H => inPoly(p, H)); // nuqta xonaning oʻzida, ichidagi doira xonada emas
+  // yoyning yonma-yon boʻlaklari: orasida burchak chizigʻi chizilmaydi
+  const silliq = (a, b, c) => { const u = V.sub(b, a), v = V.sub(c, b), k = Math.abs(V.cross(u, v)), d = V.dot(u, v); return d > 0 && k > .01 * d && k < .36 * d; };
   // oʻsha chegaralar bitta uzluksiz koʻpburchak boʻlib: orol eng yaqin joyidan chetiga qirqim bilan ulanadi (pol va shift uchun)
   const qirqimli = (r, P) => chetlari(r, P).slice(1).sort((a, b) => Math.max(...b.map(p => p.x)) - Math.max(...a.map(p => p.x))).reduce((Q, H) => { let e = null; H.forEach((h, j) => Q.forEach((q, i) => { const d = V.len(V.sub(h, q)); if (e && d >= e.d) return; const kes = L => L.some((a, k) => { const b = L[(k + 1) % L.length]; if ([a, b].some(z => z === h || z === q || V.len(V.sub(z, h)) < .5 || V.len(V.sub(z, q)) < .5)) return false; const s = (p, u, v) => V.cross(V.sub(u, p), V.sub(v, p)); return s(a, b, h) * s(a, b, q) < 0 && s(h, q, a) * s(h, q, b) < 0; }); if (!kes(Q) && !kes(H)) e = { d, i, j }; })); return e ? [...Q.slice(0, e.i + 1), ...H.slice(e.j), ...H.slice(0, e.j + 1), ...Q.slice(e.i)] : Q; }, P);
   // chizilayotgan shaklning nuqtalari: { a, b, m } — yoy, { c, d } — doira yoki oval
@@ -135,5 +138,5 @@ const YOY = (() => {
   // P ga eng yaqin joy h devor boshidan necha mm: halqada qoʻshni boʻlaklar ham hisobga kiradi, s0 ga qisqa tomondan sanaladi
   function yur(M, h, P, s0) { const W = guruh(M, h), i0 = W.findIndex(w => w.id === h.id); if (W.length < 2) return eng(M, h, P).s; const L = W.map(w => uzun(M, w)), B = L.reduce((s, v) => s + v, 0); let off = 0, e = null; for (let i = 0; i < W.length; i++) { const k = (i0 + i) % W.length, z = eng(M, W[k], P), s = off + Math.max(0, Math.min(L[k], z.s)); if (!e || z.d < e.d) e = { d: z.d, s }; off += L[k]; } return e.s + B * Math.round(((s0 == null ? L[i0] / 2 : s0) - e.s) / B); }
 
-  return { chetlari, qirqimli, egish, markaz, radius, yur, nuqtalar, qirq, xonasi, N, EGIL, NOM, soz, eshikJoyla, yigHamma, orta: yoyda, aylana, yoymi, halqami, guruh, shakl, joyi, uzun, eng, bolak: bolagi, uchU, orada, chiz, ozgar, yig, tosiqlar, bosh, tutash, yonida, ula, koch, sigmas, chetda };
+  return { chetlari, qirqimli, ichida, silliq, egish, markaz, radius, yur, nuqtalar, qirq, xonasi, N, EGIL, NOM, soz, eshikJoyla, yigHamma, orta: yoyda, aylana, yoymi, halqami, guruh, shakl, joyi, uzun, eng, bolak: bolagi, uchU, orada, chiz, ozgar, yig, tosiqlar, bosh, tutash, yonida, ula, koch, sigmas, chetda };
 })();
