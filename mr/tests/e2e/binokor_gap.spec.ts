@@ -30,3 +30,10 @@ test('Belgilangan deraza uchun misollar aynan u haqida, «kattalashtir» faqat u
   await expect.poll(() => page.evaluate(() => [3, 4].map(q => BP.tuynuklar(BINOKOR.holat(), { f: 'K', q: [q, q], o: null, k: 'deraza' }).C[0].d.w))).toEqual([expect.any(Number), expect.any(Number)]);
   const [a, b] = await page.evaluate(() => [3, 4].map(q => BP.tuynuklar(BINOKOR.holat(), { f: 'K', q: [q, q], o: null, k: 'deraza' }).C[0].d.w)); expect(a).toBeGreaterThan(b);
 });
+
+test('Xabar takliflar va misollar roʻyxatini yopmaydi, kamchilik tugmasi past oynada ham bosiladi', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 464 }); await begona(page); await yangi(page); const kesishadi = () => page.evaluate(() => { const [a, b] = ['xabar', 'misollar'].map(i => document.getElementById(i)!), A = a.getBoundingClientRect(), B = b.getBoundingClientRect(); return a.classList.contains('bor') && !b.hidden && A.bottom > B.top && A.top < B.bottom; });
+  await yoz(page, 'Bino balandligi qancha?'); await expect(page.locator('#xabar')).toContainText('Bino balandligi'); await yoz(page, 'Balkonlarni chiroyliroq qil'); await expect(page.locator('#misollar small')).toBeVisible(); await expect(page.locator('#xabar')).not.toHaveClass(/bor/, { timeout: 1500 });
+  await yoz(page, 'qwxz qwxz'); await expect(page.locator('#xabar')).toHaveClass(/bor/); await expect(page.locator('#misollar')).toBeVisible(); await page.waitForTimeout(400); expect(await kesishadi()).toBe(false);
+  await yoz(page, 'Oxirgi qavatni ichkariga ol'); await expect(page.locator('#ogohB')).toBeVisible(); await page.locator('#ogohB').click({ timeout: 5000 }); await expect(page.locator('#panel')).toContainText('Tekshiruv');
+});
