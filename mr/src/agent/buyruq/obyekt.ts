@@ -500,9 +500,15 @@ export function begona(a: Project, b: Project, q: Qulf, J: Jurnal): string[] {
   royxat(a.keep, b.keep, new Set(q.atrof), 'saqlanadigan binolar'); royxat(a.removed, b.removed, new Set(q.atrof), 'atrofdagi binolar'); royxat(a.removedRoads, b.removedRoads, new Set([...q.yol, ...J.yolRuxsat]), 'atrofdagi yoʻllar');
   const alohida = new Set(['buildings', 'streets', 'zones', 'parcels', 'garages', 'cuts', 'keep', 'keepAt', 'keepRings', 'removed', 'removedAt', 'removedRoads', 'ctxUse', ...VAQT]);
   // Birinchi yoʻl/parsel tahririning hisob belgisi. Obyektlarning oʻzi yuqorida tekshirildi.
-  if (!out.length && a.streetGeometry === undefined && b.streetGeometry === 2 &&
-    (JSON.stringify(a.streets) !== JSON.stringify(b.streets) || JSON.stringify(a.parcels) !== JSON.stringify(b.parcels))) {
-    alohida.add('streetGeometry');
+  if (!out.length && b.streetGeometry === 2 &&
+      (a.streetGeometry === undefined || a.rounds !== b.rounds) &&
+      (JSON.stringify(a.streets) !== JSON.stringify(b.streets) || JSON.stringify(a.parcels) !== JSON.stringify(b.parcels))) {
+    if (a.streetGeometry === undefined) alohida.add('streetGeometry');
+    // Faqat apply() qoʻshgan belgi. Radius, tartib, yoʻnalish va markaz oʻzgarishi taqiqlangan.
+    if (a.rounds?.some(r => r.network === undefined) &&
+        JSON.stringify(a.rounds.map(r => ({ ...r, network: 1 }))) === JSON.stringify(b.rounds)) {
+      alohida.add('rounds');
+    }
   }
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!alohida.has(k) && (a as any)[k] !== (b as any)[k] && JSON.stringify((a as any)[k]) !== JSON.stringify((b as any)[k])) out.push(k);
   { const p = a.ctxUse ?? {}, r = b.ctxUse ?? {}, ok = new Set(q.atrof.map(String)); if ([...new Set([...Object.keys(p), ...Object.keys(r)])].some(k => p[k] !== r[k] && !ok.has(k))) out.push('atrofdagi bino vazifasi'); }

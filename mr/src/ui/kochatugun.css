@@ -78,3 +78,10 @@
 @keyframes ktk-yur{0%{opacity:1;stroke-dashoffset:.05}92%{opacity:1}to{opacity:0;stroke-dashoffset:-.96}}
 @keyframes ktk-ket{to{stroke-dashoffset:-10}}
 @media (prefers-reduced-motion:reduce){.ktg *,.ktk,.ktk *{transition:none!important;animation:none!important}.ktg-b{display:none}}
+
+.ktk-transit{font-size:12px;justify-content:space-between;padding:0 3px;flex-wrap:wrap}
+.ktk-transit select{font:inherit;flex:1;min-width:0;max-width:100%;padding:6px 4px;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:7px}
+.ktk-warn{font-size:12px;line-height:1.35;border-inline-start:3px solid var(--warn,#bf7319);padding-inline-start:6px}
+
+.ktg-s [data-flow]{stroke:white;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ktg-s [data-flow] path{fill:none;stroke:white;stroke-width:2}

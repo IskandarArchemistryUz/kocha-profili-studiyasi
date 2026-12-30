@@ -97,6 +97,7 @@ import { LOGI, logiType, prodSzz } from '../core/logistics';
 import { PROD } from '../core/prodcheck';
 import { housePlan, housePlanSvg, partySide } from '../core/lowplan';
 import { applyRoadEdits, vtxOp, cutBetween, type VtxOp } from '../core/roadedit';
+import { priorityLabels, roundInfo } from './roundInfo';
 import { deadEnds, endShapes, ROUND, roundKind, streetNodes, type EndKind, type EndShape, type StNode } from '../core/streetends';
 import { CATS, checkProfile, PROFILES, profileById, profileWidth, setUserProfiles, type Profile } from '../core/profiles';
 import { GRID_PRESETS, DEFAULT_GRID, gridStreets, gridVariants, autoAngle, gridStreetsAround, lineHitsRing, profileForOsm, perimeterAxis, type GridParams, type GridAnchor, type GridStreet, anchorAligned, anchorAngle, outside } from '../core/gridgen';
@@ -1367,7 +1368,7 @@ export class Editor {
       blocks: plan.blocks.map(b => ({ rings: b.rings, use: b.use })), site: doc.site?.rings.map(r => r.map(fr.toLocal)) ?? null,
       roads: (sc?.roads ?? []).filter(r => !doc.streets.some(s => s.osm === r.id) && !(doc.removedRoads ?? []).includes(r.id)), green: sc?.green ?? [], water: sc?.water ?? [],
       yards: yardsL.map(y => ({ green: y.green, hard: [...y.paving, ...y.paths, ...y.play.map(q => [q.ring])] })),
-      trees: [...(sc?.trees ?? []).filter(t => !doc.site || !pointIn(t, doc.site.rings.map(r => r.map(fr.toLocal)))), ...projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), () => 0, [], { curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }).trees, ...yardsL.flatMap(y => y.trees)],
+      trees: [...(sc?.trees ?? []).filter(t => !doc.site || !pointIn(t, doc.site.rings.map(r => r.map(fr.toLocal)))), ...projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), () => 0, [], { rounds: endShapes(doc), curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }).trees, ...yardsL.flatMap(y => y.trees)],
     });
     const T = pts.map((p, i) => surfaceT(cover(p), total ? 1 - sun[i] / total : 0, canopy(p)));
     this.scene.setGroundMap(pts, T.map(heatColor), cell);
@@ -6509,16 +6510,22 @@ export class Editor {
   private tekNav: Record<string, number> = {};
   /** Tekshiruv — bitta qator: nechta kamchilik bor va «Hammasini tuzatish». Ochilsa — har turi alohida, bosilsa oʻsha joy koʻrsatiladi. Kamchilik boʻlmasa qator ham yoʻq */
   private kochaTek(body: HTMLElement): void {
-    const K = this.kamchilik(), doc = this.store.doc, soni = K.ula.length + K.berk.length + K.uzun.length + K.ochiq.length + K.qab.length; if (!soni) return;
+    const issues = this.scene.roundIssues;
+    const K = this.kamchilik(), doc = this.store.doc, soni = issues.length + K.ula.length + K.berk.length + K.uzun.length + K.ochiq.length + K.qab.length; if (!soni) return;
     const band = (b: string): string => this.kochaBand(b);
     const qator = (id: string, nom: string, title: string, joy: (() => void)[], tuzat?: { id: string; nom: string; fn: () => void }): HTMLElement | string => !joy.length ? '' : h('div', { class: 'li', id },
       h('button', { type: 'button', class: 'k kq-b', title, onclick: () => { const i = ((this.tekNav[id] ?? -1) + 1) % joy.length; this.tekNav[id] = i; joy[i](); } }, nom), h('span', { class: 'num' }, String(joy.length)),
       tuzat ? h('button', { type: 'button', class: 'btn btn-sm', id: tuzat.id, onclick: tuzat.fn }, tuzat.nom) : '');
     const bor = (id: string): boolean => this.tugunlar().some(n => n.id === id), nuqta = (p: XY, q?: XY) => (): void => { this.scene.frameView(p[0], p[1], 130); this.scene.setIssues(doc, { pts: [p], ...(q ? { need: { segs: [[p, q]] } } : {}) }); };
     body.append(h('div', { class: 'kq-x', id: 'uchKq' },
-      h('div', { class: 'kq-r' }, h('button', { type: 'button', class: 'k kq-b', id: 'uchOch', 'aria-expanded': this.tekOch, onclick: () => { this.tekOch = !this.tekOch; this.renderPanel(); } }, h('i', { class: K.qab.length ? 'kq-i bad' : 'kq-i' }), tf('${n} ta kamchilik', { n: soni }), svgIcon(IC.chevDown)),
+      h('div', { class: 'kq-r' }, h('button', { type: 'button', class: 'k kq-b', id: 'uchOch', 'aria-expanded': this.tekOch, onclick: () => { this.tekOch = !this.tekOch; this.renderPanel(); } }, h('i', { class: K.qab.length || issues.length ? 'kq-i bad' : 'kq-i' }), tf('${n} ta kamchilik', { n: soni }), svgIcon(IC.chevDown)),
         K.ula.length + K.berk.length ? h('button', { type: 'button', class: 'btn btn-sm', id: 'kochaTuzat', title: tr('Uchlar yaqin yoʻlga ulanadi, qolgan berk uchlarga aylana qoʻyiladi'), onclick: () => this.kochaTuzat() }, tr('Hammasini tuzatish')) : ''),
       this.tekOch ? h('div', { class: 'group', id: 'deadEnds' },
+        ...Object.entries(roundInfo[getLang()].issue).map(([key, title]) => qator('tekRound-' + key, title, title,
+          issues.filter(u => u.reason === key).map(u => () => {
+            const n = this.tugunlar().find(n => n.t === 'jn' && n.round?.id === u.id);
+            if (n) this.tugunKorsat(n.id);
+          }))),
         qator('tekBerk', tr('Burilish joyi yoʻq'), band('57'), K.berk.map(n => () => this.tugunKorsat(n.id)), { id: 'berkTuzat', nom: tr('Aylana'), fn: () => this.kochaTuzat('berk') }),
         qator('tekUla', tr('Yoʻlga yetmagan uch'), tr('Uchi yoʻlga yetmay qolgan koʻchalarni davom ettirib, 40 m gacha yaqin yoʻl oʻqiga ulaydi'), K.ula.map(u => () => { const id = `u:${u.sid}:${u.end}`; if (bor(id)) this.tugunKorsat(id); else nuqta(u.p, u.q)(); }), { id: 'connEnds', nom: tr('Ulash'), fn: () => this.kochaTuzat('ula') }),
         qator('looseEnds', tr('Tashqi yoʻlga ulanmagan uch'), tr('Koʻcha uchastka chegarasida tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing.'), K.ochiq.map(p => nuqta(p))),
@@ -6810,7 +6817,7 @@ export class Editor {
   private tugunShakl(n: StNode, k: string): EndShape | undefined {
     const doc = this.store.doc; if (!k) return undefined;
     if (n.t === 'end') { const st = doc.streets.find(s => s.id === n.sid); return st && endShapes({ ...doc, rounds: [], streets: [{ ...st, ends: { [n.end]: k as EndKind } }] })[0]; }
-    return endShapes({ ...doc, streets: [], rounds: [{ id: '', at: frame(doc.origin).toGeo(n.p), r: ROUND[k as RoundKind].r, kind: k as RoundKind }] })[0];
+    return endShapes({ ...doc, rounds: [{ id: '', network: 1, at: frame(doc.origin).toGeo(n.p), r: ROUND[k as RoundKind].r, kind: k as RoundKind }] }).find(e => e.kind === 'halqa');
   }
   private tugunJoriy(n: StNode): string { return n.t === 'end' ? n.has ?? '' : n.round ? roundKind(n.round) : ''; }
   private tugunKarta(): Karta | null {
@@ -6824,6 +6831,9 @@ export class Editor {
     const m = v?.pts.length ?? 0, i = v?.i ?? 0, vop = (k: VtxOp, nom: string): Amal => ({ k, nom: tr(nom) });
     const nuqta = !v ? undefined : i > 0 && i < m - 1 ? [vop('del', 'Nuqtani oʻchirish'), vop('cutHead', 'Boshidan shu nuqtagacha olib tashlash'), vop('cutTail', 'Shu nuqtadan oxirigacha olib tashlash'), vop('dropSeg', 'Keyingi kesmani olib tashlash'), vop('split', 'Shu nuqtada boʻlish')] : m > 2 ? [vop('del', 'Nuqtani oʻchirish')] : undefined;
     if (!n) return { id: `v:${this.selStreet ?? this.osmPick?.id}:${i}`, tur: 'nuqta', nom: tr('Oʻq nuqtasi'), izoh: `${i + 1} / ${m}`, nuqta };
+    const circle = n.t === 'jn' ? n.round : undefined;
+    const details = circle && endShapes(doc).find(e => e.network?.id === circle.id);
+    const info = roundInfo[getLang()];
     const nis = (l: XY[]): Joy[] => l.map(p => [p[0] - n.p[0], p[1] - n.p[1]]), shakl = (k: string): Shakl | undefined => { const e = this.tugunShakl(n, k); return e && { tash: nis(e.outer), qat: nis(e.carriage), ...(e.island ? { orol: nis(e.island) } : {}), ...(e.paint ? { boyoq: true } : {}) }; };
     const T = (k: string, nom: string, olch?: string) => ({ k, nom: tr(nom), ...(olch ? { olch } : {}), shakl: shakl(k) }), ul = n.t === 'end' && n.dead ? this.kamchilik().uch.find(u => `u:${u.sid}:${u.end}` === n.id) : undefined;
     // rasmda — shu joyning oʻz koʻchalari: oʻqi, eni va qatnov qismi; avval tugunning oʻzinikilar (yurish yoʻnalishi shulardan)
@@ -6835,7 +6845,15 @@ export class Editor {
       ? { id: n.id + (v ? ':v' : ''), tur: 'uch', nom: tr('Burilish joyi'), izoh: n.dead ? tf('berk koʻcha · ${n} m', { n: fmt(n.len) }) : '', title: this.kochaBand('57, 106'), kalit: 'ek', joriy: this.tugunJoriy(n), yollar, nuqta,
           tanlov: [T('', 'Yoʻq'), T('aylana', 'Aylana', ua ? `R ${UA_DEAD.axisR} m` : 'R 15 m'), T('maydon', 'Maydoncha', ua ? `${UA_DEAD.sq} × ${UA_DEAD.sq} m` : '20 × 20 m'), ...(ua || n.has === 'T' ? [T('T', 'T simon', '12 × 4 m')] : [])],
           amal: ul ? [{ k: 'ula', id: 'uchUla', nom: tf('Yoʻlga ulash · ${n} m', { n: fmt(Math.hypot(ul.q[0] - ul.p[0], ul.q[1] - ul.p[1])) }) }] : undefined }
-      : { id: n.id + (v ? ':v' : ''), tur: 'jn', nom: tr('Chorraha'), title: this.kochaBand('27'), kalit: 'rk', joriy: this.tugunJoriy(n), yollar, nuqta,
+      : { id: n.id + (v ? ':v' : ''), tur: 'jn', nom: tr('Chorraha'),
+          ...(details?.network?.width ? { izoh: 'Ø ' + fmt(2 * Math.hypot(details.outer[0][0]-details.at[0], details.outer[0][1]-details.at[1]), 1) + ' m' } : {}),
+          ...(details?.network?.publicWay ? { transit: { value: details.network.transit, label: info.label, options: info.modes } } : {}),
+          priority: details?.network?.publicWay ? {
+            labels: priorityLabels[getLang()],
+            signals: this.scene.roundSignals.filter(i => i.id === circle?.id),
+          } : undefined,
+          alerts: this.scene.roundIssues.filter(i => i.id === circle?.id).map(i => info.issue[i.reason]),
+          title: this.kochaBand('27'), kalit: 'rk', joriy: this.tugunJoriy(n), yollar, nuqta,
           tanlov: [T('', 'Oddiy'), T('mini', 'Mini', 'R 8 m'), T('kichik', 'Kichik', 'R 14 m'), T('katta', 'Katta', 'R 22 m')] };
   }
   /** Tanlov qoʻyiladi: burilish joyi — koʻcha uchiga, aylanma — chorrahaga; boʻsh — olib tashlanadi. Bitta qadam (Ctrl+Z) */
@@ -6846,10 +6864,19 @@ export class Editor {
       this.run(() => this.store.dispatch({ type: 'updateStreet', id: st.id, patch: { ends: Object.keys(ends).length ? ends : undefined } })); return;
     }
     const qol = (doc.rounds ?? []).filter(r => r.id !== n.round?.id), kind = k as RoundKind;
-    this.run(() => this.store.dispatch({ type: 'setRounds', rounds: k ? [...qol, { id: uid('r_'), at: frame(doc.origin).toGeo(n.p), r: ROUND[kind].r, kind }] : qol }));
+    this.run(() => this.store.dispatch({ type: 'setRounds', rounds: k ? [...qol, { id: n.round?.id ?? uid('r_'), at: frame(doc.origin).toGeo(n.p), r: ROUND[kind].r, kind, ...(n.round?.transit ? { transit: n.round.transit } : {}) }] : qol }));
   }
   private tugunAmal(k: string): void {
     const q = this.kartaHol(); if (!q) return;
+    if (k.startsWith('transit-')) {
+      const current = q.n?.t === 'jn' ? q.n.round : undefined;
+      const transit = k.slice(8);
+      if (!current || !['auto', 'through', 'turn', 'around'].includes(transit)) return;
+      const rounds = (this.store.doc.rounds ?? []).map(r => r.id !== current.id ? r :
+        { ...r, transit: transit as import('../core/doc').RoundTransit });
+      this.run(() => this.store.dispatch({ type: 'setRounds', rounds }));
+      return;
+    }
     if (k === 'saqla') this.osmSaqla(); else if (k === 'ochir') { if (q.o) this.removeOsmRoad(q.o.id); } else if (k === 'kes') this.kesish();
     else if (k === 'ula') { const n = q.n; if (n?.t !== 'end') return; const prev = this.plan(), r = this.streetEndPatches(this.store.doc, (sid, end) => sid === n.sid && end === n.end); this.tugId = null; this.selVtx = null;
       this.run(() => this.store.batch(() => { if (n.has) this.tugunTanlaUch(n.sid, n.end); this.store.dispatch({ type: 'updateStreets', patches: r.patches }); })); this.regenAfterStreets(prev); this.syncHandles(); this.renderPanel(); }
@@ -7278,7 +7305,7 @@ export class Editor {
   }
   private streetTrees(): number {
     const doc = this.store.doc, fr = frame(doc.origin);
-    return doc.streets.length ? projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), () => 0, [], { curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }).trees.length : 0;
+    return doc.streets.length ? projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), () => 0, [], { rounds: endShapes(doc), curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }).trees.length : 0;
   }
 
   /* ---------- qadamlar ---------- */

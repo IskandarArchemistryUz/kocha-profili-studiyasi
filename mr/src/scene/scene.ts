@@ -1135,7 +1135,9 @@ export class Scene3D {
     return hit ? (hit.object.userData.cid as number) : null;
   }
 
-  private streetGeoKey: { roadKey: string; profiles: Project['profiles']; streets: Project['streets']; origin: Project['origin']; ctx: ContextScene | null; H: HeightFn; curbR: number; sg: ReturnType<typeof projectStreetsGeo> } | null = null;
+  get roundSignals() { return this.streetGeoKey?.sg.roundSignals ?? []; }
+  get roundIssues() { return this.streetGeoKey?.sg.roundIssues ?? []; }
+  private streetGeoKey: { rounds: Project['rounds']; site: Project['site']; roadKey: string; profiles: Project['profiles']; streets: Project['streets']; origin: Project['origin']; ctx: ContextScene | null; H: HeightFn; curbR: number; sg: ReturnType<typeof projectStreetsGeo> } | null = null;
   /** Binolar qismini qayta qurish uchun kontekst (oxirgi update dan); tanlov va LOD oʻzgarganda faqat tegishli binolar qayta quriladi */
   private bctx: BCtx | null = null;
   /* ---------- 10-band: ishlanayotgan hududni izolyatsiya qilish ----------
@@ -2139,11 +2141,11 @@ export class Scene3D {
     retireGroup(this.world);
     // Rangli dahalar ham, yoʻl tagligi ham ayni tutashuv geometriyasidan olinadi.
     const sk = this.streetGeoKey, curbR = doc.settings.recon ? CURB_R_RECON : CURB_R;
-    let sg = sk && sk.streets === doc.streets && sk.profiles === doc.profiles && sk.origin === doc.origin &&
+    let sg = sk && sk.rounds === doc.rounds && sk.site === doc.site && sk.streets === doc.streets && sk.profiles === doc.profiles && sk.origin === doc.origin &&
       sk.ctx === this.ctx && sk.roadKey === this.ctxRoad && sk.H === this.H && sk.curbR === curbR ? sk.sg : null;
-    if (!sg && doc.streets.length) {
-      sg = projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), this.H, this.ctx?.roads ?? [], { curbR });
-      this.streetGeoKey = { roadKey: this.ctxRoad, streets: doc.streets, profiles: doc.profiles, origin: doc.origin, ctx: this.ctx, H: this.H, curbR, sg };
+    if (!sg && (doc.streets.length || doc.rounds?.length || (doc.site && this.ctx?.roads.length))) {
+      sg = projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), this.H, this.ctx?.roads ?? [], { curbR, rounds: endShapes(doc), site: doc.site?.rings.map(r => r.map(fr.toLocal)) });
+      this.streetGeoKey = { rounds: doc.rounds, site: doc.site, roadKey: this.ctxRoad, streets: doc.streets, profiles: doc.profiles, origin: doc.origin, ctx: this.ctx, H: this.H, curbR, sg };
     }
     this.blockFaces = [];
     if (doc.site) {
@@ -2198,15 +2200,15 @@ export class Scene3D {
           const sh = new THREE.Shape(poly[0].map(toV2)); poly.slice(1).forEach(hh => sh.holes.push(new THREE.Path(hh.map(toV2))));
           const m = new THREE.Mesh(drape(new THREE.ShapeGeometry(sh), this.H, 0.06, this.ctx ? 8 : 1e9), new THREE.MeshBasicMaterial({ color: pal.trotuar, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
           m.renderOrder = 8.9; m.userData.corrBase = true; this.world.add(fz(m, 'trotuar')); } }
-      const ord: [string, number][] = [['trotuar', 9], ['yashil', 9.1], ['velo', 9.1], ['parkovka', 9.1], ['qatnov', 9.2], ['avtobus', 9.2], ['tramvay', 9.2], ['chiziq', 9.3]];
+      const ord: [string, number][] = [['trotuar', 9], ['yashil', 9.1], ['parkovka', 9.1], ['qatnov', 9.2], ['avtobus', 9.21], ['tramvay', 9.21], ['velo', 9.22], ['chiziq', 9.3]];
       for (const [k, o] of ord) {
         const arr = sg.layers[k]; if (!arr?.length) continue;
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
         const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: (st === 'arctic' ? PART_ARC : st === 'minimal' ? PART_MIN : this.album ? PART_ALB : PART_COL)[k], depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 - o * 0.1, polygonOffsetUnits: -3 - o * 0.1 })); m.renderOrder = o; m.frustumCulled = false; m.userData.kochaQatlam = k; this.world.add(fz(m, k));
       }
-      // berk koʻcha burilish joylari va chorraha aylanmalari (57, 27-band): uchta tekis shakl — yengil
+      // Berk koʻcha burilish joylari alohida. Halqa kirishlari esa sg ichida hisoblangan.
       { const pal = (st === 'arctic' ? PART_ARC : st === 'minimal' ? PART_MIN : this.album ? PART_ALB : PART_COL);
-        endShapes(doc).forEach(e => ([['trotuar', e.outer, 9.25], ['qatnov', e.carriage, 9.35], ...(e.island ? [[e.paint ? 'trotuar' : 'yashil', e.island, 9.45]] : [])] as [string, XY[], number][]).forEach(([k, r, o]) => {
+        endShapes(doc).filter(e => e.kind !== 'halqa').forEach(e => ([['trotuar', e.outer, 9.25], ['qatnov', e.carriage, 9.35], ...(e.island ? [[e.paint ? 'trotuar' : 'yashil', e.island, 9.45]] : [])] as [string, XY[], number][]).forEach(([k, r, o]) => {
           const m = new THREE.Mesh(drape(new THREE.ShapeGeometry(new THREE.Shape(r.map(p => new THREE.Vector2(p[0], p[1])))), this.H, 0.16 + (o - 9.2) * 0.1, this.ctx ? 8 : 1e9), new THREE.MeshBasicMaterial({ color: pal[k], depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 - o * 0.1, polygonOffsetUnits: -3 - o * 0.1 }));
           m.renderOrder = o; this.world.add(fz(m, k));
         })); }
@@ -3807,7 +3809,7 @@ export class Scene3D {
     const d = this.lastDoc, sk = this.streetGeoKey; if (!d?.site || !d.streets.length || !sk || !this.ctx?.roads.length) return () => {};
     const fr = frame(d.origin), site = d.site.rings.map(r => r.map(fr.toLocal)), yo = tashqiYollar(this.ctx.roads, site, d.streets.map(s => s.axis.map(fr.toLocal)));
     if (!yo) return () => {};
-    const sg = projectStreetsGeo(d.streets.map(st => ({ id: st.id, axis: st.axis.map(fr.toLocal), parts: profileById(st.profile).parts })), this.H, yo, { curbR: sk.curbR }), undo: (() => void)[] = [];
+    const sg = projectStreetsGeo(d.streets.map(st => ({ id: st.id, axis: st.axis.map(fr.toLocal), parts: profileById(st.profile).parts })), this.H, yo, { curbR: sk.curbR, site, rounds: endShapes(d) }), undo: (() => void)[] = [];
     this.world.traverse(o => { const k = o.userData.kochaQatlam as string | undefined, m = o as THREE.Mesh; if (!k) return;
       const g0 = m.geometry, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sg.layers[k] ?? [], 3)); m.geometry = g; undo.push(() => { m.geometry = g0; g.dispose(); }); });
     return () => undo.forEach(f => f());

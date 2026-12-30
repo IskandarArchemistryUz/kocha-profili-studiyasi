@@ -8,7 +8,7 @@
  */
 import { projNorm } from './projnorm';
 import { UA_DEAD } from './uanum';
-import type { Project, Round, Street, RoundKind } from './doc';
+import type { Project, Round, Street, RoundKind, RoundTransit } from './doc';
 import { frame, type XY } from './geo';
 import { profileById, profileWidth } from './profiles';
 
@@ -20,7 +20,10 @@ export const turnSize = (doc: Project): { r: number; sq: number } => projNorm(do
 /** 22.12 (UA): T simon maydoncha — ДБН Б.2.2-12, п. 6.1.20: 12 × 4 m (koʻndalang boʻlak, qatnov qismi chetidan) */
 export const TURN_T: readonly [number, number] = [12, 4];
 export interface DeadEnd { sid: string; end: 'a' | 'b'; p: XY; dir: XY; len: number; has?: EndKind; /** 04.11: berk tor koʻcha — qatnov qismi ≤ 3,5 m (106-band: ≤ 150 m) */ narrow?: boolean }
-export interface EndShape { kind: EndKind | 'halqa'; outer: XY[]; carriage: XY[]; island?: XY[]; at: XY; /** mini aylanmada orolcha — boʻyalgan, bosib oʻtiladigan */ paint?: boolean }
+/** Dasturdagi veloyoʻlakli variant uchun kesishuvni qatnov chetidan surish masofasi. */
+export const CYCLE_GAP = 5;
+export interface RoundNetwork { id: string; width: number; transit: RoundTransit; publicWay: boolean }
+export interface EndShape { network?: RoundNetwork; kind: EndKind | 'halqa'; outer: XY[]; carriage: XY[]; island?: XY[]; at: XY; /** mini aylanmada orolcha — boʻyalgan, bosib oʻtiladigan */ paint?: boolean }
 /** Aylanma turlari (Koʻchasoz C dagi kabi): tashqi radius, orolcha radiusi; mini — orolcha boʻyalgan (yuk mashinasi bosib oʻtadi) */
 export const ROUND: Record<RoundKind, { r: number; island: number; paint?: boolean; name: string }> = {
   mini: { r: 8, island: 2.5, paint: true, name: 'Mini · R 8 m' },
@@ -83,9 +86,21 @@ export function endShapes(doc: Project): EndShape[] {
       }
     }
   }
+  const active = doc.rounds?.some(r => r.network === 1) ? doc.streets.map(s => ({
+    axis: s.axis.map(fr.toLocal), parts: (doc.profiles?.find(p => p.id === s.profile) ?? profileById(s.profile)).parts,
+  })) : [];
   for (const r of doc.rounds ?? []) {
     const c = fr.toLocal(r.at), R = r.r, K = ROUND[roundKind(r)], isl = Math.min(K.island, Math.max(2, R - 6));
-    out.push({ kind: 'halqa', at: c, carriage: circle(c, R, 40), island: circle(c, isl, 32), outer: circle(c, R + WALK, 40), ...(K.paint ? { paint: true } : {}) });
+    let network: RoundNetwork | undefined;
+    if (r.network === 1) {
+      const linked = active.filter(s => s.axis.some((p, i) => i && segD(c, s.axis[i-1], p) <= 3));
+      const widths = linked.flatMap(s => s.parts.filter(p => p.k === 'velo').map(p => p.w));
+      network = { id: r.id, width: Math.max(0, ...widths), transit: r.transit ?? 'auto',
+        publicWay: linked.some(s => s.parts.some(p => p.k === 'avtobus' || p.k === 'tramvay')) };
+    }
+    const radius = R + WALK + (network?.width ? CYCLE_GAP + network.width : 0);
+    out.push({ kind: 'halqa', at: c, carriage: circle(c, R, 40), island: circle(c, isl, 32),
+      outer: circle(c, radius, network?.width ? 96 : 40), ...(network ? { network } : {}), ...(K.paint ? { paint: true } : {}) });
   }
   return out;
 }

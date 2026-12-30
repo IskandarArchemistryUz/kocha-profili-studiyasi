@@ -104,8 +104,12 @@ test('klaviatura: strelka bilan tugundan tugunga, Enter — karta, Esc — ortga
 });
 
 test('toʻr: burilish kompasning oʻzida — sudralsa sahnada koʻrinadi, qoʻyib yuborilsa hisob yangilanadi', async ({ page }) => {
-  await boshla(page, []); await expect(page.locator('#gridAng')).toBeVisible();
-  await page.locator('#gridAng').scrollIntoViewIfNeeded(); const b = (await page.locator('#gridAng').boundingBox())!, cx = b.x + b.width / 2, cy = b.y + b.height / 2, r = b.width * .42;
+  await boshla(page, []);
+  const kompas = page.locator('#gridAng');
+  await expect(kompas).toBeVisible();
+  // Xarita yuklanganda panel qayta chizilishi mumkin. hover() yangi kompasni topib, barqaror boʻlishini kutadi.
+  await kompas.hover();
+  const b = (await kompas.boundingBox())!, cx = b.x + b.width / 2, cy = b.y + b.height / 2, r = b.width * .42;
   await page.mouse.move(cx, cy - r); await page.mouse.down(); await page.mouse.move(cx + r * .26, cy - r * .97, { steps: 3 });
   await page.evaluate(() => (window as any).__mr.renderPanel());   // xarita yuklanib boʻldi va panel qayta chizildi — sudrash uzilmaydi
   await page.mouse.move(cx + r * .5, cy - r * .87, { steps: 3 });

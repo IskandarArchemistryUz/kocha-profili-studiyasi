@@ -1,3 +1,4 @@
+import { endShapes } from './streetends';
 /**
  * 13.11 (egasi): «master rejani kesib atrof bilan qanday koʻrinyapti — shuni koʻrish uchun» kesim va fasad.
  * Sahnada ixtiyoriy chiziq A → B va koʻrish tomoni: chiziq kesgan binolar — kesim (qora), chiziq ortidagi `depth` m gacha
@@ -21,7 +22,7 @@ export function projectTrees(doc: Project): XY[] {
   const fr = frame(doc.origin), out: XY[] = [];
   try {
     const ps = doc.streets.map(s => ({ id: s.id, axis: s.axis.map(q => fr.toLocal(q) as XY), parts: profileById(s.profile).parts }));
-    if (ps.length) out.push(...projectStreetsGeo(ps, () => 0, [], { curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }).trees);
+    if (ps.length) out.push(...projectStreetsGeo(ps, () => 0, [], { rounds: endShapes(doc), curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }).trees);
   } catch { /* koʻcha geometriyasi chiqmasa — daraxtsiz */ }
   try { out.push(...landscape(doc).flatMap(y => y.trees)); } catch { /* hovlilar hisoblanmasa — daraxtsiz */ }
   PT.set(doc, out); return out;

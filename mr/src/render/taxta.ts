@@ -1,3 +1,4 @@
+import { endShapes } from '../core/streetends';
 /**
  * Bosh reja taxtasi — PROTOTIP (11.12.2026, egasi: «D5 Arco dagi master reja taxtasi kabi»).
  * Master reja hujjatidan «akvarel 2.5D» uslubidagi taqdimot taxtasi (SVG). Rasm modeli ishlatilmaydi:
@@ -188,9 +189,9 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
     }
     if (suvAx.length) out.push(`<g${clipS}>${suvAx.map(l => `<path d="M${l.map(P).join('L')}" fill="none" stroke="${C.water}" stroke-width="${n1(Math.max(2.2, 3 * k))}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</g>`);
     // 3. koʻchalar — sahna bilan bir xil geometriya (uchburchaklar: x, h, −y)
-    if (axes.length) {
+    if (axes.length || doc.rounds?.length || (site && ctx?.roads?.length)) {
       const osmR = (ctx?.roads ?? []).map(r => ({ pts: r.pts, cls: r.cls, w: r.w }));
-      const sg = projectStreetsGeo(axes.map(x => ({ id: x.s.id, axis: x.axis, parts: x.prof.parts })), () => 0, osmR, { curbR: doc.settings.recon ? CURB_R_RECON : CURB_R });
+      const sg = projectStreetsGeo(axes.map(x => ({ id: x.s.id, axis: x.axis, parts: x.prof.parts })), () => 0, osmR, { site: site ?? undefined, rounds: endShapes(doc), curbR: doc.settings.recon ? CURB_R_RECON : CURB_R });
       const triD = (arr: number[] | undefined) => {
         if (!arr?.length) return '';
         const d: string[] = [];
@@ -203,7 +204,7 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
         return d.join('');
       };
       const col: Record<string, string> = { trotuar: C.walk, yashil: C.green, velo: C.block.res, parkovka: C.road, avtobus: C.road, tramvay: C.road, qatnov: C.road };
-      const body = ['trotuar', 'yashil', 'velo', 'parkovka', 'avtobus', 'tramvay', 'qatnov'].map(key => { const d = triD(sg.layers[key]); return d ? `<path d="${d}" fill="${col[key]}"/>` : ''; }).join('')
+      const body = ['trotuar', 'yashil', 'parkovka', 'qatnov', 'avtobus', 'tramvay', 'velo'].map(key => { const d = triD(sg.layers[key]); return d ? `<path d="${d}" fill="${col[key]}"/>` : ''; }).join('')
         + (() => { const d = triD(sg.layers.chiziq); return d ? `<path d="${d}" fill="${C.white}" fill-opacity=".9"/>` : ''; })();
       out.push(`<g${clipS}>${body}</g>`);
       sg.trees.filter(inSite).forEach(t => tree(t, 2.7));

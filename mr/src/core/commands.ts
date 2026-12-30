@@ -167,10 +167,14 @@ export class CommandError extends Error {}
 export function apply(doc: Project, c: Command, now = new Date()): Project {
   const d = apply0(doc, c, now);
   // Faqat yoʻl va parsel tahriri eski maydon hisobini yangilaydi. Undo hujjatning oldingi nusxasini tiklaydi.
-  if (d !== doc && !doc.streetGeometry && (
+  if (d !== doc && (
     (c.type !== 'moveProject' && (d.streets !== doc.streets || d.rounds !== doc.rounds)) ||
     c.type === 'setParcels' || c.type === 'updateParcel'
-  )) d.streetGeometry = 2;
+  )) {
+    if (!doc.streetGeometry) d.streetGeometry = 2;
+    if (d.rounds?.some(r => r.network !== 1))
+      d.rounds = d.rounds.map(r => r.network === 1 ? r : { ...r, network: 1 });
+  }
   if (!d.garages?.length) return d;
   const live = new Set<string>(); for (const b of d.buildings) if (b.gen) live.add(b.gen.grp);
   // 09.12: alohida «Avtoturargoh» parselidagi ochiq avtoturargoh — binosiz; parsel (yoki daha yorligʻi) oʻsha funksiyada qolsa saqlanadi
@@ -258,7 +262,7 @@ function apply0(doc: Project, c: Command, now: Date): Project {
       const s = { ...doc.streets[i], ...c.patch }; if (s.axis.length < 2) throw new CommandError('Koʻcha kamida 2 nuqtadan iborat boʻlsin');
       d.streets = doc.streets.slice(); d.streets[i] = s; return d;
     }
-    case 'setRounds': { if (c.rounds.length) d.rounds = c.rounds.map(r => ({ id: r.id, at: [r.at[0], r.at[1]] as LngLat, r: r.r, ...(r.kind ? { kind: r.kind } : {}) })); else delete d.rounds; return d; }
+    case 'setRounds': { if (c.rounds.length) d.rounds = c.rounds.map(r => ({ id: r.id, at: [r.at[0], r.at[1]] as LngLat, r: r.r, network: 1, ...(r.transit ? { transit: r.transit } : {}), ...(r.kind ? { kind: r.kind } : {}) })); else delete d.rounds; return d; }
     case 'setCuts': { if (c.cuts.length) d.cuts = c.cuts.map(x => ({ ...x })); else delete d.cuts; return d; }
     case 'setSections': { if (c.sections.length) d.sections = c.sections.map(x => ({ ...x, a: [x.a[0], x.a[1]], b: [x.b[0], x.b[1]] })); else delete d.sections; return d; }
     case 'applyProfile': {   // Koʻchasozdan: profil loyihaga yoziladi (bor boʻlsa almashtiriladi) va koʻrsatilgan koʻchalarga beriladi — bitta qadam

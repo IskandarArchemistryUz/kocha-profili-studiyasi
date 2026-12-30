@@ -1,3 +1,4 @@
+import { endShapes } from './streetends';
 /**
  * 14.12 (egasi: «export qilganda faqat liniya chiqyapti … yana bitta export fayl barcha layerlar bilan»): toʻliq DXF —
  * sahnadagi koʻrinish kabi: loyiha (uchastka, dahalar toʻldirmasi, koʻchalar qatnov qismi, qizil chiziqlar, binolar hajmi bilan,
@@ -34,8 +35,8 @@ export interface FullDxfIn {
 
 /** Qatlam guruhlari va nomlari — oʻzbekcha kalit (tarjima lugʻatida) */
 const G = { loyiha: 'Loyiha', atrof: 'Atrof (OSM)', kadastr: 'Yer uchastkalari (kadastr)', genplan: 'Shahar bosh rejasi', cheklov: 'Cheklovlar' } as const;
-const PART_COL: Record<string, number> = { trotuar: 0xffffff, yashil: 0xdfe9d3, velo: 0xf2d9cf, parkovka: 0xecebe7, qatnov: 0xe4e2dd, ajratuvchi: 0xdfe9d3, avtobus: 0xf0d9d3, tramvay: 0xe2dfd8 };
-const PART_NAME: Record<string, string> = { trotuar: 'Trotuar', yashil: 'Koʻkalamzorlashtirish', velo: 'Velosiped yoʻlagi', parkovka: 'Avtoturargoh', qatnov: 'Qatnov qismi', ajratuvchi: 'Ajratuvchi tasma', avtobus: 'Avtobus yoʻlagi', tramvay: 'Tramvay yoʻli' };
+const PART_COL: Record<string, number> = { chiziq: 0xffffff, trotuar: 0xffffff, yashil: 0xdfe9d3, velo: 0xf2d9cf, parkovka: 0xecebe7, qatnov: 0xe4e2dd, ajratuvchi: 0xdfe9d3, avtobus: 0xf0d9d3, tramvay: 0xe2dfd8 };
+const PART_NAME: Record<string, string> = { chiziq: 'Chiziqlar', trotuar: 'Trotuar', yashil: 'Koʻkalamzorlashtirish', velo: 'Velosiped yoʻlagi', parkovka: 'Avtoturargoh', qatnov: 'Qatnov qismi', ajratuvchi: 'Ajratuvchi tasma', avtobus: 'Avtobus yoʻlagi', tramvay: 'Tramvay yoʻli' };
 const mixW = (c: number, f: number) => { const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, m = (v: number) => Math.round(v + (255 - v) * f); return (m(r) << 16) | (m(g) << 8) | m(b); };
 const hexN = (s: string) => parseInt(s.replace('#', ''), 16) || 0;
 /** ACI (qatlam rangi) — true color ga yaqin standart rang (eski oʻquvchilar uchun) */
@@ -133,7 +134,7 @@ export async function toDxfFull({ doc, ctx, kept = [], t }: FullDxfIn): Promise<
   // 4. loyiha: dahalar va yer uchastkalari (funksiya rangida toʻldirma), kodi va maydoni
   const plan = computePlan(doc), idx = new Map<number, number>();
   const osmR = (ctx?.roads ?? []).filter(r => !adopted.has(r.id));
-  const sg = doc.streets.length ? projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), () => 0, osmR, { curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }) : undefined;
+  const sg = doc.streets.length || doc.rounds?.length || (doc.site && osmR.length) ? projectStreetsGeo(doc.streets.map(s => ({ id: s.id, axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), () => 0, osmR, { rounds: endShapes(doc), site: doc.site?.rings.map(r => r.map(fr.toLocal)), curbR: doc.settings.recon ? CURB_R_RECON : CURB_R }) : undefined;
   const faces = drawingFaces(plan, doc.streetGeometry === 2 && !osmR.length ? undefined : sg?.footprint);
   const lyLbl = L(G.loyiha, 'Yer uchastkalari yozuvlari', 0x1d1d1b);
   for (const b of plan.blocks) {
@@ -151,7 +152,7 @@ export async function toDxfFull({ doc, ctx, kept = [], t }: FullDxfIn): Promise<
   // 5. loyiha koʻchalari — sahna geometriyasi (qatnov, trotuar, yashil …) toʻldirma; qizil chiziqlar; oʻqlar
   if (sg) {
     const site: Polygon | null = doc.site ? doc.site.rings.map(r => { const q = r.map(fr.toLocal).map(p => [p[0], p[1]] as [number, number]); return [...q, q[0]]; }) : null;
-    for (const k of ['trotuar', 'yashil', 'velo', 'parkovka', 'avtobus', 'tramvay', 'qatnov', 'ajratuvchi']) {
+    for (const k of ['trotuar', 'yashil', 'parkovka', 'qatnov', 'avtobus', 'tramvay', 'velo', 'ajratuvchi', 'chiziq']) {
       const arr = sg.layers[k]; if (!arr?.length) continue;
       const tris: Polygon[] = [];
       for (let i = 0; i + 8 < arr.length; i += 9) {
