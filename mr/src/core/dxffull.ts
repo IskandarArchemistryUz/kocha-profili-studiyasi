@@ -36,7 +36,7 @@ export interface FullDxfIn {
 /** Qatlam guruhlari va nomlari — oʻzbekcha kalit (tarjima lugʻatida) */
 const G = { loyiha: 'Loyiha', atrof: 'Atrof (OSM)', kadastr: 'Yer uchastkalari (kadastr)', genplan: 'Shahar bosh rejasi', cheklov: 'Cheklovlar' } as const;
 const PART_COL: Record<string, number> = { chiziq: 0xffffff, trotuar: 0xffffff, yashil: 0xdfe9d3, velo: 0xf2d9cf, parkovka: 0xecebe7, qatnov: 0xe4e2dd, ajratuvchi: 0xdfe9d3, avtobus: 0xf0d9d3, tramvay: 0xe2dfd8 };
-const PART_NAME: Record<string, string> = { chiziq: 'Yoʻl chiziqlari', trotuar: 'Trotuar', yashil: 'Koʻkalamzorlashtirish', velo: 'Velosiped yoʻlagi', parkovka: 'Avtoturargoh', qatnov: 'Qatnov qismi', ajratuvchi: 'Ajratuvchi tasma', avtobus: 'Avtobus yoʻlagi', tramvay: 'Tramvay yoʻli' };
+const PART_NAME: Record<string, string> = { chiziq: 'Chiziqlar', trotuar: 'Trotuar', yashil: 'Koʻkalamzorlashtirish', velo: 'Velosiped yoʻlagi', parkovka: 'Avtoturargoh', qatnov: 'Qatnov qismi', ajratuvchi: 'Ajratuvchi tasma', avtobus: 'Avtobus yoʻlagi', tramvay: 'Tramvay yoʻli' };
 const mixW = (c: number, f: number) => { const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, m = (v: number) => Math.round(v + (255 - v) * f); return (m(r) << 16) | (m(g) << 8) | m(b); };
 const hexN = (s: string) => parseInt(s.replace('#', ''), 16) || 0;
 /** ACI (qatlam rangi) — true color ga yaqin standart rang (eski oʻquvchilar uchun) */

@@ -106,7 +106,7 @@ test('toʻliq DXF: barcha qatlamlar; inglizcha interfeysda DXF, XLSX, SVG ingliz
   const full = (await dl(page, '#exDxfFull')).toString('utf8');
   const Lz = dxfLayers(full);
   expect(full.split(/\r?\n/).filter((v, i, a) => /^ *(2|8)$/.test(a[i - 1] ?? '') && v.includes('\\')), 'AutoCAD: qatlam nomida «\\» boʻlmasin').toEqual([]);
-  for (const n of ['Loyiha - Uchastka chegarasi', 'Loyiha - Qizil chiziqlar', 'Atrof (OSM) - Mavjud binolar', 'Atrof (OSM) - Yoʻllar (qatnov qismi)', 'Atrof (OSM) - Suv', 'Atrof (OSM) - Temir yoʻl', 'Atrof (OSM) - Daraxtlar', 'Cheklovlar - Qurib boʻlmaydigan joy'])
+  for (const n of ['Loyiha - Uchastka chegarasi', 'Loyiha - Qizil chiziqlar', 'Loyiha - Koʻchalar - Chiziqlar', 'Atrof (OSM) - Mavjud binolar', 'Atrof (OSM) - Yoʻllar (qatnov qismi)', 'Atrof (OSM) - Suv', 'Atrof (OSM) - Temir yoʻl', 'Atrof (OSM) - Daraxtlar', 'Cheklovlar - Qurib boʻlmaydigan joy'])
     expect(Lz, n).toContain(n);
   expect(Lz.some(n => n.startsWith('Yer uchastkalari (kadastr) - '))).toBe(true);
   expect(Lz.some(n => n.startsWith('Shahar bosh rejasi - '))).toBe(true);
@@ -123,7 +123,7 @@ test('toʻliq DXF: barcha qatlamlar; inglizcha interfeysda DXF, XLSX, SVG ingliz
   const p2 = await context.newPage();
   await project(p2, 'en');
   const fullEn = (await dl(p2, '#exDxfFull')).toString('utf8'), Le = dxfLayers(fullEn);
-  for (const n of ['Project - Site boundary', 'Project - Red lines', 'Context (OSM) - Existing buildings', 'Constraints - Non-buildable land']) expect(Le, n).toContain(n);
+  for (const n of ['Project - Site boundary', 'Project - Red lines', 'Project - Streets - Lines', 'Context (OSM) - Existing buildings', 'Constraints - Non-buildable land']) expect(Le, n).toContain(n);
   const uzL = Le.filter(n => UZ.test(n) || /Loyiha|Atrof|Cheklov|Uchastka|Yoʻl|Kadastr/.test(n)); expect(uzL).toEqual([]);
   const simpleEn = dxfLayers((await dl(p2, '#exDxf')).toString('latin1'));
   expect(simpleEn).toContain('SITE'); expect(simpleEn).not.toContain('UCHASTKA');
