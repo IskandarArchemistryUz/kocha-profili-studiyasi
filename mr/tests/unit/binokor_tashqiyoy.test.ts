@@ -249,6 +249,31 @@ describe('tomi', () => {
   });
 });
 
+describe('balkon egilgan devorda', () => {
+  // balkon plitasining rejadagi burchaklari dunyo koordinatasida
+  const B = (ops: string) => R(`const S = K.op(K.bosh(), ${ops}, { a: 'katak', f: 'K', q: [2, 5], k: 'balkon' }), L = QB.kataklar(S, 'K', 3); return L.map(c => ({ lodj: !!c.lodj, d: c.bal && c.bal.d, P: QB.balChet(c, 3).map(([t, v]) => { const p = QB.dun(c.I, t, v); return [p.x, p.y]; }) }))`);
+  it('doira binoda har balkon oʻz oraligʻi oldida, devordan tashqarida turadi', () => {
+    const x = B('K.doira'), r = (p: number[]) => Math.hypot(p[0] - 9000, p[1] - 6000);
+    expect(x.length).toBeGreaterThan(5);
+    x.forEach((c: any) => {
+      expect(c.lodj).toBe(false);
+      expect(c.d).toBe(1200);
+      expect(Math.min(...c.P.map(r))).toBeGreaterThan(RD - 60);
+      expect(Math.max(...c.P.map(r))).toBeGreaterThan(RD + 1200);
+      expect(Math.max(...c.P.map(r))).toBeLessThan(RD + 200 + 1200 + 150);
+    });
+  });
+  it('ichkariga egilgan devorda lodjiyaga aylanib qolmaydi, qoʻshnisiga kirmaydi', () => {
+    const x = B(`{ a: 'tashqi', f: 'K', h: -2000 }`);
+    x.forEach((c: any) => { expect(c.lodj).toBe(false); expect(c.P).toHaveLength(4); });
+    for (let i = 1; i < x.length; i++) { const [a, b] = [x[i - 1].P, x[i].P]; expect(a[3][0]).toBeLessThan(b[0][0]); expect(a[2][0]).toBeLessThan(b[1][0]); } // ichki va tashqi burchaklari
+  });
+  it('butun oraliqli balkonlar burchakda tutashib, uzluksiz chiziq beradi', () => {
+    const x = R(`const S = K.op(K.bosh(), K.doira, { a: 'katak', f: 'K', q: [2, 5], k: 'balkon' }, { a: 'xos', f: 'K', q: [2, 5], p: { be: 'tola' } }), L = QB.kataklar(S, 'K', 3); return L.map(c => QB.balChet(c, 3).map(([t, v]) => { const p = QB.dun(c.I, t, v); return [p.x, p.y]; }))`);
+    for (let i = 1; i < x.length; i++) { const a = x[i - 1][2], b = x[i][1]; expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(3); }
+  });
+});
+
 describe('tayyor fasad', () => {
   const uf = `{ a: 'fasadT', r: { uslub: 'artdeko' } }`;
   it('egilgan devorga hali qoʻyilmaydi, sababi aytiladi', () => {
