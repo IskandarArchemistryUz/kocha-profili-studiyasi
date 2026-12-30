@@ -82,6 +82,14 @@ describe('Tashqi devori egilgan bino: Master reja ↔ Binokor', () => {
   it('qatordagi binoda qoʻshni tegib turgan tomon eslab qolinadi', () => {
     const { doc, b } = yasa(36, 14), qoshni = { ...b, id: 'yon', footprint: [[36, 0], [60, 0], [60, 14], [36, 14]].map(([x, y]) => joyi(x, y)) } as Building, d = { ...doc, buildings: [b, qoshni] }, y = almash(d, b, `S = BP.apply(S, { a: 'tashqi', f: 'K', h: 2500 })`), z = almash(y.d2, y.b2, ''); expect(y.p.tut.O || y.p.tut.C).toBe(1); expect(z.p.tut).toEqual(y.p.tut); expect(z.p.berk).toMatchObject(y.p.tut.O ? { O: 1 } : { C: 1 }); expect(z.S.qosh).toEqual(y.S.qosh);
   }, 60000);
+  it('Binokor rejasida ham xonalar oʻzi: ichki devor egilgan fasadning tekis boʻlagigacha yetadi', () => {
+    for (const [nom, L, B, amal] of HAMMA) { const { doc, b } = yasa(L, B), y = almash(doc, b, amal);
+      for (const q of [1, 2]) { const [a, k] = JSON.parse(J(`(() => { const S = ${JSON.stringify(y.S)}, n = R => R.map(r => r.name).sort(); return JSON.stringify([n(analyze(BP.expand(S, { q: ${q} })).levels.L${q}.rooms), n(BP.xonalar(S.M, 'L${q}'))]); })()`)); expect(a, `${nom} ${q}-qavat`).toEqual(k); } }
+  }, 90000);
+  it('kichraytirilgan oval va doirada xonadonlar, eshiklar va xona nomlari saqlanadi', () => {
+    const { doc, b } = yasa(42, 15), xona = (S: string) => JSON.parse(J(`(() => { const S = ${S}; return JSON.stringify([BP.xonalar(S.M, 'L2').map(r => r.name).sort(), S.M.el.filter(e => e.cat === 'door' && e.level === 'L2').length]); })()`)), y0 = almash(doc, b, ''), bor = xona(JSON.stringify(y0.S));
+    for (const [w, h] of [[48, 20], [46, 20], [42, 20], [40, 20], [36, 20]]) { const y = almash(doc, b, `S = BP.apply(S, { a: 'tashqi', t: 'oval', eni: ${w * 1000}, boyi: ${h * 1000} })`); expect(xona(JSON.stringify(y.S)), `${w} × ${h}`).toEqual(bor); expect(y.xon, `${w} × ${h}`).toBe(y0.xon); }
+  }, 90000);
   it('buzuq yozuv rad etiladi', () => {
     const { doc, b } = yasa(48, 14), y = almash(doc, b, HAMMA[2][3]), k = y.N.kont!; expect(bkNatija(y.N)).toBeTruthy(); expect(bkKontNuqta(k, 1)[0]).toEqual([k.p[0], k.p[1]]);
     for (const kont of [5, {}, { ...k, p: [] }, { ...k, p: k.p.slice(1) }, { ...k, p: k.p.map((v: number) => v * 2) }, { ...k, p: k.p.map((v: number, i: number) => (i === 4 ? NaN : v)) }, { ...k, h: [0, 0, 0] }, { ...k, h: [0, 0, 0, 0] }, { ...k, q: [0, 0, 100, 100] }, { ...k, p: [0, 0, y.N.L, y.N.B, y.N.L, 0, 0, y.N.B] }]) expect(bkNatija({ ...y.N, kont }), JSON.stringify(kont).slice(0, 60)).toBeNull(); expect(bkNatija({ ...y.N, egri: { t: 'yoy', r: 30000, q: 1 } })).toBeNull();
