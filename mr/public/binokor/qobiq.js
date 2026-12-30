@@ -185,7 +185,7 @@ const QB = (() => {
     XK.set(p.kalit, R); return R; }
 
   // 1-qavat ichkariga kirgan joydagi ustunlar (yadrodagi arkada ustunlari bilan bir xil): [{ t, v }]
-  function ustunlar(S, f, q) { if (q !== 1) return []; const { I, H } = halqa(S, 1).Y[f], T = []; I.bays.forEach((b, i) => { if (b.ch || H[i].h > -900) return; if (!i) T.push(-50); else if (H[i - 1].h <= -900) T.push(b.x0); if (i === I.n - 1) T.push(I.L + 50); }); return T.map(t => ({ t, v: 50 })); }
+  function ustunlar(S, f, q) { if (q !== 1) return []; const { I, H } = halqa(S, 1).Y[f], T = []; if (I.ev) return T; /* egilgan tomon — arkada emas */ I.bays.forEach((b, i) => { if (b.ch || H[i].h > -900) return; if (!i) T.push(-50); else if (H[i - 1].h <= -900) T.push(b.x0); if (i === I.n - 1) T.push(I.L + 50); }); return T.map(t => ({ t, v: 50 })); }
   function ustunYuz(S, f) { if (UF.balandmi(S) && !UF.meniki(S, 1)) return []; const J = (t, z, v) => [t, z, v], H = S.M.levels[0].h; return ustunlar(S, f, 1).flatMap(({ t, v }) => quti(J, t - 150, t + 150, -YER, H, v - 150, v + 150, 'p', '#d8d4ca', 'tp')); }
 
   const tom = S => TM.yuzalar(S); // yuzalari dunyo koordinatasida [x, z, y], z — ±0 dan (tomlar.js)
