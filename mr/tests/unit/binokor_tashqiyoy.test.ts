@@ -249,6 +249,13 @@ describe('tomi', () => {
   });
 });
 
+describe('bir shakldan ikkinchisiga', () => {
+  it('doira ustidan oval, oval ustidan doira chizilsa, aytilgan oʻlchamda chiqadi', () => {
+    const x = R(`const q = S => { const t = TSD.shakl(S); return [t.t, Math.round(t.eni), Math.round(t.boyi)]; }, O = { a: 'tashqi', t: 'oval', eni: 30000, boyi: 20000 }, D = { a: 'tashqi', t: 'doira', d: 24000 }; return [q(K.op(K.bosh(), K.doira, O)), q(K.op(K.bosh(), K.oval, D)), q(K.op(K.bosh(), O, D, O)), q(K.op(K.bosh(), { a: 'tashqi', f: 'K', h: 2000 }, O))]`);
+    [['oval', 30000, 20000], ['doira', 24000, 24000], ['oval', 30000, 20000], ['oval', 30000, 20000]].forEach(([t, a, b], i) => { expect(x[i][0]).toBe(t); yaqin(x[i][1], a as number, 5); yaqin(x[i][2], b as number, 5); });
+  });
+});
+
 describe('balkon egilgan devorda', () => {
   // balkon plitasining rejadagi burchaklari dunyo koordinatasida
   const B = (ops: string) => R(`const S = K.op(K.bosh(), ${ops}, { a: 'katak', f: 'K', q: [2, 5], k: 'balkon' }), L = QB.kataklar(S, 'K', 3); return L.map(c => ({ lodj: !!c.lodj, d: c.bal && c.bal.d, P: QB.balChet(c, 3).map(([t, v]) => { const p = QB.dun(c.I, t, v); return [p.x, p.y]; }) }))`);
