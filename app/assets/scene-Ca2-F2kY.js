@@ -1,1 +1,0 @@
-export{a as Scene3D}from"./scene-Da4LVvu5.js";

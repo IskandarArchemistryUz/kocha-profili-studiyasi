@@ -12638,7 +12638,6 @@
 "DWG fayli boʻsh yoki 32 MB dan katta.": "Файл DWG порожній або перевищує 32 МБ.",
 "Bu DWG versiyasi tanilmadi. ASCII DXF yoki XYZ faylini tanlang.": "Версію DWG не розпізнано. Виберіть файл DXF у форматі ASCII або файл XYZ.",
 "DWG faylini oʻqib boʻlmadi. ASCII DXF yoki XYZ faylini tanlang.": "Не вдалося прочитати DWG. Виберіть файл DXF у форматі ASCII або файл XYZ.",
-"DWG modulini yuklab boʻlmadi. Internetni tekshiring yoki ASCII DXF faylini tanlang.": "Не вдалося завантажити модуль DWG. Перевірте підключення до інтернету або виберіть файл DXF у форматі ASCII.",
 "DWG faylini oʻqish vaqti tugadi.": "Час очікування на читання файлу DWG минув.",
 "Reja · X, Y": "План · X, Y",
 "Balandlik · Z": "Висота · Z",
@@ -12653,7 +12652,12 @@
 "Bitta joyda turli balandliklar topildi. Chizmadagi qatlamlarni tekshiring.": "В одній точці виявлено різні висоти. Перевірте шари креслення.",
 "Balandlik topilmadi. 3D nuqtalar, balandlikli gorizontallar yoki balandlik yozuvlari kerak.": "Висот не знайдено. Потрібні 3D-точки, горизонталі із заданою висотою або підписи висот.",
 "Tanlangan birliklarda oʻlchamlarni tekshiring.": "Перевірте розміри у вибраних одиницях.",
-"Fayl shu brauzerda oʻqiladi.": "Файл читається в цьому браузері.",
 "Birliklarni tanlang": "Виберіть одиниці вимірювання",
-"DWG va DXF uchun balandlik nuqtalari yoki gorizontallar kerak.": "Файли DWG і DXF мають містити точки з висотними позначками або горизонталі."
+"DWG va DXF uchun balandlik nuqtalari yoki gorizontallar kerak.": "Файли DWG і DXF мають містити точки з висотними позначками або горизонталі.",
+"DWG faylini oʻgirish": "Перетворення файлу DWG",
+"Fayl Archemistry serverida vaqtincha qayta ishlanadi. Asl DWG fayli saqlanmaydi.": "Файл буде тимчасово передано на сервер Archemistry для обробки. Початковий файл DWG не зберігається.",
+"Yuborish va oʻgirish": "Надіслати й перетворити",
+"DWG xizmati hozir band. Birozdan keyin qayta urining.": "Сервіс DWG зараз зайнятий. Спробуйте ще раз трохи згодом.",
+"DWG xizmatiga ulanib boʻlmadi. Internetni tekshiring yoki DXF faylini tanlang.": "Не вдалося підключитися до сервісу DWG. Перевірте підключення до інтернету або виберіть файл DXF.",
+"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "Файл DWG перетворено. Початковий файл не збережено на сервері."
 }

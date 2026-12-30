@@ -12638,7 +12638,6 @@
 "DWG fayli boʻsh yoki 32 MB dan katta.": "DWG dosyası boş veya 32 MB’tan büyük.",
 "Bu DWG versiyasi tanilmadi. ASCII DXF yoki XYZ faylini tanlang.": "DWG sürümü tanınmadı. ASCII biçiminde bir DXF dosyası veya bir XYZ dosyası seçin.",
 "DWG faylini oʻqib boʻlmadi. ASCII DXF yoki XYZ faylini tanlang.": "DWG dosyası okunamadı. ASCII biçiminde bir DXF dosyası veya bir XYZ dosyası seçin.",
-"DWG modulini yuklab boʻlmadi. Internetni tekshiring yoki ASCII DXF faylini tanlang.": "DWG modülü yüklenemedi. İnternet bağlantınızı kontrol edin veya ASCII biçiminde bir DXF dosyası seçin.",
 "DWG faylini oʻqish vaqti tugadi.": "DWG dosyasını okuma süresi doldu.",
 "Reja · X, Y": "Plan · X, Y",
 "Balandlik · Z": "Kot · Z",
@@ -12653,7 +12652,12 @@
 "Bitta joyda turli balandliklar topildi. Chizmadagi qatlamlarni tekshiring.": "Aynı konumda farklı kotlar bulundu. Çizim katmanlarını kontrol edin.",
 "Balandlik topilmadi. 3D nuqtalar, balandlikli gorizontallar yoki balandlik yozuvlari kerak.": "Kot bulunamadı. 3D noktalar, kot bilgisi olan eş yükselti eğrileri veya kot yazıları gerekir.",
 "Tanlangan birliklarda oʻlchamlarni tekshiring.": "Boyutları seçtiğiniz birimlerle kontrol edin.",
-"Fayl shu brauzerda oʻqiladi.": "Dosya bu tarayıcıda okunur.",
 "Birliklarni tanlang": "Birimleri seçin",
-"DWG va DXF uchun balandlik nuqtalari yoki gorizontallar kerak.": "DWG ve DXF dosyalarında kot noktaları veya eş yükselti eğrileri olmalıdır."
+"DWG va DXF uchun balandlik nuqtalari yoki gorizontallar kerak.": "DWG ve DXF dosyalarında kot noktaları veya eş yükselti eğrileri olmalıdır.",
+"DWG faylini oʻgirish": "DWG dosyasını dönüştür",
+"Fayl Archemistry serverida vaqtincha qayta ishlanadi. Asl DWG fayli saqlanmaydi.": "Dosya, işlenmek üzere geçici olarak Archemistry sunucusuna gönderilir. Orijinal DWG dosyası saklanmaz.",
+"Yuborish va oʻgirish": "Gönder ve dönüştür",
+"DWG xizmati hozir band. Birozdan keyin qayta urining.": "DWG hizmeti şu anda meşgul. Biraz sonra tekrar deneyin.",
+"DWG xizmatiga ulanib boʻlmadi. Internetni tekshiring yoki DXF faylini tanlang.": "DWG hizmetine bağlanılamadı. İnternet bağlantınızı kontrol edin veya bir DXF dosyası seçin.",
+"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "DWG dosyası dönüştürüldü. Orijinal dosya sunucuda saklanmadı."
 }

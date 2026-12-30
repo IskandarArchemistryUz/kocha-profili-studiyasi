@@ -12638,7 +12638,6 @@
 "DWG fayli boʻsh yoki 32 MB dan katta.": "El archivo DWG está vacío o supera los 32 MB.",
 "Bu DWG versiyasi tanilmadi. ASCII DXF yoki XYZ faylini tanlang.": "No se reconoce la versión de DWG. Seleccione un archivo DXF en formato ASCII o un archivo XYZ.",
 "DWG faylini oʻqib boʻlmadi. ASCII DXF yoki XYZ faylini tanlang.": "No se pudo leer el DWG. Seleccione un archivo DXF en formato ASCII o un archivo XYZ.",
-"DWG modulini yuklab boʻlmadi. Internetni tekshiring yoki ASCII DXF faylini tanlang.": "No se pudo cargar el módulo DWG. Compruebe la conexión a internet o seleccione un archivo DXF en formato ASCII.",
 "DWG faylini oʻqish vaqti tugadi.": "Se agotó el tiempo de lectura del archivo DWG.",
 "Reja · X, Y": "Planta · X, Y",
 "Balandlik · Z": "Cota · Z",
@@ -12653,7 +12652,12 @@
 "Bitta joyda turli balandliklar topildi. Chizmadagi qatlamlarni tekshiring.": "Se encontraron cotas distintas en la misma ubicación. Revise las capas del dibujo.",
 "Balandlik topilmadi. 3D nuqtalar, balandlikli gorizontallar yoki balandlik yozuvlari kerak.": "No se encontraron cotas. Se necesitan puntos 3D, curvas de nivel con cota o rótulos de cotas.",
 "Tanlangan birliklarda oʻlchamlarni tekshiring.": "Compruebe las dimensiones en las unidades seleccionadas.",
-"Fayl shu brauzerda oʻqiladi.": "El archivo se lee en este navegador.",
 "Birliklarni tanlang": "Seleccione las unidades",
-"DWG va DXF uchun balandlik nuqtalari yoki gorizontallar kerak.": "Los archivos DWG y DXF deben contener puntos acotados o curvas de nivel."
+"DWG va DXF uchun balandlik nuqtalari yoki gorizontallar kerak.": "Los archivos DWG y DXF deben contener puntos acotados o curvas de nivel.",
+"DWG faylini oʻgirish": "Convertir archivo DWG",
+"Fayl Archemistry serverida vaqtincha qayta ishlanadi. Asl DWG fayli saqlanmaydi.": "El archivo se enviará temporalmente al servidor de Archemistry para su procesamiento. No se guardará el archivo DWG original.",
+"Yuborish va oʻgirish": "Enviar y convertir",
+"DWG xizmati hozir band. Birozdan keyin qayta urining.": "El servicio DWG está ocupado. Vuelva a intentarlo en unos instantes.",
+"DWG xizmatiga ulanib boʻlmadi. Internetni tekshiring yoki DXF faylini tanlang.": "No se pudo conectar con el servicio DWG. Compruebe la conexión a internet o seleccione un archivo DXF.",
+"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "Archivo DWG convertido. El archivo original no se guardó en el servidor."
 }

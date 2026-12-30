@@ -12639,7 +12639,6 @@
 "DWG fayli boʻsh yoki 32 MB dan katta.": ["","The DWG file is empty or larger than 32 MB.","Файл DWG пуст или превышает 32 МБ."],
 "Bu DWG versiyasi tanilmadi. ASCII DXF yoki XYZ faylini tanlang.": ["","Unrecognised DWG version. Choose an ASCII DXF or XYZ file.","Версия DWG не распознана. Выберите файл DXF в формате ASCII или файл XYZ."],
 "DWG faylini oʻqib boʻlmadi. ASCII DXF yoki XYZ faylini tanlang.": ["","Could not read the DWG file. Choose an ASCII DXF or XYZ file.","Не удалось прочитать DWG. Выберите файл DXF в формате ASCII или файл XYZ."],
-"DWG modulini yuklab boʻlmadi. Internetni tekshiring yoki ASCII DXF faylini tanlang.": ["","Could not load the DWG module. Check your internet connection or choose an ASCII DXF file.","Не удалось загрузить модуль DWG. Проверьте подключение к интернету или выберите файл DXF в формате ASCII."],
 "DWG faylini oʻqish vaqti tugadi.": ["","Reading the DWG file timed out.","Время чтения файла DWG истекло."],
 "Reja · X, Y": ["","Plan · X, Y","План · X, Y"],
 "Balandlik · Z": ["","Elevation · Z","Высота · Z"],
@@ -12654,8 +12653,13 @@
 "Bitta joyda turli balandliklar topildi. Chizmadagi qatlamlarni tekshiring.": ["","Different elevations were found at the same location. Check the drawing layers.","В одной точке обнаружены разные высоты. Проверьте слои чертежа."],
 "Balandlik topilmadi. 3D nuqtalar, balandlikli gorizontallar yoki balandlik yozuvlari kerak.": ["","No elevations found. Use 3D points, contours with elevations or elevation labels.","Высоты не найдены. Нужны 3D-точки, горизонтали с заданной высотой или подписи высот."],
 "Tanlangan birliklarda oʻlchamlarni tekshiring.": ["","Check the dimensions in the selected units.","Проверьте размеры в выбранных единицах."],
-"Fayl shu brauzerda oʻqiladi.": ["","The file is read in this browser.","Файл читается в этом браузере."],
 "Birliklarni tanlang": ["","Select units","Выберите единицы измерения"],
-"DWG va DXF uchun balandlik nuqtalari yoki gorizontallar kerak.": ["","DWG and DXF files need elevation points or contour lines.","В файлах DWG и DXF нужны точки с высотными отметками или горизонтали."]
+"DWG va DXF uchun balandlik nuqtalari yoki gorizontallar kerak.": ["","DWG and DXF files need elevation points or contour lines.","В файлах DWG и DXF нужны точки с высотными отметками или горизонтали."],
+"DWG faylini oʻgirish": ["","Convert DWG file","Преобразование файла DWG"],
+"Fayl Archemistry serverida vaqtincha qayta ishlanadi. Asl DWG fayli saqlanmaydi.": ["","The file will be processed temporarily on the Archemistry server. The original DWG file won’t be stored.","Файл будет временно передан на сервер Archemistry для обработки. Исходный файл DWG не сохраняется."],
+"Yuborish va oʻgirish": ["","Upload and convert","Отправить и преобразовать"],
+"DWG xizmati hozir band. Birozdan keyin qayta urining.": ["","The DWG service is busy. Please try again shortly.","Сервис DWG сейчас занят. Повторите попытку чуть позже."],
+"DWG xizmatiga ulanib boʻlmadi. Internetni tekshiring yoki DXF faylini tanlang.": ["","Could not connect to the DWG service. Check your internet connection or choose a DXF file.","Не удалось подключиться к сервису DWG. Проверьте подключение к интернету или выберите файл DXF."],
+"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": ["","DWG file converted. The original file was not stored on the server.","Файл DWG преобразован. Исходный файл не сохранён на сервере."]
 }
 }

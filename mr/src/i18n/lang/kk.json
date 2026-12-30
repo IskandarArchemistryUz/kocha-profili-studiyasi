@@ -12638,7 +12638,6 @@
 "DWG fayli boʻsh yoki 32 MB dan katta.": "DWG файлы бос немесе көлемі 32 МБ-тан асқан.",
 "Bu DWG versiyasi tanilmadi. ASCII DXF yoki XYZ faylini tanlang.": "DWG нұсқасы танылмады. ASCII пішіміндегі DXF файлын немесе XYZ файлын таңдаңыз.",
 "DWG faylini oʻqib boʻlmadi. ASCII DXF yoki XYZ faylini tanlang.": "DWG файлын оқу мүмкін болмады. ASCII пішіміндегі DXF файлын немесе XYZ файлын таңдаңыз.",
-"DWG modulini yuklab boʻlmadi. Internetni tekshiring yoki ASCII DXF faylini tanlang.": "DWG модулін жүктеу мүмкін болмады. Интернет байланысын тексеріңіз немесе ASCII пішіміндегі DXF файлын таңдаңыз.",
 "DWG faylini oʻqish vaqti tugadi.": "DWG файлын оқуға берілген уақыт аяқталды.",
 "Reja · X, Y": "Жоспар · X, Y",
 "Balandlik · Z": "Биіктік · Z",
@@ -12653,7 +12652,12 @@
 "Bitta joyda turli balandliklar topildi. Chizmadagi qatlamlarni tekshiring.": "Бір жерде әртүрлі биіктіктер табылды. Сызба қабаттарын тексеріңіз.",
 "Balandlik topilmadi. 3D nuqtalar, balandlikli gorizontallar yoki balandlik yozuvlari kerak.": "Биіктік табылмады. 3D нүктелері, биіктігі берілген горизонтальдар немесе биіктік жазбалары қажет.",
 "Tanlangan birliklarda oʻlchamlarni tekshiring.": "Өлшемдерді таңдалған бірліктермен тексеріңіз.",
-"Fayl shu brauzerda oʻqiladi.": "Файл осы браузерде оқылады.",
 "Birliklarni tanlang": "Өлшем бірліктерін таңдаңыз",
-"DWG va DXF uchun balandlik nuqtalari yoki gorizontallar kerak.": "DWG және DXF файлдарында биіктігі белгілі нүктелер немесе горизонтальдар болуы керек."
+"DWG va DXF uchun balandlik nuqtalari yoki gorizontallar kerak.": "DWG және DXF файлдарында биіктігі белгілі нүктелер немесе горизонтальдар болуы керек.",
+"DWG faylini oʻgirish": "DWG файлын түрлендіру",
+"Fayl Archemistry serverida vaqtincha qayta ishlanadi. Asl DWG fayli saqlanmaydi.": "Файл өңдеу үшін Archemistry серверіне уақытша жіберіледі. Бастапқы DWG файлы сақталмайды.",
+"Yuborish va oʻgirish": "Жіберу және түрлендіру",
+"DWG xizmati hozir band. Birozdan keyin qayta urining.": "DWG қызметі қазір бос емес. Сәл кейінірек қайталап көріңіз.",
+"DWG xizmatiga ulanib boʻlmadi. Internetni tekshiring yoki DXF faylini tanlang.": "DWG қызметіне қосылу мүмкін болмады. Интернет байланысын тексеріңіз немесе DXF файлын таңдаңыз.",
+"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "DWG файлы түрлендірілді. Бастапқы файл серверде сақталмады."
 }

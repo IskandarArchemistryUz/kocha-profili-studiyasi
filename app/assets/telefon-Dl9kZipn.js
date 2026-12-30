@@ -1,0 +1,1 @@
+export{t as binTelefon}from"./telefon-SUOB8e9d.js";
