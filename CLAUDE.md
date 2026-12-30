@@ -6,8 +6,9 @@ Bu repoda bir vaqtning oʻzida bir nechta Claude chati ishlaydi (har biri oʻz x
 ```bash
 git fetch --depth 50 origin main
 R=repos/IskandarArchemistryUz/kocha-profili-studiyasi
-for n in $(gh api "$R/pulls?state=open" --jq '.[].number'); do echo "#$n $(gh api $R/pulls/$n --jq .title)"; gh api "$R/pulls/$n/files?per_page=100" --jq '.[].filename' | sed 's/^/   /'; done
+for n in $(gh api "$R/pulls?state=open" --jq '.[].number'); do echo "#$n $(gh api $R/pulls/$n --jq .title)"; gh api "$R/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -v '^app/' | sed 's/^/   /'; done
 ```
+`app/` roʻyxatdan chiqarilgan: u yigʻma natija (2-boʻlim), toʻqnashuvi 4-boʻlimdagi qayta yigʻish bilan hal boʻladi. Nega: busiz chiqishning ~⅔ qismi `app/` qatorlari va u har qadamda qayta oʻqiladi (11-boʻlim).
 - Ochiq PR siz tegmoqchi boʻlgan faylni oʻzgartirayotgan boʻlsa — oʻsha fayllarga tegmang, egasiga ayting.
 - Oʻz xizmatingizning holat hujjatini oʻqing: loyiha fayllarida `knowledge/claude/<xizmat>-holat.md` (Projects threadida — `/mnt/project-files/knowledge/claude/`). **Bitta xizmat — bitta holat hujjati:** ish tugaganda shu faylning ustidan yangilang, sanali yangi fayl ochmang. Tarkibi: nima saytda (qaysi PR), ochiq qarorlar, navbat. Kod, skript va maʼlumot fayllari loyihaga emas, repoga PR qilinadi. Nega: parallel chatlar bir-birining holatini shu hujjatlardan biladi; sanali fayllar koʻpaysa, qaysi biri eng yangisi ekani yoʻqoladi.
 
@@ -83,3 +84,15 @@ Nega: uzoq sessiyada «ishlayapti» degan gapga emas, oldindan kelishilgan testg
 - Maxfiy qiymatlar (kalit, parol, token, `.env`) — repoga ham, chatga ham. Nega: repo ochiq (public), chat esa transkriptda saqlanadi. `.env` ni oʻqish `.claude/settings.json` da taqiqlangan.
 - Egasi soʻramagan funksiyani olib tashlash. Nega: foydalanuvchilar unga tayanadi, olib tashlash — mahsulot qarori.
 - Boshqa chat ochgan PR ni yopish, uning shoxini oʻchirish yoki unga push qilish (egasi aniq aytmasa). Nega: u chat ishni davom ettirayotgan boʻlishi mumkin.
+
+## 11. Token tejash
+Har qadamda (har tool chaqiruvida) butun thread qayta oʻqiladi: sarf ≈ kontekst hajmi × qadamlar soni. Nega: loyiha sarfining ~96 % i keshdan qayta oʻqish; eng ogʻir threadlar — uzun, rasmga boy iteratsiyalar.
+
+- Render, rasm, PDF sahifasi toʻliq oʻlchamda ochilmaydi. Umumiy koʻrinish uchun — eng uzun tomoni 800 px gacha nusxa yoki bir nechta rasm bitta kontakt-varaqda; toʻliq oʻlcham faqat aniq detal uchun, kesib (crop).
+- Bir rasm thread davomida ikki marta ochilmaydi: koʻrilgani 1–2 qatorda yozib qoʻyiladi va keyin shu yozuvga tayaniladi.
+- Katta fayl butunlay oʻqilmaydi: `grep`, `head`/`tail` yoki aniq qator oraligʻi. Oʻzgarmagan fayl qayta oʻqilmaydi.
+- `npm run build`, sinovlar, `tekshir.sh` chiqishi konsolga 20 qatordan oshmaydi: toʻliq log faylga (`> /tmp/run.log 2>&1; tail -n 20 /tmp/run.log`), konsolga — nechta oʻtdi / yiqildi va birinchi xato.
+- Bogʻliq boʻlmagan buyruqlar bitta chaqiruvda. Har mayda tahrirdan keyin toʻliq tekshiruv qilinmaydi: tahrirlar yigʻiladi va bir marta tekshiriladi.
+- Bir yondashuv 3 marta ishlamasa — toʻxtang, holatni qisqa yozing, egasidan soʻrang.
+- Bitta thread — bitta ish. Ish tugaganda, kontekst avtomatik siqila boshlaganda yoki egasi «handoff» desa: oʻz xizmatingizning holat hujjatini (1-boʻlim) yangilang, unga «sinalgan va ishlamagan» qatorini ham qoʻshing, va yangi thread ochishni tavsiya qiling.
+- Yangi thread holat hujjatidan boshlanadi. Repo qayta toʻliq skanerlanmaydi — faqat ishga kerakli fayllar ochiladi.
