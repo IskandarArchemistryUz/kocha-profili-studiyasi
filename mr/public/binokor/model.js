@@ -47,9 +47,10 @@ const BP = (() => {
   const pos = (M, w) => ({ a: resolve(M, w.a), b: resolve(M, w.b) });
   const devor = (S, id) => S.M.el.find(e => e.id === id && e.cat === 'wall');
   const nrm = (M, w) => { const g = pos(M, w), u = V.unit(V.sub(g.b, g.a)); return { x: -u.y, y: u.x }; };
+  const qiyaligi = (d, u) => Math.min(Math.abs(d.x), Math.abs(d.y)) < .002 ? 1 : Math.max(.2, Math.abs(V.cross(d, u))); // qiya devorning izi tutashgan devor boʻylab qalinligidan kengroq
   // h devoriga uchi bilan tegib turgan boshqa devorlar: [{id, s, t}], s — h boshidan mm
   function tutash(M, h) { const g = pos(M, h), L = V.len(V.sub(g.b, g.a)), u = V.unit(V.sub(g.b, g.a)), out = [];
-    M.el.forEach(e => { if (e.cat !== 'wall' || e === h || e.level !== h.level) return; const q = pos(M, e); [q.a, q.b].forEach(p => { const d = V.sub(p, g.a), s = V.dot(d, u); if (Math.abs(V.cross(d, u)) <= TOL && s > 50 && s < L - 50) out.push({ id: e.id, s, t: qalin(e.type) }); }); });
+    M.el.forEach(e => { if (e.cat !== 'wall' || e === h || e.level !== h.level) return; const q = pos(M, e); [q.a, q.b].forEach(p => { const d = V.sub(p, g.a), s = V.dot(d, u); if (Math.abs(V.cross(d, u)) <= TOL && s > 50 && s < L - 50) out.push({ id: e.id, s, t: qalin(e.type) / qiyaligi(V.unit(V.sub(q.b, q.a)), u) }); }); });
     return out.sort((a, b) => a.s - b.s); }
 
   /* ---------- fasad: boʻlaklar va oraliqlar ----------
@@ -571,8 +572,8 @@ const BP = (() => {
   // saqlangan loyiha ochilganda oʻz oʻlchamli eshik turlari qayta roʻyxatga olinadi (nomida oʻlchami yozilgan)
   function turlar(S) { S.M.el.forEach(e => { const m = TYPES[e.cat] && !TYPES[e.cat][e.type] && /^F(\d+)x(\d+)_(\d+)$/.exec(e.type || ''); if (m) typ(e.cat, +m[1], +m[2], +m[3]); }); return S; }
   const VAZIFA = ['Yotoqxona', 'Mehmonxona', 'Oshxona', 'Bolalar xonasi', 'Hammom', 'Dahliz', 'Kabinet', 'Garderob', 'Ofis', 'Majlis xonasi', 'Doʻkon', 'Kafe', 'Kirish zali', 'Ombor', 'Texnik xona', 'Zina'];
-  function xonaNomQoy(S, op) { // xona vazifasi: nomi uning ichidagi belgida saqlanadi
-    const l = op.l === 'L1' ? 'L1' : 'L2', nom = String(op.nom || '').trim().slice(0, 28), r = xonalar(S.M, l).find(q => q.n === +op.xona); if (!nom) throw new Error('Xona nomi yozilmagan'); if (!r) throw new Error('Bunday xona yoʻq'); if (r.name === nom) return S; const z = S.M.el.find(e => e.cat === 'zone' && e.level === l && inPoly(resolve(S.M, e.p), r.poly)), M = Object.assign({}, S.M, { el: z ? S.M.el.map(e => e === z ? Object.assign({}, e, { name: nom }) : e) : S.M.el.concat({ cat: 'zone', p: freeAt(Math.round(r.cx), Math.round(r.cy)), name: nom, level: l, id: 'ZN' + l + r.n }) }); return Object.assign({}, S, { M }); }
+  function xonaNomQoy(S, op) { // xona vazifasi: nomi uning ichidagi belgida saqlanadi. Reja umumiy boʻlsa, u andoza qavatda (1-qavat undan koʻchiriladi)
+    const l = op.l === 'L1' && !S.bir ? 'L1' : 'L2', nom = String(op.nom || '').trim().slice(0, 28), r = xonalar(S.M, l).find(q => q.n === +op.xona); if (!nom) throw new Error('Xona nomi yozilmagan'); if (!r) throw new Error('Bunday xona yoʻq'); if (r.name === nom) return S; const z = S.M.el.find(e => e.cat === 'zone' && e.level === l && inPoly(resolve(S.M, e.p), r.poly)), M = Object.assign({}, S.M, { el: z ? S.M.el.map(e => e === z ? Object.assign({}, e, { name: nom }) : e) : S.M.el.concat({ cat: 'zone', p: freeAt(Math.round(r.cx), Math.round(r.cy)), name: nom, level: l, id: 'ZN' + l + r.n }) }); return Object.assign({}, S, { M }); }
   function xonaMaydoni(S, op) { // xona maydoni: berilgan devorni surib topiladi
     const q = Array.isArray(op.q) ? op.q[0] : op.q, A = q ? CK.qS(S, q) : S, w = devor(A, op.id); if (!w) throw new Error('Bunday devor yoʻq: ' + op.id); const y = yonXona(A, op.id), m2 = +op.m2; // A — maydoni yozilgan qavat: ichkariga olinganida xona kichikroq if (!(m2 >= 2 && m2 <= 400)) throw new Error('Maydon 2–400 m² boʻlishi kerak');
     const sg = y.n.some(r => r.n === op.xona) ? 1 : y.t.some(r => r.n === op.xona) ? -1 : 0; if (!sg) throw new Error('Bu devor shu xonaga tegmaydi'); const chiqmaydi = 'Bu devorni surib bunday maydon chiqmaydi', i0 = xonalar(A.M, w.level).findIndex(r => r.n === op.xona);

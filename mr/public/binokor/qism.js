@@ -106,7 +106,7 @@ const QM = (() => {
   /* ================= amallar =================
      { a: 'qism', q: [5, 10] } — chegaralar, [] — bitta qism; { a: 'qismR', j, oz: 1 | 0 } — j-qism oʻz rejasida yoki pastdagisi bilan umumiy;
      reja amallari { a: 'devor+', …, qism: j } — shu qism rejasida (oʻz rejasi boʻlmasa, umumiy rejada) */
-  const REJA = /^(devor[+-]?|devorT|eshik[+-]?|xona|xonaNom|meb.*)$/, tegishli = op => /^qismR?$/.test(op.a || '') || REJA.test(op.a || '') && !!op.qism; // fasadT amalidagi qism — chegaralar roʻyxati, uni fasad oʻzi oʻqiydi
+  const REJA = /^(devor[+U-]?|devorT|eshik[+-]?|xona|xonaNom|meb.*)$/, tegishli = op => /^qismR?$/.test(op.a || '') || REJA.test(op.a || '') && !!op.qism; // fasadT amalidagi qism — chegaralar roʻyxati, uni fasad oʻzi oʻqiydi
   function chegaraQoy(S, L, tekis) { if (!Array.isArray(L)) throw new Error('Bino qismlari: har qism boshlanadigan qavat yoziladi'); const n = BP.nQ(S), Q = [...new Set(L.map(Number))].sort((a, b) => a - b); if (Q.some(v => !Number.isInteger(v) || v < 2)) throw new Error('Yangi qism 2-qavatdan yoki undan yuqoridan boshlanadi'); if (Q.some(v => v > n)) throw new Error(`Bino ${n} qavatli, qism undan yuqoridan boshlanmaydi`); if (Q.length >= ENG) throw new Error(`Bino koʻpi bilan ${ENG} ta qismga boʻlinadi`);
     return Q.join() === (S.qism || []).join() ? S : belgisi(S, joylashtir(S, Q, tekis)); }
   /* rejalar yangi chegaralarga koʻchadi: joyida qolgan chegara oʻz rejasi bilan qoladi, surilgani (olingan chegaraga eng yaqin yangi chegara) rejasini olib ketadi.
