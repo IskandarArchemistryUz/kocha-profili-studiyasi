@@ -247,6 +247,12 @@ describe('ichida doira xona turgan xona', () => {
     expect([x.orol, x.chetida, x.bosh, x.ichki]).toEqual([false, false, true, true]);
     x.j.flat().forEach(([n, ok]: [number, boolean]) => { expect(n).toBeGreaterThan(4); expect(ok).toBe(true); });
   });
+  it('bukilgan devordagi eshik oldi boʻsh qoladi, stullar doira devoriga kirmaydi', () => {
+    const x = R(`let S = K.op(K.bosh(), { a: 'devor+', l: 'L2', c: [4600, 8300], d: [3100, 2100] }); const v = S.M.el.find(e => e.yoy && e.level === 'L2'); S = BP.apply(S, { a: 'eshik+', id: v.id, s: YOY.uzun(S.M, v) * .4 });
+      BP.xonalar(S.M, 'L2').map(r => [r.n, r.net]).forEach(([n, m]) => { S = BP.apply(S, { a: 'xonaNom', l: 'L2', xona: n, nom: m > 60 ? 'Mehmonxona' : 'Kabinet' }); });
+      const E = JZ.eshiklar(S, 'L2'), Q = BP.xonalar(S.M, 'L2').map(r => ({ r, J: JL.jihozla(S, 'L2', r, 0) })); return { soni: Q.map(q => q.J.length), eshik: Q.flatMap(q => q.J.filter(m => !JZ.TUR[m.t].yer && JZ.TUR[m.t].z[0] <= 800 && E.some(z => { const b = JZ.quti(m); return Math.min(z.x1, b.x1) - Math.max(z.x0, b.x0) > -200 && Math.min(z.y1, b.y1) - Math.max(z.y0, b.y0) > -200; })).map(m => m.t)), stul: Q.flatMap(q => q.J.filter(m => m.t === 'stol').flatMap(m => { const b = JZ.toliqQuti(m); return [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]].filter(([x, y]) => !JZ.polyda(q.r, { x, y }, 20)); })) }`);
+    expect(x.soni.every((n: number) => n > 2)).toBe(true); expect(x.eshik).toEqual([]); expect(x.stul).toEqual([]);
+  });
   it('atrofidagi xonaga berilgan nom doira xonaga tushmaydi', () => {
     const x = R(`let S = K.op(K.bosh(), K.doira); BP.xonalar(S.M, 'L2').map(r => [r.n, r.orol ? 'Mehmonxona' : 'Kabinet']).forEach(([xona, nom]) => { S = K.op(S, { a: 'xonaNom', xona, nom }); }); const id = S.M.el.filter(e => e.cat === 'zone' && e.level === 'L2').map(e => e.id); return { n: BP.xonalar(S.M, 'L2').map(r => [!!r.orol, r.name]), id: id.length - new Set(id).size }`);
     expect(x.n).toEqual([[false, 'Kabinet'], [true, 'Mehmonxona']]);
