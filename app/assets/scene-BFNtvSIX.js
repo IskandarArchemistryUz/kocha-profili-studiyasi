@@ -1,1 +1,0 @@
-export{a as Scene3D}from"./scene-oRNeg5QK.js";

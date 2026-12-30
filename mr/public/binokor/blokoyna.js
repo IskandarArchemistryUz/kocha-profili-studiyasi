@@ -123,7 +123,7 @@ const BD = (() => {
       OX = Object.assign(P.egri ? { egri: P.egri } : {}, { L: P.L, B: P.B, n: P.n, h1: P.h1, h: P.h, t: P.t, iz: mos ? y && y.iz || iz : P.iz && P.iz !== eski ? P.iz : '', r0 }, (({ x, y0 }) => ({ x, y0 }))(c || MRU.chet(T))); LY.yozuvi.yoz(OXIRGI, OX); }
     const a = document.querySelector('#bosh .svc a[data-svc="mr"]'); if (a) { a.href = mrManzil(); a.addEventListener('click', joyi1); } return y; }
   const joyi1 = () => { try { sessionStorage.setItem('mr-back', P.p); } catch (e) { /* xotira yopiq: Master reja oʻz sukutida ochiladi */ } }; // Master reja oʻsha qadam va kamerada ochilsin
-  function mrQaytar() { if (!ulangan() || ek) return; A.H.taklif = null; if (window.OVZ && OVZ.band()) OVZ.bekor();
+  function mrQaytar() { if (!ulangan() || ek) return; if (TSD.bor(A.S)) { A.xabar('Tashqi devori egilgan bino Master rejaga hali qaytmaydi, u Binokorda saqlanib turadi'); return; } A.H.taklif = null; if (window.OVZ && OVZ.band()) OVZ.bekor();
     if (ozgardi() || OX.q) { const t = Math.max(Date.now(), OX.t + 1), B = Object.assign(MRU.belgi(A.S), { t, q: 1 }); let N; try { N = MRU.natija(A.S, P, OX, t); } catch (e) { A.xabar('Yengil shaklni tayyorlab boʻlmadi, bino Binokorda saqlandi'); return; } B.r0 = N.j ? '' : OX.r0;
       if (!LY.yozuvi.mrga(P.p, 'bkn.' + P.id, N)) { A.xabar('Brauzer xotirasi toʻldi, Master rejaga qaytarib boʻlmadi. Keraksiz loyihalarni oʻchiring'); return; } LY.yozuvi.mrga(P.p, 'bk.' + P.id, { S: A.S, f: A.H.f, fasad: A.H.fasad, ox: B }); OX = B; LY.yozuvi.yoz(OXIRGI, B); tugma(); }
     joyi1(); const h = mrManzil(); if (window.__ARCHEMISTRY_DESKTOP__) { window.open(new URL(h, location.href).href, 'lab-mr'); return; } // ilovada Master reja oʻz oynasida turadi va natijani oʻsha yerda oladi
