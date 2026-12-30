@@ -411,7 +411,7 @@ function planSVG(M, A, lv, VT, o) {
   if (!L) return s + formsPlan();
   if (below && !paper) below.walls.forEach(g => s += poly(g.poly || g.body, 'fill="none" stroke="#c9c6bf" stroke-width=".8" stroke-dasharray="3 3"'));
   const ROOML = ['#fbeef2', '#eef1f8', '#edf4ef', '#f8f3e6', '#f3eef6'];
-  if (!paper) L.rooms.forEach((rm, i) => { s += poly(rm.poly, `fill="${o.fillFn ? o.fillFn(rm) : ROOML[i % 5]}"${o.under ? ' fill-opacity=".25"' : ''}`); });
+  if (!paper) L.rooms.forEach((rm, i) => { s += (rm.orol ? (P, at) => `<path d="${[P, ...rm.orol].map(q => 'M' + q.map(p => SX(p.x).toFixed(1) + ' ' + SY(p.y).toFixed(1)).join('L') + 'Z').join('')}" fill-rule="evenodd" ${at}/>` : poly)(rm.poly, `fill="${o.fillFn ? o.fillFn(rm) : ROOML[i % 5]}"${o.under ? ' fill-opacity=".25"' : ''}`); });
   s += balcPlan(M, A, lv, SX, SY, o);
   // plitalar (ingichka punktir), teshiklar (diagonal xoch), to'sinlar (yuqorida — punktir), poydevorlar (eng pastki qavatda)
   L.slabs.forEach(sl => { const on = sel.has(sl.s.id); s += poly(sl.poly, `${o.live ? `class="hit" data-id="${sl.s.id}"` : ''} fill="${on ? 'rgba(229,102,143,.08)' : 'none'}" stroke="${on ? ACC : mute}" stroke-width="${on ? 1.8 : .8}" stroke-dasharray="6 3"`); });
@@ -429,11 +429,15 @@ function planSVG(M, A, lv, VT, o) {
       const e2 = walk[walk.length - 1], e1 = walk[walk.length - 2], d = V.unit(V.sub(e2, e1)), nn = { x: -d.y, y: d.x }, k = 6; s += `<path d="M ${SX(e2.x)} ${SY(e2.y)} L ${SX(e2.x) - d.x * k * 1.6 + nn.x * k} ${SY(e2.y) - d.y * k * 1.6 + nn.y * k} L ${SX(e2.x) - d.x * k * 1.6 - nn.x * k} ${SY(e2.y) - d.y * k * 1.6 - nn.y * k} z" fill="${col}" pointer-events="none"/>`; }
     st.rails.forEach(R => s += `<line x1="${SX(R.a.x)}" y1="${SY(R.a.y)}" x2="${SX(R.b.x)}" y2="${SY(R.b.y)}" stroke="${ink}" stroke-width="1.6" pointer-events="none"/>`); });
   // devorlar
+  const oxirgi = new Map(); L.walls.forEach(g => { if (g.w.arc) oxirgi.set(g.w.id, Math.max(oxirgi.get(g.w.id) || 0, g.seg || 0)); });
+  // yoy devorning boʻlagi varaqda: faqat ikki yuzasi va ochiq uchlari chiziladi, boʻlaklar orasidagi choklar chizilmaydi
+  const egriQism = (g, fill, rang, qalin) => { const P = g.poly || g.body, yq = (p, q) => V.len(V.sub(p, q)) < (g.hi - g.lo) * .8, chok = c => g.w.yoy || (yq(c, g.a) ? (g.seg || 0) > 0 : (g.seg || 0) < oxirgi.get(g.w.id)); return poly(P, `fill="${fill}" stroke="${fill}" stroke-width=".3"`) + P.map((p, i) => { const q = P[(i + 1) % P.length], d = V.sub(q, p); if (V.len(d) < 1) return ''; const m = V.mul(V.add(p, q), .5); if (Math.abs(V.cross(V.unit(d), g.u)) > .3 && (yq(m, g.a) || yq(m, g.b)) && chok(m)) return ''; return `<line x1="${SX(p.x).toFixed(1)}" y1="${SY(p.y).toFixed(1)}" x2="${SX(q.x).toFixed(1)}" y2="${SY(q.y).toFixed(1)}" stroke="${rang}" stroke-width="${qalin}" stroke-linecap="round"/>`; }).join(''); };
   L.walls.forEach(g => { const on = sel.has(g.w.id), bear = typeOf(M, 'wall', g.w.type).bearing; const fill = paper ? (bear ? ink : '#fff') : (bear ? '#3a3936' : '#a19e97');
     const Ly = hatch && (typeOf(M, 'wall', g.w.type) || {}).layers;
     if (Ly && Ly.length && (g.hi - g.lo) * VT.s > 3) { const P = g.poly || g.body, cid = 'wc' + lv + g.w.id + '_' + (g.seg || 0), tot = Ly.reduce((q, l) => q + l.d, 0) || 1, E = (g.hi - g.lo) * 2; let off = g.lo; s += `<clipPath id="${cid}">${poly(P, '')}</clipPath><g clip-path="url(#${cid})" pointer-events="none">`;
       Ly.forEach((l, i) => { const d = (g.hi - g.lo) * l.d / tot, o1 = off, o2 = off + d, at = (p, k, e) => ({ x: p.x + g.n.x * k + g.u.x * e, y: p.y + g.n.y * k + g.u.y * e }), h = matH(l.m); s += poly([at(g.a, o1, -E), at(g.b, o1, E), at(g.b, o2, E), at(g.a, o2, -E)], `fill="${h ? `url(#${hk}${h})` : '#fff'}" stroke="none"`); if (i) s += `<line x1="${SX(at(g.a, o1, -E).x)}" y1="${SY(at(g.a, o1, -E).y)}" x2="${SX(at(g.b, o1, E).x)}" y2="${SY(at(g.b, o1, E).y)}" stroke="${hl}" stroke-width=".4"/>`; off = o2; });
       s += `</g>` + poly(P, `${o.live ? `class="hit" data-id="${g.w.id}"` : ''} fill="${o.live ? 'rgba(255,255,255,.01)' : 'none'}" stroke="${on ? ACC : ink}" stroke-width="${on ? 2.2 : paper ? .9 : (bear ? 1.2 : .7)}"`); }
+    else if (paper && g.w.arc) { s += egriQism(g, fill, on ? ACC : ink, on ? 2.2 : .8); return; }
     else s += poly(g.poly || g.body, `${o.live ? `class="hit" data-id="${g.w.id}"` : ''} fill="${fill}" stroke="${on ? ACC : paper ? ink : fill}" stroke-width="${on ? 2.2 : paper ? .8 : 1}"`);
     if (paper && !bear) { const P = g.poly || g.body; const c = V.mul(V.add(g.a, g.b), .5); s += `<line x1="${SX(g.a.x)}" y1="${SY(g.a.y)}" x2="${SX(g.b.x)}" y2="${SY(g.b.y)}" stroke="${ink}" stroke-width=".4" stroke-dasharray="2 2"/>`; } });
   L.beams.forEach(g => { const on = sel.has(g.bm.id); s += poly(g.body, `${o.live ? `class="hit" data-id="${g.bm.id}"` : ''} fill="${on ? 'rgba(229,102,143,.15)' : 'rgba(255,255,255,.01)'}" stroke="${on ? ACC : ink}" stroke-width="${on ? 2 : .9}" stroke-dasharray="8 4"`); });
