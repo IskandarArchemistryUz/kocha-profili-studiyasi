@@ -1,3 +1,4 @@
+import { apply as changeProject } from '../../src/core/commands';
 /**
  * Ushlangan obyektga buyruq (agent/buyruq/obyekt.ts, yadro.ts): amal faqat ushlangan narsani oʻzgartiradi. Bu yerda natija hujjati asl hujjat bilan
  * oʻzimizcha solishtiriladi — yadroning ichki qoʻriqchisi (begona) bilan emas, u ham alohida sinaladi.
@@ -29,6 +30,18 @@ describe('obyektga buyruq: MU etaloni', () => {
   it('yoʻl yoki parsel oʻzgarmasa, hisob belgisini alohida almashtirib boʻlmaydi', () => {
     const old = { ...doc, streetGeometry: undefined };
     expect(begona(old, { ...old, streetGeometry: 2 }, qulf({ kocha: [doc.streets[0].id] }), boshJurnal())).toContain('streetGeometry');
+  });
+  for (const streetGeometry of [undefined, 2] as const) it('tahrirda faqat aylanma hisob belgisi yangilanadi · ' + streetGeometry, () => {
+    const old: Project = { ...doc, streetGeometry, rounds: [{ id: 'r', at: doc.origin, r: 14 }] };
+    const id = old.streets[0].id, q = qulf({ kocha: [id] });
+    const next = changeProject(old, { type: 'updateStreet', id, patch: { profile: old.streets[0].profile === 's-r2' ? 's-r4' : 's-r2' } });
+    expect(next.rounds![0].network).toBe(1);
+    expect(begona(old, next, q, boshJurnal())).toEqual([]);
+    expect(begona(old, { ...old, rounds: next.rounds }, q, boshJurnal())).toContain('rounds');
+    for (const patch of [{ r: 22 }, { transit: 'turn' as const }, { id: 'old' }]) {
+      const changed = { ...next, rounds: [{ ...next.rounds![0], ...patch }] };
+      expect(begona(old, changed, q, boshJurnal())).toContain('rounds');
+    }
   });
   let doc: Project, asl: Hisob; beforeAll(() => { doc = och('etalon-mu'); asl = hisob(doc, true); }, 60_000);
   const bino = (i: number, amal: AmalX, q: Partial<Qulf> = {}) => { const Q = qulf({ bino: [doc.buildings[i].id], ...q }); return qur(asl, [amal], Q).then(r => ({ ...r, Q }), (e: Error) => ({ e, Q })); };
