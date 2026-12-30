@@ -38,6 +38,9 @@ export interface Karta {
   kalit?: 'ek' | 'rk'; tanlov?: Tanlov[]; joriy?: string; yollar?: Yol[];
   /** tanlangan nuqta amallari (data-vop) va oddiy tugmalar */
   nuqta?: Amal[]; amal?: Amal[];
+  transit?: { value: string; label: string; options: Record<string,string> };
+  priority?: { labels: string[]; signals: { at: Joy; flow: string }[] };
+  alerts?: string[];
 }
 export interface Soya { kontur?: Joy[][]; yangi?: Joy[][]; yoq?: Joy[][] }
 export interface TugunUy {
@@ -168,12 +171,16 @@ export class KochaTugun {
   private kam = new Map<string, HTMLElement>(); private kl: string | null = null;
   private kir: { el: HTMLElement; id: string }[] = [];
   private bor = false; private ust: string | null = null; private kz: { x: number; y: number } | null = null; private raf = 0; private yozT = 0;
+  private signalMap = document.createElementNS(NS, 'g');
+  private priority?: Karta['priority'];
+  private phase = 0;
   private san = ''; private soyaK: string | null = null; private o = { w: 0, h: 0 }; private yopT = 0; private kuzatuv: ResizeObserver | null = null; private qayt = false; private korsatildi = false;
 
   constructor(private uy: TugunUy) {
     this.svg.setAttribute('class', 'ktg-s'); this.svg.setAttribute('aria-hidden', 'true');
     const p = (c: string): SVGPathElement => { const e = document.createElementNS(NS, 'path'); e.setAttribute('class', c); this.svg.append(e); return e; };
     this.yol = { osm: p('ktg-r bosh'), reja: p('ktg-r'), bosh: p('ktg-r bosh'), kontur: p('ktg-k'), yangi: p('ktg-g'), yoq: p('ktg-o'), tayoq: p('ktg-t') };
+    this.svg.append(this.signalMap);
     this.el.append(this.svg, this.yq, this.yz);
     this.oyna.addEventListener('keydown', e => this.tugma(e));
     this.yq.addEventListener('click', () => { if (this.kl) { this.qayt = true; this.uy.och(this.kl); requestAnimationFrame(() => this.fokus()); } });
@@ -198,7 +205,7 @@ export class KochaTugun {
   /** Boshqa qadam yoki asbob: hammasi olinadi */
   yopil(): void {
     if (!this.bor) return; this.bor = false; cancelAnimationFrame(this.raf); this.raf = 0; clearTimeout(this.yopT); clearTimeout(this.yozT); this.kuzatuv?.disconnect(); this.kuzatuv = null;
-    this.uy.sahna.removeAttribute('data-tugun'); this.el.remove(); this.oyna.remove(); this.oyna.hidden = true; this.san = ''; this.ust = null; this.reja(null); this.kam.forEach(b => b.remove()); this.kam.clear(); this.kir = [];
+    this.phase = 0; this.signalMap.replaceChildren(); this.uy.sahna.removeAttribute('data-tugun'); this.el.remove(); this.oyna.remove(); this.oyna.hidden = true; this.san = ''; this.ust = null; this.reja(null); this.kam.forEach(b => b.remove()); this.kam.clear(); this.kir = [];
   }
 
   /* ——— halqalar ——— */
@@ -252,7 +259,7 @@ export class KochaTugun {
   private kartaChiz(): void {
     const k = this.uy.karta(), o = this.oyna;
     if (!k) { if (!o.hidden) this.kartaYop(); return; }
-    const san = JSON.stringify([k.id, k.tanlov?.map(t => t.k), k.nuqta?.map(a => [a.k, a.yoq]), k.amal?.map(a => [a.k, a.nom]), k.nom, k.izoh, k.yollar]), yangi = o.hidden || o.dataset.id !== k.id;
+    const san = JSON.stringify([k.id, k.transit, k.priority, k.alerts, k.tanlov?.map(t => t.k), k.nuqta?.map(a => [a.k, a.yoq]), k.amal?.map(a => [a.k, a.nom]), k.nom, k.izoh, k.yollar]), yangi = o.hidden || o.dataset.id !== k.id;
     // tanlovdan keyin karta oʻzi yopiladi; panelning kechikkan qayta chizilishi buni bekor qilmaydi, boshqa joyning kartasi — qiladi
     if (yangi) { clearTimeout(this.yopT); this.yopT = 0; }
     if (san !== this.san) {
@@ -265,6 +272,24 @@ export class KochaTugun {
       if (k.tanlov) qism.push(h('div', { class: 'ktk-q', role: 'group', 'aria-label': k.nom, 'data-harakatsiz': '' }, ...k.tanlov.map((t, i) => { const r = rasm(k, t, K); return h('button', { type: 'button', class: 'ktk-t', [`data-${k.kalit}`]: t.k, 'data-k': t.k, style: `--d:${i * 40}ms`, onclick: () => this.tanlandi(t.k) }, r as unknown as HTMLElement, h('span', {}, t.nom), t.olch ? h('span', { class: 'num' }, t.olch) : ''); })));
       // nuqta amallari: belgi qaysi qism qolib, qaysi biri ketishini koʻrsatadi; nomi — sarlavhada
       if (k.nuqta) qism.push(h('div', { class: 'ktk-v', id: 'vtxOps', role: 'group', 'aria-label': k.nom, 'data-harakatsiz': '' }, ...k.nuqta.map(a => { const b = h('button', { type: 'button', class: 'ktk-a', 'data-vop': a.k, 'data-k': a.k, disabled: a.yoq, title: a.nom, 'aria-label': a.nom, onclick: () => this.uy.amal(a.k) }); b.innerHTML = `<svg viewBox="0 0 30 20" aria-hidden="true">${VOP[a.k] ?? ''}</svg>`; const yoz = (t: string) => (): void => { nom.textContent = t; }; for (const e of ['pointerenter', 'focus']) b.addEventListener(e, yoz(a.nom)); for (const e of ['pointerleave', 'blur']) b.addEventListener(e, yoz(k.nom)); return b; })));
+      if (k.transit) {
+        const t = k.transit;
+        const menu = h('select', { id: 'roundTransit', 'aria-label': t.label,
+          onchange: (ev: Event) => this.uy.amal('transit-' + (ev.target as HTMLSelectElement).value) },
+          ...Object.entries(t.options).map(([value,name]) => h('option', { value }, name)));
+        menu.value = t.value;
+        qism.push(h('label', { class: 'ktk-b ktk-transit' }, h('span', {}, t.label), menu));
+      }
+      this.phase = 0;
+      this.priority = k.priority;
+      if (k.priority?.signals.length && !k.alerts?.length) {
+        const labels = k.priority.labels;
+        const select = h('select', { id: 'roundPhase', 'aria-label': labels[0],
+          onchange: (ev: Event) => { this.phase = +(ev.target as HTMLSelectElement).value; this.signals(); } },
+          ...labels.map((label,i) => h('option', { value: String(i) }, i ? i + ' · ' + label : label)));
+        qism.push(h('label', { class: 'ktk-b ktk-transit' }, select));
+      }
+      for (const message of k.alerts ?? []) qism.push(h('div', { class: 'ktk-warn', role: 'status' }, message));
       if (k.amal) qism.push(h('div', { class: 'ktk-b' }, ...k.amal.map(a => h('button', { type: 'button', class: a.belgi ? 'ktk-ib' : a.asosiy ? 'btn btn-sm btn-primary' : 'btn btn-sm', id: a.id ?? null, 'data-k': a.k, title: a.title ?? a.nom, 'aria-label': a.belgi ? a.nom : null, disabled: a.yoq, onclick: () => this.uy.amal(a.k) }, a.belgi ? svgIcon(a.belgi) : a.nom))));
       o.replaceChildren(...qism); if (f != null) o.querySelector<HTMLElement>(`[data-k="${f}"]`)?.focus();
     }
@@ -272,10 +297,33 @@ export class KochaTugun {
     if (yangi) { this.soyaK = null; this.soyaChiz(null); o.hidden = false; this.o = { w: o.offsetWidth, h: o.offsetHeight }; o.classList.remove('kir'); void o.offsetWidth; o.classList.add('kir'); } else this.o = { w: o.offsetWidth, h: o.offsetHeight };
     this.yz.classList.remove('bor');
   }
+  /** Faqat ochiq kartadagi eskiz: yashil belgi — oʻtish, qizil — kutish.
+   * Ikkala tozalash bosqichida yangi kirishlar toʻxtatiladi. */
+  private signals(): void {
+    const g = this.signalMap;
+    g.replaceChildren();
+    if (!this.phase || !this.priority || this.oyna.hidden || this.oyna.classList.contains('yoq')) return;
+    for (const { at, flow } of this.priority.signals) {
+      const p = this.uy.ekran([at])[0];
+      if (!p) continue;
+      const go = flow === 'transit' ? this.phase === 3 : this.phase === 1;
+      const lamp = document.createElementNS(NS, 'g');
+      lamp.setAttribute('transform', 'translate(' + p[0] + ',' + p[1] + ')');
+      lamp.dataset.flow = flow; lamp.dataset.state = go ? 'go' : 'stop';
+      const circle = document.createElementNS(NS, 'circle'), mark = document.createElementNS(NS, 'path');
+      circle.setAttribute('r', '7'); circle.setAttribute('fill', go ? '#14784c' : '#b8372f');
+      mark.setAttribute('d', go ? 'M-3 0l2 2 4-4' : 'M-3 0H3');
+      lamp.append(circle, mark); g.append(lamp);
+    }
+  }
   private kartaJoyla(): void {
     const L = this.oyna.hidden ? null : this.uy.langar(), o = this.oyna; this.yol.osm.setAttribute('d', L && o.dataset.t === 'osm' ? L.oq.map(l => yolD(l)).join('') : '');
-    o.classList.toggle('yoq', !L); if (!L) { this.yol.tayoq.setAttribute('d', ''); return; }
-    const { w, h: hh } = this.o, j = kartaJoy(L.n, Math.max(L.r + 18, Math.min(110, (L.keng ?? 0) + 12)), w, hh, this.uy.maydon(), L.oq), qis = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
+    o.classList.toggle('yoq', !L); this.signals(); if (!L) { this.yol.tayoq.setAttribute('d', ''); return; }
+    // Ochilgan karta uzel va ustuvorlik belgilarini imkon qadar toʻsmasin.
+    const extent = (this.priority?.signals ?? []).map(t => this.uy.ekran([t.at])[0])
+      .filter(p => p).map(p => Math.hypot(p[0]-L.n[0], p[1]-L.n[1])+16);
+    const gap = Math.max(L.r + 18, Math.min(110, (L.keng ?? 0) + 12), ...extent);
+    const { w, h: hh } = this.o, j = kartaJoy(L.n, gap, w, hh, this.uy.maydon(), L.oq), qis = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
     o.style.translate = `${j.x}px ${j.y}px`; o.dataset.y = j.t;
     const yon = j.t === 'ong' || j.t === 'chap', cx = qis(L.n[0], j.x + 18, j.x + w - 18), cy = qis(L.n[1], j.y + 18, j.y + hh - 18);
     o.style.transformOrigin = yon ? `${j.t === 'ong' ? 0 : w}px ${cy - j.y}px` : `${cx - j.x}px ${j.t === 'past' ? 0 : hh}px`;

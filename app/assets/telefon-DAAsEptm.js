@@ -1,0 +1,1 @@
+export{t as binTelefon}from"./telefon-CPtjoi8n.js";

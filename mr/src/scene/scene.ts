@@ -1135,6 +1135,8 @@ export class Scene3D {
     return hit ? (hit.object.userData.cid as number) : null;
   }
 
+  get roundSignals() { return this.streetGeoKey?.sg.roundSignals ?? []; }
+  get roundIssues() { return this.streetGeoKey?.sg.roundIssues ?? []; }
   private streetGeoKey: { rounds: Project['rounds']; site: Project['site']; roadKey: string; profiles: Project['profiles']; streets: Project['streets']; origin: Project['origin']; ctx: ContextScene | null; H: HeightFn; curbR: number; sg: ReturnType<typeof projectStreetsGeo> } | null = null;
   /** Binolar qismini qayta qurish uchun kontekst (oxirgi update dan); tanlov va LOD oʻzgarganda faqat tegishli binolar qayta quriladi */
   private bctx: BCtx | null = null;
@@ -2198,7 +2200,7 @@ export class Scene3D {
           const sh = new THREE.Shape(poly[0].map(toV2)); poly.slice(1).forEach(hh => sh.holes.push(new THREE.Path(hh.map(toV2))));
           const m = new THREE.Mesh(drape(new THREE.ShapeGeometry(sh), this.H, 0.06, this.ctx ? 8 : 1e9), new THREE.MeshBasicMaterial({ color: pal.trotuar, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
           m.renderOrder = 8.9; m.userData.corrBase = true; this.world.add(fz(m, 'trotuar')); } }
-      const ord: [string, number][] = [['trotuar', 9], ['yashil', 9.1], ['velo', 9.1], ['parkovka', 9.1], ['qatnov', 9.2], ['avtobus', 9.21], ['tramvay', 9.21], ['chiziq', 9.3]];
+      const ord: [string, number][] = [['trotuar', 9], ['yashil', 9.1], ['parkovka', 9.1], ['qatnov', 9.2], ['avtobus', 9.21], ['tramvay', 9.21], ['velo', 9.22], ['chiziq', 9.3]];
       for (const [k, o] of ord) {
         const arr = sg.layers[k]; if (!arr?.length) continue;
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));

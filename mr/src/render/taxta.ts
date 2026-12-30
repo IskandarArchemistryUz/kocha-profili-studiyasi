@@ -204,7 +204,7 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
         return d.join('');
       };
       const col: Record<string, string> = { trotuar: C.walk, yashil: C.green, velo: C.block.res, parkovka: C.road, avtobus: C.road, tramvay: C.road, qatnov: C.road };
-      const body = ['trotuar', 'yashil', 'velo', 'parkovka', 'qatnov', 'avtobus', 'tramvay'].map(key => { const d = triD(sg.layers[key]); return d ? `<path d="${d}" fill="${col[key]}"/>` : ''; }).join('')
+      const body = ['trotuar', 'yashil', 'parkovka', 'qatnov', 'avtobus', 'tramvay', 'velo'].map(key => { const d = triD(sg.layers[key]); return d ? `<path d="${d}" fill="${col[key]}"/>` : ''; }).join('')
         + (() => { const d = triD(sg.layers.chiziq); return d ? `<path d="${d}" fill="${C.white}" fill-opacity=".9"/>` : ''; })();
       out.push(`<g${clipS}>${body}</g>`);
       sg.trees.filter(inSite).forEach(t => tree(t, 2.7));

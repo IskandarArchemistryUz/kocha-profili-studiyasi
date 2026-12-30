@@ -673,7 +673,7 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
       if (q) legend.push({ type: 'fill', fill: '#e7e4df', label: tr('Qatnov qismi') });
     } else if (!VZ) {
       const base = triD(sg.layers.trotuar); if (base) out.push(`<path d="${base}" fill="${PART_COL.trotuar}"/>`);
-      if (lS.fill !== 'none') for (const k of ['yashil', 'velo', 'parkovka', 'qatnov', 'avtobus', 'tramvay'] as const) {
+      if (lS.fill !== 'none') for (const k of ['yashil', 'parkovka', 'qatnov', 'avtobus', 'tramvay', 'velo'] as const) {
         const d = triD(sg.layers[k]); if (!d) continue;
         const col2 = LS && k === 'yashil' ? '#bcd9a3' : lS.fill === 'one' ? '#ecebe7' : PART_COL[k];
         out.push(`<path d="${d}" fill="${lite(col2, lS.light)}"/>`);

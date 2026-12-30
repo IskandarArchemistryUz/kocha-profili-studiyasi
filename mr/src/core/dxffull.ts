@@ -152,7 +152,7 @@ export async function toDxfFull({ doc, ctx, kept = [], t }: FullDxfIn): Promise<
   // 5. loyiha koʻchalari — sahna geometriyasi (qatnov, trotuar, yashil …) toʻldirma; qizil chiziqlar; oʻqlar
   if (sg) {
     const site: Polygon | null = doc.site ? doc.site.rings.map(r => { const q = r.map(fr.toLocal).map(p => [p[0], p[1]] as [number, number]); return [...q, q[0]]; }) : null;
-    for (const k of ['trotuar', 'yashil', 'velo', 'parkovka', 'qatnov', 'avtobus', 'tramvay', 'ajratuvchi', 'chiziq']) {
+    for (const k of ['trotuar', 'yashil', 'parkovka', 'qatnov', 'avtobus', 'tramvay', 'velo', 'ajratuvchi', 'chiziq']) {
       const arr = sg.layers[k]; if (!arr?.length) continue;
       const tris: Polygon[] = [];
       for (let i = 0; i + 8 < arr.length; i += 9) {

@@ -162,7 +162,13 @@ export type StreetEnd = 'aylana' | 'maydon' | 'T';
 /** Chorrahadagi aylanma (halqa): markaz va tashqi radius, m (ShNQ 2.07.06-24, 27-band) */
 /** Chorraha aylanmasi (31.10): kind — mini (R 8, bosib oʻtiladigan orolcha), kichik (R 14), katta (R 22) */
 export type RoundKind = 'mini' | 'kichik' | 'katta';
-export interface Round { id: string; at: LngLat; r: number; kind?: RoundKind }
+export type RoundTransit = 'auto' | 'through' | 'turn' | 'around';
+export interface Round {
+  id: string; at: LngLat; r: number; kind?: RoundKind;
+  /** Velohalqa qoʻshilgan yangi chegara. Eski loyihada birinchi yoʻl yoki parsel tahririgacha oʻzgarmaydi. */
+  network?: 1;
+  transit?: RoundTransit;
+}
 /** Koʻcha kesimi chizigʻi (A–A): koʻcha va oʻq boshidan masofa, m (core/streetcut) */
 export interface StreetCut { id: string; street: string; t: number; label: string }
 /** 13.11 (egasi): master reja kesimi va fasadi atrof bilan — ixtiyoriy chiziq A→B (lng/lat), koʻrish tomoni (1 — chiziqning chapi), chuqurlik, m */
@@ -567,7 +573,8 @@ export function migrate(raw: unknown): Project {
   const cuts: StreetCut[] = (Array.isArray(d.cuts) ? d.cuts : []).filter((c: any) => c && typeof c.id === 'string' && typeof c.street === 'string' && isNum(c.t) && typeof c.label === 'string').map((c: any) => ({ id: c.id, street: c.street, t: Math.max(0, c.t), label: c.label.slice(0, 2) }));
   const profiles: Profile[] = (Array.isArray(d.profiles) ? d.profiles : []).map(cleanProfile).filter((p: Profile | null): p is Profile => !!p);
   const treeInv = (Array.isArray(d.treeInv) ? d.treeInv : []).filter((t: any) => t && isLL(t.at)).slice(0, 50000).map((t: any) => ({ at: [t.at[0], t.at[1]] as LngLat, ...(typeof t.sp === 'string' ? { sp: t.sp.slice(0, 60) } : {}), ...(isNum(t.d) ? { d: t.d } : {}), ...(isNum(t.h) ? { h: t.h } : {}), ...(typeof t.st === 'string' ? { st: t.st.slice(0, 40) } : {}), ...(isNum(t.c) ? { c: t.c } : {}), ...(t.src === 'reyestr' ? { src: 'reyestr' as const } : {}), ...(t.atrof === true ? { atrof: true as const } : {}) }));
-  const rounds: Round[] = (Array.isArray(d.rounds) ? d.rounds : []).filter((r: any) => r && typeof r.id === 'string' && isLL(r.at) && isNum(r.r) && r.r >= 8 && r.r <= 40).map((r: any) => ({ id: r.id, at: [r.at[0], r.at[1]] as LngLat, r: r.r, ...(r.kind === 'mini' || r.kind === 'kichik' || r.kind === 'katta' ? { kind: r.kind as RoundKind } : {}) }));
+  const rounds: Round[] = (Array.isArray(d.rounds) ? d.rounds : []).filter((r: any) => r && typeof r.id === 'string' && isLL(r.at) && isNum(r.r) && r.r >= 8 && r.r <= 40).map((r: any) => ({ id: r.id, at: [r.at[0], r.at[1]] as LngLat, r: r.r, ...(r.network === 1 ? { network: 1 as const } : {}),
+    ...(['auto', 'through', 'turn', 'around'].includes(r.transit) ? { transit: r.transit as RoundTransit } : {}), ...(r.kind === 'mini' || r.kind === 'kichik' || r.kind === 'katta' ? { kind: r.kind as RoundKind } : {}) }));
   const zones: ZoneLabel[] = (Array.isArray(d.zones) ? d.zones : []).filter((z: any) => z && typeof z.id === 'string' && isLL(z.at)).map((z: any) => ({ id: z.id, at: [z.at[0], z.at[1]] as LngLat, use: isUse(z.use) ? z.use : 'turar', ...(typeof z.sub === 'string' && /^[a-z_]{1,20}$/.test(z.sub) ? { sub: z.sub } : {}), ...(z.gen && typeof z.gen === 'object' ? { gen: z.gen } : {}) }));
   const keep: number[] = (Array.isArray(d.keep) ? d.keep : []).filter(isNum);
   const keepAt: Record<string, LngLat> = {}; if (d.keepAt && typeof d.keepAt === 'object') for (const [k, v] of Object.entries(d.keepAt)) if (isLL(v)) keepAt[k] = [(v as LngLat)[0], (v as LngLat)[1]];

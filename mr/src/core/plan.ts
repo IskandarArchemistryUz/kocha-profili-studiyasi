@@ -135,9 +135,9 @@ function computePlanRaw(doc: Project): PlanGeo {
   // Eski hisobda shu belgi turgan dahaga eng katta maydon bilan mos kelgan boʻlakni topamiz.
   if (footprint.length && labels.length && whole.some(b => !b.labelId)) {
     const assigned = new Set(whole.map(b => b.labelId));
-    const clipped = new Set(labels.filter(({ z, p }) => !assigned.has(z.id) && footprint.some(r => pointIn(p, r))).map(l => l.z.id));
+    const clipped = new Set(labels.filter(({ z, p }) => !assigned.has(z.id) && corrU.some(r => pointIn(p, r))).map(l => l.z.id));
     if (clipped.size) {
-      const previous = computePlanRaw({ ...doc, streetGeometry: undefined, parcels: [] });
+      const previous = computePlanRaw({ ...doc, streetGeometry: undefined, rounds: doc.rounds?.map(r => ({ ...r, network: undefined })), parcels: [] });
       for (const old of previous.blocks) {
         if (!old.labelId || !clipped.has(old.labelId)) continue;
         const parent = old.rings.map(close);
@@ -292,9 +292,15 @@ function splitByRay(R: XY[], v: XY, d: XY): XY[][] | null {
 export function computeWhole(doc: Project, key: number): { rings: XY[][]; centroid: XY } | null {
   const d = { ...doc, parcels: [] }, b = computePlan(d).blocks.find(x => x.blockKey === key);
   if (!b) return null;
-  if (doc.streetGeometry !== 2 && doc.streets.length) {
-    // Birinchi boʻlishda eski indeks boʻyicha topamiz, yangi parsel esa darhol yoyga mos.
-    const faces = clipBlock(b.rings, planFootprint(doc));
+  if (doc.streets.length && (doc.streetGeometry !== 2 || doc.rounds?.some(r => !r.network))) {
+    // Dastlabki boʻlish eskizida yangi chegarani ishlatamiz. Saqlangan
+    // maydon faqat tahrirni tasdiqlashda oʻzgaradi.
+    const borders = [planFootprint(doc)];
+    if (doc.rounds?.length) {
+      const future = endShapes({ ...doc, rounds: doc.rounds.map(r => ({ ...r, network: 1 })) });
+      for (const e of future) if (e.kind === 'halqa') borders.push([[close(e.outer)]]);
+    }
+    const faces = clipBlock(b.rings, borders.length > 1 ? safeUnion(borders) : borders[0]);
     const rings = faces.find(r => pointIn(b.centroid, r)) ?? faces[0];
     return rings ? { rings, centroid: blockCenter(rings) } : null;
   }

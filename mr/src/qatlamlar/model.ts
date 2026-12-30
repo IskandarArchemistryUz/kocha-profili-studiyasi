@@ -104,7 +104,7 @@ export function qatlamModel(doc: Project, o: ModelOpts = {}): QModel | null {
     const shakl = (rang: RangNom, z: number, r: (XY[] | undefined | false)[]): Yuza => ({ rang, z, p: r.filter((x): x is XY[] => !!x).map(x => [x.map(B)]) });
     const ekilgan = streetTrees(g.trees, uchlar, doc.site ? asos : null, yards.flatMap(y => y.z ? [] : (y.fire?.cross ?? []).map(p => p[0]))).filter(p => !bor.near(p)).map(B), hammasi = [...ekilgan, ...qoladi.filter(yoldami)];
     qosh('kocha', 'Koʻchalar', [`${dona(kochalar.length, '{n} ta koʻcha')}, ${metr(kochalar.reduce((t, s) => t + uzunlik(s.o), 0))}`, hammasi.length ? dona(hammasi.length, '{n} daraxt') : ''], {
-      yuza: [{ rang: 'yol', z: .02, p: yol }, tekis('yol', .03, 'trotuar'), tekis('yashil', .06, 'yashil'), tekis('parkovka', .07, 'parkovka', 'velo'), tekis('qatnov', .08, 'qatnov', 'avtobus', 'tramvay'),
+      yuza: [{ rang: 'yol', z: .02, p: yol }, tekis('yol', .03, 'trotuar'), tekis('yashil', .06, 'yashil'), tekis('parkovka', .07, 'parkovka'), tekis('qatnov', .08, 'qatnov'), tekis('qatnov', .082, 'avtobus', 'tramvay'), tekis('parkovka', .083, 'velo'),
         shakl('yol', .085, uchlar.map(e => e.outer)), shakl('qatnov', .09, uchlar.map(e => e.carriage)), shakl('yashil', .095, uchlar.map(e => !e.paint && e.island)), shakl('yol', .095, uchlar.map(e => !!e.paint && e.island)), tekis('chiziq', .1, 'chiziq')],
       chiziq: [{ rang: 'nozik', w: .7, s: halqa(yol, .11) }, { rang: 'nozik', w: .7, uzuq: [3, 3], s: halqa(izlar, .13), yoyilgan: true }], daraxt: terak(hammasi),
     });

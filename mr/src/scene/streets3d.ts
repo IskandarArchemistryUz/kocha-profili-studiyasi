@@ -3,7 +3,7 @@
  * Chiziqlar chorraha ichida chizilmaydi; asosiy koʻchalarda chorraha oldida piyoda oʻtish joyi (zebra).
  * Kenglik va qator soni OSM teglaridan (lanes, oneway, sidewalk); yoʻq boʻlsa — koʻcha toifasi boʻyicha taxmin.
  */
-import { applyRounds, fillPolys, roundLayout } from './roundRoads';
+import { applyRounds, fillPolys, prepareRounds } from './roundRoads';
 import { streetEdges } from './edgeRoads';
 import type { EndShape } from '../core/streetends';
 import type { XY } from '../core/geo';
@@ -194,7 +194,10 @@ import { ShapeUtils, Vector2 } from 'three';
 export { offsetLine };
 
 export interface ProjStreet { id: string; axis: XY[]; parts: Part[] }
+export type RoundIssue = 'space' | 'crossing' | 'radius' | 'pair' | 'ambiguous' | 'sweep';
 export interface ProjStreetGeo {
+  roundSignals?: { id: string; at: XY; flow: 'ring' | 'entry' | 'walk' | 'velo' | 'transit' }[];
+  roundIssues?: { id: string; reason: RoundIssue }[];
   /** Kvartallar uchun toʻliq yoʻl hududi. Taglik uchun undan mavjud yoʻllar kesib tashlanadi. */
   footprint: MultiPolygon;
   base: XY[][][];
@@ -901,10 +904,17 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
   const circles = opt.rounds?.filter(e => e.kind === 'halqa') ?? [];
   // Parkovka sigʻimini halqagacha emas, uning kirish yoʻlagigacha hisoblaymiz.
   const limits = new Map<ProjStreet, [number, number]>();
-  for (const e of circles) for (const b of roundLayout(e, list, circles).arms) {
+  const channels = new Map<ProjStreet, Set<number>>();
+  const prepared = prepareRounds(list, circles, H);
+  for (const { layout, route } of prepared) for (const [i, b] of layout.arms.entries()) {
     const pair: [number, number] = limits.get(b.street) ?? [0, 0];
     pair[b.end] = b.len;
     limits.set(b.street, pair);
+    if (route.coupled.includes(i)) {
+      const ends = channels.get(b.street) ?? new Set<number>();
+      ends.add(b.end);
+      channels.set(b.street, ends);
+    }
   }
   const transit = new Map<XY, Map<ProjStreet, TransitEnd[]>>();
   /** chiziqni uchidan d masofagacha qisqartirish (k = 0 — boshi, 1 — oxiri) */
@@ -930,7 +940,11 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
         if (!j) { if (hit[k]) { const be = k === 0 ? body[0] : body[body.length - 1], d = Math.hypot(be[0] - ax[k === 0 ? 0 : ax.length - 1][0], be[1] - ax[k === 0 ? 0 : ax.length - 1][1]); ax = cutEnd(ax, k, d); } continue; }
         const lo = j.sg * o0, hi = j.sg * o1, mid = (lo + hi) / 2;
         const setback = limits.get(s)?.[k] ?? 0;
-        const d = bus ? Math.max(core[k] + 1.5, setback + 2) : med ? Math.max(core[k] + 0.5, setback + 2) + Math.abs(hi - lo) / 2 : mid > j.cmax - 0.01 ? (isNaN(j.sCcw) ? j.bd : j.sCcw + 1) : mid < j.cmin + 0.01 ? (isNaN(j.sCw) ? j.bd : j.sCw + 1) : j.sCore;
+        // Tutashuvchi markaziy yoʻlak va yonidagi ajratuvchi bitta kesimga keladi.
+        const joined = channels.get(s)?.has(k);
+        const d = joined && (bus || med) ? setback
+          : bus ? Math.max(core[k] + 1.5, setback + 2)
+          : med ? Math.max(core[k] + 0.5, setback + 2) + Math.abs(hi - lo) / 2 : mid > j.cmax - 0.01 ? (isNaN(j.sCcw) ? j.bd : j.sCcw + 1) : mid < j.cmin + 0.01 ? (isNaN(j.sCw) ? j.bd : j.sCw + 1) : j.sCore;
         ax = cutEnd(ax, k, Math.max(0, d, parking ? setback : 0));
       }
       return ax.length >= 2 ? splitOutside(ax, osmT) : [];
@@ -952,6 +966,14 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
       // Transport rangi uzilganida ham qatnov yaxlit. Qisqa oraliqda orolcha sigʻmasa ham asfalt qoladi.
       if (bus || (med && !axs.length)) for (let i = 1; i < road.length; i++) q.band(road[i - 1], road[i], o0, o1);
       for (const ax of axs) for (let i = 1; i < ax.length; i++) b.band(ax[i - 1], ax[i], o0, o1);
+      // Halqadagi relslar ko‘chaning o‘zidagi izlarga ham tutashadi.
+      if (p.k === 'tramvay' && p.w >= 2 && axs.length) {
+        const mk = layer('chiziq', 0.14), n = Math.max(1, Math.round(p.w / 3.2));
+        for (let j = 0; j < n; j++) for (const d of [-0.7, 0.7]) {
+          const y = o0 + (j + 0.5) * p.w / n + d;
+          for (const ax of axs) for (let i = 1; i < ax.length; i++) mk.band(ax[i - 1], ax[i], y-0.07, y+0.07);
+        }
+      }
       if ((med || bus) && axs.length) for (const k of [0, 1] as const) {
         const j = J[k]; if (!j?.jc) continue;
         const ax = axs[k ? axs.length - 1 : 0], end = ax[k ? ax.length - 1 : 0], next = ax[k ? ax.length - 2 : 1];
@@ -959,6 +981,7 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
         const u: XY = [(next[0] - end[0]) / len, (next[1] - end[1]) / len];
         const m = (o0 + o1) / 2 * j.sg, c: XY = [end[0] - u[1] * m, end[1] + u[0] * m];
         if (med) {
+          if (channels.get(s)?.has(k)) continue;
           const gap = (end[0] - j.e[0]) * u[0] + (end[1] - j.e[1]) * u[1] - core[k];
           medianTip(c, u, p.w / 2, gap, b, q);
         } else {
@@ -1036,7 +1059,7 @@ export function projectStreetsGeo(list0: ProjStreet[], H: HeightFn, osm: StreetI
   }
   const layers: Record<string, number[]> = {}; for (const k in L) layers[k] = L[k].p;
   const sg = { layers, trees, red, base, footprint: full };
-  if (circles.length) applyRounds(sg, list, H, circles);
+  if (circles.length) applyRounds(sg, prepared, H, opt.site);
   if (opt.site?.length && osm.length) {
     const edges = streetEdges(opt.site, osm);
     if (edges.mask.length) {

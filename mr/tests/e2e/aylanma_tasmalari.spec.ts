@@ -21,11 +21,11 @@ test('BRT va aylanma, turini almashtirish va qaytarish', async ({ page }) => {
   await page.click('#stylePop');
   await page.click('[data-style=zona]');
   if (await page.locator('[data-style=zona]').isVisible()) await page.click('#stylePop');
-  const change = async (r: number) => page.evaluate(r => {
+  const change = async (r: number, around = false) => page.evaluate(({r, around}) => {
     const ed = (window as any).__mr;
-    ed.store.dispatch({ type: 'setRounds', rounds: r ? [{ id:'R', r, at:ed.store.doc.origin }] : [] });
+    ed.store.dispatch({ type: 'setRounds', rounds: r ? [{ id:'R', r, at:ed.store.doc.origin, transit: around ? 'around' : 'auto' }] : [] });
     ed.scene.setView('plan'); ed.scene.frameView(0, 0, 65);
-  }, r);
+  }, { r, around });
   const read = () => page.evaluate(() => {
     const scene = (window as any).__mr.scene;
     const g = scene.streetGeoKey?.sg;
@@ -35,15 +35,17 @@ test('BRT va aylanma, turini almashtirish va qaytarish', async ({ page }) => {
       closest = Math.min(closest, Math.abs(g.layers.avtobus[i]));
     return closest;
   });
-  await change(22);
+  await change(22, true);
   await expect.poll(read).toBeGreaterThan(42);
   if (process.env.GX_SHOTS) {
     await page.waitForTimeout(700);
     await page.locator('#scene canvas').first().screenshot({ path: process.env.GX_SHOTS + '/aylanma.png' });
   }
-  await change(14);
+  await change(14, true);
   await expect.poll(read).toBeLessThan(42);
   await expect.poll(read).toBeGreaterThan(30);
+  await change(14);
+  await expect.poll(read).toBeLessThan(2);
   await change(0);
   await expect.poll(read).toBeLessThan(9);
 });
