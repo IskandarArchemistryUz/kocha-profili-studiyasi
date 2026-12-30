@@ -7,7 +7,7 @@
  */
 import type { XY } from './geo';
 import { signedArea } from './geo';
-import { bkBuk, bkDunyo, type BkReja, type BkRom } from './bkshakl';
+import { bkBuk, bkDunyo, bkKontNuqta, type BkReja, type P2, type BkRom } from './bkshakl';
 import { MOD_W, type Module } from './facademods';
 import { liftRule } from './liftnorm';
 import { diff, diffK, secMaxLen, sharedAny, unionOuter, type PlanEditLocal, type RoomKind, type RulePlan, type RuleSection, type SecOpts } from './sectionplan';
@@ -35,7 +35,8 @@ export function bkRejasi(R: BkRom, r0: XY[], j: BkReja, so: SecOpts, /** oyoq iz
   // 1-qavatdagi kirish xolli: tipik qavat yoʻlagidan tashqaridagi qismi, unga tegib turgan seksiyaniki
   for (const g of j.e.flatMap(k => diff([halqa(k)], [...[...S.values()].flatMap(s => unionOuter(s.y)), ...sections.flatMap(s => [...s.stairs, ...s.lifts])], 'none'))) { const s = sections.map(q => ({ q, l: sharedAny(g, q.mop).len })).sort((a, b) => b.l - a.l)[0]; if (Math.abs(signedArea(g)) > 1 && s?.l > 0.6) (s.q.entry ??= []).push(g); }
   const mop = sections.flatMap(s => s.mop), stairs = sections.flatMap(s => s.stairs), lifts = sections.flatMap(s => s.lifts); if (!apts.length || !mop.length) return null;
-  const x = (p: XY) => [0, 1].reduce((t, k) => t + (p[k] - R.O[k]) * R.u[k], 0), y = (p: XY) => [0, 1].reduce((t, k) => t + (p[k] - R.O[k]) * R.d[k], 0), Y = r0.map(y), oq = (v: number): [XY, XY] => E ? [P(v, by / 10), P(v, by / 10 + R.B * 100)] : [P(v, Math.min(...Y) * 100), P(v, Math.max(...Y) * 100)], X = E ? [bx / 1000, bx / 1000 + R.L] : r0.map(x);
+  const x = (p: XY) => [0, 1].reduce((t, k) => t + (p[k] - R.O[k]) * R.u[k], 0), y = (p: XY) => [0, 1].reduce((t, k) => t + (p[k] - R.O[k]) * R.d[k], 0), Y = r0.map(y), kesim = (v: number): [XY, XY] => { const K = r0.flatMap((p, i) => { const q = r0[(i + 1) % r0.length], a = x(p) - v / 100, b = x(q) - v / 100; return a * b > 0 || a === b ? [] : [y(p) + (y(q) - y(p)) * a / (a - b)]; }); return [P(v, (K.length ? Math.min(...K) : Math.min(...Y)) * 100), P(v, (K.length ? Math.max(...K) : Math.max(...Y)) * 100)]; },   // oʻq chizigʻi egilgan konturdan tashqariga chiqmaydi
+    oq = (v: number): [XY, XY] => R.kont ? kesim(v) : E ? [P(v, by / 10), P(v, by / 10 + R.B * 100)] : [P(v, Math.min(...Y) * 100), P(v, Math.max(...Y) * 100)], X = E ? [bx / 1000, bx / 1000 + R.L] : r0.map(x);
   const orta = (Math.min(...Y) + Math.max(...Y)) / 2, tomoni = (r: XY[]) => { const Q = r.map(y); return (Math.min(...Q) < orta - 1 ? 1 : 0) + (Math.max(...Q) > orta + 1 ? 2 : 0); }, T = E ? j.a.reduce((t, [, , , , ...k]) => { const Q = k.filter((_, i) => i % 2).map(v => (v * 10 - by) / 1000 - R.B / 2); return t | (Math.min(...Q) < -1 ? 1 : 0) | (Math.max(...Q) > 1 ? 2 : 0); }, 0) : apts.reduce((t, a) => t | tomoni(a.ring), 0);
   const eni = Math.min(...[...S.values()].flatMap(s => s.eni)), qoida = so.floors != null && so.topZ != null ? liftRule({ floors: so.floors, topZ: so.topZ, floorArea: Math.abs(signedArea(r0)) * 0.85, pref: so.lifts, floorH: so.floorH, popPerFloor: so.popPerFloor }) : undefined;
   return {
@@ -59,4 +60,17 @@ export function bkEgriModlar(R: BkRom, j: BkReja, [bx, by]: [number, number], bl
   const X = bol([0, ...j.x.map(v => v * 10 - bx).filter(v => v > 1000 && v < L - 1000), L]), yuz = (y: number, t: number) => X.map(([a, b]) => mod(P(a, y), P(b, y), P((a + b) / 2, y), P((a + b) / 2, y + t), b - a));
   const uch = R.egri!.t === 'halqa' ? [] : [0, L].flatMap(x => { const n = Math.max(1, Math.floor(B / 1000 / MOD_W + 0.2)); return Array.from({ length: n }, (_, k) => { const a = B * k / n, b = B * (k + 1) / n, c = P(x, (a + b) / 2), i = P(x ? x - 500 : 500, (a + b) / 2); return mod(P(x, a), P(x, b), c, [2 * c[0] - i[0], 2 * c[1] - i[1]], b - a); }); });
   return [...yuz(0, -1000), ...yuz(B, 1000), ...uch];
+}
+
+/**
+ * Tashqi devori egilgan binoning deraza modullari (BkKont). Oyoq izining har qirrasi — fasadning bitta tekis oraligʻi, u bitta modul boʻladi.
+ * Toʻgʻri qolgan tomon uzun: koʻcha va hovli devori raqamli oʻqlarda, qolgani teng boʻlinadi. (bx, by) — oyoq izining chap va hovli cheti, Binokor koordinatasida, mm
+ */
+export function bkKontModlar(R: BkRom, j: BkReja, [bx, by]: [number, number], blindAt: (p: XY) => boolean): Module[] {
+  const N = bkKontNuqta(R.kont!, 1), T = (p: P2): XY => bkDunyo(R, p[0] + bx, p[1] + by);
+  return N.flatMap((A, i) => {
+    const D = N[(i + 1) % N.length], l = Math.hypot(D[0] - A[0], D[1] - A[1]), u: P2 = [(D[0] - A[0]) / l, (D[1] - A[1]) / l], n: P2 = [u[1], -u[0]]; if (l < 500) return [];   // n — tashqariga: kontur soat mili boʻyicha, y pastga
+    const oq = Math.abs(u[1]) < 0.02 ? j.x.map(v => (v * 10 - bx - A[0]) * u[0]).filter(t => t > 1000 && t < l - 1000).sort((a, b) => a - b) : [], K = [0, ...oq, l], at = (t: number, v = 0): XY => T([A[0] + u[0] * t + n[0] * v, A[1] + u[1] * t + n[1] * v]), o = T([0, 0]), q = T(n), az = (Math.atan2(q[0] - o[0], q[1] - o[1]) * 180 / Math.PI + 360) % 360;
+    return K.slice(1).flatMap((t1, k) => { const t0 = K[k], m = t1 - t0 >= 4500 ? Math.max(1, Math.round((t1 - t0) / 1000 / MOD_W)) : 1, w = (t1 - t0) / m; return Array.from({ length: m }, (_, i): Module => { const a = t0 + w * i, b = a + w, c = (a + b) / 2; return { a: at(b), b: at(a), p: at(c, 300), az, blind: w < 1200 || blindAt(at(c, 800)), grid: true }; }); });
+  });
 }

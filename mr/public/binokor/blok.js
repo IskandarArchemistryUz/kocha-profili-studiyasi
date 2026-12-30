@@ -105,5 +105,5 @@ const BL = (() => {
     const ek = (L, f) => { const n = Math.max(1, Math.round(L / 11000)); for (let i = 0; i < n; i++) D.push([...f(L * (i + .5) / n), i % 3 === 1 ? 1.1 : .98]); }; ek(w, u => [u, d + 3000]); ek(w, u => [u, -3000]); ek(d, u => [-3000, u]); ek(d, u => [w + 3000, u]); // koʻcha daraxtlari
     return { F, D }; }); }
 
-  return { QATOR, namuna, oqi, joylar, joyi, ga, dan, sek, soni, nomi, yonlari, turi, ochish, qaytar, ajrat, turga, qoy, fasadga, shakli, yengil, yuzalar, uchburchak, hisob, hovli, ogoh, tegish, yer, qoshsiz, sogmi };
+  return { tekisla, QATOR, namuna, oqi, joylar, joyi, ga, dan, sek, soni, nomi, yonlari, turi, ochish, qaytar, ajrat, turga, qoy, fasadga, shakli, yengil, yuzalar, uchburchak, hisob, hovli, ogoh, tegish, yer, qoshsiz, sogmi };
 })();
