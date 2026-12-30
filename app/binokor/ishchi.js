@@ -4,9 +4,9 @@
 'use strict';
 self.window = self;
 importScripts(
-  '../binokor-yadro.js?v=66fa4766', '../binokor-korinish.js?v=ae8423fb',
-  './namuna.js?v=a76ac850', './material.js?v=74a2a909', './modul.js?v=2053fa3c', './katalog.js?v=a5bb1b28', './zina.js?v=c7045561', './mebel.js?v=53234ddf', './jihoz.js?v=bc413918', './joylash.js?v=35716a5c', './tomlar.js?v=b5aeda09', './chekin.js?v=29e2e12c', './oqlar.js?v=5f0c6299', './burchak.js?v=fa26f1eb', './qiyshiq.js?v=a38735bb', './egri.js?v=a490975f', './qism.js?v=c9d8543a', './model.js?v=0dc4c37e', './tarkib.js?v=42b344bc', './qobiq.js?v=199f9a3f', './karkas.js?v=c308ed0a',
-  './fasad-ulagich.js?v=72929421', './fasadulash.js?v=21afc9ae', './kesim.js?v=05bbfb11', './chizma.js?v=475fcc90', './olcham.js?v=f84b006a', './kesimchizma.js?v=8d0250fe', './kesimoyna.js?v=131790cb', './ichkari.js?v=458f6044', './ushla.js?v=7adc369f', './katalogbor.js?v=492cc8ab', './panel.js?v=2fe2406a', './varaq.js?v=64717bea', './nusxa.js?v=359ebee7', './blok.js?v=eca56514', './mrulash.js?v=4223acbe',
+  '../binokor-yadro.js?v=fb8b7fd9', '../binokor-korinish.js?v=4cabb142',
+  './namuna.js?v=a76ac850', './material.js?v=74a2a909', './modul.js?v=2053fa3c', './katalog.js?v=a5bb1b28', './zina.js?v=c7045561', './mebel.js?v=53234ddf', './jihoz.js?v=0458d811', './joylash.js?v=af7a5c5e', './tomlar.js?v=b5aeda09', './chekin.js?v=d2baa58e', './oqlar.js?v=bdf675d0', './yoydevor.js?v=67878588', './burchak.js?v=fa26f1eb', './qiyshiq.js?v=a38735bb', './egri.js?v=8fd688f2', './qism.js?v=2e1843b8', './model.js?v=fb2965e0', './tarkib.js?v=895932a8', './qobiq.js?v=199f9a3f', './karkas.js?v=c308ed0a',
+  './fasad-ulagich.js?v=72929421', './fasadulash.js?v=21afc9ae', './kesim.js?v=2064000f', './chizma.js?v=ce5f481f', './olcham.js?v=a19bfde9', './kesimchizma.js?v=013da4d1', './kesimoyna.js?v=0825cba7', './ichkari.js?v=3f1ba409', './ushla.js?v=7adc369f', './katalogbor.js?v=492cc8ab', './panel.js?v=e3d70a2c', './varaq.js?v=477736bd', './nusxa.js?v=359ebee7', './blok.js?v=eca56514', './mrulash.js?v=f097a033',
   './earcut.js?v=c32f1f27', './toliq.js?v=5ab02d6c');
 self.onmessage = e => { const { k, m, chek } = e.data; let iz = '', G = null;
   try { const d = JSON.parse(m); iz = MRU.izi(d.S); const S = iz === k ? BL.sogmi(d.S) : null; if (S) G = TLQ.guruhlar(S, chek); } catch (x) { console.warn('Binoning toʻliq koʻrinishi tuzilmadi:', x); }
