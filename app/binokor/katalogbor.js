@@ -36,6 +36,16 @@ const KTB = (() => {
      qoʻshimcha: ich — boʻlim ichidagi qism, s — nima tanlangan boʻlishi kerak, y — boshqaruvi hozir koʻrinmasa ochiladigan joy */
   const zinada = { s: 'zina', y: ['', 'Ikki marshli zina'] }, liftda = { s: 'lift', y: ['', 'Lift'] }, tekisda = { ich: 'soz', y: ['tur', 'Tekis tom'] }, konda = { ich: 'modul' };
   const JOY = {
+    'tm-oq': ['tom', 'Oq tom', '', { ich: 'tur' }],
+    'dz-burchak': ['element', 'Burchak deraza'],
+    'dz-blok': ['element', 'Tayyor deraza bloki'],
+    'bk-galereya': ['element', 'Tashqi galereya yoʻlagi'],
+    'zn-tashqi': ['element', 'Tashqi ochiq zina'],
+    'zn-yigma': ['element', 'Yigʻma marsh va maydoncha'],
+    'zn-amfi': ['element', 'Amfiteatr zina'],
+    'kr-tambur': ['element', 'Tambur'],
+    'kr-hovlicha': ['element', 'Yer qavat hovlichasi'],
+    'kr-peshlavha': ['element', 'Peshlavha zonasi'],
     'zl-chok': ['qavat1', '.xarita1', 'Rejada chetidagi joyni bosing: 1-qavat oldinga chiqadi va asosiy bino bilan orasida 50 mm chok oʻzi qoladi'],
     ...Object.fromEntries([[KN.DV, 'devor'], [KN.OR, 'plita'], [KN.POL, 'plita'], [KN.TZ, 'tizim']].flatMap(([T, ich]) => Object.values(T).filter(t => t.kt).map(t => [t.kt, ['konstr', t.nom, '', { ich }]]))),
     'pl-nam': ['konstr', 'Suzuvchi pol', 'Pol turi tanlansa, hammom va sanuzelda gidroizolyatsiyali nam xona poli oʻzi qoʻyiladi', { ich: 'plita' }], 'pl-yer': ['konstr', 'Yaxlit plita', 'Yer ustidagi pol: kesimda 1-qavat plitasi ostida izolyatsiya va shagʻal qatlami koʻrinadi', { ich: 'poydevor' }],

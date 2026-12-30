@@ -21,7 +21,7 @@ const CK = (() => {
   const qoy = (S, E) => { const L = yigish(E), T = Object.assign({}, S); if (L.length) T.chek = L; else delete T.chek; return T; };
 
   /* ---------- andoza qavat: fasad tekisliklari, zinaxonalar, kvartiralar ---------- */
-  const TK = new WeakMap(); function tekis(A) { let T = TK.get(A.M); if (T) return T; T = TOM.filter(f => A.fas[f]).map(f => { const I = BP.fasXom(A, f, 'L2'), N = { x: I.u.y, y: -I.u.x }; return { f, N, a: I.a, b: I.b, u: I.u, L: I.L, w: I.w, p: nuq(I.b, N) }; }); T.forEach(t => { const yon = p => (T.find(g => g !== t && Math.abs(nuq(p, g.N) - g.p) <= TOL) || {}).f || null; t.chap = yon(t.b); t.ong = yon(t.a); }); TK.set(A.M, T); return T; } // N — tashqariga; chap — t = 0 uchidagi qoʻshni fasad, ong — t = L uchidagisi
+  const TK = new WeakMap(); function tekis(A) { let T = TK.get(A.M); if (T) return T; T = (LSH.bor(A) ? LSH.tartib(A) : QSH.bor(A) ? QSH.tartib(A) : TOM).filter(f => A.fas[f]).map(f => { const I = BP.fasXom(A, f, 'L2'), N = { x: I.u.y, y: -I.u.x }; return { f, N, a: I.a, b: I.b, u: I.u, L: I.L, w: I.w, p: nuq(I.b, N) }; }); T.forEach(t => { const yon = p => (T.find(g => g !== t && Math.abs(nuq(p, g.N) - g.p) <= TOL) || {}).f || null; t.chap = yon(t.b); t.ong = yon(t.a); }); TK.set(A.M, T); return T; } // N — tashqariga; chap — t = 0 uchidagi qoʻshni fasad, ong — t = L uchidagisi
   const zinaXona = A => new Set(ZN.yad(A).map(y => ZN.xonasi(A, y)).filter(Boolean).map(r => r.n).concat(BP.xonalar(A.M, 'L2').filter(r => r.name === 'Zina').map(r => r.n)));
   const zinaOraliq = (A, f) => { const K = xotira(A).Z; return K[f] || (K[f] = ZN.oraliqlar(A, BP.fasXom(A, f, 'L2'))); };
   function kvartira(A) { const K = xotira(A); if (K.kv) return K.kv; const Z = zinaXona(A), P = new Map(BP.xonalar(A.M, 'L2').map(r => [r.n, r.n])), top = n => { while (P.get(n) !== n) n = P.get(n); return n; }; A.M.el.forEach(d => { if (d.cat !== 'door' || d.level !== 'L2') return; const x = BP.eshikXona(A, d.id); if (x && x.a && x.b && !Z.has(x.a.n) && !Z.has(x.b.n)) P.set(top(x.a.n), top(x.b.n)); }); return K.kv = n => Z.has(n) || !P.has(n) ? null : top(n); } // xona raqami → kvartira; zinaxona hech qaysi kvartiraga kirmaydi
@@ -34,8 +34,14 @@ const CK = (() => {
   const oqli = A => !!A.oq && QM.karkasli(A), YOPISH = QT + 130; // oqli — oʻqli karkas: yukni oʻqlardagi ustun va toʻsinlar koʻtaradi, yadrodan boshqa devorlar toʻldirma
   // shu fasadga parallel yuk koʻtaruvchi devorlar (karkasda oʻqlar ham) qancha ichkarida; yangi devor yo aynan ustida, yo undan 330 mm dan uzoqda turadi
   const yukDevor = (A, t) => { const K = xotira(A), Y = K.Y || (K.Y = {}); if (Y[t.f]) return Y[t.f]; const W = A.M.el.filter(e => e.cat === 'wall' && e.level === 'L2' && e.id !== t.w.id && TYPES.wall[e.type].bearing).map(e => BP.pos(A.M, e)).filter(g => Math.abs(nuq(V.unit(V.sub(g.b, g.a)), t.N)) < .05).map(g => Math.round(t.p - nuq(g.a, t.N))), O = oqli(A) ? OQ.joy(A, t.N.x ? 'x' : 'y').map(v => Math.round(t.p - v * (t.N.x + t.N.y))) : []; return Y[t.f] = W.concat(O.filter(v => !W.some(k => Math.abs(k - v) < YOPISH))).filter(k => k > 400); };
-  function sabab(A, D) { const T = tekis(A); for (const t of T) if (D[t.f] && yukDevor(A, t).some(k => Math.abs(k - D[t.f]) > TOL && Math.abs(k - D[t.f]) < YOPISH)) return 'yangi devor yuk koʻtaruvchi ichki devorga yopishib qoladi'; const H = holat(A, D), k = kvartira(A);
-    for (const t of T) if (t.L - (D[t.chap] || 0) - (D[t.ong] || 0) < 4000) return 'qavatdan deyarli hech narsa qolmaydi';
+  function sabab(A, D) {
+    if (QSH.bor(A) && !QSH.sigadi(A, D)) return 'qavatdan deyarli hech narsa qolmaydi';
+    if (LSH.bor(A)) {
+      const B = BP.bino(A), xato = LSH.mos({ xl: B.xl + D.C, xr: B.xr - D.O, yl: B.yl + D.H, yh: B.yh - D.K }, LSH.kesik(A));
+      if (xato) return xato;
+    }
+    const T = tekis(A); for (const t of T) if (D[t.f] && yukDevor(A, t).some(k => Math.abs(k - D[t.f]) > TOL && Math.abs(k - D[t.f]) < YOPISH)) return 'yangi devor yuk koʻtaruvchi ichki devorga yopishib qoladi'; const H = holat(A, D), k = kvartira(A);
+    for (const t of T) if (TOM.includes(t.f) && t.L - (D[t.chap] || 0) - (D[t.ong] || 0) < 4000) return 'qavatdan deyarli hech narsa qolmaydi';
     for (const h of H) { if (!h.kesdi.length) continue; if (h.minora) { for (const t of h.kesdi) { if (!ASOS.includes(t.f)) return 'zinaxona yon devorda turibdi, u tomgacha joyida qolishi kerak'; const Z = zinaOraliq(A, t.f); if (!Z.length) return 'lift yoki aylanma zina turgan xona qirqilib ketadi'; if (Z.some(z => z[0] < (D[t.chap] || 0) + 60 || z[1] > t.L - (D[t.ong] || 0) - 60)) return 'zinaxona bino burchagida turibdi, u tomgacha joyida qolishi kerak'; } continue; }
       if (!h.yoq) for (const t of h.kesdi) { const q = qolgan(h, t, D), m = kerak(h.r.name || ''); if (q < m - 1) return `${nomi(h.r)} ${mtr(Math.max(0, Math.round(q / 10) * 10))} m boʻlib qoladi, kamida ${mtr(m)} m kerak`; } }
     const G = new Map(); H.forEach(h => { const n = k(h.r.n); if (n == null) return; if (!G.has(n)) G.set(n, []); G.get(n).push(h); });
@@ -48,7 +54,14 @@ const CK = (() => {
      unga taqalgan devorlar tashqi devorgacha yetadi. chet — fasad chetidagi boʻlakning nomi: qoidalar shu nomga bogʻlangan */
   function qirq(A, D, H) { const M = A.M, T = tekis(A), tash = new Map(T.map(t => [t.w.id, t])), F = T.filter(t => D[t.f]), c = t => t.p - D[t.f], yutildi = [], chet = {}, W = new Map(), at = p => freeAt(Math.round(p.x), Math.round(p.y)), tirik = new Set(H.filter(h => !h.yoq).map(h => h.r.n));
     M.el.forEach(e => { if (e.cat !== 'wall' || e.level !== 'L2') return; const g = BP.pos(M, e), L = V.len(V.sub(g.b, g.a)), u = V.unit(V.sub(g.b, g.a)), t = tash.get(e.id), h = BP.qalin(e.type) / 2;
-      if (t) { const uch = (p, yon) => { const n = T.find(z => z.f === yon), q = V.sub(p, V.mul(t.N, D[t.f] || 0)); return n ? V.sub(q, V.mul(n.N, D[yon] || 0)) : q; }; W.set(e.id, { e, a: uch(g.a, t.ong), b: uch(g.b, t.chap), a0: g.a, u }); return; }
+      if (t) { const uch = (p, yon) => { const n = T.find(z => z.f === yon), q = V.sub(p, V.mul(t.N, D[t.f] || 0)); if (!n) return q;
+        // Ikki devorning surilgan o‘qlari kesishmasi. Qiya devor o‘z chizig‘ida qoladi.
+        if (QSH.bor(A)) {
+          const k = V.dot(t.u, n.N);
+          if (Math.abs(k) < 1e-6) throw new Error('qavatdan deyarli hech narsa qolmaydi');
+          return V.add(q, V.mul(t.u, (n.p - (D[yon] || 0) - nuq(q, n.N)) / k));
+        }
+        return V.sub(q, V.mul(n.N, D[yon] || 0)); }; W.set(e.id, { e, a: uch(g.a, t.ong), b: uch(g.b, t.chap), a0: g.a, u }); return; }
       const P = F.find(z => Math.abs(nuq(u, z.N)) < .05 && c(z) - nuq(g.a, z.N) < QT + h + 30); if (P) { if (Math.abs(c(P) - nuq(g.a, P.N)) < QT + h + 30) yutildi.push({ a: g.a, u, L, t: P }); return; }
       let s0 = 0, s1 = L; F.forEach(z => { const k = nuq(u, z.N), r = c(z) - nuq(g.a, z.N); if (Math.abs(k) < 1e-6) return; if (k > 0) s1 = Math.min(s1, r / k); else s0 = Math.max(s0, r / k); }); if (s1 - s0 < 250) return;
       W.set(e.id, { e, a: V.add(g.a, V.mul(u, s0)), b: V.add(g.a, V.mul(u, s1)), a0: g.a, u }); });
@@ -61,7 +74,7 @@ const CK = (() => {
 
   /* ---------- qavat modeli ---------- */
   const MK = new WeakMap(); function modeli(A, D) { let K = MK.get(A.M); if (!K) MK.set(A.M, K = new Map()); const k = kalit(D) + JSON.stringify(ZN.yad(A).map(y => [y.t, y.x, y.y, y.r, y.en, y.yuk])); if (K.has(k)) return K.get(k); if (K.size > 60) K.clear(); const H = holat(A, D), M = qirq(A, D, H), O = BP.xonalar(A.M, 'L2'), band = new Set(); // qoplama almashganda devorlar qayta hisoblanmaydi
-    const R = BP.xonalar(M, 'L2').map(r => { const c = { x: r.cx, y: r.cy }, N = [c, c, ...r.poly.map(p => ({ x: p.x * .7 + r.cx * .3, y: p.y * .7 + r.cy * .3 }))]; let h = null, b = 0; H.forEach(z => { if (z.yoq) return; const s = N.filter(p => inPoly(p, z.r.poly)).length; if (s > b) { b = s; h = z; } }); if (!h || band.has(h.r.n)) throw new Error(h ? `${nomi(h.r)} ikkiga boʻlinib qoladi` : 'xonalar chegarasi buzilib qoladi'); band.add(h.r.n); return h.minora ? Object.assign({}, h.r) : Object.assign({}, r, { n: h.r.n, name: h.r.name || '' }); }); // xona raqami va nomi eskicha qoladi
+    const R = BP.xonalar(M, 'L2').map(r => { const c = { x: r.cx, y: r.cy }, N = [c, c, ...r.poly.map(p => ({ x: p.x * .7 + r.cx * .3, y: p.y * .7 + r.cy * .3 }))]; let h = null, b = 0; H.forEach(z => { if (z.yoq) return; const s = N.filter(p => inPoly(p, z.r.poly)).length; if (s > b || s && s === b && yuza(z.r.poly) < yuza(h.r.poly)) { b = s; h = z; } }); /* yoʻlak ichidagi orol xona (ombor) yoʻlak chizigʻiga ham kiradi: teng boʻlsa kichigi */ if (!h || band.has(h.r.n)) throw new Error(h ? `${nomi(h.r)} ikkiga boʻlinib qoladi` : 'xonalar chegarasi buzilib qoladi'); band.add(h.r.n); return h.minora ? Object.assign({}, h.r) : Object.assign({}, r, { n: h.r.n, name: h.r.name || '' }); }); // xona raqami va nomi eskicha qoladi
     if (R.length !== H.filter(h => !h.yoq).length) throw new Error('xonalar chegarasi buzilib qoladi');
     M.el = M.el.concat(A.M.el.filter(e => e.cat === 'zone' && e.level === 'L2').map(e => { const p = resolve(A.M, e.p), o = O.find(r => inPoly(p, r.poly)), r = o && R.find(z => z.n === o.n); return r && Object.assign({}, e, { p: freeAt(Math.round(r.cx), Math.round(r.cy)), name: r.name || e.name }); }).filter(Boolean)); BP.xonaBer(M, 'L2', R); BP.xonaBer(M, 'L1', BP.xonalar(A.M, 'L1')); K.set(k, M); return M; }
   // q-qavatning modeli: chekinmagan qavatda asosiy modelning oʻzi
@@ -83,7 +96,7 @@ const CK = (() => {
      Burchakdagi joy koʻcha va hovli tomondagi terrasaga qoʻshiladi */
   const pogonali = A => !!(A.chek || A.rej), ustTuri = (A, G, f, q) => { const r = G !== A && A.rej[G.qj - 2], p = (pogonalar(G)[f] || []).filter(z => z.q <= q).pop(); return p ? p.ust : r && r.ust && r.ust[f] || 'terrassa'; }; // pogonali — konturi qavatma-qavat oʻzgaradigan bino
   function terlar(S, f) { const A = tub(S); if (!pogonali(A)) return []; const X = xotira(A).T; if (X[f]) return X[f]; const t = tekis(A).find(z => z.f === f), out = [], n = BP.nQ(A), as = ASOS.includes(f); if (!t) return X[f] = out;
-    for (let q = 2; q <= n; q++) { const D = chuq(A, q), P = chuq(A, q - 1), dl = g => g ? D[g] - P[g] : 0, d = dl(f); if (d < TER) continue; const Q = qS(A, q), G = asl(Q), k = kvartira(G), I = BP.fasXom(Q, f, 'L2'), ust = ustTuri(A, G, f, q), R = BP.xonalar(Q.M, 'L2'), kimniki = u => { const p = BP.devorda(I, Math.max(60, Math.min(I.L - 60, u)), -QT - 300), r = R.find(z => inPoly(p, z.poly)); return r ? k(r.n) : null; };
+    for (let q = 2; q <= n; q++) { const D = chuq(A, q), P = chuq(A, q - 1), dl = g => g && D[g] != null ? D[g] - P[g] : 0, d = dl(f); if (d < TER) continue; const Q = qS(A, q), G = asl(Q), k = kvartira(G), I = BP.fasXom(Q, f, 'L2'), ust = ustTuri(A, G, f, q), R = BP.xonalar(Q.M, 'L2'), kimniki = u => { const p = BP.devorda(I, Math.max(60, Math.min(I.L - 60, u)), -QT - 300), r = R.find(z => inPoly(p, z.poly)); return r ? k(r.n) : null; };
       const E = [-QT - (as ? dl(t.chap) : 0), ...minora(Q, I).flatMap(z => [z[0] - QT, z[1] + QT]), I.L + QT + (as ? dl(t.ong) : 0)]; for (let i = 0; i + 1 < E.length; i += 2) { const a = E[i], b = E[i + 1], bosh = !i, oxir = i + 2 >= E.length, qosh = [bosh && dl(t.chap) >= TER, oxir && dl(t.ong) >= TER]; if (b - a < 600) continue;
         const E1 = [a, ...I.T.map(j => j.t).filter(u => u > a + 300 && u < b - 300 && kimniki(u - 400) !== kimniki(u + 400)), b], L = E1.slice(1).map((v, j) => [E1[j], v]); out.push({ f, q, d, ust, I, Q, a, b, T0: a + QT, T1: b - QT, i: out.length, chet: [bosh && (as || !qosh[0]), oxir && (as || !qosh[1])], qosh, chekin: 1, chap: 0, ong: 0, L, kv: L.map(g => kimniki((Math.max(g[0], 0) + Math.min(g[1], I.L)) / 2)) }); } }
     return X[f] = out; }
