@@ -27,7 +27,7 @@ const EG = (() => {
       const p = yoz(O[0] + D[0] * tb, O[2] + D[2] * tb), f = -bur(p.x), cs = Math.cos(f), sn = Math.sin(f), d = [D[0] * cs - D[2] * sn, D[1], D[0] * sn + D[2] * cs]; return { O: [p.x - d[0] * tb, O[1], p.y - d[2] * tb], D: d }; }
     return { R, q, xm, ym, qadam, B, hq: e.t === 'halqa' ? [B.xl, B.xr] : null, buk, yoz, bur, ulush, chegara, nur, kalit: [e.t, R, q, xm, ym].join() }; }
   function ber(S) { S = aslm(S); if (!bor(S)) return null; let k = KESH.get(S); if (!k) KESH.set(S, k = yasa(S.egri, BP.bino(S))); return k; }
-  const maydon = (S, r) => { const E = ber(S); if (!E || !r.poly) return r.net; const P = r.netPoly && r.netPoly.length ? r.netPoly : r.poly; let a = 0, y = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length], z = p.x * q.y - q.x * p.y; a += z; y += (p.y + q.y) * z; }); return a ? r.net * E.ulush(y / a / 3) : r.net; }, ulushi = (S, r) => bor(S) && r.net ? maydon(S, r) / r.net : 1; // tashqi yoydagi xona kengayadi, ichkisi torayadi
+  const maydon = (S, r) => { const E = ber(S); if (!E || !r.poly) return r.net; const P = r.netPoly && r.netPoly.length ? r.netPoly : r.poly; let a = 0, y = 0; YOY.chetlari(r, P).forEach(P => P.forEach((p, i) => { const q = P[(i + 1) % P.length], z = p.x * q.y - q.x * p.y; a += z; y += (p.y + q.y) * z; })); return a ? r.net * E.ulush(y / a / 3) : r.net; }, ulushi = (S, r) => bor(S) && r.net ? maydon(S, r) / r.net : 1; // tashqi yoydagi xona kengayadi, ichkisi torayadi
 
   const xona = (S, r) => bor(S) ? Object.assign({}, r, { net: maydon(S, r) }) : r;
 

@@ -702,18 +702,21 @@ function analyze(M) {
     joinWalls(walls);
     const G = planarGraph(walls);
     G.overlap.forEach(([a, b]) => chk('W2', 'WARN', `${L.name}: ${a} va ${b} devorlari ustma-ust tushgan`, 'model'));
-    const rooms = [], outer = [];
-    G.faces.forEach(f => { const P = f.map(unkey), a = polyArea(P); if (a > 1) rooms.push({ f, P, a }); else if (a < -1) outer.push(P); });
+    const rooms = [], outer = [], tash = [];
+    G.faces.forEach(f => { const P = f.map(unkey), a = polyArea(P); if (a > 1) rooms.push({ f, P, a }); else if (a < -1) tash.push({ f, P, a }); });
+    // xona ichida alohida turgan yopiq devorlar (doira xona, yadro): atrofidagi xona maydoniga kirmaydi, bino konturi ham emas
+    tash.forEach(t => { const R = rooms.filter(r => r.a > -t.a && !r.f.includes(t.f[0]) && inPoly(t.P[0], r.P)).sort((p, q) => p.a - q.a); if (!R.length) { outer.push(t.P); return; } const h = netPoly(t.f, G.edges), T = R[0]; (T.orol = T.orol || []).push(h.poly); (T.orolO = T.orolO || []).push(t.P); T.olin = (T.olin || 0) + Math.abs(polyArea(h.poly)) + h.stubs.reduce((s, z) => s + (z.E ? V.len(V.sub(z.v, z.u)) * (z.E.hi - z.E.lo) : 0), 0); T.olinG = (T.olinG || 0) - t.a; });
+    if (rooms.some(r => r.orol)) { const ich = r => rooms.filter(q => q.a > r.a && !q.f.includes(r.f[0]) && inPoly(r.P[0], q.P)).length, C = new Map(rooms.map(r => [r, ich(r)])); rooms.sort((p, q) => C.get(q) - C.get(p)); } // ichkaridagi xona roʻyxatda oldin turadi: nuqta boʻyicha qidirilganda oʻzi topiladi
     const zones = M.el.filter(e => e.cat === 'zone' && e.level === L.id).map(z => Object.assign({ z }, resolve(M, z.p)));
     const roomData = rooms.map((r, i) => {
       const np = netPoly(r.f, G.edges); let net = np.poly.length ? polyArea(np.poly) : 0; const inv = net <= 0 || net > r.a + 1;
       np.stubs.forEach(st => { if (st.E && np.poly.length) net -= clipLen(st.u, st.v, np.poly) * (st.E.hi - st.E.lo); });
-      let peri = 0; r.P.forEach((p, k) => peri += V.len(V.sub(r.P[(k + 1) % r.P.length], p)));
+      if (r.olin && !inv) net -= r.olin; let peri = 0; r.P.forEach((p, k) => peri += V.len(V.sub(r.P[(k + 1) % r.P.length], p)));
       const cx = r.P.reduce((s, p) => s + p.x, 0) / r.P.length, cy = r.P.reduce((s, p) => s + p.y, 0) / r.P.length;
       const inner = rooms.filter(q => q !== r && Math.abs(q.a) < Math.abs(r.a) && inPoly(q.P[0], r.P)).map(q => q.P), lab = labelPt(r.P, inner, { x: cx, y: cy });
       const zIn = zones.filter(q => inPoly(q, r.P) && !inner.some(H => inPoly(q, H))), z = zIn[zIn.length - 1]; if (zIn.length > 1) chk('Z1', 'INFO', `${L.name}: bir xonada ${zIn.length} ta zona (${zIn.map(q => q.z.id + ' «' + q.z.name + '»').join(', ')}) — oxirgisi olindi; ortiqchasini o‘chiring`, 'model'); // zona nuqtasi ichki xonada (yadro) bo'lsa — o'sha xonaniki
       if (inv) { net = 0; chk('R1', 'WARN', `${L.name}, xona ${i + 1}: devorlar orasida bo‘sh joy qolmagan (juda tor yoki o‘tkir burchak)`, 'model'); }
-      return { n: i + 1, poly: r.P, netPoly: np.poly, gross: +(r.a / 1e6).toFixed(2), net: +(Math.max(0, net) / 1e6).toFixed(2), peri: +(peri / 1000).toFixed(2), cx: lab.x, cy: lab.y, name: z ? z.z.name : '' };
+      return { n: i + 1, poly: r.P, netPoly: np.poly, ...(r.orol ? { orol: r.orol, orolO: r.orolO } : {}), gross: +((r.a - (r.olinG || 0)) / 1e6).toFixed(2), net: +(Math.max(0, net) / 1e6).toFixed(2), peri: +(peri / 1000).toFixed(2), cx: lab.x, cy: lab.y, name: z ? z.z.name : '' };
     });
     const stairs = M.el.filter(e => e.cat === 'stair' && e.level === L.id).map(s => stairGeom(M, s, L));
     const openings = M.el.filter(e => (e.cat === 'window' || e.cat === 'door') && e.level === L.id).map(o => { const T = typeOf(M, o.cat, o.type); let h = walls.find(g => g.w.id === o.host); if (h && h.w.arc) { const hs = walls.find(g => g.w.id === o.host && g.op === o.id); if (!hs) return Object.assign({ o, bad: true, arc: true, arcOut: true }); return { o, T, host: hs, arcHost: true, c: V.add(hs.a, V.mul(hs.u, hs.L / 2)), s0: hs.L / 2 - T.w / 2, s1: hs.L / 2 + T.w / 2 }; }
