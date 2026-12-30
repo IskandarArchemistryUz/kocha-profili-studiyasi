@@ -1,0 +1,1 @@
+export{a as joyTelefon}from"./telefon-CmNOKq8S.js";
