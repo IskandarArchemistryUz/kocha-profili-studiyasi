@@ -80,7 +80,7 @@ export function parseTopoCsv(text: string): TopoRaw {
 }
 
 /** DXF (ASCII): POINT, LWPOLYLINE (38 — balandlik), POLYLINE/VERTEX, LINE, 3DFACE, INSERT, SPLINE, TEXT/MTEXT (otmetka yozuvi) */
-export function parseTopoDxf(text: string): TopoRaw {
+export function parseTopoDxf(text: string, survey = false): TopoRaw {
   const L = text.split(/\r?\n/);
   const pairs: [number, string][] = [];
   for (let i = 0; i + 1 < L.length; i += 2) { const c = parseInt(L[i].trim(), 10); if (Number.isNaN(c)) { i -= 1; continue; } pairs.push([c, L[i + 1]]); }
@@ -89,6 +89,7 @@ export function parseTopoDxf(text: string): TopoRaw {
   for (let i = 0; i < pairs.length - 1; i++) if (pairs[i][0] === 0 && pairs[i][1].trim() === 'SECTION' && pairs[i + 1][0] === 2 && pairs[i + 1][1].trim() === 'ENTITIES') { s = i + 2; break; }
   for (let i = s; i < pairs.length; i++) if (pairs[i][0] === 0 && pairs[i][1].trim() === 'ENDSEC') { e = i; break; }
   const pts: number[] = [], lines: number[][] = [], texts: number[] = [];
+  const zero: number[] = [];
   let poly: { z: number; v: number[]; is3d: boolean } | null = null;
   const flushPoly = () => { if (poly && poly.v.length >= 6) lines.push(poly.v); poly = null; };
   for (let i = s; i < e;) {
@@ -97,8 +98,12 @@ export function parseTopoDxf(text: string): TopoRaw {
     while (j < e && pairs[j][0] !== 0) { g.push(pairs[j]); j++; }
     i = j;
     const f = (c: number, d = 0) => { const p = g.find(x => x[0] === c); return p ? num(p[1]) : d; };
+    if (f(67) === 1) { if (type === 'POLYLINE') flushPoly(); continue; } // varaqdagi ramka, masshtab va yozuvlar
     switch (type) {
-      case 'POINT': case 'INSERT': pts.push(f(10), f(20), f(30)); break;
+      case 'POINT': case 'INSERT':
+        if (survey && type === 'POINT' && f(30, NaN) === 0) zero.push(f(10), f(20), 0);
+        else pts.push(f(10), f(20), f(30));
+        break;
       case 'LINE': lines.push([f(10), f(20), f(30), f(11), f(21), f(31)]); break;
       case '3DFACE': for (const k of [0, 1, 2, 3]) pts.push(f(10 + k), f(20 + k), f(30 + k)); break;
       case 'LWPOLYLINE': {
@@ -130,10 +135,18 @@ export function parseTopoDxf(text: string): TopoRaw {
   const geomZ = nz(pts) + lines.reduce((a, l) => a + nz(l), 0);
   const warn: string[] = [];
   const withPlan = (r: TopoRaw): TopoRaw => { try { const pl = dxfPlan(pairs, r.pts, r.lines); if (pl.length) r.plan = pl; } catch { /* chizma — ixtiyoriy */ } return r; };
-  if (geomZ >= 10) {
+  // DWG: kichik s’yomkada ham haqiqiy Z qiymatlarini o‘lcham yozuvlaridan ustun qo‘yamiz.
+  function elevationLine(l: number[]): boolean {
+    if (nz(l) * 3 === l.length) return true;
+    // Nolni kesib oʻtuvchi 3D chiziq ham balandlik manbasi boʻla oladi.
+    return survey && l.some((v, i) => i % 3 === 2 && v < 0) && l.some((v, i) => i % 3 === 2 && v > 0);
+  }
+  const Ls = lines.filter(elevationLine);
+  const validZ = nz(pts) + Ls.reduce((n, line) => n + line.length / 3, 0);
+  if (survey ? validZ > 0 && validZ + zero.length / 3 >= 3 : geomZ >= 10) {
     // Z = 0 boʻlgan obyektlar (bino konturlari, ramka) — relyef emas
     const P: number[] = []; for (let q = 0; q < pts.length; q += 3) if (pts[q + 2] !== 0) P.push(pts[q], pts[q + 1], pts[q + 2]);
-    const Ls = lines.filter(l => nz(l) * 3 === l.length);
+    if (survey) for (let j = 0; j < zero.length; j++) P.push(zero[j]);
     return withPlan({ format: 'dxf', pts: P, lines: Ls, zFrom: 'geom', order: 'en', warn });
   }
   if (texts.length >= 3) { warn.push('Geometriyada balandlik yoʻq — otmetka yozuvlari (TEXT) ishlatildi: yozuvning qoʻyilish nuqtasi = otmetka nuqtasi.'); return withPlan({ format: 'dxf', pts: texts, lines: [], zFrom: 'text', order: 'en', warn }); }
@@ -198,7 +211,7 @@ export function dxfPlan(pairs: [number, string][], pts: number[], zl: number[][]
       if (t === 'BLOCK') { const n = (g.find(x => x[0] === 2)?.[1] ?? '').trim(); const f = (k: number) => num(g.find(x => x[0] === k)?.[1] ?? '0'); cur = { bx: f(10), by: f(20), ents: [] }; blocks.set(n, cur); }
       else if (t === 'ENDBLK') cur = null;
       else if (cur) cur.ents.push({ t, g });
-    } else if (sec === 'ENTITIES') model.push({ t, g });
+    } else if (sec === 'ENTITIES' && !g.some(([code, value]) => code === 67 && num(value) === 1)) model.push({ t, g });
   }
 
   // chiziqlar (dunyo tizimida), har biri qaysi yuqori darajadagi qoʻyilishdan
@@ -241,10 +254,10 @@ export function dxfPlan(pairs: [number, string][], pts: number[], zl: number[][]
         case 'VERTEX': if (poly) (poly as { v: number[] }).v.push(mir * f(10), f(20)); break;
         case 'SEQEND': flush(); break;
         case 'SPLINE': {
-          // mos nuqtalar (11) boʻlsa — ular, aks holda boshqaruv nuqtalari (10)
+          // DWG da baʼzan faqat ikki uchi mos nuqta (11) sifatida qaytadi. Egri shakl uchun ichki boshqaruv nuqtalarini saqlaymiz.
           const fit: number[] = [], ctl: number[] = []; let x: number | null = null, xf: number | null = null;
           for (const [c, val] of g) { if (c === 10) x = num(val); else if (c === 20 && x != null) { ctl.push(x, num(val)); x = null; } else if (c === 11) xf = num(val); else if (c === 21 && xf != null) { fit.push(xf, num(val)); xf = null; } }
-          push(L, fit.length >= 4 ? fit : ctl); break;
+          push(L, fit.length >= 6 || ctl.length < 4 ? fit : ctl); break;
         }
         case 'CIRCLE': case 'ARC': {
           const cx = mir * f(10), cy = f(20), r = f(40); if (!(r > 0)) break;
@@ -442,29 +455,49 @@ export function cleanTopo(t: unknown): TopoMeta | null {
 
 /**
  * Siljish (metr: sharq, shimol) va burilish (gradus, soat millariga teskari) — s'yomka bbox markazi atrofida.
- * Masshtab yoʻq: geodezik s'yomka metrda, faqat joyi va burchagi nomaʼlum.
+ * Masshtab ixtiyoriy (asl qiymat 1). Faqat markazga nisbatan X va Y ga taʼsir qiladi. Z va siljish metrda qoladi.
  */
-export interface TopoFit { dx: number; dy: number; rot: number; how: 'qol' | 'nuqta' | 'shahar'; err?: number }
+export const MIN_XY_SCALE = 0.01, MAX_XY_SCALE = 100;
+export interface TopoFit { dx: number; dy: number; rot: number; scale?: number; how: 'qol' | 'nuqta' | 'shahar'; err?: number }
 export function cleanFit(f: unknown): TopoFit | null {
   const o = f as Partial<TopoFit> | null;
   if (!o || typeof o !== 'object') return null;
   const ok = (v: unknown, m: number) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= m;
   if (!ok(o.dx, 50_000) || !ok(o.dy, 50_000) || !ok(o.rot, 360)) return null;
+  if (o.scale != null && (!ok(o.scale, MAX_XY_SCALE) || o.scale < MIN_XY_SCALE)) return null;
   const how = o.how === 'nuqta' || o.how === 'shahar' ? o.how : 'qol';
   const r = (v: number, k: number) => Math.round(v * k) / k;
-  return { dx: r(o.dx!, 1000), dy: r(o.dy!, 1000), rot: r(o.rot!, 1e5), how, ...(ok(o.err, 1e4) ? { err: r(o.err!, 1000) } : {}) };
+  const scale = r(o.scale ?? 1, 1e8);
+  return { ...(scale === 1 ? {} : { scale }), dx: r(o.dx!, 1000), dy: r(o.dy!, 1000), rot: r(o.rot!, 1e5), how, ...(ok(o.err, 1e4) ? { err: r(o.err!, 1000) } : {}) };
 }
 export const topoCenter = (bb: TopoMeta['bbox']): LngLat => [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2];
 /** Bitta nuqtani joylash: asl (fit siz) WGS84 → joylangan WGS84 */
-export function fitPoint(p: LngLat, c: LngLat, f: Pick<TopoFit, 'dx' | 'dy' | 'rot'>): LngLat {
-  const kx = latK(c[1]), a = f.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
+export function fitPoint(p: LngLat, c: LngLat, f: Pick<TopoFit, 'dx' | 'dy' | 'rot' | 'scale'>): LngLat {
+  const kx = latK(c[1]), a = f.rot * Math.PI / 180, k = f.scale ?? 1, cs = Math.cos(a) * k, sn = Math.sin(a) * k;
   const x = (p[0] - c[0]) * kx, y = (p[1] - c[1]) * KY;
   return [c[0] + (x * cs - y * sn + f.dx) / kx, c[1] + (x * sn + y * cs + f.dy) / KY];
 }
+/** Tutqichni dastlabki diagonalga proyeksiyalaymiz. Chizma burilgan boʻlsa ham tayanch siljimaydi. */
+export function cornerScale(start: LngLat, pivot: LngLat, cursor: LngLat, lat: number, initial: number): number {
+  const kx = latK(lat), x = (start[0] - pivot[0]) * kx, y = (start[1] - pivot[1]) * KY;
+  const d = x * x + y * y;
+  if (d < 1e-12) return initial;
+  const t = ((cursor[0] - pivot[0]) * kx * x + (cursor[1] - pivot[1]) * KY * y) / d;
+  return Math.max(MIN_XY_SCALE, Math.min(MAX_XY_SCALE, initial * t));
+}
+
+/** Tayanch — chizmadagi asl burchak. Xaritadagi shu joy oʻzgarmasligi uchun siljish ham yangilanadi. */
+export function scaleAt(f: TopoFit, center: LngLat, pivot: LngLat, scale: number): TopoFit {
+  if (!Number.isFinite(scale) || scale < MIN_XY_SCALE || scale > MAX_XY_SCALE) return f;
+  const a = fitPoint(pivot, center, f);
+  const b = fitPoint(pivot, center, { ...f, scale });
+  return { dx: f.dx + (a[0] - b[0]) * latK(center[1]), dy: f.dy + (a[1] - b[1]) * KY, rot: f.rot, scale, how: 'qol' };
+}
+
 /** Hamma nuqtalar ([lng, lat, z] ketma-ket); fit yoʻq yoki nol — oʻsha massiv */
 export function fitXyz(xyz: ArrayLike<number>, bb: TopoMeta['bbox'], f?: TopoFit | null): ArrayLike<number> {
-  if (!f || (!f.dx && !f.dy && !f.rot)) return xyz;
-  const c = topoCenter(bb), kx = latK(c[1]), a = f.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), o = new Float64Array(xyz.length);
+  if (!f || (!f.dx && !f.dy && !f.rot && (f.scale ?? 1) === 1)) return xyz;
+  const c = topoCenter(bb), kx = latK(c[1]), a = f.rot * Math.PI / 180, k = f.scale ?? 1, cs = Math.cos(a) * k, sn = Math.sin(a) * k, o = new Float64Array(xyz.length);
   for (let q = 0; q + 2 < xyz.length; q += 3) {
     const x = (xyz[q] - c[0]) * kx, y = (xyz[q + 1] - c[1]) * KY;
     o[q] = c[0] + (x * cs - y * sn + f.dx) / kx; o[q + 1] = c[1] + (x * sn + y * cs + f.dy) / KY; o[q + 2] = xyz[q + 2];
@@ -472,12 +505,12 @@ export function fitXyz(xyz: ArrayLike<number>, bb: TopoMeta['bbox'], f?: TopoFit
   return o;
 }
 /**
- * Tayanch nuqtalar: [s'yomkadagi nuqta (asl, fit siz), xaritadagi nuqta] juftlari (≥ 2) → siljish + burilish (eng kichik kvadratlar, masshtabsiz)
+ * Tayanch nuqtalar: [s'yomkadagi nuqta (asl, fit siz), xaritadagi nuqta] juftlari (≥ 2) → siljish + burilish (eng kichik kvadratlar, tanlangan masshtab saqlanadi)
  * va xato (har juft qoldigʻining oʻrtacha kvadrati, m). 1 juft — faqat siljish.
  */
-export function fitFromPairs(pairs: [LngLat, LngLat][], bb: TopoMeta['bbox']): TopoFit & { res: number[] } {
+export function fitFromPairs(pairs: [LngLat, LngLat][], bb: TopoMeta['bbox'], scale = 1): TopoFit & { res: number[] } {
   const c = topoCenter(bb), kx = latK(c[1]);
-  const P = pairs.map(([a]) => [(a[0] - c[0]) * kx, (a[1] - c[1]) * KY]), Q = pairs.map(([, b]) => [(b[0] - c[0]) * kx, (b[1] - c[1]) * KY]);
+  const P = pairs.map(([a]) => [(a[0] - c[0]) * kx * scale, (a[1] - c[1]) * KY * scale]), Q = pairs.map(([, b]) => [(b[0] - c[0]) * kx, (b[1] - c[1]) * KY]);
   const n = P.length; if (!n) return { dx: 0, dy: 0, rot: 0, how: 'nuqta', res: [] };
   const mp = [P.reduce((s, p) => s + p[0], 0) / n, P.reduce((s, p) => s + p[1], 0) / n], mq = [Q.reduce((s, p) => s + p[0], 0) / n, Q.reduce((s, p) => s + p[1], 0) / n];
   let sxx = 0, sxy = 0;
@@ -488,7 +521,7 @@ export function fitFromPairs(pairs: [LngLat, LngLat][], bb: TopoMeta['bbox']): T
   const res = P.map((p, k) => Math.hypot(p[0] * cs - p[1] * sn + dx - Q[k][0], p[0] * sn + p[1] * cs + dy - Q[k][1]));
   // 11.12 (haqiqiy sinov): «oʻrtacha xato» — juftlar qoldigʻining oʻrta kvadratik qiymati (n − 2 ga boʻlish 3 juftda yigʻindini berardi)
   const err = n > 2 ? Math.sqrt(res.reduce((s, r) => s + r * r, 0) / n) : 0;
-  return { dx, dy, rot: a * 180 / Math.PI, how: 'nuqta', err, res };
+  return { dx, dy, rot: a * 180 / Math.PI, ...(scale === 1 ? {} : { scale }), how: 'nuqta', err, res };
 }
 
 /**
@@ -499,7 +532,7 @@ export function fitFromPairs(pairs: [LngLat, LngLat][], bb: TopoMeta['bbox']): T
 export interface CityFit { e: number; n: number; lng: number; lat: number; rot: number; at: string; name?: string }
 /** Joylangan s'yomkadan bogʻlanish (mahalliy tizim va fit boʻlsa) */
 export function cityFitOf(t: TopoMeta): CityFit | null {
-  if (t.crs !== 'mahalliy' || !t.loc || !t.fit) return null;
+  if (t.crs !== 'mahalliy' || !t.loc || !t.fit || (t.fit.scale ?? 1) !== 1) return null;
   const c = fitPoint(topoCenter(t.bbox), topoCenter(t.bbox), t.fit);
   return { e: t.loc.e, n: t.loc.n, lng: c[0], lat: c[1], rot: t.fit.rot, at: new Date().toISOString().slice(0, 10) };
 }

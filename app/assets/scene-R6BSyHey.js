@@ -1,0 +1,1 @@
+export{a as Scene3D}from"./scene-Bpv40jh8.js";

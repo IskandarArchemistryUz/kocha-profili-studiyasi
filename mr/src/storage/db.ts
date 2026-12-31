@@ -102,6 +102,14 @@ export function importJSONWithLayers(text: string, newId: () => string): { proje
   let layers: Record<string, unknown[]> = {};
   try { const j = JSON.parse(text); if (j.layers && typeof j.layers === 'object') layers = j.layers; } catch { /* importJSON allaqachon tekshirdi */ }
   const ids = new Set((project.userLayers ?? []).map(l => l.id));
+  // Toposyomka userLayers ga kirmaydi. Faqat shu loyiha tavsifidagi XYZ va reja chiziqlarini olamiz.
+  if (project.topo) {
+    const rows = layers[project.topo.id];
+    const item = Array.isArray(rows) && rows.length === 1 ? rows[0] as { xyz?: unknown; plan?: unknown } | null : null;
+    const coords = (v: unknown, size: number) => Array.isArray(v) && v.length >= size && v.length % size === 0 && v.every(Number.isFinite);
+    if (item && coords(item.xyz, 3) && (item.plan == null || (Array.isArray(item.plan) &&
+      item.plan.every((p: { l?: unknown; v?: unknown }) => typeof p?.l === 'string' && coords(p.v, 2))))) ids.add(project.topo.id);
+  }
   return { project, layers: Object.fromEntries(Object.entries(layers).filter(([k, v]) => ids.has(k) && Array.isArray(v))) };
 }
 

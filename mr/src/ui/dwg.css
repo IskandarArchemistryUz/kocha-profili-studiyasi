@@ -1,0 +1,12 @@
+:is(#dwg-panel,#dwg-transfer){width:min(440px,94vw);max-height:92dvh;overflow:auto;margin:auto;padding:22px;border:1px solid var(--hairline);border-radius:18px;background:var(--surface);color:var(--ink);font:inherit;box-shadow:var(--sh-float)}
+:is(#dwg-panel,#dwg-transfer)::backdrop{background:#1115}
+:is(#dwg-panel,#dwg-transfer) h2{margin:0;font-size:21px;font-weight:600}
+:is(#dwg-panel,#dwg-transfer) .dwg-name{overflow-wrap:anywhere;color:var(--muted);margin:4px 0 8px}
+:is(#dwg-panel,#dwg-transfer) .dwg-metrics{padding:12px;border-radius:10px;white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.65;background:var(--fill)}
+:is(#dwg-panel,#dwg-transfer) .dwg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:12px;margin:16px 0}
+:is(#dwg-panel,#dwg-transfer) select{display:block;margin-top:6px;width:100%;height:36px}
+:is(#dwg-panel,#dwg-transfer) .note{margin-top:12px}
+:is(#dwg-panel,#dwg-transfer) .dwg-check,:is(#dwg-panel,#dwg-transfer) .dwg-actions{display:flex;align-items:center;gap:8px;margin-top:12px}
+:is(#dwg-panel,#dwg-transfer) .dwg-actions{justify-content:flex-end;margin-top:20px}
+#dwg-transfer .dwg-explain{font-size:14px;line-height:1.5;margin:14px 0}
+#dwg-transfer .dwg-actions{flex-wrap:wrap}

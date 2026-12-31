@@ -8,7 +8,8 @@
  * Hisob — core/topo.ts (fitPoint, fitFromPairs, cityFitOf, fitFromCity).
  */
 import type { LngLat } from '../core/doc';
-import { fitPoint, fitFromPairs, topoCenter, type TopoMeta, type TopoFit, type CityFit, type PlanLine } from '../core/topo';
+import { scalePanel } from './toposcale';
+import { scaleAt, cornerScale, fitPoint, fitFromPairs, topoCenter, type TopoMeta, type TopoFit, type CityFit, type PlanLine } from '../core/topo';
 import { worldStyle, basePrefs } from '../context/mapstyle';
 import { initEsriKey } from '../context/esrikey';
 import { h, svgIcon, IC, fmt } from './dom';
@@ -45,9 +46,7 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
   document.getElementById('topoFitWin')?.remove();
   const t = o.meta, bb = t.bbox, c0 = topoCenter(bb), kx = latK(c0[1]);
   let fit: TopoFit = t.fit ? { ...t.fit } : { dx: 0, dy: 0, rot: 0, how: 'qol' };
-  // 11.12 (sinov, haqiqiy sputnik): faqat sudrash yoʻl boʻylab noaniq qoladi — mahalliy tizimda 2 nuqtadan boshlanadi
-  // chizma chiziqlari boʻlsa — avval sudrab taxminan qoʻyiladi (yoʻl/bino koʻrinadi), keyin 2 nuqta bilan aniqlanadi
-  let mode: 'sudrash' | 'nuqta' = t.crs === 'mahalliy' && !t.fit && !o.plan?.length ? 'nuqta' : 'sudrash';
+  let mode: 'sudrash' | 'nuqta' = 'sudrash';
   let pairs: Pair[] = [];
   /** qoʻlda oʻzgartirish — 2 nuqta xatosi endi tegishli emas */
   const man = (p: Partial<TopoFit>): TopoFit => { const { err: _e, ...f } = { ...fit, ...p, how: 'qol' as const }; return f; };
@@ -107,11 +106,24 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
   const pairGeo = () => ({ type: 'FeatureCollection', features: pairs.filter(p => p.dst).map(p => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [F(p.src), p.dst!] } })) });
 
   /* ---------- panel ---------- */
+  let unlocked = false, pivot = -1;
+  let syncScale: ReturnType<typeof scalePanel>['sync'];
+  const syncValues = () => syncScale(fit.scale ?? 1, (bb[2] - bb[0]) * kx, halfH * 2);
+  const rescale = (k: number) => {
+    if (!unlocked || mode !== 'sudrash') return;
+    fit = scaleAt(fit, c0, corners[pivot] ?? c0, k);
+    pairs = []; res = [];
+    mCenter.setLngLat(center());
+    syncValues(); update(true);
+  };
   function drawSide(): void {
+    const controls = scalePanel(mode === 'sudrash', unlocked, on => { unlocked = on; pivot = -1; update(); }, rescale);
+    syncScale = controls.sync;
+    syncValues();
     const seg = h('div', { class: 'tf-seg', role: 'radiogroup', 'aria-label': tr('Usul') },
-      ...(['sudrash', 'nuqta'] as const).map(m => h('button', { type: 'button', role: 'radio', id: `tfMode-${m}`, 'aria-checked': mode === m, onclick: () => { mode = m; drawSide(); syncMarkers(); } }, m === 'sudrash' ? tr('Sudrash va burish') : tr('2 nuqta (aniq)'))));
+      ...(['sudrash', 'nuqta'] as const).map(m => h('button', { type: 'button', role: 'radio', id: `tfMode-${m}`, 'aria-checked': mode === m, onclick: () => { mode = m; pivot = -1; drawSide(); syncMarkers(); } }, m === 'sudrash' ? tr('Qoʻlda') : tr('Tayanch nuqtalar'))));
     const hint = mode === 'sudrash'
-      ? tr('Oq doirani sudrab s\'yomkani suring, aylana tutqich bilan buring. Nuqtalar yoʻl chetlari, bino burchaklari va ariqlar ustiga tushsin.')
+      ? tr('Oq doira bilan suring, koʻk tutqich bilan buring.')
       : tr('Avval s\'yomkadagi aniq nuqtani bosing (bino burchagi, yoʻl kesishmasi, reper), keyin sputnikdagi oʻsha joyni. 2–3 juft yetarli; har biri xatosi bilan koʻrinadi.');
     const rotIn = h('input', { type: 'number', id: 'tfRot', step: '0.1', value: fmt(fit.rot, 2).replace(',', '.').replace(/\s/g, ''), class: 'tf-num',
       onchange: (e: Event) => { const v = parseFloat((e.target as HTMLInputElement).value.replace(',', '.')); if (Number.isFinite(v)) { fit = man({ rot: Math.max(-180, Math.min(180, v)) }); pairs = []; res = []; update(); } } }) as HTMLInputElement;
@@ -123,7 +135,7 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
     const err = fit.how === 'nuqta' && fit.err != null ? h('div', { class: 'tf-err' + (fit.err > 1 ? ' warn' : ''), id: 'tfErr' }, tf('Oʻrtacha xato ±${e} m', { e: fmt(fit.err, 2) })) : null;
     side.replaceChildren(...([
       seg, h('p', { class: 'tf-hint' }, hint),
-      mode === 'nuqta' ? list : null,
+      mode === 'nuqta' ? list : null, controls.panel,
       h('div', { class: 'tf-grp', id: 'tfShow' }, h('div', { class: 'tf-grp-h' }, tr('Xaritada')),
         ...([['pts', tr('S\'yomka nuqtalari'), '#f5f06a'], ['road', tr('OSM yoʻllari'), '#c58bff'], ['bld', tr('OSM binolari'), '#ffd84d']] as const).map(([k, name, col]) => h('label', { class: 'tf-grp-i' },
           h('input', { type: 'checkbox', id: `tfShow-${k}`, checked: vis[k], onchange: (e: Event) => { vis[k] = (e.target as HTMLInputElement).checked; applyVis(); } }),
@@ -140,12 +152,12 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
           h('button', { type: 'button', class: 'ib sm', title: tr('Gʻarbga 1 m'), onclick: () => nudge(-1, 0) }, '←'), h('button', { type: 'button', class: 'ib sm', title: tr('Shimolga 1 m'), onclick: () => nudge(0, 1) }, '↑'),
           h('button', { type: 'button', class: 'ib sm', title: tr('Janubga 1 m'), onclick: () => nudge(0, -1) }, '↓'), h('button', { type: 'button', class: 'ib sm', title: tr('Sharqqa 1 m'), onclick: () => nudge(1, 0) }, '→')) : null] as (HTMLElement | null)[]).filter((x): x is HTMLElement => !!x)),
       err,
-      h('button', { type: 'button', class: 'btn btn-sm tf-reset', id: 'tfReset', onclick: () => { fit = { dx: 0, dy: 0, rot: 0, how: 'qol' }; pairs = []; res = []; update(); } }, tr('Boshlangʻich joy')),
+      h('button', { type: 'button', class: 'btn btn-sm tf-reset', id: 'tfReset', onclick: () => { unlocked = false; pivot = -1; fit = { dx: 0, dy: 0, rot: 0, how: 'qol' }; pairs = []; res = []; update(); viewAll(); } }, tr('Boshlangʻich joy')),
       h('div', { class: 'tf-foot' },
         h('span', { class: 'spacer' }),
         h('button', { type: 'button', class: 'btn btn-sm', onclick: () => cancel() }, tr('Bekor qilish')),
-        h('button', { type: 'button', class: 'btn btn-sm btn-primary', id: 'tfSave', onclick: () => { close(); o.onDone(fit.dx || fit.dy || fit.rot ? fit : null); } }, tr('Saqlash'))),
-      t.crs === 'mahalliy' ? h('p', { class: 'tf-note' }, tr('Saqlanganda shu mahalliy tizim brauzerda eslab qolinadi: shu shahardagi keyingi s\'yomkalar oʻzi joyiga tushadi.')) : null] as (HTMLElement | null)[]).filter((x): x is HTMLElement => !!x));
+        h('button', { type: 'button', class: 'btn btn-sm btn-primary', id: 'tfSave', onclick: () => { close(); o.onDone(fit.dx || fit.dy || fit.rot || (fit.scale ?? 1) !== 1 ? fit : null); } }, tr('Saqlash'))),
+      t.crs === 'mahalliy' && !unlocked && (fit.scale ?? 1) === 1 ? h('p', { class: 'tf-note' }, tr('Saqlanganda shu mahalliy tizim brauzerda eslab qolinadi: shu shahardagi keyingi s\'yomkalar oʻzi joyiga tushadi.')) : null] as (HTMLElement | null)[]).filter((x): x is HTMLElement => !!x));
   }
 
   /* ---------- xarita ---------- */
@@ -159,12 +171,40 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
   const ss = (style as unknown as { sources: Record<string, { maxzoom?: number; type?: string }> }).sources; for (const k in ss) if (ss[k].type === 'raster') ss[k].maxzoom = 17;
   style.layers.push({ id: 'tf-road', type: 'line', source: 'kb', 'source-layer': 'transportation', minzoom: 13, filter: ['!in', 'class', 'rail', 'transit', 'path'] as never, layout: { 'line-cap': 'round' }, paint: { 'line-color': '#c58bff', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 19, 2.2], 'line-opacity': .85 } });
   style.layers.push({ id: 'tf-bld', type: 'line', source: 'kb', 'source-layer': 'building', minzoom: 14, paint: { 'line-color': '#ffd84d', 'line-width': 1, 'line-opacity': .8 } });
-  map = new ml.Map({ container: mapBox, style: style as never, bounds: [[bb[0], bb[1]], [bb[2], bb[3]]], fitBoundsOptions: { padding: 60 }, maxZoom: 20, attributionControl: { compact: true } as never, dragRotate: false, pitchWithRotate: false, touchPitch: false });
+  map = new ml.Map({ container: mapBox, style: style as never, bounds: corners.map(F).reduce((b, p) => b.extend(p), new ml.LngLatBounds()), fitBoundsOptions: { padding: Math.min(100, mapBox.clientHeight * .15, mapBox.clientWidth * .15) }, maxZoom: 20, attributionControl: { compact: true } as never, dragRotate: false, pitchWithRotate: false, touchPitch: false });
   map.touchZoomRotate.disableRotation();
   map.addControl(new ml.NavigationControl({ showCompass: false }), 'bottom-right');
   const mm = map;
   const mCenter = new ml.Marker({ element: h('div', { class: 'tf-h tf-hc', title: tr('Sudrab suring') }), draggable: true }).setLngLat(center() as [number, number]);
   const mRot = new ml.Marker({ element: h('div', { class: 'tf-h tf-hr', title: tr('Sudrab buring') }, '⟲'), draggable: true }).setLngLat(rotHandle() as [number, number]);
+  function viewAll() {
+    const bounds = corners.map(F).reduce((b, p) => b.extend(p), new ml.LngLatBounds());
+    mm.fitBounds(bounds, { padding: Math.min(100, mapBox.clientHeight * .15, mapBox.clientWidth * .15), duration: 250 });
+  }
+  mapBox.append(h('button', { type: 'button', id: 'tfAll', class: 'btn btn-sm', onclick: viewAll }, tr('Chizmani toʻliq koʻrish')));
+  const grips = corners.map((corner, i) => {
+    const grip = new ml.Marker({ element: h('div', { class: 'tf-h tf-grip g' + i, title: tr('Masshtabni oʻzgartirish') }), draggable: true });
+    let start: LngLat, anchor: LngLat, initial: number;
+    grip.on('dragstart', () => {
+      pivot = (i + 2) % 4;
+      start = F(corner); anchor = F(corners[pivot]); initial = fit.scale ?? 1;
+    });
+    grip.on('drag', () => {
+      const p = grip.getLngLat();
+      rescale(cornerScale(start, anchor, [p.lng, p.lat], c0[1], initial));
+    });
+    grip.on('dragend', () => update());
+    return grip;
+  });
+  function syncGrips() {
+    grips.forEach((grip, i) => {
+      const el = grip.getElement();
+      if (!unlocked || mode !== 'sudrash') { if (el.isConnected) grip.remove(); return; }
+      el.classList.toggle('pin', pivot === i);
+      grip.setLngLat(F(corners[i]));
+      if (!el.isConnected) grip.addTo(mm);
+    });
+  }
   let pMarks: import('maplibre-gl').Marker[] = [];
   mCenter.on('drag', () => { const p = mCenter.getLngLat(); fit = man({ dx: (p.lng - c0[0]) * kx, dy: (p.lat - c0[1]) * KY }); pairs = []; res = []; update(true); });
   mRot.on('drag', () => { const p = mRot.getLngLat(), c = center(), kc = latK(c[1]); const a = Math.atan2(-(p.lng - c[0]) * kc, (p.lat - c[1]) * KY) * 180 / Math.PI; fit = man({ rot: Math.round(a * 100) / 100 }); pairs = []; res = []; update(true); });
@@ -174,6 +214,7 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
   function syncMarkers(): void {
     const drag = mode === 'sudrash';
     if (drag) { mCenter.setLngLat(center() as [number, number]).addTo(mm); mRot.setLngLat(rotHandle() as [number, number]).addTo(mm); } else { mCenter.remove(); mRot.remove(); }
+    syncGrips();
     pMarks.forEach(m => m.remove()); pMarks = [];
     if (mode === 'nuqta') pairs.forEach((p, i) => {
       pMarks.push(new ml.Marker({ element: h('div', { class: 'tf-pm s' }, String(i + 1)) }).setLngLat(F(p.src) as [number, number]).addTo(mm));
@@ -195,12 +236,12 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
     (mm.getSource('tf-pair') as import('maplibre-gl').GeoJSONSource).setData(pairGeo() as never);
     if (plan.length) (mm.getSource('tf-plan') as import('maplibre-gl').GeoJSONSource | undefined)?.setData(planGeo() as never);
     if (!dragging) { syncMarkers(); drawSide(); }
-    else { const s = side.querySelector('#tfShift'); if (s) s.textContent = tf('${d} m', { d: fmt(Math.hypot(fit.dx, fit.dy), 1) }); const r = side.querySelector<HTMLInputElement>('#tfRot'); if (r) r.value = String(Math.round(fit.rot * 100) / 100); if (mode === 'sudrash') mRot.setLngLat(rotHandle() as [number, number]); }
+    else { syncValues(); syncGrips(); const s = side.querySelector('#tfShift'); if (s) s.textContent = tf('${d} m', { d: fmt(Math.hypot(fit.dx, fit.dy), 1) }); const r = side.querySelector<HTMLInputElement>('#tfRot'); if (r) r.value = String(Math.round(fit.rot * 100) / 100); if (mode === 'sudrash') mRot.setLngLat(rotHandle() as [number, number]); }
   }
   /** juftlardan hisob: ≥ 2 — siljish + burilish; 1 — faqat siljish (burilish oʻzgarmaydi) */
   function solve(): void {
     const ok = pairs.filter(p => p.dst) as { src: LngLat; dst: LngLat }[];
-    if (ok.length >= 2) { const r = fitFromPairs(ok.map(p => [p.src, p.dst]), bb); res = r.res; fit = { dx: r.dx, dy: r.dy, rot: r.rot, how: 'nuqta', ...(ok.length > 2 ? { err: r.err } : {}) }; }
+    if (ok.length >= 2) { const r = fitFromPairs(ok.map(p => [p.src, p.dst]), bb, fit.scale); res = r.res; fit = { scale: r.scale, dx: r.dx, dy: r.dy, rot: r.rot, how: 'nuqta', ...(ok.length > 2 ? { err: r.err } : {}) }; }
     else if (ok.length === 1) { const p = ok[0], q = F(p.src), kc = latK(q[1]); fit = { ...fit, dx: fit.dx + (p.dst[0] - q[0]) * kc, dy: fit.dy + (p.dst[1] - q[1]) * KY, how: 'nuqta' }; delete fit.err; res = [0]; }
     else res = [];
     update();
