@@ -1,1 +1,0 @@
-export{y as landscape}from"./landscape-C5Faczu4.js";

@@ -23,6 +23,7 @@ import { Scene3D, STYLES2, STYLE_DEFAULT, STYLE_V, startStyle, FRAMES, LENSES, t
 import { autosave, exportJSON, cachePut, cacheGet, putProject, getLayerData, putLayerData, deleteLayerData, type AutoSaver } from '../storage/db';
 import { parseTopo, planTopo, mergeTopo, fitXyz, fitFromCity, cityFitOf, topoCrsLabel, TOPO_ACCEPT, type TopoMeta, type TopoRaw, type PlanLine } from '../core/topo';
 import { openTopoFit, cityMem, rememberCity } from './topofit';
+import { dwgReady, localDwg } from './dwgService';
 import { applyPads, padGround, padBalanceZ, PAD_SLOPES, type Pad } from '../core/pads';
 import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, otishShu } from './otish';
@@ -467,6 +468,12 @@ export class Editor {
     this.consumeJoySite();   // 05.12 (sinov 11): Joyshunosda chizilgan uchastka
     // Faylni joylashtirish uchun tarmoqdan atrof kelishini kutmaymiz.
     if (doc.topo) void this.syncTopo();
+    void dwgReady().then(enabled => {
+      if (!enabled || this.tugadi) return;
+      this.dwgEnabled = true;
+      // Butun panelni yangilash joy qidiruviga yozilayotgan matnni yoʻqotishi mumkin.
+      this.root.querySelector('#topoBox, #topoWaiting')?.replaceWith(this.topoBlock());
+    });
     void this.ensureContext();   // yuklanmagan boʻlsa — fon xaritasi
     { const t = window.setTimeout(() => void this.qutiYukla().then(() => this.ishoraKor()).catch(() => { this.qutiK = null; }), 4000); this.off.push(() => clearTimeout(t)); }   // obyekt oynasi kodi boʻsh vaqtda yuklanadi: birinchi bosib turishda kutilmasin
     void this.restoreInsol();   // 05.12 (qayta sinov N8): oxirgi insolyatsiya natijasi — sahifa yangilansa yoʻqolmaydi
@@ -2243,7 +2250,7 @@ export class Editor {
   private topoData: { id: string; xyz: number[]; plan?: PlanLine[] } | null = null;
   private topoMemo: { raw: ContextBundle; id: string; fk: string; v: ContextBundle } | null = null;
   private topoBusy = '';
-  private readonly dwgEnabled = import.meta.env.VITE_DWG === '1';
+  private dwgEnabled = false;
   /** Atrof + s'yomka: relyef toʻri s'yomka bilan almashtiriladi (eslab qolinadi) */
   private withTopo(raw: ContextBundle): ContextBundle { return this.withPads(this.withTopo0(raw)); }
   /** 09.12: relyef tahriri — maydonchalar s'yomka/plitka relyefi ustidan qo'llanadi (core/pads.ts) */
@@ -2296,7 +2303,11 @@ export class Editor {
       this.topoBusy = tr(dwg ? 'DWG oʻqilmoqda…' : 'Toposyomka oʻqilmoqda…'); this.renderPanel();
       try {
         const current = () => !this.tugadi && this.store.doc === doc;
-        const raw = !(input instanceof File) ? input : import.meta.env.VITE_DWG === '1' && dwg
+        if (dwg && input instanceof File && !localDwg) {
+          if (!currentUser() && !await checkAuth() && !await loginDialog(tr('Davom etish uchun kiring.'))) return;
+          if (!current()) return;
+        }
+        const raw = !(input instanceof File) ? input : dwg
           ? await (await import('./dwg')).openDwg(input, current)
           : parseTopo(name, await input.text());
         if (!raw || !current()) return;
@@ -3057,7 +3068,7 @@ export class Editor {
     } else if (this.dwgEnabled || doc.topo) {
       // Koordinatasi nomaʼlum chizmani atrof yuklanishidan oldin ham joylashtirish mumkin.
       body.append(this.topoBlock());
-    }
+    } else body.append(h('div', { id: 'topoWaiting', hidden: true }));
     { const U = doc.userLayers ?? [];
       more.append(h('div', { class: 'glabel' }, h('span', {}, tr('Oʻz maʼlumotlarim')), h('span', {}, U.length ? tf('${n} ta qatlam', { n: U.length }) : '')),
         h('button', { class: 'btn btn-sm', id: 'ulOpen', onclick: () => { const b = this.root.querySelector<HTMLElement>('#layPop'); if (this.pop?.dataset.for !== 'layPop') b?.click(); if (!U.length) this.ul.pick(); } }, tr(U.length ? 'Qatlamlarni boshqarish' : 'Fayldan qatlam qoʻshish (GeoJSON)')),

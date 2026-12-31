@@ -1,5 +1,5 @@
 import type { TopoRaw } from '../core/topo';
-import { API_BASE } from '../account/config';
+import { dwgUrl, localDwg } from './dwgService';
 import { DWG_LIMIT, DXF_LIMIT, dwgVersion, dwgMeters, type DwgSurvey } from '../core/dwg';
 import { h, fmt } from './dom';
 import { tr, tf } from '../i18n';
@@ -11,11 +11,9 @@ const expired = 'DWG faylini oʻqish vaqti tugadi.';
 
 async function convert(file: File, version: string, signal: AbortSignal): Promise<DwgSurvey> {
   // Sinov chizmalari hech qachon jonli API ga ketmaydi. Foydalanuvchi sozlamasidan manzil olmaymiz.
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  if (!local && !['https://archemistry.uz', 'https://www.archemistry.uz'].includes(location.origin)) throw Error(offline);
-  const url = (local ? location.origin : API_BASE) + '/dwg/convert';
-  const res = await fetch(url, {
-    method: 'POST', credentials: local ? 'omit' : 'include', redirect: 'error', cache: 'no-store',
+  if (!dwgUrl) throw Error(offline);
+  const res = await fetch(dwgUrl, {
+    method: 'POST', credentials: localDwg ? 'omit' : 'include', redirect: 'error', cache: 'no-store',
     headers: { 'Content-Type': 'application/octet-stream' }, body: file, signal, referrerPolicy: 'strict-origin',
   }).catch(() => { throw Error(offline); });
   if (res.status === 401) throw Error('Davom etish uchun kiring.');
