@@ -37,6 +37,7 @@ Fayllar claude.ai «Archemistry Lab» loyihasidagi `claude/yershunos-src/` dan o
 | `hand_uzb.py` | Butun respublika HAND (dem10 ~118 m), soy boʻyi zonasi | `hand_zona.tif` |
 | `hand_birlik.py` | Soy boʻyi zonasi × aholi × qurilish | `hand_birlik.json` → `sb` |
 | `birlik.py` | Hammasini sahifa uchun soddalashtirilgan GeoJSON ga yigʻadi | `uzb_birliklar.geojson` |
+| `chegaralar.py` | `birlik.py` va `aloqa/mahalla_geo.py` dan **keyin**: birliklarni toza qoplamaga keltiradi (mapshaper `-clean`), viloyat va davlat chegarasini shulardan dissolve qiladi, mahallani oʻz birligi bilan kesadi — chiziqlar bir-biridan chiqmaydi | `uzb_birliklar.geojson` (geometriya), `viloyatlar.geojson` (+ davlat, `d: 1`), `mahalla_osm.geojson` |
 
 ## `uzb_birliklar.geojson` — maydonlar lugʻati
 Yuqori daraja: `vil` — viloyat va respublika rasmiy qatorlari (ming kishi, 2010–2026, 17 qiymat); `ij` — respublika zaiflik qiymatlari. Har feature (197 birlik) `properties`:
