@@ -43,7 +43,8 @@ if (!renderOn) console.warn('render: FAL_KEY yoki R2_* berilmagan — render oʻ
 const geoip = env.GEOIP === '0' ? null : makeGeoIp({ dir: env.GEOIP_DIR || fileURLToPath(new URL('../geoip', import.meta.url)) });
 if (geoip) { void geoip.refresh(); setInterval(() => void geoip.refresh(), 24 * 3600e3).unref(); }
 const app = await buildApp({
-  dwgDir: env.DWG_READER_DIR || null,
+  dwgDir: env.DWG_READER_DIR === '0' ? null :
+    env.DWG_READER_DIR || fileURLToPath(new URL('../node_modules/@mlightcad/libredwg-web/', import.meta.url)),
   db,
   pepper: need('OTP_PEPPER'),
   secret: need('TICKET_SECRET'),

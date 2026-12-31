@@ -23,12 +23,32 @@ function setup(options = {}) {
   });
   app.post('/other', async () => 'other');
   const upload = (payload = raw, headers = {}, url = '/dwg/convert') => app.inject({
-    method: 'POST', url, payload: Buffer.from(payload), headers: { origin, authorization: 'session', 'content-type': 'application/octet-stream', ...headers },
+    method: 'POST', url, payload: Buffer.from(payload), headers: { origin, 'x-archemistry-dwg': 'stream-v1', authorization: 'session', 'content-type': 'application/octet-stream', ...headers },
   });
   return { app, upload, convert };
 }
 
 describe('DWG → DXF', () => {
+  it('enables uploads only when both the reader and streaming proxy are ready', async () => {
+    const headers = { 'x-archemistry-dwg': 'stream-v1' };
+    const url = '/dwg/convert';
+    const { app, upload, convert } = setup();
+    expect((await app.inject({ url })).json()).toEqual({ enabled: false });
+    expect((await upload(raw, { 'x-archemistry-dwg': 'missing' })).statusCode).toBe(503);
+    expect(convert).not.toHaveBeenCalled();
+    const ready = await app.inject({ url, headers });
+    expect(ready.json()).toEqual({ enabled: true });
+    expect(ready.headers['cache-control']).toBe('no-store');
+    const missing = setup({ dir: '/missing', convert: undefined });
+    expect((await missing.app.inject({ url, headers })).json()).toEqual({ enabled: false });
+  });
+  it('finds the exact production dependency installed by npm ci', async () => {
+    const { fileURLToPath } = await import('node:url');
+    const dir = fileURLToPath(new URL('../node_modules/@mlightcad/libredwg-web/', import.meta.url));
+    const { app } = setup({ dir, convert: undefined });
+    const ready = await app.inject({ url: '/dwg/convert', headers: { 'x-archemistry-dwg': 'stream-v1' } });
+    expect(ready.json()).toEqual({ enabled: true });
+  });
   it('is disabled without a reader', async () => {
     const { upload } = setup({ convert: undefined });
     expect((await upload()).statusCode).toBe(404);

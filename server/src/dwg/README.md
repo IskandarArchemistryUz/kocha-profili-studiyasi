@@ -4,8 +4,9 @@ Master reja foydalanuvchi roziligidan keyin DWG baytlarini `POST /dwg/convert` o
 
 ## Ishga tushirish
 
-- Sukutda xizmat oʻchiq. Serverdagi ommaga tarqatilmaydigan alohida papkaga `@mlightcad/libredwg-web@0.10.4` paketini oʻrnating. `DWG_READER_DIR` qiymati shu paketning `package.json` va `wasm/` joylashgan papkasiga olib boradi. Modul faqat konvertatsiya jarayoniga yuklanadi.
-- Mijozni alohida `VITE_DWG=1` bilan yigʻish kerak. Mahalliy sinovda `/dwg/convert` va mijoz bir manzilda ishlaydi. Saytda Archemistry API manzili ishlatiladi. API uchun ishonchli `Origin` va hisob sessiyasi zarur.
+- Serverda `npm ci --omit=dev` amali `@mlightcad/libredwg-web@0.10.4` ni oʻrnatadi. `DWG_READER_DIR` boshqa paket papkasini tanlaydi, `0` esa konvertorni oʻchiradi. Brauzerga modul yuborilmaydi.
+- Mavjud serverda faqat `server/deploy/nginx-api.conf` ichidagi `location = /dwg/convert` blokini amaldagi API ning HTTPS server blokiga qoʻshing. Sertifikatlar va boshqa yoʻllarni saqlang. `nginx -t` muvaffaqiyatli tugagach, nginx sozlamasini qayta yuklang.
+- Tekshirish uchun `GET https://api.archemistry.uz/dwg/convert` chaqiriladi. Oʻquvchi va proksining oqim sozlamasi tayyor boʻlsa, `{"enabled":true}` qaytadi. Mijoz shundan keyin DWG ni taklif qiladi. Yuklash uchun ishonchli `Origin` va hisob sessiyasi shart.
 - Nginx uchun faqat shu yoʻlga tegishli sozlamalar `server/deploy/nginx-api.conf` faylida. Soʻrov va javobni diskka yozadigan proksi buferlari yoki tashqi keshlar ishlatilmasin. Boshqa yoʻllarning cheklovlari oʻzgarmaydi.
 - Jonli serverga ulashdan oldin jarayon xotirasining tizim darajasidagi chegarasini, xotira nusxalari va jurnallash sozlamalarini tekshiring. Node uyumi cheklovi WebAssembly xotirasining hammasini qamramaydi.
 
