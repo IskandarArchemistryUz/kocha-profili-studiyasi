@@ -63,7 +63,9 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { norm?: ParkNorm; h
   else if (A.visitors.N1 > 0) add('Bir vaqtdagi tashrifchilar zichligi', `${Math.round(A.visitors.perHa)} kishi/ga`, A.visitors.perHa <= (A.visitors.q ?? 0) ? 'ok' : 'ogoh', 'N', `${N.qSrc}: ≤ ${A.visitors.q} kishi/ga`);
   else add('Xizmat radiusidagi aholi', 'maʼlumot yoʻq', 'ogoh', 'T', 'aholi soni olinmadi — tashrifchilar, hojatxona va sport ehtiyoji hisoblanmadi; 3-qadamda qayta yuklang');
   if (C.garageTrees?.length) {
-    const { counts } = garageInventory(C);
+    const { counts, rows } = garageInventory(C);
+    const ildizda = rows.filter(({ tree, action }) => (action === 'protect' || action === 'review') && V.paths.some(q => distLine(tree.p, q.g) <= q.w / 2 + Math.min(15, Math.max(2, 12 * tree.d / 100))));
+    if (ildizda.length) add('Yoʻlak daraxt ildizi hududiga tushgan', String(ildizda.length), 'xato', 'T', 'Yoʻlakni daraxtdan uzoqlashtiring');
     const parking = 'Yer osti avtoturargohi';
     if (counts.kesiladi) add('Mavjud — kesiladi', String(counts.kesiladi), 'ogoh', 'T', parking);
     if (counts.kochiriladi) add('Mavjud — koʻchiriladi', String(counts.kochiriladi), 'ogoh', 'T', parking);

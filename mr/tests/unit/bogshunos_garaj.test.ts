@@ -1,6 +1,6 @@
 import { retainedTrees } from '../../src/bogshunos/geojson';
 import { handle, type WOut } from '../../src/bogshunos/worker';
-import { inventoryBalance } from '../../src/bogshunos/garaj';
+import { garageRings, inventoryBalance } from '../../src/bogshunos/garaj';
 import { expect, it } from 'vitest';
 import { etalon, hovliMalumot, OPT } from './bog_lib';
 import { parkNorm } from '../../src/bogshunos/parknorm';
@@ -15,6 +15,13 @@ import { context, analyze } from '../../src/bogshunos/analyze';
 import { frame } from '../../src/core/geo';
 import { mergeMr, mrCtx } from '../../src/bogshunos/frommr';
 import type { XY } from '../../src/bogshunos/types';
+
+it('Kontur boshi, yopilishi va yoʻnalishi oʻzgarsa ham bir marta chiziladi', () => {
+  const a: XY[] = [[0,0],[5,0],[5,5],[0,5]];
+  const b: XY[] = [[0,0],[5,0],[5,6],[0,5]];
+  const rings = [a, [...a].reverse(), [a[2],a[3],a[0],a[1],a[2]], b];
+  expect(garageRings({ osm: rings.map(r => ({ k:'mr', v:'yer_osti', kind:'pg', g:[[r]] })) })).toEqual([a,b]);
+});
 
 it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib tashlansa qaytaradi', async () => {
   const doc = etalon('etalon-yt'), id = 'hovli:1';
@@ -37,12 +44,20 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   expect(C.trees.map(t => t.p)).toEqual([points[2]]);
   expect(C.garageTrees?.map(t => t.p)).toEqual([points[0], points[1], points[3]]);
   expect(data.trees).toHaveLength(4);
+  for (const p of [points[1], points[3]]) {
+    const k = C.G.idx(p[0], p[1]);
+    expect([C.keep?.[k], C.rpa[k]]).toEqual([1, 1]);
+  }
   const calculate = (ctx: typeof C) => {
     const { A, cls } = analyze(site, data, ctx, OPT), T = targets(ctx, data);
     const DO = Object.fromEntries(VARS.map(v => [v.id, design(ctx, A, T.attr, T.inner, v, { kind: site.kind, hovli: true })])) as Record<'A' | 'B' | 'C', DesignOut>;
     return { A, cls, DO };
   };
   const { A, cls, DO } = calculate(C);
+  for (const p of [points[1], points[3]]) expect(cls[C.G.idx(...p)]).toBe(2);
+  const variant = DO.A.V;
+  const conflict = { ...DO.A, V: { ...variant, paths: [{ ...variant.paths[0], w: 2, g: [points[1], points[3]] }] } };
+  expect(qc(C, A, conflict, { hovli: true })).toContainEqual(expect.objectContaining({ k: 'Yoʻlak daraxt ildizi hududiga tushgan', s: 'xato', v: '2' }));
   const src: AlbomSrc = { site, data, C, A, cls, D: DO, chosen: 'A', date: '26.12.2026' };
   expect.soft(A.trees.n).toBe(4);
   expect.soft(A.trees.species).toBe(4);

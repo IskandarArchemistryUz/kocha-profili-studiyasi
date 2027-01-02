@@ -6,7 +6,7 @@ import type { Ctx } from './analyze';
 export type GarageAction = 'kesiladi' | 'kochiriladi' | 'protect' | 'review';
 
 /** Bitta inventar yozuvi bitta qaror. Tasdiqlanmagan qaror smetaga kirmaydi. */
-export function garageInventory(C: Ctx) {
+export function garageInventory(C: Pick<Ctx, 'garageTrees' | 'ua'>) {
   const counts: Record<GarageAction, number> = { kesiladi: 0, kochiriladi: 0, protect: 0, review: 0 };
   const rows = (C.garageTrees ?? []).map(tree => {
     const law = C.ua ? null : decide({ name: tree.sp, dbh: tree.d, crown: tree.c, conflict: 'dog' });
@@ -36,11 +36,26 @@ export function inventoryBalance(C: Ctx, planting: Pick<Planting, 'counts'> | nu
 }
 
 /** Albom va DXF bir xil konturlarni chizadi. Bir xil nusxa ikki marta chizilmaydi. */
-export function garageRings(data: BgData): Ring[] {
+export function garageRings(data: Pick<BgData, 'osm'>): Ring[] {
   const rings = new Map<string, Ring>();
   for (const f of data.osm) {
     if (f.k !== 'mr' || f.v !== 'yer_osti' || f.kind !== 'pg') continue;
-    for (const pg of f.g as MPoly) for (const ring of pg) rings.set(JSON.stringify(ring), ring);
+    for (const pg of f.g as MPoly) for (const ring of pg) {
+      // Birinchi nuqta va aylanish yoʻnalishi geometriyani oʻzgartirmaydi.
+      const pts = ring.map(p => JSON.stringify(p)).filter((p, i, a) => !i || p !== a[i - 1]);
+      if (pts.length && pts[0] === pts.at(-1)) pts.pop();
+      if (pts.length < 3) continue;
+      const min = pts.reduce((a, b) => a < b ? a : b);
+      let key = '';
+      pts.forEach((p, i) => {
+        if (p !== min) return;
+        const order = pts.slice(i).concat(pts.slice(0, i));
+        const forward = order.join('|'), backward = [p, ...order.slice(1).reverse()].join('|');
+        const candidate = forward < backward ? forward : backward;
+        if (!key || candidate < key) key = candidate;
+      });
+      if (!rings.has(key)) rings.set(key, ring);
+    }
   }
   return [...rings.values()];
 }

@@ -8,6 +8,7 @@ import type { BgData, BgFeat, BgSite, MPoly, XY, Ring } from './types';
 import { Grid, bbox, fillPoly, fillMPoly, strokeLine, distance, area, andNot, or, ptInPoly, len, distLine } from './grid';
 import { minus, mpArea, nearPoly } from './masofa';
 import { SPECIES } from './species';
+import { garageInventory } from './garaj';
 
 export const Q501: Record<BgSite['kind'], number> = { shahar: 100, tuman: 100, turarjoy: 100, xiyobon: 100, ormon: 10 };
 export const MIN_HA: Record<BgSite['kind'], number> = { shahar: 15, tuman: 10, turarjoy: 3, xiyobon: 0.5, ormon: 3 };
@@ -25,6 +26,8 @@ export interface Ctx {
   lakes: MPoly[]; canals: XY[][]; blds: MPoly[]; paths: { g: XY[]; h: string }[]; pitches: MPoly[]; playgrounds: MPoly[]; island: Ring[]; boundary: XY[];
   /** tegilmaydigan joylar (23.11): yodgorlik, haykal, favvora atrofi — dastur elementlari qoʻyilmaydi */
   keep?: Uint8Array;
+  /** yer osti avtoturargohi ustidagi saqlanadigan yoki qarori kutilayotgan daraxtlarning ildiz hududi */
+  garageKeep?: Uint8Array;
   /** saqlanadigan obyektlar roʻyxati (OSM historic / artwork / favvora + qoʻlda belgilangan); r — tegilmaydigan radius, m (T) */
   fixed?: { p: XY; name: string; r: number; t: string }[];
   /** relyef topografik syomkadan emas (ochiq maʼlumot, qoʻpol) — zina va rampa faqat ishonchli balandlik farqida */
@@ -115,7 +118,15 @@ export function context(site: BgSite, data: BgData, step = 3): Ctx {
   }
   for (const q of site.keepPts ?? []) { strokeLine(G, keep, [q.p, q.p], 36); addFix(q.p, q.name || 'Haykal', 'haykal', 18); }
   if (nKeep) { const d = distance(G, kp); for (let k = 0; k < G.n; k++) if (d[k] <= 12) keep[k] = 1; }
-  return { boundary: B, G, site: m, water, canal, uylar, bld, grass, exPath, E, S, rpa, crown, lakes, canals, blds, paths, pitches, playgrounds, island, trees, ...(garageTrees.length ? { garageTrees } : {}), roads, keep, fixed, rough, ...(site.ua ? { ua: true } : {}), ...(mrZones.length ? { mrZones } : {}), ...(nFire ? { fire, fireV } : {}), ...(fireH ? { fireH } : {}), ...(mrCtx ? { mrCtx } : {}) };
+  // Qaror aniqlanmaguncha ham ildiz hududi band. Inventar alohida qoladi.
+  const garageKeep = garageTrees.length ? G.u8() : undefined;
+  if (garageKeep) for (const { tree: t, action } of garageInventory({ garageTrees, ua: site.ua }).rows) {
+    if (action !== 'protect' && action !== 'review') continue;
+    const radius = Math.min(15, Math.max(2, 12 * t.d / 100));
+    for (const mask of [keep, rpa, garageKeep]) { strokeLine(G, mask, [t.p, t.p], 2 * radius); const k = G.idx(t.p[0], t.p[1]); if (k >= 0) mask[k] = 1; }
+    strokeLine(G, crown, [t.p, t.p], Math.max(1, t.c));
+  }
+  return { boundary: B, G, site: m, water, canal, uylar, bld, grass, exPath, E, S, rpa, crown, lakes, canals, blds, paths, pitches, playgrounds, island, trees, ...(garageTrees.length ? { garageTrees, garageKeep } : {}), roads, keep, fixed, rough, ...(site.ua ? { ua: true } : {}), ...(mrZones.length ? { mrZones } : {}), ...(nFire ? { fire, fireV } : {}), ...(fireH ? { fireH } : {}), ...(mrCtx ? { mrCtx } : {}) };
 }
 function smoothField(G: Grid, E: Float32Array, it: number): void {
   for (let n = 0; n < it; n++) { const c = E.slice(); for (let j = 1; j < G.ny - 1; j++) for (let i = 1; i < G.nx - 1; i++) { const k = j * G.nx + i; let s = 0, w = 0; for (const d of [0, -1, 1, -G.nx, G.nx]) if (Number.isFinite(c[k + d])) { s += c[k + d]; w++; } if (w) E[k] = s / w; } }
@@ -180,7 +191,7 @@ export function analyze(site: BgSite, data: BgData, C: Ctx, opt = { canalStrip: 
     if (!C.site[k]) continue;
     let c = 0;
     if (C.water[k]) c = 3;
-    else if (dC[k] <= opt.canalStrip || C.bld[k]) c = 2;
+    else if (dC[k] <= opt.canalStrip || C.bld[k] || C.garageKeep?.[k]) c = 2;
     else if (C.rpa[k] || C.S[k] > 8 || dR[k] <= opt.noise || dW[k] <= opt.shore) c = 1;
     cls[k] = c; if (c === 2) red++; else if (c === 1) yel++; else if (c === 0) grn++; else wat++;
   }
