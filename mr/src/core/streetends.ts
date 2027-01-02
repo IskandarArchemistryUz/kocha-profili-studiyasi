@@ -11,6 +11,7 @@ import { UA_DEAD } from './uanum';
 import type { Project, Round, Street, RoundKind, RoundTransit } from './doc';
 import { frame, type XY } from './geo';
 import { profileById, profileWidth } from './profiles';
+import { buildNet } from '../scene/streets3d';
 
 export type EndKind = 'aylana' | 'maydon' | 'T';
 const UZ_TURN_R = 15, UZ_TURN_SQ = 20;
@@ -36,12 +37,22 @@ const segD = (p: XY, a: XY, b: XY) => { const dx = b[0] - a[0], dy = b[1] - a[1]
 const circle = (c: XY, r: number, n = 28): XY[] => Array.from({ length: n }, (_, i) => [c[0] + r * Math.cos(2 * Math.PI * i / n), c[1] + r * Math.sin(2 * Math.PI * i / n)] as XY);
 const pin = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1] || 1e-12) + r[i][0]) c = !c; return c; };
 
+/** Sahnadagi kabi ulangan oʻqlar: yetmagan uch boshqa koʻchaga choʻzilgan (buildNet). Hujjat oʻzgarmaydi. */
+let axMemo: { k: unknown[]; v: XY[][] } | null = null;
+function connectedAxes(doc: Project): XY[][] {
+  const k: unknown[] = [doc.origin, doc.profiles, ...doc.streets.flatMap(s => [s.axis, s.profile])];
+  if (axMemo && axMemo.k.length === k.length && axMemo.k.every((x, i) => x === k[i])) return axMemo.v;
+  const fr = frame(doc.origin), v = doc.streets.map(s => s.axis.map(fr.toLocal));
+  if (v.length > 1) for (const s of buildNet(doc.streets.map((s, i) => ({ id: String(i), axis: v[i], parts: profileById(s.profile).parts })), []).streets) v[Number(s.id)] = s.axis;
+  axMemo = { k, v }; return v;
+}
+
 /**
  * Berk uchlar: boshqa loyiha koʻchasiga (≤ 2 m) tegmaydigan va uchastka ichida (chegaradan ≥ 5 m) tugaydigan oʻq uchlari.
  * len — uchdan eng yaqin chorrahagacha (oʻq boʻylab), chorraha boʻlmasa — butun uzunlik.
  */
 export function deadEnds(doc: Project): DeadEnd[] {
-  const fr = frame(doc.origin), ax = doc.streets.map(s => s.axis.map(fr.toLocal));
+  const fr = frame(doc.origin), ax = connectedAxes(doc);
   const site = doc.site ? doc.site.rings[0].map(fr.toLocal) : null;
   const out: DeadEnd[] = [];
   doc.streets.forEach((s, i) => {
@@ -107,7 +118,7 @@ export function endShapes(doc: Project): EndShape[] {
 
 /** Chorrahalar: ≥ 2 loyiha koʻchasi oʻqlari uchrashadigan nuqtalar (aylanma qoʻyish uchun nomzodlar) */
 export function junctions(doc: Project): XY[] {
-  const fr = frame(doc.origin), ax = doc.streets.map(s => s.axis.map(fr.toLocal)), out: XY[] = [];
+  const ax = connectedAxes(doc), out: XY[] = [];
   const add = (p: XY) => { if (!out.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < 8)) out.push(p); };
   // oʻq nuqtasi (uchi yoki burilishi) boshqa oʻq ustida: kesmalar aynan nuqtada tegadi, pastdagi kesishuv hisobi buni koʻrmaydi
   ax.forEach((A, i) => A.forEach(p => { if (ax.some((B, j) => j !== i && B.some((q, k) => k + 1 < B.length && segD(p, q, B[k + 1]) <= 2))) add(p); }));

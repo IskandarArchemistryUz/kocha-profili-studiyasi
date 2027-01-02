@@ -111,7 +111,12 @@ function computePlanRaw(doc: Project): PlanGeo {
   const tryOp = <T>(f: () => T, fb: T): T => { try { return f(); } catch { return fb; } };
   const inSite = corrU.length ? tryOp(() => polygonClipping.intersection(site, corrU), []) : [];
   // 07.12 (etalon-mu): kvartallarni kesish uchun — chegarada tugagan koʻcha oxiri tashqariga uzaytiriladi (qizil chiziq va koʻcha maydoni oʻzgarmaydi)
-  const siteL = doc.site.rings.map(r => r.map(fr.toLocal)), cutExt = doc.streets.map(s => { const hw = profileWidth(profileById(s.profile)) / 2, ax = s.axis.map(fr.toLocal), ex = reachOut(ax, siteL, hw); return ex === ax ? null : corridor(ex, hw); });
+  const siteL = doc.site.rings.map(r => r.map(fr.toLocal)), cutExt = doc.streets.map(s => { const hw = profileWidth(profileById(s.profile)) / 2, ax = s.axis.map(fr.toLocal), ex = reachOut(ax, siteL, hw); if (ex === ax) return null;
+    if (!rounded) return corridor(ex, hw);
+    // burilish yoyi bor: faqat uzaytirilgan uchlar, aks holda oʻtkir burchakli xom koridor yoyni yana yopib qoʻyadi
+    const n = ax.length, uch = [[ex[0], ax[0], ax[1]], [ex[n - 1], ax[n - 1], ax[n - 2]]].filter(([e, p]) => e[0] !== p[0] || e[1] !== p[1]).map(([e, p, q]) => {
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, t = Math.min(0.1, L) / L; return corridor([e, [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]], hw); });
+    return uch.length ? safeUnion(uch) : null; });
   const cutU: MultiPolygon = cutExt.some(Boolean) ? tryOp(() => safeUnion([...corr, ...cutExt.filter((m): m is MultiPolygon => !!m && m.length > 0)]), corrU) : corrU;
   let blocksMP = cutU.length ? tryOp(() => polygonClipping.difference(site, cutU), [site]) : [site];
   // 02.11: qurib boʻlmaydigan joy (saqlanadigan cheklov konturi, temir yoʻl, ELU muhofaza zonasi — core/limits.ts) kvartallardan ayiriladi
