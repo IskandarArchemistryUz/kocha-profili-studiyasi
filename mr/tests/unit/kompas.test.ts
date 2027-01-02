@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { insolCompass, toAz } from '../../src/core/kompas';
 
 describe('insolyatsiya kompasi (30.10)', () => {
@@ -14,5 +14,12 @@ describe('insolyatsiya kompasi (30.10)', () => {
     expect(c.best.length).toBeGreaterThan(0); for (const d of c.best) expect(c.rows.find(r => r.deg === d)!.ok).toBe(4);
     // 15-band: har 90° toʻrda roppa-rosa bitta fasad 200–290° ga tushadi (chegaralarda 0 yoki 2 boʻlishi mumkin)
     expect(r45.west).toBe(1);
+  });
+  it('eng mos burchak bugungi yilga bogʻliq emas: meʼyor kuni — 22 mart, yil almashsa tavsiya oʻzgarmaydi', () => {
+    vi.useFakeTimers();
+    try {
+      const at = (y: number) => { vi.setSystemTime(new Date(Date.UTC(y, 5, 1))); return [12, 15, 18, 21, 24, 27, 30, 36, 48].map(H => insolCompass(41.31, 69.28, { H })); };
+      const a = at(2026); for (const y of [2027, 2028, 2029]) expect(at(y)).toEqual(a);
+    } finally { vi.useRealTimers(); }
   });
 });
