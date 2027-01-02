@@ -21,6 +21,7 @@ import { setSvcThumb, ringSvg } from '../storage/svcthumb';
 import { frame } from '../core/geo';
 import { download, h, svgIcon, toast } from '../ui/dom';
 import { kutYoz } from '../ui/kolba';
+import { chegara, navbat } from './navbat';
 import { tr, tf, getLang, onLang, setLang, setCite } from '../i18n';
 import { userMenu } from '../ui/settings';   // 08.12: bitta Sozlamalar (til, tema, hisob)
 import { logoSvg } from '../ui/logo';
@@ -82,12 +83,14 @@ let qur: { yangila(): void } | null = null;
 const save = () => { void cachePut(KEY, S); };
 
 /* ---------------- worker ---------------- */
-const W = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-let waiter: ((m: WOut) => void) | null = null;
-W.onmessage = (e: MessageEvent<WOut>) => { const m = e.data; if (m.t === 'progress') { busy = m.msg; renderStatus(); return; } const f = waiter; waiter = null; f?.(m); };
-/** Worker soʻrovlari navbat bilan (bir vaqtda bitta javob kutiladi — aralashib ketmasin) */
-let chain: Promise<unknown> = Promise.resolve();
-const ask = (m: WIn): Promise<WOut> => { const r = chain.then(() => new Promise<WOut>(res => { waiter = res; W.postMessage(m); })); chain = r.catch(() => undefined); return r; };
+/** Soʻrovlar navbat bilan (bir vaqtda bitta javob kutiladi). Oqim yiqilsa sahifa qotmaydi: soʻrov xato oladi, keyingisidan oldin yangi oqimda hudud, variantlar va tahrirlar tiklanadi */
+const ask = navbat<WIn, WOut>(() => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), {
+  oraliq: m => { if (m.t !== 'progress') return false; busy = m.msg; renderStatus(); return true; },
+  xato: () => ({ t: 'error', msg: tr('Hisob toʻxtab qoldi va qayta ishga tushirildi. Tahrirlaringiz saqlangan.') }),
+  tiklash: m => { const L: WIn[] = S.assort && m.t !== 'assort' ? [{ t: 'assort', u: S.assort }] : []; if (m.t === 'analyze' || !S.site || !data) return L;
+    L.push({ t: 'analyze', site: S.site, data, opt: S.opt }); if (m.t === 'design' || !V) return L;
+    L.push({ t: 'design', ...(S.prog ? { prog: S.prog } : {}) }); for (const { id } of VARS) if (editsOf(S, id).length) L.push({ t: 'edits', chosen: id, edits: editsOf(S, id) }); return L; },
+});
 
 /* ---------------- qobiq (Master reja tuzilishi: .top · .rail · .panel.sp · .mapctl · .kpibar) ---------------- */
 const root = document.getElementById('bg')!;
@@ -366,6 +369,7 @@ async function loadData(): Promise<void> {
 }
 async function runAnalyze(): Promise<void> {
   if (!S.site || !data) return;
+  S.opt.s = [chegara(S.opt.s[0], 0.1, 0.6, DEF_OPT.s[0]), chegara(S.opt.s[1], 0.1, 0.6, DEF_OPT.s[1])]; S.opt.k = chegara(S.opt.k, 1, 6, DEF_OPT.k);   // avval saqlangan loyihada chegaradan chiqqan son boʻlishi mumkin
   busy = tr('Tahlil…'); V = null; MODR = null; sheets = []; render();
   const m = await ask({ t: 'analyze', site: S.site, data, opt: S.opt });
   busy = '';
@@ -395,8 +399,10 @@ function stepTahlil(): Node[] {
 function stepDastur(): Node[] {
   if (!A) return [];
   const v = A.visitors;
-  const sIn = h('input', { class: 'input', type: 'number', id: 'bgS', min: 0.1, max: 0.6, step: 0.05, value: String(S.opt.s[0]), onchange: (e: Event) => { const x = +(e.target as HTMLInputElement).value; if (Number.isFinite(x)) { S.opt.s = [x, Math.max(x, S.opt.s[1])]; save(); void runAnalyze(); } } });
-  const kIn = h('input', { class: 'input', type: 'number', id: 'bgK', min: 1, max: 6, step: 0.5, value: String(S.opt.k), onchange: (e: Event) => { const x = +(e.target as HTMLInputElement).value; if (Number.isFinite(x)) { S.opt.k = x; save(); void runAnalyze(); } } });
+  /** chegaradan chiqqan son eng yaqin chegaraga, boʻsh yozuv avvalgi qiymatga qaytadi; maydonda ham shu son koʻrinadi */
+  const sonli = (e: Event, a: number, b: number, avval: number): number => { const el = e.target as HTMLInputElement, x = chegara(el.value, a, b, avval); if (+el.value !== x || !el.value) toast(tf('Qiymat ${a} dan ${b} gacha boʻlishi kerak', { a: fmt(a, 1), b: fmt(b, 1) })); el.value = String(x); return x; };
+  const sIn = h('input', { class: 'input', type: 'number', id: 'bgS', min: 0.1, max: 0.6, step: 0.05, value: String(S.opt.s[0]), onchange: (e: Event) => { const x = sonli(e, 0.1, 0.6, S.opt.s[0]); if (x !== S.opt.s[0]) { S.opt.s = [x, Math.max(x, S.opt.s[1])]; save(); void runAnalyze(); } } });
+  const kIn = h('input', { class: 'input', type: 'number', id: 'bgK', min: 1, max: 6, step: 0.5, value: String(S.opt.k), onchange: (e: Event) => { const x = sonli(e, 1, 6, S.opt.k); if (x !== S.opt.k) { S.opt.k = x; save(); void runAnalyze(); } } });
   return [
     sec('Tashrif modeli'), S.site?.ua ? h('div', { class: 'bg-formula' }, v.q == null ? tr(NOT_DBN) : `N₁ = A·q = ${fmt(v.capacity)} ${tr('kishi')} (${pNorm().qSrc})`) : h('div', { class: 'bg-formula' }, `N₁ = min(A·q; P·s/k) = min(${fmt(v.capacity)}; ${fmt(v.demand)}) = `, h('b', {}, `${fmt(v.N1)} ${tr('kishi')}`)),
     row(tr('Kunlik'), `${fmt(v.Nday)} ${tr('kishi')}`), row(tr('Zichlik'), `${fmt(v.perHa)} / ${v.q ?? '—'} ${tr('kishi/ga')}`, 'N'), row(tr('Hojatxonalar'), `${A.toilets}`, 'T'),
@@ -849,8 +855,10 @@ async function openKesim(): Promise<void> {
   if (m.t === 'kesimlar') kesimItems = m.items; else if (m.t === 'error') toast(m.msg);
   renderKesim();
 }
+const kesimUrl: string[] = [], aksoUrl: string[] = [];   // rasm havolalari: qayta chizilganda eskisi boʻshatiladi
 function renderKesim(): void {
-  const url = (svg: string) => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  for (const u of kesimUrl.splice(0)) URL.revokeObjectURL(u);
+  const url = (svg: string) => { const u = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); kesimUrl.push(u); return u; };
   kesimEl.replaceChildren(
     h('div', { class: 'bg-sh-top' },
       orqa('bgKesimClose', () => showView('reja')),
@@ -950,7 +958,9 @@ async function aksoToRender(): Promise<void> {
     await sendToRender({ name: `${S.site?.name ?? 'Bogʻshunos'} — ${aksoCur?.title || tr('Aksonometriya')}`, from: 'bg', subj: 'joy', img: img.url, w: img.w, h: img.h, depth: depth.url, mask: mask.url, hint: aksoHint });
   } catch (e) { toast(String((e as Error).message ?? e)); } finally { busy = ''; renderStatus(); }
 }
+const aksoRasm = (): string => { const u = URL.createObjectURL(new Blob([aksoSvg], { type: 'image/svg+xml' })); aksoUrl.push(u); return u; };
 function renderAkso(): void {
+  for (const u of aksoUrl.splice(0)) URL.revokeObjectURL(u);
   const q = aksoCur; if (!q) { aksoEl.hidden = true; return; }
   const set = (p: Partial<AksoReq & { title: string }>, redraw = true) => { aksoCur = { ...q, ...p }; if (aksoIdx >= 0 && S.akso) { S.akso[aksoIdx] = aksoCur; sheets = []; save(); } if (redraw) void openAkso(); else renderAkso(); };
   aksoEl.replaceChildren(
@@ -963,7 +973,7 @@ function renderAkso(): void {
       h('button', { type: 'button', class: 'btn btn-ghost', id: 'bgAksoRender', disabled: !aksoSvg, title: tr('AI render: joylashuv saqlanadi, uslub va material qoʻshiladi'), onclick: () => void aksoToRender() }, tr('Renderga yuborish')),
       h('button', { type: 'button', class: 'btn btn-ghost', id: 'bgAksoChz', disabled: !aksoSvg, onclick: () => void toChz(q.title || tr('Aksonometriya'), [{ name: q.title || tr('Aksonometriya'), svg: a3Page(q.title || tr('Aksonometriya'), [aksoSvg]), w: 420, h: 297, inner: true }]) }, tr('Chizmadonga')),
       aksoIdx < 0 ? h('button', { type: 'button', class: 'btn btn-primary', id: 'bgAksoSave', disabled: !aksoSvg, onclick: () => { S.akso = [...(S.akso ?? []), { ...q, title: q.title || tf('Aksonometriya ${n}', { n: (S.akso?.length ?? 0) + 1 }) }]; aksoIdx = S.akso.length - 1; aksoCur = S.akso[aksoIdx]; sheets = []; save(); toast(tr('Albomga qoʻshildi')); render(); renderAkso(); } }, tr('Albomga qoʻshish')) : h('span', { class: 'chip ok' }, tr('albomda'))),
-    h('div', { class: 'bg-akso-view' }, aksoSvg ? h('img', { id: 'bgAksoImg', alt: q.title || tr('Aksonometriya'), src: URL.createObjectURL(new Blob([aksoSvg], { type: 'image/svg+xml' })) }) : h('p', { class: 'bg-note' }, kutYoz(busy || tr('Chizilmoqda…')))),
+    h('div', { class: 'bg-akso-view' }, aksoSvg ? h('img', { id: 'bgAksoImg', alt: q.title || tr('Aksonometriya'), src: aksoRasm() }) : h('p', { class: 'bg-note' }, kutYoz(busy || tr('Chizilmoqda…')))),
     h('div', { class: 'bg-oq' },
       h('div', { class: 'seg bg-tomon', role: 'group', 'aria-label': tr('Koʻrinish') }, ...VIEWS.map((n, i) => h('button', { type: 'button', 'data-tomon': i, 'aria-pressed': q.view === i, 'aria-label': tr(n), title: tr(n), onclick: () => set({ view: i as AksoReq['view'] }) }, ic(TOMON[i])))),
       h('select', { class: 'input', id: 'bgAksoEx', title: tr('Vertikal masshtab'), 'aria-label': tr('Vertikal masshtab'), onchange: (e: Event) => set({ ex: +(e.target as HTMLSelectElement).value }) }, ...[1, 1.5, 2, 3].map(x => h('option', { value: String(x), selected: (q.ex ?? 1.5) === x }, `${tr('Vertikal')} ×${String(x).replace('.', ',')}`))),

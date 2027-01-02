@@ -73,5 +73,4 @@ Ziddiyatli 1–3 turlar qimmatbaho deb olinadi va REVIEW belgisini oladi. Bularn
 3. Balans jadvalida: loyiha oʻzgaradi (qimmatbaho, moratoriy) / koʻchiriladi (≤ 15 sm) / kesiladi (kam qimmatli) / nomaʼlum, ruxsatnoma toʻlovi (soʻm, BHM), kompensatsiya koʻchatlari. Xaritada: binafsha halqa — saqlanadi, loyiha oʻzgaradi; jigarrang — koʻchiriladi; qizil × — kesiladi.
 
 ### Navbatda
-- Bogʻshunos `albom.ts` ni shu modulga oʻtkazish (5-boʻlimdagi xato).
 - Variantlar panelida daraxtlar balansini koʻrsatish (sahnada, varaqdan tashqari).

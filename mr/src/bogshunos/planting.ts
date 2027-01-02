@@ -75,7 +75,21 @@ export function joy(C: Ctx, V: Pick<DesignOut['V'], 'paths' | 'prog'>) {
   };
 }
 
-export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: { target?: number; maxNew?: number } = {}): Planting {
+type Opt = { target?: number; maxNew?: number };
+/** asl variantlar ekishi: tahrirda har safar qayta hisoblanmasligi uchun (kalit — variant, assortiment va soʻrov) */
+const ASL = new WeakMap<DesignOut, { k: string; C: Ctx; cls: Uint8Array; P: Planting }>();
+function aslEkish(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: Opt): Planting {
+  const k = JSON.stringify([opt, ASSORT.map(s => [s.lat, s.size, s.water, s.native])]), q = ASL.get(DO); if (q && q.k === k && q.C === C && q.cls === cls) return q.P;
+  const P = plant(C, A, DO, cls, opt); ASL.set(DO, { k, C, cls, P }); return P;
+}
+
+/**
+ * 02.01.2027: tahrirlangan variant (DO.asos bor) noldan emas, aslining ekishidan boshlanadi — yangi rejaga sigʻadigan har daraxt va buta joyida qoladi,
+ * boʻshagan soya avval oʻzgargan joy yonida (≤ 15 m, T), yetmasa boshqa boʻsh joylarda toʻldiriladi. Avval maydoncha 5 m surilsa, hovlidagi
+ * daraxtlarning yarmidan koʻpi joyini almashtirardi. Natija faqat asl variant va tahrirlar roʻyxatiga bogʻliq, shuning uchun bekor qilish aynan avvalgisini qaytaradi.
+ */
+export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: Opt = {}): Planting {
+  const asl = DO.asos && aslEkish(C, A, DO.asos, cls, opt); if (asl && DO.masks === DO.asos!.masks) return asl;
   const G = C.G, M = DO.masks, V = DO.V, target = opt.target ?? 30, maxNew = opt.maxNew ?? 600;
   void A;
   // ---- 1. mavjud daraxtlar ----
@@ -142,14 +156,21 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
   };
   // ---- 5. joylashtirish (ochkoʻz, toʻqnashuvsiz) ----
   const trees: NewTree[] = [], cur = crown.slice(); let canopy = canopy0, igna = 0;
+  let eski: ShrubGroup[] = [];
+  const qosh = (t: NewTree) => { trees.push(t); addC(t.sp.lat); if (t.sp.g === 'igna') igna++; strokeLine(G, cur, [t.p, t.p], t.crown); };
+  let navbat = order;
+  if (asl) { const M0 = DO.asos!.masks, oz = G.u8(); for (const k of new Set([...Object.keys(M), ...Object.keys(M0)])) { const a = M[k], b = M0[k]; if (a !== b) for (let i = 0; i < G.n; i++) if ((a?.[i] ?? 0) !== (b?.[i] ?? 0)) oz[i] = 1; }
+    const dP0 = M.bolalar === M0.bolalar ? dPlay : distance(G, M0.bolalar ?? G.u8());   // bolalar maydonchasi yaqinlashgan tikonli tur almashtiriladi
+    for (const t of asl.trees) { const p = t.p, k = G.idx(p[0], p[1]), c = { k, p, s: 0, z: t.zone, uy: J.uy(p, 10), res: J.res(p, 10), yon: J.yongin(p, 10) };
+      if (!block[k] && dHard[k] >= 1.5 && dCrown[k] >= 0.3 * t.crown && c.uy >= UY && c.yon >= 3 && J.yol(p, 1.5) >= 1.5 && J.pad(p, 1.5) >= 1.5 && !J.oraliq(p) && fits(t.sp, c) && !(THORNY.has(t.sp.lat) && dPlay[k] <= 15 && dPlay[k] < dP0[k])) qosh(t); }
+    canopy = canopyOf(cur); eski = asl.shrubs; const d = distance(G, oz); navbat = [...order.filter(c => d[c.k] <= 15), ...order.filter(c => d[c.k] > 15)]; }
   const near = (p: XY, r: number) => trees.some(t => Math.hypot(t.p[0] - p[0], t.p[1] - p[1]) < (t.crown / 2 + r) * 0.85);
-  for (const c of order) {
+  for (const c of navbat) {
     if (canopy >= target || trees.length >= maxNew) break;
     const p = c.p, sp = pick(c, igna, trees.length); if (!sp) continue;
     const cr = crownOf(sp.size), r = cr / 2;
     if (dCrown[c.k] < 0.6 * r || near(p, r)) continue;
-    trees.push({ p, sp, crown: cr, zone: c.z }); addC(sp.lat); if (sp.g === 'igna') igna++;
-    strokeLine(G, cur, [p, p], cr); canopy = canopyOf(cur);
+    qosh({ p, sp, crown: cr, zone: c.z }); canopy = canopyOf(cur);
   }
   // ---- 6. butalar ----
   const shrubs: ShrubGroup[] = [], SH = ASSORT.filter(s => s.g === 'buta');
@@ -158,7 +179,8 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
     && !V.gates.some(g => d2(g.p, p) < 4) && !shrubs.some(s => d2(s.p, p) < 14) && !trees.some(t => d2(t.p, p) < t.crown / 2); };
   let si = 0; const put = (p: XY) => { const dp = dPlay[G.idx(p[0], p[1])], okSp = SH.filter(s => dp > 8 || !THORNY.has(s.lat)); if (okSp.length) shrubs.push({ p, sp: okSp[si++ % okSp.length], n: 5 }); };
   // 22.12: guruh eshikning oʻziga emas, eng yaqin boʻsh joyga (4 → 8,5 m halqalar): kirish yoʻli va manzara ochiq qoladi
-  for (const g of V.gates) { let q: XY | undefined; for (let r = 4; !q && r <= 8.5; r += 1.5) for (let a = 0; !q && a < 16; a++) { const p: XY = [g.p[0] + r * Math.cos(a * Math.PI / 8), g.p[1] + r * Math.sin(a * Math.PI / 8)]; if (bush(p)) q = p; } if (q) put(q); }
+  for (const s of eski) if (bush(s.p) && (dPlay[G.idx(s.p[0], s.p[1])] > 8 || !THORNY.has(s.sp.lat))) { shrubs.push(s); si++; }   // tahrirda: sigʻadigan butalar joyida
+  for (const g of V.gates) { if (shrubs.some(s => d2(s.p, g.p) <= 9 && eski.includes(s))) continue; let q: XY | undefined; for (let r = 4; !q && r <= 8.5; r += 1.5) for (let a = 0; !q && a < 16; a++) { const p: XY = [g.p[0] + r * Math.cos(a * Math.PI / 8), g.p[1] + r * Math.sin(a * Math.PI / 8)]; if (bush(p)) q = p; } if (q) put(q); }
   for (let k = 0; k < G.n; k += 7) if (dPlay[k] >= 3 && dPlay[k] <= 6) { const p: XY = [G.cx(k % G.nx), G.cy((k / G.nx) | 0)]; if (bush(p)) put(p); }
   // ---- 7. koʻrsatkichlar ----
   const top = (m: Map<string, number>): [string, number] => { let b: [string, number] = ['', 0]; for (const [k, v] of m) if (v > b[1]) b = [k, v]; return [b[0], b[1] / Math.max(1, N) * 100]; };

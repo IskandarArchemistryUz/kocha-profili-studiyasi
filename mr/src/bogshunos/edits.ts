@@ -53,7 +53,7 @@ export function aslYol(V: Variant, e: Extract<Edit, { t: 'path-del' | 'path-set'
 
 /** Asl variantga tahrirlarni qoʻllash */
 export function applyEdits(C: Ctx, DO: DesignOut, E: Edit[]): DesignOut {
-  if (!E.length) return { ...DO, V: { ...DO.V, paths: DO.V.paths.map((p, i) => ({ ...p, ref: `o${i}` })) } };
+  if (!E.length) return { ...DO, asos: DO, V: { ...DO.V, paths: DO.V.paths.map((p, i) => ({ ...p, ref: `o${i}` })) } };
   const G = C.G, V0 = DO.V;
   let eski = 0; const del = new Set<number>(); for (const e of E) if (e.t === 'path-del') { const i = aslYol(V0, e); if (i < 0) eski++; else del.add(i); }
   const added = E.map((e, j) => ({ e, j })).filter(x => x.e.t === 'path') as { e: Extract<Edit, { t: 'path' }>; j: number }[];
@@ -130,7 +130,7 @@ export function applyEdits(C: Ctx, DO: DesignOut, E: Edit[]): DesignOut {
     irrLo: Math.round((lawn * 15 + meadow * 3 + other * 3) / 1000), irrHi: Math.round((lawn * 20 + meadow * 4 + other * 4) / 1000), edits: E.length };
   const fit = fitoutAll(blocks);
   const furn = [...fit.furn, ...E.filter(e => e.t === 'furn').map(e => { const f = e as Extract<Edit, { t: 'furn' }>; return { id: f.id, p: f.p, a: f.a }; })];
-  const R: DesignOut = { V: { ...V0, paths, items, prog, m, furn, ...(eski ? { eski } : {}), daraxt: E.flatMap(e => (e.t === 'tree' ? [e.p] : [])), blocks, marks: fit.marks, safe: fit.safe, pave: V0.pave ? paveOf(paths, prog) : undefined }, masks, ods: DO.ods, asl: DO.asl };
+  const R: DesignOut = { V: { ...V0, paths, items, prog, m, furn, ...(eski ? { eski } : {}), daraxt: E.flatMap(e => (e.t === 'tree' ? [e.p] : [])), blocks, marks: fit.marks, safe: fit.safe, pave: V0.pave ? paveOf(paths, prog) : undefined }, masks, ods: DO.ods, asl: DO.asl, asos: DO };
   if (V0.pave) balansdan(R.V, balans(C, R, true));   // hovli: yuzalar vektordan (design.ts bilan bir xil)
   return R;
 }

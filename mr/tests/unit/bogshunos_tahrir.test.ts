@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { applyEdits, applyTreeEdits, type Edit, type ZoneKind } from '../../src/bogshunos/edits';
 import { plant } from '../../src/bogshunos/planting';
+import { blockRing } from '../../src/bogshunos/dastur';
+import { ZONE_HARD } from '../../src/bogshunos/catalog';
 import type { DesignOut } from '../../src/bogshunos/design';
 import type { XY } from '../../src/bogshunos/types';
 import { boglar, etalon, hovli, yuza, nuqtaHalqa, type Maydon } from './bog_lib';
@@ -72,5 +74,34 @@ describe('mavjud daraxt qarori — Toshkent qonuni (15 sm va qimmatbaho turlar),
   it('qoʻlda olib tashlangan qimmatbaho daraxt balansda taqiq bilan qoladi', () => {
     const { P, C, DO } = sinov(), Q = applyTreeEdits(C, P, [{ t: 'tree-del', p: C.trees[0].p }], DO);
     expect(Q.decisions[0]).toBe('kesiladi'); expect(Q.law[0]?.decision).toBe('loyiha_ozgaradi');
+  }, 60_000);
+});
+
+describe('tahrir faqat yaqinidagi daraxtlarga taʼsir qiladi', () => {
+  const kalit = (t: { p: XY; sp: { lat: string } }) => `${t.p[0].toFixed(2)},${t.p[1].toFixed(2)} ${t.sp.lat}`;
+  const TIKONLI = ['Gleditsia triacanthos', 'Elaeagnus angustifolia', 'Berberis vulgaris', 'Hippophae rhamnoides', 'Rosa canina', 'Crataegus turkestanica', 'Crataegus pontica', 'Ziziphus jujuba', 'Prunus bucharica'];
+  /** har maydoncha 5 m suriladi; 15 m dan uzoqda joyi oʻzgargan daraxtlar roʻyxati */
+  function surish(nom: string, M: Maydon): { uzoq: string[]; xato: string[]; n: number } {
+    const uzoq: string[] = [], xato: string[] = []; let n = 0;
+    for (const k of ['A', 'B'] as const) { const DO = M.DO[k], P0 = plant(M.C, M.A, DO, M.cls), asl = new Set(P0.trees.map(kalit));
+      for (const b of (DO.V.blocks ?? []).slice(0, 4)) { const e: Edit = { t: 'blk', id: b.id, p: [b.p[0] + 5, b.p[1]] }, R = applyEdits(M.C, DO, [e]), P = plant(M.C, M.A, R, M.cls), bor = new Set(P.trees.map(kalit)), h = [blockRing(b), blockRing({ ...b, p: e.p! })];
+        for (const t of P0.trees) if (h.every(r => nuqtaHalqa(t.p, r) > 15)) { n++; if (!bor.has(kalit(t))) uzoq.push(`${nom} ${k} ${b.id}: ${kalit(t)}`); }
+        for (const t of P.trees) { if (Object.entries(R.V.prog).some(([z, mp]) => !['otloq', 'tadbir'].includes(z) && mp.some(pg => nuqtaHalqa(t.p, pg[0]) < 0.7 && ZONE_HARD.includes(z as never)))) xato.push(`${nom} ${k} ${b.id}: maydoncha ichida`);
+          if (!asl.has(kalit(t)) && TIKONLI.includes(t.sp.lat) && (R.V.prog.bolalar ?? []).some(pg => nuqtaHalqa(t.p, pg[0]) < 9)) xato.push(`${nom} ${k} ${b.id}: bolalar yoniga tikonli tur qoʻshildi`); }
+        for (let i = 0; i < P.trees.length; i++) for (let j = 0; j < i; j++) { const a = P.trees[i], c = P.trees[j]; if (Math.hypot(a.p[0] - c.p[0], a.p[1] - c.p[1]) < (a.crown + c.crown) / 2 * 0.85 - 0.01) xato.push(`${nom} ${k}: tojlar ustma-ust`); }
+        if (P.canopy1 < Math.min(P0.target, P0.canopy1) - 2) xato.push(`${nom} ${k} ${b.id}: toj ${P0.canopy1.toFixed(1)} → ${P.canopy1.toFixed(1)}`); } }
+    return { uzoq, xato, n };
+  }
+  it('hovlida maydoncha 5 m surilsa, 15 m dan uzoqdagi daraxtlar joyida', async () => {
+    for (const id of ['hovli:1', 'hovli:3']) { const r = surish(id, await hovli(yt, id)); expect(r.n).toBeGreaterThan(10); expect(r.uzoq).toEqual([]); expect(r.xato).toEqual([]); }
+  }, 120_000);
+  it('bogʻda maydoncha 5 m surilsa, 15 m dan uzoqdagi daraxtlar joyida', () => {
+    for (const i of [0, 4]) { const r = surish(BOG[i].name, BOG[i].yukla()); expect(r.n).toBeGreaterThan(10); expect(r.uzoq).toEqual([]); expect(r.xato).toEqual([]); }
+  }, 120_000);
+  it('oʻrindiq va daraxt qoʻshish boshqa daraxtlarni siljitmaydi; bekor qilish aynan avvalgi ekishni qaytaradi', () => {
+    const B = BOG[4].yukla(), DO = B.DO.A, e = (E: Edit[]) => { const R = applyEdits(B.C, DO, E); return applyTreeEdits(B.C, plant(B.C, B.A, R, B.cls), E, R); }, P0 = e([]), b = DO.V.blocks![0];
+    expect(e([{ t: 'furn', id: 'skameyka', p: b.p, a: 0 }]).trees.map(kalit)).toEqual(P0.trees.map(kalit));
+    const sur: Edit = { t: 'blk', id: b.id, p: [b.p[0] + 5, b.p[1]] }, bir = e([sur]); e([sur, { t: 'blk', id: b.id, p: [b.p[0] - 20, b.p[1]] }]);
+    expect(e([sur])).toEqual(bir); expect(e([])).toEqual(P0); expect(P0.trees.map(kalit)).toEqual(plant(B.C, B.A, DO, B.cls).trees.map(kalit));
   }, 60_000);
 });
