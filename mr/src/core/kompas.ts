@@ -15,10 +15,13 @@ export interface Compass { rows: CompassRow[]; /** eng maqbul burchak(lar): ok e
 
 /** Matematik burchak (sharqdan CCW) → kompas azimuti */
 export const toAz = (mathDeg: number) => ((90 - mathDeg) % 360 + 360) % 360;
+/** Hisob yili. Meʼyor kuni — 22 mart, yil ahamiyatsiz: kabisa sikli quyoshni bir necha daqiqaga suradi, 10 daqiqalik qadamda esa
+    bu «eng mos burchak»ni yil almashganda 45° → 40° ga sakratardi (01.01.2027). Shuning uchun yil bitta, oʻzgarmas. */
+const YIL = 2026;
 const inArc = (az: number, a: number, b: number) => az >= a && az <= b;
 
 export function insolCompass(lat: number, lng: number, o: { H?: number; D?: number; z?: number; step?: number; year?: number; /** meʼyoriy uzluksiz soat: SanQvaN — 2; ДСП 173-96, п. 4.6 — 2,5 */ need?: number } = {}): Compass {
-  const H = o.H ?? 27, D = o.D ?? 2 * H, z = o.z ?? 4.5, step = o.step ?? 5, year = o.year ?? new Date().getFullYear();
+  const H = o.H ?? 27, D = o.D ?? 2 * H, z = o.z ?? 4.5, step = o.step ?? 5, year = o.year ?? YIL;
   const steps = daySteps(year, 3, 22, lat, lng, 10);
   const cache = new Map<number, number>();
   /** fasad azimuti → uzluksiz soat (qarshida 2·H da H balandlikdagi 200 m qator) */
