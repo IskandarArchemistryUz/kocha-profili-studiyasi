@@ -16,7 +16,7 @@
 import type { XY, Ring, MPoly, Variant, BgSite } from './types';
 import type { Ctx } from './analyze';
 import { Grid, fillPoly, distance, contour, simplify, strokeLine, len } from './grid';
-import { lineGap, minus, mpolyGap, nearestOn, nearestPt } from './masofa';
+import { nearPoly, lineGap, minus, mpolyGap, nearestOn, nearestPt } from './masofa';
 import { furnById } from './library';
 import { UA_GAP } from '../core/uanum';
 import { silliq } from './tarmoq';
@@ -192,6 +192,7 @@ export function placeBlocks(C: Ctx, prog: Prog, env: PlaceEnv): Placed {
   // darvoza langarlari: har darvozadan asosiy yoʻl boʻylab ichkariga d metr (oqimi katta darvoza birinchi)
   const mainPts = env.paths.filter(p => p.tier === 'asosiy' || p.tier === 'ikkinchi' || p.tier === 'sohil').flatMap(p => p.g);
   const anchorsOf = (d: number): XY[] => [...(env.gates ?? [])].sort((a, b) => b.f - a.f).map(g => { let best: XY | null = null, bd = Infinity; for (const q of mainPts) { const dq = Math.hypot(q[0] - g.p[0], q[1] - g.p[1]); if (dq >= d && dq < bd) { bd = dq; best = q; } } return best && bd < d + 40 ? best : null; }).filter((q): q is XY => !!q);
+  const sportD = nearPoly(env.pads ? C.pitches.flat() : []);
   const GO = ['xizmat', 'sport', 'tadbir', 'bolalar', 'sokin', 'yashil'];
   const order = (Object.keys(prog) as ElKey[]).filter(k => ELEM[k] && (prog[k] ?? 0) > 0).sort((x, y) => { const gx = GO.indexOf(ELEM[x].grp), gy = GO.indexOf(ELEM[y].grp); return gx - gy || ELEM[y].w * ELEM[y].d - ELEM[x].w * ELEM[x].d; });
   // 22.12: toʻr 3 m li, yongʻin yoʻlagi 3,5–6 m — bitta katak qatori uning chetini qamramaydi va element yoʻlakka chiqib qolardi; endi yoʻlak chizigʻidan aniq oʻlchanadi
@@ -223,7 +224,7 @@ export function placeBlocks(C: Ctx, prog: Prog, env: PlaceEnv): Placed {
       // burchaklar: sport — shimol–janub oraligʻi (klasterda — birinchi maydon burchagi); qolganlar — eng yaqin yoʻl yoki chegaraga parallel
       const angs = clusterA != null ? [clusterA, clusterA + Math.PI / 2].filter(a => !E.ns || nsOk(a)) : E.ns ? [...NS_ANG, pa, pa + Math.PI / 2].filter(nsOk) : [pa, pa + Math.PI / 2];
       const dCl = same.length ? Math.min(...same.map(b => Math.hypot(b.p[0] - p[0], b.p[1] - p[1]))) : 0;
-      const dLoud = loud.length ? Math.min(...loud.map(b => Math.hypot(b.p[0] - p[0], b.p[1] - p[1]))) : 999, dQuiet = quiet.length ? Math.min(...quiet.map(b => Math.hypot(b.p[0] - p[0], b.p[1] - p[1]))) : 999;
+      const dLoud = Math.min(E.grp === 'sokin' && E.noise === 0 ? sportD(p, 45) : 999, ...loud.map(b => Math.hypot(b.p[0] - p[0], b.p[1] - p[1]))), dQuiet = quiet.length ? Math.min(...quiet.map(b => Math.hypot(b.p[0] - p[0], b.p[1] - p[1]))) : 999;
       let base = Math.max(0, dPath[k0] - E.d / 2 - 2) * 1.2;
       if (tgt) base = base * 3 + Math.hypot(p[0] - tgt[0], p[1] - tgt[1]) * 2;
       if (mine.length && E.gap) base += Math.max(0, E.gap - Math.min(...mine.map(b => Math.hypot(b.p[0] - p[0], b.p[1] - p[1])))) * 0.5;

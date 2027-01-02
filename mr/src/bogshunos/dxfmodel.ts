@@ -6,6 +6,7 @@
  *
  * Koordinata: metr, X sharq, Y shimol. Hovli Master rejadan kelgan boʻlsa boshi Master reja loyihasiniki (asos), shuning uchun ikki DXF ustma-ust tushadi.
  */
+import { garageInventory, garageRings } from './garaj';
 import type { MPoly, Ring, Variant, XY } from './types';
 import { PROG, STP, TIER, type AlbomSrc } from './reja';
 import { TIER_ORD, ZONES, type ZoneKind } from './catalog';
@@ -94,6 +95,12 @@ function yig(S: AlbomSrc, hov: boolean, asos?: [number, number]): DxfModel {
   for (const f of V.fixed ?? []) { const q: Qat = ['Saqlanadigan obyektlar', SIYOH]; ay(q, f.p, f.r); yoz(q, f.p, asl(f.name), 0.8); }
   /* ekish: mavjud daraxtlar taqdiri boʻyicha, yangi daraxt yetuk toji va tanasi bilan */
   const PL = applyTreeEdits(C, plant(C, S.A, DO, S.cls), S.edits ?? [], DO), TANA = 0.12;
+  if (C.garageTrees?.length) for (const ring of garageRings(S.data)) pl(['Yer osti avtoturargohi', 0x245fa6, 'uzuq'], ring, { yopiq: true });
+  for (const { tree: t, action } of garageInventory(C).rows) {
+    const q: Qat = action === 'protect' ? ['Mavjud daraxtlar - Saqlanishi shart obyektlar', 0xa22078]
+      : action === 'review' ? ['Mavjud daraxtlar - Tekshirilsin', 0x485c72] : TAQDIR[action];
+    ay(q, t.p, Math.max(1.5, t.c / 2)); ay(q, t.p, TANA);
+  }
   C.trees.forEach((t, i) => { const q = TAQDIR[PL.decisions[i]] ?? TAQDIR.saqlanadi; ay(q, t.p, Math.max(1.5, t.c / 2)); ay(q, t.p, TANA); });
   for (const t of PL.trees) { const q: Qat = ['Daraxtlar', 0x3f7a3a]; ay(q, t.p, t.crown / 2); ay(q, t.p, TANA); yoz(['Daraxtlar - yozuv', 0x2f5a2c], [t.p[0], t.p[1] - 0.55], asl(t.sp.lat), 0.35); }
   for (const s of PL.shrubs) { ay(['Butalar', 0x6f9a4a], s.p, hov ? 1.6 : 3); yoz(['Butalar - yozuv', 0x55752f], s.p, asl(`${s.sp.lat} × ${s.n}`), 0.3); }

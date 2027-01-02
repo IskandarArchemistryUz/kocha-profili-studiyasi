@@ -154,7 +154,14 @@ export function bogTarmogi({ C, vd, tarixiy, ok, pen, nishab, gates, bridges, od
   const bogl = new Map<number, [number, number, string][]>(), N = () => nG + P.length;
   const ula = (a: number, b: number, c: number, h: string) => { for (const [x, y] of [[a, b], [b, a]]) { const l = bogl.get(x); if (l) { if (!l.some(e => e[0] === y)) l.push([y, c, h]); } else bogl.set(x, [[y, c, h]]); } };
   // balandlik katak markazlari orasida silliq olinadi: 3 m li katakdan zinapoya boʻlib, tekis mavjud yoʻl ham «tik» koʻrinardi
-  const E = (p: XY) => { const x = (p[0] - G.x0) / G.step - 0.5, y = (p[1] - G.y0) / G.step - 0.5, i = Math.max(0, Math.min(nx - 2, Math.floor(x))), j = Math.max(0, Math.min(G.ny - 2, Math.floor(y))), s = x - i, t = y - j, k = j * nx + i; return (C.E[k] * (1 - s) + C.E[k + 1] * s) * (1 - t) + (C.E[k + nx] * (1 - s) + C.E[k + nx + 1] * s) * t; };
+  // Chetda oxirgi katak balandligi saqlanadi. Bitta ustun yoki qatorda ham indeks toʻrdan chiqmaydi.
+  const E = (p: XY) => {
+    const x = Math.max(0, Math.min(nx - 1, (p[0] - G.x0) / G.step - 0.5));
+    const y = Math.max(0, Math.min(G.ny - 1, (p[1] - G.y0) / G.step - 0.5));
+    const i = Math.floor(x), j = Math.floor(y), s = x - i, t = y - j;
+    const row = (r: number) => C.E[r * nx + i] * (1 - s) + C.E[r * nx + Math.min(nx - 1, i + 1)] * s;
+    return row(j) * (1 - t) + row(Math.min(G.ny - 1, j + 1)) * t;
+  };
   const qiya = (a: XY, b: XY) => { const g = Math.abs(E(a) - E(b)) / Math.max(1, uzoq(a, b)) * 100; return nishab(Number.isFinite(g) ? g : 0); };
   // qoʻpol relyef mavjud yoʻlni «yurib boʻlmaydi» deb koʻrsatolmaydi: u yerda hozir ham yurishadi
   const qiyaM = (a: XY, b: XY) => Math.min(qiya(a, b), C.rough ? 1.6 : Infinity);
@@ -191,8 +198,8 @@ export function bogTarmogi({ C, vd, tarixiy, ok, pen, nishab, gates, bridges, od
   const izla = (src: number[], goal: (v: number) => boolean, o: { graf?: boolean; yoq?: Set<number>; beta?: number; yangi?: Set<number> } = {}): number[] | null => { const beta = o.beta ?? vd.beta;
     dist.fill(Infinity); prev.fill(-1); const H = new Uyum(); for (const s of src) { dist[s] = 0; H.push(s, 0); }
     const qadam = (u: number, v: number, du: number, c: number, yangi: boolean) => { if (o.yoq?.has(qk(u, v))) return; const t = bor[u] === 1 && bor[v] === 1 && oqim.has(qk(u, v)); if (t) c = (yangi ? uzoq(mk(u), mk(v)) * vd.exist : c) * (1 - beta); else if (yangi) { if (o.yangi && !o.yangi.has(qk(u, v))) return; if (u < nG && v < nG && (bor[u] || bor[v])) c += ULASH; } const d = du + c; if (d < dist[v]) { dist[v] = d; prev[v] = u; H.push(v, d); } };
-    while (H.size) { const [u, du] = H.pop(); if (du > dist[u]) continue; if (goal(u) && dist[u] > 0) { const r = [u]; while (prev[r[r.length - 1]] >= 0) r.push(prev[r[r.length - 1]]); return r.reverse(); }
-      if (du > 0 && qobiq.has(u)) continue;   // bino yoki maydoncha — manzil, ichidan oʻtib ketilmaydi
+    while (H.size) { const [u, du] = H.pop(); if (du > dist[u]) continue; if (goal(u) && prev[u] >= 0) { const r = [u]; while (prev[r[r.length - 1]] >= 0) r.push(prev[r[r.length - 1]]); return r.reverse(); }
+      if (prev[u] >= 0 && qobiq.has(u)) continue;   // bino yoki maydoncha — manzil, ichidan oʻtib ketilmaydi
       for (const [v, c, h] of bogl.get(u) ?? []) if (!o.graf || h !== YANGI) qadam(u, v, du, c, h === YANGI);
       if (u >= nG || o.graf) continue; const ui = u % nx, uj = (u / nx) | 0;
       for (const [di, dj, dl] of MOV) { const vi = ui + di, vj = uj + dj; if (vi < 0 || vj < 0 || vi >= nx || vj >= G.ny) continue; const v = vj * nx + vi; if (!ok[v]) continue;
@@ -425,7 +432,12 @@ export function aylan(g: XY[], T: { p: XY; d: number }[], w: number, toza: (p: X
 
 /** Tarmoq nechta boʻlakdan iborat: oʻqlari yoki qoplamasi tutashgan yoʻllar — bitta boʻlak (loyiha tekshiruvi) */
 export function boglam(P: { g: XY[]; w: number }[]): number {
+  return new Set(yolGuruhlari(P)).size;
+}
+
+/** Bir-biriga tutash qoplamalar bir xil guruh raqamini oladi. */
+export function yolGuruhlari(P: { g: XY[]; w: number }[]): number[] {
   const n = P.length, par = P.map((_, i) => i), f = (i: number): number => (par[i] === i ? i : (par[i] = f(par[i]))), Q = P.map(p => zich(p.g, 1)), bx = P.map(({ g, w }) => { const x = g.map(q => q[0]), y = g.map(q => q[1]); return [Math.min(...x) - w, Math.min(...y) - w, Math.max(...x) + w, Math.max(...y) + w]; });
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (f(i) === f(j) || bx[i][0] > bx[j][2] || bx[j][0] > bx[i][2] || bx[i][1] > bx[j][3] || bx[j][1] > bx[i][3]) continue; const d = (P[i].w + P[j].w) / 2; if (Q[i].some(q => distLine(q, P[j].g) <= d) || Q[j].some(q => distLine(q, P[i].g) <= d)) par[f(i)] = f(j); }
-  return new Set(P.map((_, i) => f(i))).size;
+  return P.map((_, i) => f(i));
 }

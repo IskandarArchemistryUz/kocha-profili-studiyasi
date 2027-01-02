@@ -6,7 +6,7 @@
 import { parkNorm } from './parknorm';
 import type { BgData, BgFeat, BgSite, MPoly, XY, Ring } from './types';
 import { Grid, bbox, fillPoly, fillMPoly, strokeLine, distance, area, andNot, or, ptInPoly, len, distLine } from './grid';
-import { minus, mpArea } from './masofa';
+import { minus, mpArea, nearPoly } from './masofa';
 import { SPECIES } from './species';
 
 export const Q501: Record<BgSite['kind'], number> = { shahar: 100, tuman: 100, turarjoy: 100, xiyobon: 100, ormon: 10 };
@@ -35,6 +35,8 @@ export interface Ctx {
   mrZones?: { k: string; mp: MPoly }[]; fire?: Uint8Array; /** 16.12: yongʻin yoʻlagi Master rejadagi vektor shakli (toʻr konturi emas — ogʻiz chetlari toʻgʻri qoladi) */ fireV?: MPoly; /** 16.12: yongʻin yoʻlagi talab qilinadigan bino balandligi (m), Master rejadan */ fireH?: number;
   /** Master reja konteksti (albom, sxemalar): uchastkadan tashqaridagi seksiyalar (qavat soni bilan), blok, koʻcha qismlari */
   mrCtx?: { blds: { mp: MPoly; fl: number }[]; block?: MPoly; ground: MPoly[]; land: { part: string; mp: MPoly }[]; streets: { part: string; mp: MPoly }[]; kit: { c: string; pg?: MPoly; ln?: XY[] }[] };
+  /** Inventarda qoladi, ammo yerosti inshooti ustida avvalgi joyida saqlanmaydi. */
+  garageTrees?: BgData['trees'];
   trees: (BgData['trees'][number] & { rpa: number })[]; roads: { g: XY[]; h: string }[];
 }
 
@@ -89,7 +91,15 @@ export function context(site: BgSite, data: BgData, step = 3): Ctx {
   for (let j = 1; j < G.ny - 1; j++) for (let i = 1; i < G.nx - 1; i++) { const k = j * G.nx + i; S[k] = Math.hypot((E[k + 1] - E[k - 1]) / (2 * step), (E[k + G.nx] - E[k - G.nx]) / (2 * step)) * 100; }
   // 16.12 (egasi): sport maydoni / bolalar maydonchasi ichida qolgan daraxt (Master reja landshafti oʻz maydonini daraxt qatori ustiga qoʻygan) — bunday joyda daraxt boʻlmaydi
   const onPad = (p: XY) => [...pitches, ...playgrounds].some(mp => mp.some(pg => ptInPoly(p, pg)));
-  const trees = data.trees.filter(t => inside(t.p, B) && !(data.osm.some(f => f.k === 'mr') && onPad(t.p))).map(t => ({ ...t, rpa: Math.min(15, Math.max(2, 12 * t.d / 100)) }));
+  const garages = data.osm.filter(f => f.k === 'mr' && f.v === 'yer_osti' && f.kind === 'pg').flatMap(gpoly);
+  const toGarage = garages.length ? nearPoly(garages) : null, garageTrees: BgData['trees'] = [];
+  const fromMr = data.osm.some(f => f.k === 'mr');
+  const trees = data.trees.filter(t => {
+    if (!inside(t.p, B)) return false;
+    // Chegara ham kiradi. 1 mikrometr faqat geografik koordinatalarni qayta hisoblash xatosi uchun.
+    if (toGarage && toGarage(t.p, 1) <= 1e-6) { garageTrees.push(t); return false; }
+    return !(fromMr && onPad(t.p));
+  }).map(t => ({ ...t, rpa: Math.min(15, Math.max(2, 12 * t.d / 100)) }));
   const rpa = G.u8(), crown = G.u8();
   for (const t of trees) { if (t.d >= 20) strokeLine(G, rpa, [t.p, t.p], 2 * t.rpa); strokeLine(G, crown, [t.p, t.p], Math.max(1, t.c)); }
   // yodgorlik va favvora atrofi: nuqta — 18 m doira, poligon — 12 m chet (T); butun bogʻni qamragan yirik poligon (> 1 500 m²) hisobga olinmaydi
@@ -105,7 +115,7 @@ export function context(site: BgSite, data: BgData, step = 3): Ctx {
   }
   for (const q of site.keepPts ?? []) { strokeLine(G, keep, [q.p, q.p], 36); addFix(q.p, q.name || 'Haykal', 'haykal', 18); }
   if (nKeep) { const d = distance(G, kp); for (let k = 0; k < G.n; k++) if (d[k] <= 12) keep[k] = 1; }
-  return { boundary: B, G, site: m, water, canal, uylar, bld, grass, exPath, E, S, rpa, crown, lakes, canals, blds, paths, pitches, playgrounds, island, trees, roads, keep, fixed, rough, ...(site.ua ? { ua: true } : {}), ...(mrZones.length ? { mrZones } : {}), ...(nFire ? { fire, fireV } : {}), ...(fireH ? { fireH } : {}), ...(mrCtx ? { mrCtx } : {}) };
+  return { boundary: B, G, site: m, water, canal, uylar, bld, grass, exPath, E, S, rpa, crown, lakes, canals, blds, paths, pitches, playgrounds, island, trees, ...(garageTrees.length ? { garageTrees } : {}), roads, keep, fixed, rough, ...(site.ua ? { ua: true } : {}), ...(mrZones.length ? { mrZones } : {}), ...(nFire ? { fire, fireV } : {}), ...(fireH ? { fireH } : {}), ...(mrCtx ? { mrCtx } : {}) };
 }
 function smoothField(G: Grid, E: Float32Array, it: number): void {
   for (let n = 0; n < it; n++) { const c = E.slice(); for (let j = 1; j < G.ny - 1; j++) for (let i = 1; i < G.nx - 1; i++) { const k = j * G.nx + i; let s = 0, w = 0; for (const d of [0, -1, 1, -G.nx, G.nx]) if (Number.isFinite(c[k + d])) { s += c[k + d]; w++; } if (w) E[k] = s / w; } }
@@ -151,11 +161,15 @@ export function analyze(site: BgSite, data: BgData, C: Ctx, opt = { canalStrip: 
   sv.sort((a, b) => a - b);
   const relief = { min: Math.min(...ev), max: Math.max(...ev), slopeMed: sv[sv.length >> 1] ?? 0, over8: sv.filter(v => v > 8).length / (sv.length || 1), over5: sv.filter(v => v > 5).length / (sv.length || 1), src: data.topo?.pts.length ? `Topo-syomka: ${data.topo.name}` : (data.dem?.src ?? '—') };
   // daraxtlar va R22
-  const T = C.trees, dbh = T.map(t => t.d).sort((a, b) => a - b), q = (p: number) => dbh[Math.min(dbh.length - 1, Math.floor(p * dbh.length))] ?? 0;
+  // Asl inventar toʻliq. Loyihalash niqoblariga esa garajdagi daraxtlar qaytmaydi.
+  const T = C.garageTrees?.length ? [...C.trees, ...C.garageTrees] : C.trees;
+  const inventoryCrown = C.garageTrees?.length ? C.crown.slice() : C.crown;
+  for (const t of C.garageTrees ?? []) strokeLine(G, inventoryCrown, [t.p, t.p], Math.max(1, t.c));
+  const dbh = T.map(t => t.d).sort((a, b) => a - b), q = (p: number) => dbh[Math.min(dbh.length - 1, Math.floor(p * dbh.length))] ?? 0;
   const cnt = <K extends string>(f: (t: typeof T[number]) => K) => { const m = new Map<K, number>(); for (const t of T) m.set(f(t), (m.get(f(t)) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v / (T.length || 1) * 100] as [string, number]); };
   const lat = (t: typeof T[number]) => SPECIES[t.sp];
   const trees = { n: T.length, verified: T.filter(t => t.ok).length, species: new Set(T.map(t => t.sp)).size, dbhMed: q(0.5), dbhP90: q(0.9), big40: T.filter(t => t.d >= 40).length, big60: T.filter(t => t.d >= 60).length,
-    canopy: area(G, andNot(C.crown, C.water)) / areaM2 * 100, top: cnt(t => t.sp), genus: cnt(t => lat(t)?.[0].split(' ')[0] ?? '?'), family: cnt(t => lat(t)?.[1] || '?'), unmapped: T.filter(t => !lat(t)).length / (T.length || 1) * 100 };
+    canopy: area(G, andNot(inventoryCrown, C.water)) / areaM2 * 100, top: cnt(t => t.sp), genus: cnt(t => lat(t)?.[0].split(' ')[0] ?? '?'), family: cnt(t => lat(t)?.[1] || '?'), unmapped: T.filter(t => !lat(t)).length / (T.length || 1) * 100 };
   const lakeM2 = countIn(C.site, C.water) * G.cellA;
   const canalM = C.canals.reduce((s, c) => s + len(c.filter(p => inside(p, B))), 0);
   // cheklovlar: 2 — qizil, 1 — sariq, 0 — yashil, 3 — suv

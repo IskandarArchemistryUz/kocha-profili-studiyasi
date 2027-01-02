@@ -12,8 +12,7 @@ import { distLine } from './grid';
 import { nearestOn } from './masofa';
 
 let aniq = 1000;   // yaxlitlash: 1000 — 1 mm
-const q3 = (v: number) => Math.round(v * aniq) / aniq;
-const close = (r: XY[]): [number, number][] => [...r, r[0]].map(p => [q3(p[0]), q3(p[1])]);
+const close = (r: XY[], scale = aniq): [number, number][] => [...r, r[0]].map(p => [Math.round(p[0] * scale) / scale, Math.round(p[1] * scale) / scale]);
 const circle = (c: XY, m: number, n = 16): XY[] => Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n * Math.PI * 2; return [c[0] + Math.cos(t) * m, c[1] + Math.sin(t) * m] as XY; });
 const quad = (a: XY, b: XY, m: number): Polygon | null => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1e-6) return null; const nx = -dy / L * m, ny = dx / L * m; return [close([[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]])]; };
 /** yoʻlak tasmasi (dumaloq uch va burilish) */
@@ -75,12 +74,18 @@ export const HOSTS = ['yongin', 'gulzor', 'bolalar', 'sport_mavjud', 'sport_yang
 export function paveOf(paths: Variant['paths'], prog: Variant['prog'], r = 1.5): MPoly | undefined {
   let xato: unknown;
   for (const a of [1000, 200, 100, 50]) { aniq = a; try { return paveAt(paths, prog, r); } catch (e) { xato = e; } finally { aniq = 1000; } }
+  // Agar muammo mezbon poligonning oʻzida boʻlsa, eski zaxira usuli saqlanadi.
+  for (const a of [200, 100, 50]) { aniq = a; try { return paveAt(paths, prog, r, true); } catch (e) { xato = e; } finally { aniq = 1000; } }
   console.warn('paveOf', xato); return undefined;
 }
-function paveAt(paths: Variant['paths'], prog: Variant['prog'], r: number): MPoly | undefined {
+function paveAt(paths: Variant['paths'], prog: Variant['prog'], r: number, zaxira = false): MPoly | undefined {
   const own = paths.filter(p => p.style !== 'kesishma' && p.g.length > 1).map(p => ({ w: p.w, g: p.g })), cross = paths.filter(p => p.style === 'kesishma' && p.g.length > 1);
   if (!own.length) return undefined;
-  const hostP: Polygon[] = []; for (const k of HOSTS) for (const pg of prog[k] ?? []) if (pg[0]?.length > 2) hostP.push(pg.map(close));
+  const hostP: Polygon[] = []; for (const k of HOSTS) for (const pg of prog[k] ?? []) if (pg[0]?.length > 2) hostP.push(pg.map(ring => {
+    // Yoylar uchun qoʻpolroq aniqlikka oʻtilsa ham MR maydonining cheti siljimasin.
+    // Aks holda yoʻlakdan 1 sm gacha ochiq tasma qoladi.
+    return close(ring, zaxira ? aniq : 1000);
+  }));
   const host = U(hostP);
   const inHost = (q: XY) => host.some(pg => pip(q, pg[0]) && !pg.slice(1).some(h => pip(q, h)));
   const hostE: Edge[] = host.flatMap(pg => pg.flatMap(rg => rg.slice(1).map((b, i) => ({ a: [rg[i][0], rg[i][1]] as XY, b: [b[0], b[1]] as XY }))));
