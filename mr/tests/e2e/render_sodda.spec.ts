@@ -39,6 +39,56 @@ async function mock(page: Page, o: { vid?: boolean; owner?: boolean; muse?: bool
   return posted;
 }
 
+test('Animatsiya tanlangan toʻliq kadr va alohida tavsifni oladi', async ({ page }) => {
+  const posted = await mock(page);
+  const requested: string[] = [];
+  await page.route(`${API}/render/jobs/8*`, async r => {
+    const job = new URL(r.request().url()).pathname.split('/').pop()!;
+    requested.push(job);
+    await r.fulfill({ headers: { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' },
+      json: { id: job, status: 'done', out: `${R2}/get/out/${job}.png` } });
+  });
+  await page.goto('./render.html?asosiy=1');
+  await page.locator('#rsStart').waitFor();
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((ok, no) => { const r = indexedDB.open('archemistry-mr'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    const t = new Date().toISOString(), c = document.createElement('canvas');
+    c.width = 140; c.height = 80;
+    const src = { id: 's1', name: 'Asos', from: 'mr', subj: 'reja', hint: 'View from inside a living room, eye height 1.5 m', t, img: c.toDataURL(), w: c.width, h: c.height };
+    c.width = c.height = 12;
+    const outs = ['81', '82'].map(job => ({ id: 'j' + job, job, srcId: src.id, hint: job === '82' ? src.hint : undefined, name: job, t, src: c.toDataURL(), orig: src.img, model: 'Test', sty: 'foto', fid: 'qatiy', prompt: '', refs: 0 }));
+    await new Promise<void>((ok, no) => {
+      const tx = db.transaction('cache', 'readwrite'), store = tx.objectStore('cache');
+      store.put({ k: 'render-src', v: [src], t: Date.now() });
+      store.put({ k: 'render-out', v: outs, t: Date.now() });
+      tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error);
+    });
+  });
+  await page.reload();
+  await expect(page.locator('#rsStage .rs-frame>img.ren-img')).toHaveAttribute('src', `${R2}/get/out/81.png`);
+  expect(requested).toEqual(['81']); // faqat ochiq kadr
+  const ta = page.locator('#rsTa');
+  await ta.fill('Fasad qizil gʻisht');
+  await page.locator('#rsRail .bs').click();
+  await page.locator('#rsAndoza [data-andoza=video]').click();
+  await expect(page.locator('#rsFrom [data-from=asos]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(ta).toHaveValue('');
+  await ta.fill('Sekin harakat');
+  await page.locator('#rsRail [data-out=j82]').click();
+  await expect(page.locator('#rsStage .rs-frame>img.ren-img')).toHaveAttribute('src', `${R2}/get/out/82.png`);
+  await page.locator('#rsVid .rl').click();
+  await expect(page.locator('#rsFrom [data-from=j82]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#rsGo').click();
+  await expect.poll(() => posted[0]).toMatchObject({ engine: 'magi2', extra: 'Sekin harakat', hint: 'View from inside a living room, eye height 1.5 m', input: { w: 256, h: 256 } });
+  await expect(ta).toHaveValue('Fasad qizil gʻisht', { timeout: 15_000 });
+  await page.locator('#rsRail [data-out=j81]').click();
+  await page.locator('#rsTools [data-tool=video]').click();
+  await page.route(`${R2}/get/out/81.png`, r => r.abort());
+  await page.locator('#rsGo').click();
+  await expect(page.locator('#renErr')).toBeVisible();
+  expect(posted).toHaveLength(1); // eskizni pullik ishga oʻtkazmaydi
+});
+
 test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/», Nozik sozlash, Animatsiya, Taxta, rasmli uslublar', async ({ page }) => {
   const errs: string[] = [];
   page.on('pageerror', e => errs.push(e.message));
@@ -51,7 +101,7 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
   await page.waitForSelector('#rsBody', { state: 'attached' });
   await page.evaluate(async b64 => {
     const db: IDBDatabase = await new Promise((ok, no) => { const r = indexedDB.open('archemistry-mr'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-    await new Promise<void>((ok, no) => { const t = db.transaction('cache', 'readwrite'); t.objectStore('cache').put({ k: 'render-src', v: [{ id: 'sMR1', name: 'Hovli tomondan', from: 'mr', subj: 'reja', t: new Date().toISOString(), img: `data:image/png;base64,${b64}`, w: 256, h: 256 }], t: Date.now() }); t.oncomplete = () => ok(); t.onerror = () => no(t.error); });
+    await new Promise<void>((ok, no) => { const t = db.transaction('cache', 'readwrite'); t.objectStore('cache').put({ k: 'render-src', v: [{ id: 'sMR1', name: 'Hovli tomondan', from: 'mr', subj: 'reja', hint: 'Inner residential courtyard at eye level (1.6 m)', t: new Date().toISOString(), img: `data:image/png;base64,${b64}`, w: 256, h: 256 }], t: Date.now() }); t.oncomplete = () => ok(); t.onerror = () => no(t.error); });
   }, B64);
   await page.goto('./render.html?asosiy=1#/s/sMR1');
 
@@ -95,6 +145,8 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
   const n0 = posted.length;
   await page.locator('#rsGo').click();
   await expect.poll(() => posted.slice(n0).map(b => `${b.style}:${b.view}`).join(','), { timeout: 15_000 }).toBe('foto:dron,foto:detal,foto:ichkari');
+  expect(posted[0].hint).toBe('Inner residential courtyard at eye level (1.6 m)');
+  expect(posted.slice(n0).every(b => !('hint' in b))).toBe(true);
   await expect(page.locator('#rsRail [data-out]')).toHaveCount(7, { timeout: 20_000 });
 
   // natija: tasma, asboblar
@@ -128,6 +180,7 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
   await page.locator('.rs-pop.p-vmodel [data-eng=magi2]').click();
   await page.locator('#rsGo').click();
   await expect.poll(() => { const b = posted[posted.length - 1]; return `${b.engine}:${b.motion}:${b.dur}`; }, { timeout: 15_000 }).toBe('magi2:yaqinlashish:5');
+  expect(posted.at(-1)).not.toHaveProperty('hint'); // yangi rakursga eski hovli tavsifi qaytmaydi
   await expect(page.locator('#rsRail button.v')).toHaveCount(1, { timeout: 20_000 });
   await expect(page.locator('#rsVideo')).toBeAttached();
   await expect(page.locator('#rsView button', { hasText: 'Solishtirish' })).toBeDisabled();
@@ -248,7 +301,7 @@ test('17.12 prototip: Muse Video 2 bilan video → «1080p ga kattalashtirish» 
   await page.waitForSelector('#rsBody', { state: 'attached' });
   await page.evaluate(async b64 => {
     const db: IDBDatabase = await new Promise((ok, no) => { const r = indexedDB.open('archemistry-mr'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-    await new Promise<void>((ok, no) => { const t = db.transaction('cache', 'readwrite'); t.objectStore('cache').put({ k: 'render-src', v: [{ id: 'sMR1', name: 'Hovli', from: 'mr', subj: 'reja', t: new Date().toISOString(), img: `data:image/png;base64,${b64}`, w: 256, h: 256 }], t: Date.now() }); t.oncomplete = () => ok(); t.onerror = () => no(t.error); });
+    await new Promise<void>((ok, no) => { const t = db.transaction('cache', 'readwrite'); t.objectStore('cache').put({ k: 'render-src', v: [{ id: 'sMR1', name: 'Kesim', from: 'mr', subj: 'reja', hint: 'Architectural section perspective, one-point perspective', t: new Date().toISOString(), img: `data:image/png;base64,${b64}`, w: 256, h: 256 }], t: Date.now() }); t.oncomplete = () => ok(); t.onerror = () => no(t.error); });
   }, B64);
   await page.goto('./render.html?asosiy=1#/s/sMR1');
   await page.locator('#rsCards [data-card=video]').click();
@@ -257,6 +310,7 @@ test('17.12 prototip: Muse Video 2 bilan video → «1080p ga kattalashtirish» 
   await expect(page.locator('#rsGo .ren-price')).toContainText('4 tanga');
   await page.locator('#rsGo').click();
   await expect.poll(() => posted.at(-1)?.engine, { timeout: 15_000 }).toBe('muse2');
+  expect(posted.at(-1)).toMatchObject({ source: 'mr', subj: 'reja', hint: 'Architectural section perspective, one-point perspective' });
   await expect(page.locator('#rsRail button.v')).toHaveCount(1, { timeout: 20_000 });
   const up = page.locator('#rsTools [data-tool=vup]');
   await expect(up).toBeEnabled();

@@ -55,7 +55,7 @@ test('12.12 Taxta: ulagichni tortib yangi amal — render natijadan, animatsiya,
   await page.waitForSelector('#rsBody', { state: 'attached' });
   await page.evaluate(async ([b64, mime]) => {
     const db: IDBDatabase = await new Promise((ok, no) => { const r = indexedDB.open('archemistry-mr'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-    await new Promise<void>((ok, no) => { const t = db.transaction('cache', 'readwrite'); t.objectStore('cache').put({ k: 'render-src', v: [{ id: 'sMR1', name: 'Hovli tomondan', from: 'mr', subj: 'reja', t: new Date().toISOString(), img: `data:${mime};base64,${b64}`, w: 1600, h: 900 }], t: Date.now() }); t.oncomplete = () => ok(); t.onerror = () => no(t.error); });
+    await new Promise<void>((ok, no) => { const t = db.transaction('cache', 'readwrite'); t.objectStore('cache').put({ k: 'render-src', v: [{ id: 'sMR1', name: 'Hovli tomondan', from: 'mr', subj: 'reja', hint: 'Inner residential courtyard at eye level (1.6 m)', t: new Date().toISOString(), img: `data:${mime};base64,${b64}`, w: 1600, h: 900 }], t: Date.now() }); t.oncomplete = () => ok(); t.onerror = () => no(t.error); });
   }, [B64, MIME]);
   await page.goto('./render.html?asosiy=1#/s/sMR1');
   const board = page.locator('#rsBoard');
@@ -98,16 +98,26 @@ test('12.12 Taxta: ulagichni tortib yangi amal — render natijadan, animatsiya,
   const res2 = await board.locator('.rs-node.res').nth(1).getAttribute('data-node');
   await board.locator(`.rs-port[data-port="${res2}"]`).click();
   await page.locator('#rsDraft [data-act=video]').click();
+  await page.locator('#rsDraft textarea').fill('Bir tekis harakat');
   await page.locator('#rsDraft .dmv button', { hasText: 'Dron uchishi' }).click();
   await expect(page.locator('#rsDraft .df')).toContainText('Magi 2');
   await shot('6-animatsiya-tuguni');
   await page.locator('#rsDraftGo').click();
   await expect.poll(() => { const b = posted[posted.length - 1]; return `${b.engine}:${b.motion}`; }, { timeout: 15_000 }).toBe('magi2:dron');
   await expect(board.locator('.rs-node.vid')).toHaveCount(1, { timeout: 20_000 });
+  expect(posted[2].extra).toBe('Bir tekis harakat');
+  expect(posted[2]).not.toHaveProperty('hint'); // qayta renderda rakurs tasdiqlanmagan
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ren-state')!).extra)).toBe('qish, qor');
   await expect(board.locator('.rs-wires path.d')).toHaveCount(2);
   await page.locator('#rsBoard .rs-zoom button[aria-label="Sigʻdirish"]').click();
   await page.waitForTimeout(300);
   await shot('7-zanjir');
+  // Birinchi natija asos rakursida yaratilgan. Ulanadigan tugunning oʻz tavsifi saqlanadi.
+  await p.click();
+  await page.locator('#rsDraft [data-act=video]').click();
+  await page.locator('#rsDraftGo').click();
+  await expect.poll(() => posted[3]).toMatchObject({ engine: 'magi2', hint: 'Inner residential courtyard at eye level (1.6 m)' });
+  expect(posted[3]).not.toHaveProperty('extra');
   await expect(page.locator('#rsMode [data-mode=taxta]')).toHaveAttribute('aria-pressed', 'true');   // taxtadan chiqmaydi
   expect(errs).toEqual([]);
 });

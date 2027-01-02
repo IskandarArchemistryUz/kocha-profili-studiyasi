@@ -25,6 +25,8 @@ export interface RenderSrc { id: string; name: string; from: From; subj: Subject
  * toʻliq rasm har ochilganda serverdan (qisqa muddatli havola). Eski yozuvlarda (job yoʻq) src — toʻliq rasm.
  */
 export interface RenderOut { id: string; srcId: string; src: string; orig: string; name: string; prompt: string; model: string; t: string; sty: string; fid: string; refs: number; job?: string; status?: string;
+  /** Faqat shu kadrni yaratishda ishlatilgan Master reja rakursi. */
+  hint?: string;
   /** 11.12 prototip: video natija havolasi va ota natija (taxtada ulanadi) */
   vid?: string; par?: string;
   /** 16.12 prototip «Belgilab tahrirlash»: natija brauzerda asl rasm ustiga qoʻyilgan (src — toʻliq rasm); edit — serverdagi xom ish (tarixdan qayta tortilmaydi) */
@@ -83,9 +85,9 @@ export async function sendToRender(s: Omit<RenderSrc, 'id' | 't'>, href = './ren
     if (!mode) return;
     if (mode === 'wm' && needWm()) { const b = await freeRaster(s.img); s = { ...s, w: undefined, h: undefined, img: await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(b); }) }; }   // hisob oʻchiq (mahalliy sinov) — belgili
   }
-  // Render 1-bosqich (13.11): Master reja kadri 2048 px WebP ga kichraytiriladi (serverga shu hajmda ketadi, kesh ham yengil)
+  // Master reja kadri kiruvchi qutiga ham aynan serverga yuboriladigan sifatda tushadi.
   if (s.from === 'mr' && typeof document !== 'undefined') {
-    try { const { toUpload } = await import('./api'); const r = await toUpload(s.img, 2048); s = { ...s, w: r.w, h: r.h, img: await blobUrl(r.blob) }; } catch { /* kichraytirilmasa — asl kadr */ }
+    try { const { toUpload } = await import('./api'); const r = await toUpload(s.img, 2048, undefined, 'mr'); s = { ...s, w: r.w, h: r.h, img: await blobUrl(r.blob) }; } catch { /* kichraytirilmasa — asl kadr */ }
   }
   if (!s.w && typeof Image !== 'undefined') { const im = new Image(); im.src = s.img; try { await im.decode(); s = { ...s, w: im.naturalWidth, h: im.naturalHeight }; } catch { /* oʻlchamsiz */ } }
   const it: RenderSrc = { ...s, id: uid('s'), t: new Date().toISOString() };
@@ -95,7 +97,7 @@ export async function sendToRender(s: Omit<RenderSrc, 'id' | 't'>, href = './ren
 
 /**
  * 16.12 (egasi, «Avtomat rakurslar»): bir nechta kadr bitta toʻplam sifatida — darvoza bir marta (toʻplam nomi bilan), har kadr
- * 2048 px WebP ga kichraytiriladi, hammasi kiruvchi qutiga tushadi, Render `#/t/<id1,id2,…>` bilan ochiladi («Rakurslar toʻplami» andozasi).
+ * 2048 px gacha olinadi, hammasi kiruvchi qutiga tushadi, Render `#/t/<id1,id2,…>` bilan ochiladi («Rakurslar toʻplami» andozasi).
  */
 export async function sendSetToRender(list: Omit<RenderSrc, 'id' | 't'>[], href = './render.html'): Promise<void> {
   if (!list.length) return;
@@ -110,7 +112,7 @@ export async function sendSetToRender(list: Omit<RenderSrc, 'id' | 't'>[], href 
   const items: RenderSrc[] = [];
   for (const s0 of L) {
     let s = s0;
-    try { const r = await toUpload(s.img, 2048); s = { ...s, w: r.w, h: r.h, img: await blobUrl(r.blob) }; } catch { /* kichraytirilmasa — asl kadr */ }
+    try { const r = await toUpload(s.img, 2048, undefined, s.from === 'mr' ? 'mr' : 'photo'); s = { ...s, w: r.w, h: r.h, img: await blobUrl(r.blob) }; } catch { /* kichraytirilmasa — asl kadr */ }
     items.push({ ...s, id: uid('s'), t: new Date().toISOString() });
   }
   const box = (await cacheGet<RenderSrc[]>(K_INBOX)) ?? []; await cachePut(K_INBOX, [...items, ...box].slice(0, Math.max(10, items.length)));   // 16.12 (saytda sinov): 12 kadrli toʻplamda oxirgi 2 kadr (kesim, akso) kesilib qolardi
