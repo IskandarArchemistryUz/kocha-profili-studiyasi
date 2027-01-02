@@ -1,1 +1,0 @@
-export{a as joyTelefon}from"./telefon-Bg_HFHfD.js";
