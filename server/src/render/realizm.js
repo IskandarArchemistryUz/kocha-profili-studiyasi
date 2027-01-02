@@ -45,11 +45,11 @@ export function tilePrompt({ guide = false } = {}) {
   return [
     'This image is one tile cut from a larger architectural visualization and enlarged. Re-render it as a sharp, high-resolution real photograph of exactly the same place.',
     'Keep the same framing, perspective, geometry, positions and sizes of every building, window, road, marking, car, person and tree, so the tile can be stitched back seamlessly at its edges: do not crop, zoom, shift, rotate or reframe; objects cut by the tile border stay cut at the same place.',
-    'PEOPLE: every person becomes a real photographed person at the same position, size, pose and walking direction; a natural mix of Tashkent residents, different ages, body types and everyday clothing (no clones, no identical outfits), correct anatomy, soft contact shadows.',
-    'VEGETATION: trees become real photographed Tashkent street trees (plane tree, elm, maple, sophora) with irregular natural crowns (not round balls), visible branches, leaf clusters and sky gaps; trunks stay in place. Shrubs, hedges and grass with real leaves and texture.',
+    'PEOPLE: if present, preserve each identity, clothing, pose, walking direction and scale. Use natural anatomy, distinct faces and soft contact shadows. Do not complete figures cut off at the edge.',
+    'VEGETATION: if present, preserve species, season and silhouette. Show irregular branches and leaf clusters with sky gaps, natural shrubs and grass. Keep trunks and crown boundaries fixed.',
     'OBJECTS: cars, bicycles, benches, lamps, railings and playground items become real objects with real materials. Facade materials, paving joints and road markings become crisp.',
     ...(guide ? ['IMAGE 2 is the design drawing of this same tile area. Road markings, pedestrian crossings (zebra stripes), lanes, curbs, paths and the boundaries of lawns and paving must follow IMAGE 2 exactly: where IMAGE 2 shows a crossing or a paved path, do not cover it with grass or planting. Take only layout from IMAGE 2, not its colors or style.'] : []),
-    'Do not add or remove objects: no new kiosks, scooters, signs or vehicles. Keep the same light, sun direction and color grading. No text, no watermark.',
+    'Do not add or remove objects: no new kiosks, scooters, signs or vehicles. Match the surrounding exposure, sun direction, shadow softness and colour. Avoid local contrast shifts and sharpening halos. No text, no watermark.',
   ].join('\n');
 }
 

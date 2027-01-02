@@ -14,11 +14,21 @@ export const JWKS_URL = 'https://rest.fal.ai/.well-known/jwks.json';
  * Model identifikatori va kirish sxemasi — kalit qoʻyilgach fal playground da bir marta tekshiring.
  */
 /** Kirish oʻlchami (uzun tomoni ≤ 2048) — modelga aniq oʻlcham beriladi, kadr qayta kesilmasin */
-const sizeOf = (p, long = 0) => {
+const sizeOf = (p) => {
   if (!(p.w > 0 && p.h > 0)) return undefined;
-  const k = long ? long / Math.max(p.w, p.h) : 1;
-  return { width: Math.round((p.w * k) / 16) * 16, height: Math.round((p.h * k) / 16) * 16 };
+  return { width: Math.max(16, Math.round(p.w / 16) * 16), height: Math.max(16, Math.round(p.h / 16) * 16) };
 };
+// GPT Image 2: tomonlar 16 ga karrali, ≤ 3:1 va ≤ 8 294 400 px. Masalan, kvadrat 4K → 2880².
+// 3:1 dan uzun kesimni majburan siqmaymiz. Bunday kadrda nisbatni modelning o‘zi tanlaydi.
+function gptSize(p, maxEdge) {
+  const ratio = Math.max(p.w, p.h) / Math.min(p.w, p.h);
+  if (!(p.w > 0 && p.h > 0 && ratio <= 3)) return 'auto';
+  const limit = 8294400 / (16 * 16);
+  const long = Math.min(maxEdge / 16, Math.floor(Math.sqrt(limit * ratio)));
+  const short = Math.min(Math.floor(limit / long), Math.max(Math.ceil(long / 3), Math.round(long / ratio)));
+  const [width, height] = p.w >= p.h ? [long, short] : [short, long];
+  return { width: width * 16, height: height * 16 };
+}
 const KONTEXT_AR = new Set(['21:9', '16:9', '4:3', '3:2', '1:1', '2:3', '3:4', '9:16', '9:21']);
 
 
@@ -35,9 +45,13 @@ const clarityFactor = (factor, w, h) => {
 };
 /** Tiniqlashtirish: ×2, lekin natija 4096 px dan oshmasin (kamida ×1) */
 export const enhanceFactor = (w, h) => { const M = Math.max(Number(w) || 0, Number(h) || 0); return M > 0 ? Math.max(1, Math.floor(Math.min(2, 4096 / M) * 100) / 100) : 2; };
+const CLARITY_DETAIL = {
+  prompt: 'architectural photography, faithful material grain at true scale, crisp continuous edges, aligned window mullions, natural foliage, accurate human proportions, coherent reflections and contact shadows, original lighting and colours',
+  negative_prompt: 'halos, ringing, oversharpening, plastic skin, repeated faces, extra windows, doubled edges, bent lines, distorted geometry, invented lettering, excessive contrast, blur',
+};
 function clarityUp(item, factor, creativity, resemblance) {
   return { item, kind: 'up', factor, clampOut: CLARITY_MAX, label: 'Kattalashtirish', model: 'fal-ai/clarity-upscaler', usd: +(0.3 * (Math.min(factor, 3) / 2) ** 2).toFixed(2),
-    input: (p) => ({ image_url: p.images[0], upscale_factor: clarityFactor(factor, p.w, p.h), prompt: 'masterpiece, best quality, highres, photorealistic architectural photography, sharp facade details', negative_prompt: '(worst quality, low quality, normal quality:2), blurry, distorted geometry', creativity, resemblance, enable_safety_checker: true }) };
+    input: (p) => ({ image_url: p.images[0], upscale_factor: clarityFactor(factor, p.w, p.h), ...CLARITY_DETAIL, creativity, resemblance, enable_safety_checker: true }) };
 }
 
 /** Magi 2 qabul qiladigan nisbatlar — kirish kadriga eng yaqini */
@@ -47,9 +61,9 @@ const magiAR = (w, h) => (w > 0 && h > 0 ? MAGI_AR.reduce((b, x) => (Math.abs(Ma
 export const ENGINES = Object.freeze({
   /* 13.11 kechqurun (egasi tasdiqladi, project claude/render-model-taqqoslov-13-11.md):
      Tez — Seedream 5 Lite (aniq o'lcham — kadr saqlanadi); Pro / Pro 4K — GPT Image 2 (eng realistik, kamera saqlanadi) */
-  fast: { item: 'ren.fast', model: 'fal-ai/bytedance/seedream/v5/lite/edit', usd: 0.035, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, ...(sizeOf(p) ? { image_size: sizeOf(p) } : {}), enable_safety_checker: true }) },
-  pro: { item: 'ren.pro', model: 'openai/gpt-image-2/edit', usd: 0.08, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, image_size: sizeOf(p, 2048) ?? 'auto', quality: 'medium', output_format: 'png' }) },
-  pro4k: { item: 'ren.pro4k', model: 'openai/gpt-image-2/edit', usd: 0.45, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, image_size: sizeOf(p, 3840) ?? 'auto', quality: 'high', output_format: 'png' }) },
+  fast: { item: 'ren.fast', model: 'fal-ai/bytedance/seedream/v5/lite/edit', usd: 0.035, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, output_format: 'png', ...(sizeOf(p) ? { image_size: sizeOf(p) } : {}), enable_safety_checker: true }) },
+  pro: { item: 'ren.pro', model: 'openai/gpt-image-2/edit', usd: 0.08, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, image_size: gptSize(p, 2048), quality: 'medium', output_format: 'png' }) },
+  pro4k: { item: 'ren.pro4k', model: 'openai/gpt-image-2/edit', usd: 0.45, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, image_size: gptSize(p, 3840), quality: 'high', output_format: 'png' }) },
   /* eski Pro (Nano Banana Pro) — egasi sinovi uchun saqlanadi */
   nbpro: { item: 'ren.pro', lab: true, model: 'fal-ai/nano-banana-pro/edit', usd: 0.15, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: p.aspect ?? 'auto', output_format: 'png' }) },
   /* 11.12.2026: Nano Banana 3 (Google, 08.12.2026) — hammaga, oʻz nomi bilan «Nano Banana 3» (egasi 11.12). aspect 'auto' = kirish kadri nisbati (3:1 dan uzun kesim ham).
@@ -74,11 +88,11 @@ export const ENGINES = Object.freeze({
   real4: { item: 'ren.real4', kind: 'up', tile: true, factor: 4, clampOut: true, label: 'Realizm', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: 'auto', output_format: 'png' }) },
   /* 16.12 (saytda sinov): Nano Banana 3 natijasi 2720 px — ×2 = 5440 > 4096 boʻlib «up_too_big» bilan rad etilardi. Endi koeffitsiyent kamaytiriladi
      (natija ≤ 4096 px, kamida ×1 — kattaligi oshmasa ham tiniqlashtiradi) */
-  enhance: { item: 'ren.enhance', kind: 'up', factor: 2, maxOut: 4096, clampOut: 4096, label: 'Tiniqlashtirish', model: 'fal-ai/clarity-upscaler', usd: 0.3, input: (p) => ({ image_url: p.images[0], upscale_factor: enhanceFactor(p.w, p.h), prompt: 'masterpiece, best quality, highres, photorealistic architectural photography, sharp facade details', negative_prompt: '(worst quality, low quality, normal quality:2), blurry, distorted geometry', creativity: 0.3, resemblance: 0.7, enable_safety_checker: true }) },
+  enhance: { item: 'ren.enhance', kind: 'up', factor: 2, maxOut: 4096, clampOut: 4096, label: 'Tiniqlashtirish', model: 'fal-ai/clarity-upscaler', usd: 0.3, input: (p) => ({ image_url: p.images[0], upscale_factor: enhanceFactor(p.w, p.h), ...CLARITY_DETAIL, creativity: 0.3, resemblance: 0.7, enable_safety_checker: true }) },
   /* Sinov modellari (13.11, lab: true) — hozircha faqat egasiga: geometriya taqqoslovi, keyin eng yaxshisi «Tez» boʻladi */
   qwen: { item: 'ren.fast', lab: true, model: 'fal-ai/qwen-image-edit-2511', usd: 0.07, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, output_format: 'png', enable_safety_checker: true }) },
   kontext: { item: 'ren.fast', lab: true, model: 'fal-ai/flux-pro/kontext', usd: 0.04, refs: false, input: (p) => ({ prompt: p.prompt, image_url: p.images[0], num_images: 1, output_format: 'png', safety_tolerance: '2', ...(KONTEXT_AR.has(p.aspect) ? { aspect_ratio: p.aspect } : {}) }) },
-  seedream5: { item: 'ren.fast', lab: true, model: 'fal-ai/bytedance/seedream/v5/lite/edit', usd: 0.035, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, ...(sizeOf(p) ? { image_size: sizeOf(p) } : {}), enable_safety_checker: true }) },
+  seedream5: { item: 'ren.fast', lab: true, model: 'fal-ai/bytedance/seedream/v5/lite/edit', usd: 0.035, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, output_format: 'png', ...(sizeOf(p) ? { image_size: sizeOf(p) } : {}), enable_safety_checker: true }) },
   gptimg: { item: 'ren.pro', lab: true, model: 'openai/gpt-image-2/edit', usd: 0.2, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, image_size: 'auto', quality: 'medium', output_format: 'png' }) },
   /* 12.12 (egasi: «Magi 2 yoʻq ekanmi?»): Magi 2 (Sand AI) — 1080p, fal $0.10 / soniya (5 s = $0.50), 12.12 egasi: hammaga ochiq (Seedance 2.5 va FLUX 3.1 Video olib tashlandi).
      aspect_ratio sukut boʻyicha 16:9 — kirish kadriga eng yaqin nisbat beriladi; prompt kengaytirish oʻchiq (geometriya bandi saqlansin) */
