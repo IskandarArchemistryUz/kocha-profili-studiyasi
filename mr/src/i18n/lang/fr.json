@@ -12659,5 +12659,19 @@
 "Yuborish va oʻgirish": "Envoyer et convertir",
 "DWG xizmati hozir band. Birozdan keyin qayta urining.": "Le service DWG est occupé. Réessayez dans quelques instants.",
 "DWG xizmatiga ulanib boʻlmadi. Internetni tekshiring yoki DXF faylini tanlang.": "Impossible de se connecter au service DWG. Vérifiez votre connexion Internet ou choisissez un fichier DXF.",
-"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "Fichier DWG converti. Le fichier d’origine n’a pas été conservé sur le serveur."
+"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "Fichier DWG converti. Le fichier d’origine n’a pas été conservé sur le serveur.",
+"Koʻchiriladi (≤ 15 sm)": "Transplantés (≤ 15 cm)",
+"Saqlanadi, yoʻl suriladi": "Conservé, l'allée est déplacée",
+"Kesiladi (kam qimmatli tur)": "Abattu (espèce de faible valeur)",
+"Turi yoki diametri tekshiriladi": "Espèce ou diamètre à vérifier",
+"Daraxt bilan ziddiyat (kesish taqiqlangan)": "Conflit avec des arbres (abattage interdit)",
+"Qimmatbaho tur (kesish taqiqlangan)": "Espèce précieuse (abattage interdit)",
+"Boshqa turlar": "Autres espèces",
+"Kesish taqiqlangan daraxtlar bilan ziddiyat": "Conflits avec des arbres dont l'abattage est interdit",
+"PF-46, 2-band; VMQ-464, 5 va 31-bandlar: qimmatbaho turlarni kesishga moratoriy": "PF-46, p. 2 ; VMQ-464, p. 5 et 31 : moratoire sur l'abattage des espèces précieuses",
+"Koʻchiriladigan yoki kesiladigan daraxtlar": "Arbres à transplanter ou à abattre",
+"Yoʻlak daraxt ildizi hududiga tushgan": "L'allée empiète sur la zone racinaire",
+"Yoʻlakni daraxtdan uzoqlashtiring": "Éloignez l'allée de l'arbre",
+"Hisob toʻxtab qoldi va qayta ishga tushirildi. Tahrirlaringiz saqlangan.": "Le calcul s'est arrêté et a été relancé. Vos modifications sont conservées.",
+"Qiymat ${a} dan ${b} gacha boʻlishi kerak": "La valeur doit être comprise entre ${a} et ${b}"
 }

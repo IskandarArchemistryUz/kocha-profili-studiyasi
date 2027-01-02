@@ -191,7 +191,7 @@ function bogAlbom(S: AlbomSrc): AlbomSheet[] {
     });
     g += scaleBar(W.x + W.w - 40, W.y + ph - 6, proj(bb, { x: 0, y: 0, w: cw, h: ph - 22 }, Pn));
     const M = (k: string, f: (v: Variant) => string) => [k, ...ids.map(i => f(S.D[i]!.V))], cwT = (W.w - 70) / n;
-    g += table(W.x, W.y + ph + 2, [['Koʻrsatkich', 70], ...ids.map(i => [i, cwT, 'r'] as [string, number, 'r'])], [M('Darvozalar / yoʻllar, m', v => `${v.m.gates} / ${fmt(v.m.pathLen)}`), M('Qattiq yuza, m² / yashil, %', v => `${fmt(v.m.hard)} / ${fmt(v.m.greenPct, 1)}`), M('Zina / rampa, m', v => `${fmt(v.m.zina)} / ${fmt(v.m.rampa)}`), M('Koʻpriklar / daraxt ziddiyati (≥ 40 sm)', v => `${v.bridges.length} / ${v.m.conflict} (${v.m.conflictBig})`), M('Sugʻorish, m³/sut (P)', v => `${fmt(v.m.irrLo)}–${fmt(v.m.irrHi)}`)], { rh: 5.4 }).g;
+    g += table(W.x, W.y + ph + 2, [['Koʻrsatkich', 70], ...ids.map(i => [i, cwT, 'r'] as [string, number, 'r'])], [M('Darvozalar / yoʻllar, m', v => `${v.m.gates} / ${fmt(v.m.pathLen)}`), M('Qattiq yuza, m² / yashil, %', v => `${fmt(v.m.hard)} / ${fmt(v.m.greenPct, 1)}`), M('Zina / rampa, m', v => `${fmt(v.m.zina)} / ${fmt(v.m.rampa)}`), M(C.ua ? 'Koʻpriklar / daraxt ziddiyati (≥ 40 sm)' : 'Koʻpriklar / daraxt ziddiyati (kesish taqiqlangan)', v => `${v.bridges.length} / ${v.m.conflict} (${v.m.conflictBig})`), M('Sugʻorish, m³/sut (P)', v => `${fmt(v.m.irrLo)}–${fmt(v.m.irrHi)}`)], { rh: 5.4 }).g;
     push('variant', 'Konsepsiya: uch variant', g, `1:${fmt(Pn)}`);
   }
 
@@ -225,7 +225,7 @@ function bogAlbom(S: AlbomSrc): AlbomSheet[] {
     const PLT = PLT0!;
     if (C.trees.length || C.garageTrees?.length) {
       const r = PL, P = proj(siteBB(S, 8), r), D = PLT.decisions;
-      const { counts: CC, rows } = inventoryBalance(C, PLT);
+      const { counts: CC, rows, lawBal: LB } = inventoryBalance(C, PLT), taqiq = PLT.law.filter((q, i) => q && D[i] === 'kesiladi' && q.decision !== 'kesiladi' && q.decision !== 'kochiriladi').length;
       const COL: Record<string, string> = { kochiriladi: '#b5651d', yol_suriladi: '#7a3fa8', kesiladi: RED, protect: '#a22078', review: '#485c72' };
       let m = plan(S, V, P, { gates: false }).replace(/<circle[^>]*fill-opacity="\.25"\/>/g, '');
       if (rows.length) for (const ring of garageRings(S.data)) {
@@ -245,10 +245,12 @@ function bogAlbom(S: AlbomSrc): AlbomSheet[] {
       for (const { tree, action } of rows) drawTree(tree, action);
       let g = clip(r, m) + north(r.x + r.w - 6, r.y + 2) + scaleBar(r.x + 4, r.y + r.h - 8, P);
       const x2 = X2, w2 = W2;
-      const t = table(x2, W.y, [['Qaror', w2 - 26], ['Soni', 26, 'r']], [['Saqlanadi', fmt(CC.saqlanadi)], [rows.length ? 'Koʻchiriladi' : 'Koʻchiriladi (dbh < 40 sm, T)', fmt(CC.kochiriladi)], [`Saqlanadi, yoʻl suriladi (≥ 40 sm, ${ua ? 'п. 8.2.5' : '480-band'})`, fmt(CC.yol_suriladi)], [rows.length ? 'Kesiladi' : 'Kesiladi — Ailanthus (invaziv, T)', fmt(CC.kesiladi)],
+      const t = table(x2, W.y, [['Qaror', w2 - 26], ['Soni', 26, 'r']], [['Saqlanadi', fmt(CC.saqlanadi)], ...(ua ? [[rows.length ? 'Koʻchiriladi' : 'Koʻchiriladi (dbh < 40 sm, T)', fmt(CC.kochiriladi)], ['Saqlanadi, yoʻl suriladi (≥ 40 sm, п. 8.2.5)', fmt(CC.yol_suriladi)], [rows.length ? 'Kesiladi' : 'Kesiladi — Ailanthus (invaziv, T)', fmt(CC.kesiladi)]]
+          : [['Koʻchiriladi: 15 sm gacha (VMQ-342)', fmt(CC.kochiriladi)], ['Saqlanadi, yoʻl suriladi (VMQ-464)', fmt(CC.yol_suriladi)], ['Kesiladi: kam qimmatli tur (VMQ-464)', fmt(CC.kesiladi)], ...(taqiq ? [['Olib tashlangan, lekin kesish taqiqlangan', fmt(taqiq)]] : []),
+            ...(LB ? [['Ruxsatnoma toʻlovi, mln soʻm (VMQ-86)', fmt(LB.feeSom / 1e6, 1)], ['Kompensatsiya koʻchatlari (VMQ-86)', fmt(LB.compSaplings)], ...(LB.review ? [['Turi yoki diametri tekshiriladi', fmt(LB.review)]] : [])] : [])]),
         ...(CC.protect ? [['Saqlanishi shart obyektlar', fmt(CC.protect)]] : []), ...(CC.review ? [['Tekshirilsin', fmt(CC.review)]] : []),
         ['Jami (reyestr)', fmt(C.trees.length + rows.length)]]);
-      const legendTrees = legB(g, x2, W.y + t.h + 6, [{ t: 'dot', c: K.green2, s: '#4f7a45', l: 'Saqlanadi' }, { t: 'dot', c: K.green2, s: COL.yol_suriladi, l: 'Saqlanadi — yoʻl suriladi' }, { t: 'x', c: COL.kochiriladi, l: 'Koʻchiriladi' }, ...(CC.kesiladi || !rows.length ? [{ t: 'x' as const, c: RED, l: rows.length ? 'Kesiladi' : 'Kesiladi (Ailanthus)' }] : []),
+      const legendTrees = legB(g, x2, W.y + t.h + 6, [{ t: 'dot', c: K.green2, s: '#4f7a45', l: 'Saqlanadi' }, { t: 'dot', c: K.green2, s: COL.yol_suriladi, l: 'Saqlanadi — yoʻl suriladi' }, { t: 'x', c: COL.kochiriladi, l: 'Koʻchiriladi' }, ...(CC.kesiladi || !rows.length ? [{ t: 'x' as const, c: RED, l: rows.length || !ua ? 'Kesiladi' : 'Kesiladi (Ailanthus)' }] : []),
         { t: 'dot', c: COL.protect, l: 'Saqlanishi shart obyektlar' }, { t: 'dot', c: COL.review, l: 'Tekshirilsin' },
         { t: 'dash', c: '#245fa6', l: 'Yer osti avtoturargohi' }, { t: 'line', c: RED, l: 'Loyiha chegarasi' }]);
       g += T(x2, W.y - 2, 'Daraxtlar balansi', { s: 3, w: 700 }) + t.g + legendTrees.g;
@@ -482,7 +484,8 @@ function bogAlbom(S: AlbomSrc): AlbomSheet[] {
       ['ShNQ 2.07.01-23, 501', 'Bir vaqtdagi tashrifchilar', `${Vs.q} kishi/ga`, `${fmt(Vs.perHa)} kishi/ga`, 'N', Vs.perHa <= (Vs.q ?? 0) ? '✓' : '✗'],
       ['ShNQ 2.07.01-23, 34-jadval', 'Tashrif ulushi s', `${fmt(Vs.s[0], 2)}–${fmt(Vs.s[1], 2)}`, fmt(Vs.s[0], 2), 'N', '—'],
       ['ShNQ 2.07.01-23, 33-jadval', 'Xizmatlar dasturi (1 000 kishiga)', 'jadval', `${A.program.length} band`, 'N', '—'],
-      ['ShNQ 2.07.01-23, 480', 'Mavjud daraxt va suv saqlanadi', 'saqlash', V ? `${V.m.conflict} ziddiyat (${V.m.conflictBig} ≥ 40 sm)` : '—', 'N', V && V.m.conflictBig === 0 ? '✓' : '!'],
+      ['ShNQ 2.07.01-23, 480', 'Mavjud daraxt va suv saqlanadi', 'saqlash', V ? `${V.m.conflict} ziddiyat` : '—', 'N', V && V.m.conflictBig === 0 ? '✓' : '!'],
+      ['PF-46, 2; VMQ-464, 5, 31', 'Qimmatbaho turlarni kesishga moratoriy', 'kesilmaydi', V ? `${V.m.conflictBig} ziddiyat` : '—', 'N', V && V.m.conflictBig === 0 ? '✓' : '!'],
       ['ShNQ 2.07.02-24', 'MGN yoʻllari nishabi', '≤ 5 %', V ? `> 5 % (zina/rampasiz): ${fmt(V.m.mgnOver)} m` : '—', 'N', V && V.m.mgnOver === 0 ? '✓' : '!'],
       ['ShNQ 2.07.01-23, 494', 'Yoʻl nishabi (‰ — matn tekshirilsin)', '—', '—', 'P', '?'],
       ]),

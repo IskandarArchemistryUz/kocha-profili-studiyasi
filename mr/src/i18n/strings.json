@@ -12660,6 +12660,20 @@
 "Yuborish va oʻgirish": ["","Upload and convert","Отправить и преобразовать"],
 "DWG xizmati hozir band. Birozdan keyin qayta urining.": ["","The DWG service is busy. Please try again shortly.","Сервис DWG сейчас занят. Повторите попытку чуть позже."],
 "DWG xizmatiga ulanib boʻlmadi. Internetni tekshiring yoki DXF faylini tanlang.": ["","Could not connect to the DWG service. Check your internet connection or choose a DXF file.","Не удалось подключиться к сервису DWG. Проверьте подключение к интернету или выберите файл DXF."],
-"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": ["","DWG file converted. The original file was not stored on the server.","Файл DWG преобразован. Исходный файл не сохранён на сервере."]
+"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": ["","DWG file converted. The original file was not stored on the server.","Файл DWG преобразован. Исходный файл не сохранён на сервере."],
+"Koʻchiriladi (≤ 15 sm)": ["","Transplanted (≤ 15 cm)","Пересаживаются (≤ 15 см)"],
+"Saqlanadi, yoʻl suriladi": ["","Kept, path is shifted","Сохраняется, дорожка смещается"],
+"Kesiladi (kam qimmatli tur)": ["","Removed (low-value species)","Вырубается (малоценная порода)"],
+"Turi yoki diametri tekshiriladi": ["","Species or diameter to be checked","Порода или диаметр уточняются"],
+"Daraxt bilan ziddiyat (kesish taqiqlangan)": ["","Tree conflict (felling banned)","Конфликт с деревьями (рубка запрещена)"],
+"Qimmatbaho tur (kesish taqiqlangan)": ["","Valuable species (felling banned)","Ценная порода (рубка запрещена)"],
+"Boshqa turlar": ["","Other species","Другие породы"],
+"Kesish taqiqlangan daraxtlar bilan ziddiyat": ["","Conflicts with trees that may not be felled","Конфликт с деревьями, рубка которых запрещена"],
+"PF-46, 2-band; VMQ-464, 5 va 31-bandlar: qimmatbaho turlarni kesishga moratoriy": ["","PF-46, cl. 2; VMQ-464, cl. 5 and 31: moratorium on felling valuable species","УП-46, п. 2; ПКМ-464, пп. 5 и 31: мораторий на рубку ценных пород"],
+"Koʻchiriladigan yoki kesiladigan daraxtlar": ["","Trees to transplant or remove","Деревья под пересадку или вырубку"],
+"Yoʻlak daraxt ildizi hududiga tushgan": ["","Path runs over a tree root zone","Дорожка попала в корневую зону дерева"],
+"Yoʻlakni daraxtdan uzoqlashtiring": ["","Move the path away from the tree","Отодвиньте дорожку от дерева"],
+"Hisob toʻxtab qoldi va qayta ishga tushirildi. Tahrirlaringiz saqlangan.": ["","The calculation stopped and was restarted. Your edits are saved.","Расчёт остановился и был перезапущен. Ваши правки сохранены."],
+"Qiymat ${a} dan ${b} gacha boʻlishi kerak": ["","The value must be between ${a} and ${b}","Значение должно быть от ${a} до ${b}"]
 }
 }

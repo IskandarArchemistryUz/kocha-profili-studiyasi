@@ -12659,5 +12659,19 @@
 "Yuborish va oʻgirish": "Надіслати й перетворити",
 "DWG xizmati hozir band. Birozdan keyin qayta urining.": "Сервіс DWG зараз зайнятий. Спробуйте ще раз трохи згодом.",
 "DWG xizmatiga ulanib boʻlmadi. Internetni tekshiring yoki DXF faylini tanlang.": "Не вдалося підключитися до сервісу DWG. Перевірте підключення до інтернету або виберіть файл DXF.",
-"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "Файл DWG перетворено. Початковий файл не збережено на сервері."
+"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "Файл DWG перетворено. Початковий файл не збережено на сервері.",
+"Koʻchiriladi (≤ 15 sm)": "Пересаджуються (≤ 15 см)",
+"Saqlanadi, yoʻl suriladi": "Зберігається, доріжка зміщується",
+"Kesiladi (kam qimmatli tur)": "Вирубується (малоцінна порода)",
+"Turi yoki diametri tekshiriladi": "Порода або діаметр уточнюються",
+"Daraxt bilan ziddiyat (kesish taqiqlangan)": "Конфлікт із деревами (рубку заборонено)",
+"Qimmatbaho tur (kesish taqiqlangan)": "Цінна порода (рубку заборонено)",
+"Boshqa turlar": "Інші породи",
+"Kesish taqiqlangan daraxtlar bilan ziddiyat": "Конфлікт із деревами, рубку яких заборонено",
+"PF-46, 2-band; VMQ-464, 5 va 31-bandlar: qimmatbaho turlarni kesishga moratoriy": "PF-46, п. 2; VMQ-464, пп. 5 і 31: мораторій на рубку цінних порід",
+"Koʻchiriladigan yoki kesiladigan daraxtlar": "Дерева під пересадку або вирубку",
+"Yoʻlak daraxt ildizi hududiga tushgan": "Доріжка потрапила в кореневу зону дерева",
+"Yoʻlakni daraxtdan uzoqlashtiring": "Відсуньте доріжку від дерева",
+"Hisob toʻxtab qoldi va qayta ishga tushirildi. Tahrirlaringiz saqlangan.": "Розрахунок зупинився і був перезапущений. Ваші правки збережено.",
+"Qiymat ${a} dan ${b} gacha boʻlishi kerak": "Значення має бути від ${a} до ${b}"
 }

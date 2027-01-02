@@ -12659,5 +12659,19 @@
 "Yuborish va oʻgirish": "Enviar y convertir",
 "DWG xizmati hozir band. Birozdan keyin qayta urining.": "El servicio DWG está ocupado. Vuelva a intentarlo en unos instantes.",
 "DWG xizmatiga ulanib boʻlmadi. Internetni tekshiring yoki DXF faylini tanlang.": "No se pudo conectar con el servicio DWG. Compruebe la conexión a internet o seleccione un archivo DXF.",
-"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "Archivo DWG convertido. El archivo original no se guardó en el servidor."
+"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "Archivo DWG convertido. El archivo original no se guardó en el servidor.",
+"Koʻchiriladi (≤ 15 sm)": "Se trasplantan (≤ 15 cm)",
+"Saqlanadi, yoʻl suriladi": "Se conserva, se desplaza el camino",
+"Kesiladi (kam qimmatli tur)": "Se tala (especie de poco valor)",
+"Turi yoki diametri tekshiriladi": "Especie o diámetro por comprobar",
+"Daraxt bilan ziddiyat (kesish taqiqlangan)": "Conflicto con árboles (tala prohibida)",
+"Qimmatbaho tur (kesish taqiqlangan)": "Especie valiosa (tala prohibida)",
+"Boshqa turlar": "Otras especies",
+"Kesish taqiqlangan daraxtlar bilan ziddiyat": "Conflictos con árboles cuya tala está prohibida",
+"PF-46, 2-band; VMQ-464, 5 va 31-bandlar: qimmatbaho turlarni kesishga moratoriy": "PF-46, ap. 2; VMQ-464, ap. 5 y 31: moratoria a la tala de especies valiosas",
+"Koʻchiriladigan yoki kesiladigan daraxtlar": "Árboles para trasplantar o talar",
+"Yoʻlak daraxt ildizi hududiga tushgan": "El camino invade la zona de raíces",
+"Yoʻlakni daraxtdan uzoqlashtiring": "Aleje el camino del árbol",
+"Hisob toʻxtab qoldi va qayta ishga tushirildi. Tahrirlaringiz saqlangan.": "El cálculo se detuvo y se reinició. Sus cambios están guardados.",
+"Qiymat ${a} dan ${b} gacha boʻlishi kerak": "El valor debe estar entre ${a} y ${b}"
 }

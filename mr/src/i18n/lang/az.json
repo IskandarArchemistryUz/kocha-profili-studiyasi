@@ -12659,5 +12659,19 @@
 "Yuborish va oʻgirish": "Göndər və çevir",
 "DWG xizmati hozir band. Birozdan keyin qayta urining.": "DWG xidməti hazırda məşğuldur. Bir az sonra yenidən cəhd edin.",
 "DWG xizmatiga ulanib boʻlmadi. Internetni tekshiring yoki DXF faylini tanlang.": "DWG xidmətinə qoşulmaq mümkün olmadı. İnternet bağlantınızı yoxlayın və ya DXF faylı seçin.",
-"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "DWG faylı çevrildi. İlkin fayl serverdə saxlanılmadı."
+"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "DWG faylı çevrildi. İlkin fayl serverdə saxlanılmadı.",
+"Koʻchiriladi (≤ 15 sm)": "Köçürülür (≤ 15 sm)",
+"Saqlanadi, yoʻl suriladi": "Saxlanılır, yol çəkilir",
+"Kesiladi (kam qimmatli tur)": "Kəsilir (az qiymətli növ)",
+"Turi yoki diametri tekshiriladi": "Növü və ya diametri yoxlanılır",
+"Daraxt bilan ziddiyat (kesish taqiqlangan)": "Ağacla ziddiyyət (kəsmək qadağandır)",
+"Qimmatbaho tur (kesish taqiqlangan)": "Qiymətli növ (kəsmək qadağandır)",
+"Boshqa turlar": "Digər növlər",
+"Kesish taqiqlangan daraxtlar bilan ziddiyat": "Kəsilməsi qadağan olunan ağaclarla ziddiyyət",
+"PF-46, 2-band; VMQ-464, 5 va 31-bandlar: qimmatbaho turlarni kesishga moratoriy": "PF-46, b. 2; VMQ-464, b. 5 və 31: qiymətli növlərin kəsilməsinə moratorium",
+"Koʻchiriladigan yoki kesiladigan daraxtlar": "Köçürüləcək və ya kəsiləcək ağaclar",
+"Yoʻlak daraxt ildizi hududiga tushgan": "Yol ağacın kök zonasına düşür",
+"Yoʻlakni daraxtdan uzoqlashtiring": "Yolu ağacdan uzaqlaşdırın",
+"Hisob toʻxtab qoldi va qayta ishga tushirildi. Tahrirlaringiz saqlangan.": "Hesablama dayandı və yenidən başladıldı. Düzəlişləriniz saxlanılıb.",
+"Qiymat ${a} dan ${b} gacha boʻlishi kerak": "Dəyər ${a} ilə ${b} arasında olmalıdır"
 }

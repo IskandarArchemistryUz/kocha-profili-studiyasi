@@ -12659,5 +12659,19 @@
 "Yuborish va oʻgirish": "Жіберу және түрлендіру",
 "DWG xizmati hozir band. Birozdan keyin qayta urining.": "DWG қызметі қазір бос емес. Сәл кейінірек қайталап көріңіз.",
 "DWG xizmatiga ulanib boʻlmadi. Internetni tekshiring yoki DXF faylini tanlang.": "DWG қызметіне қосылу мүмкін болмады. Интернет байланысын тексеріңіз немесе DXF файлын таңдаңыз.",
-"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "DWG файлы түрлендірілді. Бастапқы файл серверде сақталмады."
+"DWG fayli oʻgirildi. Asl fayl serverda saqlanmadi.": "DWG файлы түрлендірілді. Бастапқы файл серверде сақталмады.",
+"Koʻchiriladi (≤ 15 sm)": "Көшіріледі (≤ 15 см)",
+"Saqlanadi, yoʻl suriladi": "Сақталады, жол жылжытылады",
+"Kesiladi (kam qimmatli tur)": "Кесіледі (құндылығы төмен түр)",
+"Turi yoki diametri tekshiriladi": "Түрі немесе диаметрі тексеріледі",
+"Daraxt bilan ziddiyat (kesish taqiqlangan)": "Ағашпен қайшылық (кесуге тыйым салынған)",
+"Qimmatbaho tur (kesish taqiqlangan)": "Бағалы түр (кесуге тыйым салынған)",
+"Boshqa turlar": "Басқа түрлер",
+"Kesish taqiqlangan daraxtlar bilan ziddiyat": "Кесуге тыйым салынған ағаштармен қайшылық",
+"PF-46, 2-band; VMQ-464, 5 va 31-bandlar: qimmatbaho turlarni kesishga moratoriy": "PF-46, 2-т.; VMQ-464, 5 және 31-т.: бағалы түрлерді кесуге мораторий",
+"Koʻchiriladigan yoki kesiladigan daraxtlar": "Көшірілетін немесе кесілетін ағаштар",
+"Yoʻlak daraxt ildizi hududiga tushgan": "Жол ағаштың тамыр аймағына түскен",
+"Yoʻlakni daraxtdan uzoqlashtiring": "Жолды ағаштан алыстатыңыз",
+"Hisob toʻxtab qoldi va qayta ishga tushirildi. Tahrirlaringiz saqlangan.": "Есептеу тоқтап, қайта іске қосылды. Түзетулеріңіз сақталған.",
+"Qiymat ${a} dan ${b} gacha boʻlishi kerak": "Мән ${a} мен ${b} аралығында болуы керек"
 }

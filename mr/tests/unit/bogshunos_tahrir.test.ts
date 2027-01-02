@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { applyEdits, type Edit, type ZoneKind } from '../../src/bogshunos/edits';
+import { applyEdits, applyTreeEdits, type Edit, type ZoneKind } from '../../src/bogshunos/edits';
+import { plant } from '../../src/bogshunos/planting';
 import type { DesignOut } from '../../src/bogshunos/design';
 import type { XY } from '../../src/bogshunos/types';
 import { boglar, etalon, hovli, yuza, nuqtaHalqa, type Maydon } from './bog_lib';
@@ -45,4 +46,31 @@ describe('koʻrsatkichlar tahrirdan keyin sakramaydi', () => {
       if (R.m.hard !== V.m.hard || R.m.greenPct !== V.m.greenPct) out.push(`${b.name} ${k}: ${V.m.hard} → ${R.m.hard}, ${V.m.greenPct} → ${R.m.greenPct}`); } }
     expect(out).toEqual([]);
   }, 180_000);
+});
+
+describe('mavjud daraxt qarori — Toshkent qonuni (15 sm va qimmatbaho turlar), 40 sm emas', () => {
+  /** bogʻda yangi yoʻl ostiga toʻrt xil daraxt qoʻyiladi */
+  const sinov = (ua = false) => {
+    const B = BOG[0].yukla(), DO = B.DO.A, G = B.C.G, joy: XY[] = [];
+    for (let k = 0; k < G.n && joy.length < 5; k++) if (DO.masks.hard[k] && !B.C.exPath[k] && B.C.site[k]) { const p: XY = [G.cx(k % G.nx), G.cy((k / G.nx) | 0)]; if (joy.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > 20)) joy.push(p); }
+    const tur: [string, number][] = [['Sharq chinori', 30], ['Grek yongʻogʻi', 12], ['Oq terak', 60], ['Noma\'lum tur', 60], ['Oq terak', 0]];
+    const C = { ...B.C, ...(ua ? { ua: true } : {}), trees: tur.map(([sp, d], i) => ({ ...B.C.trees[0], sp, d, c: 4, h: 8, p: joy[i] })) } as typeof B.C;
+    return { C, DO, B, P: plant(C, B.A, DO, B.cls) };
+  };
+  it('qimmatbaho 30 sm — saqlanadi, 12 sm — koʻchiriladi, kam qimmatli 60 sm — kesiladi, nomaʼlum — tekshirilguncha saqlanadi', () => {
+    const { P } = sinov();
+    expect(P.decisions).toEqual(['yol_suriladi', 'kochiriladi', 'kesiladi', 'yol_suriladi', 'yol_suriladi']);
+    expect(P.lawBal).toMatchObject({ compSaplings: 10, review: 2 });
+  }, 60_000);
+  it('ziddiyat koʻrsatkichi kesish taqiqlangan daraxtlarni sanaydi', () => {
+    const { C, DO } = sinov(); expect(applyEdits(C, DO, [{ t: 'tree', p: [0, 0] }]).V.m).toMatchObject({ conflict: 5, conflictBig: 1 });
+  }, 60_000);
+  it('Ukraina loyihasida Oʻzbekiston qonuni qoʻllanmaydi (avvalgi 40 sm qoidasi)', () => {
+    const { P, C, DO } = sinov(true); expect(P.decisions).toEqual(['kochiriladi', 'kochiriladi', 'yol_suriladi', 'yol_suriladi', 'kochiriladi']); expect(P.lawBal).toBeNull();
+    expect(applyEdits(C, DO, [{ t: 'tree', p: [0, 0] }]).V.m.conflictBig).toBe(2);
+  }, 60_000);
+  it('qoʻlda olib tashlangan qimmatbaho daraxt balansda taqiq bilan qoladi', () => {
+    const { P, C, DO } = sinov(), Q = applyTreeEdits(C, P, [{ t: 'tree-del', p: C.trees[0].p }], DO);
+    expect(Q.decisions[0]).toBe('kesiladi'); expect(Q.law[0]?.decision).toBe('loyiha_ozgaradi');
+  }, 60_000);
 });

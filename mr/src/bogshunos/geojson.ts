@@ -9,6 +9,7 @@ import type { BgData, BgSite, Ring, Variant, XY } from './types';
 import type { Ctx } from './analyze';
 import { contour, distLine } from './grid';
 import { furnById, FCATS } from './library';
+import { speciesLaw } from '../core/treelaw';
 import { box, inBox } from './masofa';
 
 /** Koʻchirish yoki kesish belgilanmaguncha daraxt loyihada qoladi. */
@@ -20,6 +21,8 @@ export function retainedTrees(trees: ReturnType<ReturnType<typeof toGeo>['trees'
 type FC = { type: 'FeatureCollection'; features: unknown[] };
 const fc = (features: unknown[]): FC => ({ type: 'FeatureCollection', features });
 
+/** kesishga moratoriy ostidagi toifalar — xaritada toʻq yashil */
+const QCLS = new Set(['qizil_kitob', 'qimmatbaho', 'ziddiyat']);
 /**
  * Bogʻ yoʻllari xaritada va 3D da yumaloq uchli chiziq bilan chiziladi: keng yoʻlning uchi ensizrogʻining narigi chetidan chiqib qolmasligi uchun
  * chizigʻi enlar farqining yarmicha qisqartiriladi. Faqat chizma: hisobdagi yoʻl oʻz chorrahasida tugaydi. Hovlida yoʻlaklar bitta yuza (V.pave), u yerda kerak emas
@@ -41,7 +44,7 @@ export function toGeo(site: BgSite) {
     boundary: (): FC => fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring(site.boundary)] } }]),
     trees: (C: Ctx) => {
       const point = (t: BgData['trees'][number], garage?: GarageAction) => ({
-        type: 'Feature' as const, properties: { sp: t.sp, d: t.d, c: t.c, h: t.h, inv: t.sp === 'Yuksak aylant' ? 1 : 0, ...(garage ? { garage } : {}) },
+        type: 'Feature' as const, properties: { sp: t.sp, d: t.d, c: t.c, h: t.h, inv: t.sp === 'Yuksak aylant' ? 1 : 0, q: (C.ua ? t.d >= 40 : QCLS.has(speciesLaw(t.sp).cls)) ? 1 : 0, ...(garage ? { garage } : {}) },
         geometry: { type: 'Point' as const, coordinates: g(t.p) },
       });
       const features = C.trees.map(t => point(t));

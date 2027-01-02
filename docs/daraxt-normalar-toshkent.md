@@ -58,12 +58,13 @@ Nomaʼlum toifadagi eng koʻp turlar: gilos, olcha, oddiy shumtol (*F. excelsior
 
 Ziddiyatli 1–3 turlar qimmatbaho deb olinadi va REVIEW belgisini oladi. Bularni Ekologiya qoʻmitasidan yozma soʻrab aniqlash mumkin.
 
-## 5. Avvalgi hujjatlardagi xato (tuzatish kerak)
+## 5. Avvalgi hujjatlardagi xato (tuzatildi)
 
-- `bogshunos-src/ts/albom.ts`, «Daraxtlarni saqlash rejasi» jadvalida ikki xato bor:
-  - «Koʻchiriladi (dbh < 40 sm, T)» va «Saqlanadi, yoʻl suriladi (≥ 40 sm, **480-band**)» qatorlari. **ShNQ 480-band** faqat istirohat bogʻlari va xiyobonlarni joylashtirish haqida, unda 40 sm chegarasi yoʻq. Qonuniy chegara — **15 sm** (VMQ-342), saqlash sababi — moratoriy (VMQ-464, 5 va 31-bandlar).
-  - Ailanthus «invaziv» deb belgilangan. Qonunda bunday tushuncha yoʻq, u faqat **kam qimmatli** (15-ilova). Invazivlik — ekologik baho, alohida manba bilan berilishi kerak.
-- `daraxt-reyestri-wfs-14-11.md`, 2-band: «R14, ShNQ 2.07.01-23, 480-band» oʻrniga quyidagi havolalar boʻlishi kerak: VMQ-464 5, 31, 32-bandlar; VMQ-86 15-ilova; ShNQ 35-jadval.
+- Bogʻshunosda «koʻchiriladi < 40 sm» va «yoʻl suriladi ≥ 40 sm (480-band)» chegarasi normada yoʻq edi. **ShNQ 480-band** bogʻ va xiyobonlarda mavjud daraxt va suvni saqlashni talab qiladi, diametr chegarasini bermaydi. Endi qaror `core/treelaw` dan olinadi: qimmatbaho tur — moratoriy, ≤ 15 sm — koʻchirish (VMQ-342), kam qimmatli — ruxsatnoma va kompensatsiya.
+- Roʻyxatda yoʻq tur yoki diametri nomaʼlum daraxt tekshirilguncha saqlanadi, kesishga hukm qilinmaydi (T, Bogʻshunos qoidasi).
+- Ailanthus: «invaziv» — ekologik baho (T), huquqan **kam qimmatli** (15-ilova). Bogʻshunos uni ziddiyatsiz ham olib tashlashni taklif qiladi, toʻlov va 10 koʻchat bilan.
+- «Ziddiyat» koʻrsatkichi kesish taqiqlangan daraxtlarni sanaydi (`mustKeep`). Ukraina loyihalarida bu qonun qoʻllanmaydi, avvalgi 40 sm qoidasi qoladi.
+- `daraxt-reyestri-wfs-14-11.md`, 2-band: ShNQ 480-band yoniga VMQ-464 5, 31, 32-bandlar, VMQ-86 15-ilova va ShNQ 35-jadval havolalari kerak.
 
 ## 6. Master rejada (bajarildi, 23.11)
 

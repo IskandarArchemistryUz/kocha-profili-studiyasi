@@ -1,4 +1,4 @@
-import type { Planting } from './planting';
+import { lawBalOf, type Planting } from './planting';
 import { decide } from '../core/treelaw';
 import type { BgData, MPoly, Ring } from './types';
 import type { Ctx } from './analyze';
@@ -19,11 +19,13 @@ export function garageInventory(C: Pick<Ctx, 'garageTrees' | 'ua'>) {
 }
 
 /** Inventar ikki guruhdan iborat. Ekish qarorlarining indekslari faqat C.trees ga tegishli. */
-export function inventoryBalance(C: Ctx, planting: Pick<Planting, 'counts'> | null) {
+export function inventoryBalance(C: Ctx, planting: (Pick<Planting, 'counts'> & Partial<Pick<Planting, 'law'>>) | null) {
   const { rows, counts } = garageInventory(C);
   const regular = planting?.counts;
   return {
     rows,
+    /** ruxsatnoma toʻlovi va kompensatsiya: uchastkadagi va garaj ustidagi daraxtlar birga */
+    lawBal: lawBalOf([...(planting?.law ?? []), ...rows.map(r => (r.action === 'review' && r.law ? { ...r.law, decision: 'review' as const, feeBhm: 0, compSaplings: 0 } : r.law))]),
     counts: {
       saqlanadi: regular?.saqlanadi ?? 0,
       yol_suriladi: regular?.yol_suriladi ?? 0,

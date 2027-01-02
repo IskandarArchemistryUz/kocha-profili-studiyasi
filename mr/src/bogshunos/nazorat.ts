@@ -72,8 +72,9 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { norm?: ParkNorm; h
     if (counts.protect) add('Saqlanishi shart obyektlar', String(counts.protect), 'xato', 'T', parking);
     if (counts.review) add('tekshirilsin', String(counts.review), 'ogoh', 'T', parking);
   }
-  add('Yirik daraxtlar (≥ 40 sm) bilan ziddiyat', `${V.m.conflictBig} ta`, V.m.conflictBig === 0 ? 'ok' : 'xato', 'N', `${N.tree}: mavjud daraxtlar saqlanadi`);
-  add('Koʻchiriladigan daraxtlar (< 40 sm)', `${Math.max(0, V.m.conflict - V.m.conflictBig)} ta`, V.m.conflict - V.m.conflictBig <= 10 ? 'ok' : 'ogoh', 'T', 'iloji boricha kam; har biri uchun koʻchirish joyi');
+  if (ua) add('Yirik daraxtlar (≥ 40 sm) bilan ziddiyat', `${V.m.conflictBig} ta`, V.m.conflictBig === 0 ? 'ok' : 'xato', 'N', `${N.tree}: mavjud daraxtlar saqlanadi`);
+  else add('Kesish taqiqlangan daraxtlar bilan ziddiyat', `${V.m.conflictBig} ta`, V.m.conflictBig === 0 ? 'ok' : 'xato', 'N', 'PF-46, 2-band; VMQ-464, 5 va 31-bandlar: qimmatbaho turlarni kesishga moratoriy');
+  add(ua ? 'Koʻchiriladigan daraxtlar (< 40 sm)' : 'Koʻchiriladigan yoki kesiladigan daraxtlar', `${Math.max(0, V.m.conflict - V.m.conflictBig)} ta`, V.m.conflict - V.m.conflictBig <= 10 ? 'ok' : 'ogoh', 'T', 'iloji boricha kam; har biri uchun koʻchirish joyi');
   add('Nishabi 5 % dan katta yoʻllar (zina va rampasiz)', `${Math.round(V.m.mgnOver)} m`, V.m.mgnOver === 0 ? 'ok' : 'ogoh', 'N', `${N.mgn}: MGN yoʻllari ≤ 5 %` + (C.rough ? '. Relyef umumiy modeldan (aniqligi past) — geodezik syomka bilan tekshirilsin' : ''));
   if (V.m.zina > 0) {
     // Zinani olib tashlaganda ikkala uchi bir xil yurish mumkin boʻlgan tarmoqqa tegishi shart.
