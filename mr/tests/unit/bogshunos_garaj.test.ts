@@ -64,6 +64,7 @@ it('Yerosti avtoturargohi mavjud daraxtlarni alohida hisoblaydi va kontur olib t
   expect.soft(A.trees.canopy).toBe(analyze(site, data, base, OPT).A.trees.canopy);
   const sheet = buildAlbom(src).find(s => s.id === 'saqlash')!;
   expect(sheet.svg).toMatch(/>Jami<\/text><text[^>]*>4<\/text>/);
+  expect(sheet.svg).toMatch(/>Kompensatsiya koʻchatlari \(VMQ-86\)<\/text><text[^>]*>10<\/text>/); expect(sheet.svg).toContain('Ruxsatnoma toʻlovi, mln soʻm (VMQ-86)');
   const model = dxfModel(src, true);
   for (const p of points) expect.soft(model.shakl.some(s => s.t === 'ay' && s.r === 0.12 && s.c[0] === p[0] && s.c[1] === p[1])).toBe(true);
   const outline = model.qatlam.findIndex(q => q.n === 'Yer osti avtoturargohi' && q.lt === 'uzuq');
