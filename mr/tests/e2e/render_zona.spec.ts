@@ -152,6 +152,8 @@ test('16.12 zona tekshiruvi: boshqa foydalanuvchiga foiz, roʻyxat va «Tuzatish
 });
 
 test('16.12 Koʻchasoz zona xaritasi bilan asos: Nano Banana 3 oʻzi tanlanadi, xarita «zonalar» referensi, zona roʻyxati promptga', async ({ page }) => {
+  const uploaded: string[] = [];
+  page.on('request', r => { if (r.url() === `${API}/render/upload-url` && r.method() === 'POST') uploaded.push(r.postDataJSON().type); });
   await page.route(/fonts\.g/, r => r.abort());
   const posted = await mock(page, true);
   await seed(page, false);
@@ -166,6 +168,7 @@ test('16.12 Koʻchasoz zona xaritasi bilan asos: Nano Banana 3 oʻzi tanlanadi, 
   const b = posted[0] as { engine: string; refs: { role: string }[]; hint?: string; subj: string; source: string };
   expect(b.engine).toBe('nb3');
   expect(b.refs.map(r => r.role)).toEqual(['zonalar']);
+  expect(uploaded).toEqual(['image/webp', 'image/png']);
   expect(b.hint).toBe('ZONES …');
   expect([b.subj, b.source]).toEqual(['kocha', 'ks']);
 });

@@ -1,6 +1,6 @@
 /**
  * Render — server chaqiruvlari (server/src/render/routes.js). Kalit yoʻq: hamma render serverda, tanga bilan.
- * Oqim: kadr → WebP (≤ 2048 px) → /render/upload-url → R2 ga toʻgʻridan-toʻgʻri PUT → /render/jobs → har 3 s /render/jobs/:id.
+ * Oqim: kadr → PNG yoki WebP (≤ 2048 px) → /render/upload-url → R2 ga toʻgʻridan-toʻgʻri PUT → /render/jobs → har 3 s /render/jobs/:id.
  */
 import { apiBase } from '../account/config';
 import { ApiError } from '../account/session';
@@ -82,14 +82,42 @@ export const renderApi = {
   },
 };
 
-/** Kadr → WebP (brauzer WebP yoza olmasa — PNG), uzun tomoni ≤ max px. Natija ≤ maxBytes boʻlguncha sifat pasayadi. */
-export async function toUpload(src: string, max = 2048, maxBytes = 8 * 2 ** 20): Promise<{ blob: Blob; w: number; h: number }> {
+export type UploadMode = 'photo' | 'zones' | 'mr';
+
+/** Master reja kadrini kiruvchi qutida va yuklashda qayta siqmaymiz.
+ * Oʻlchamni brauzer rasmni ochib tekshiradi. MIME va bayt chegarasi ham mos kelishi shart. */
+function originalFrame(src: string, maxBytes: number): Blob | null {
+  const m = /^data:(image\/(?:png|webp));base64,/.exec(src);
+  if (!m || src.length - m[0].length > 4 * Math.ceil(maxBytes / 3)) return null;
+  let data: string;
+  try { data = atob(src.slice(m[0].length)); } catch { return null; }
+  if (data.length > maxBytes) return null;
+  const valid = m[1] === 'image/png' ? data.startsWith('\x89PNG\r\n\x1a\n') : data.startsWith('RIFF') && data.startsWith('WEBP', 8);
+  if (!valid) return null;
+  const bytes = new Uint8Array(data.length);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = data.charCodeAt(i);
+  return new Blob([bytes], { type: m[1] });
+}
+
+/** Fasad va tom ranglari uchun PNG. Fotoda yoki PNG sigʻmasa WebP. */
+export async function toUpload(src: string, max = 2048, maxBytes = 8 * 2 ** 20, mode: UploadMode = 'photo'): Promise<{ blob: Blob; w: number; h: number }> {
   const im = new Image();
   if (/^https?:/.test(src)) im.crossOrigin = 'anonymous';
   im.src = src; await im.decode();
   const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+  if (mode === 'mr' && k === 1) {
+    const blob = originalFrame(src, maxBytes);
+    if (blob) return { blob, w: im.naturalWidth, h: im.naturalHeight };
+  }
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
-  const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+  const x = c.getContext('2d')!;
+  x.imageSmoothingEnabled = mode !== 'zones'; x.imageSmoothingQuality = 'high';
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+  // Zona xaritasida har bir rang bitta hududni anglatadi. Siqish va silliqlash ranglarni aralashtiradi.
+  if (mode !== 'photo') {
+    const b = await new Promise<Blob | null>(ok => c.toBlob(ok, 'image/png'));
+    if (b?.type === 'image/png' && b.size <= maxBytes) return { blob: b, w: c.width, h: c.height };
+  }
   for (const q of [0.92, 0.85, 0.75, 0.6]) {
     const b = await new Promise<Blob | null>(ok => c.toBlob(ok, 'image/webp', q));
     if (b && (b.type === 'image/webp' || b.type === 'image/png') && b.size <= maxBytes) return { blob: b, w: c.width, h: c.height };

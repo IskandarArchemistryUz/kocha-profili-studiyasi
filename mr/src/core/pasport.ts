@@ -6,6 +6,7 @@
 import type { Project } from './doc';
 import { isActive, type Limit } from './limits';
 import { profileById, profileWidth, type PartKind } from './profiles';
+import { roofUseOf, shapeOf } from './roof';
 
 export const MAX_HINT = 1500;
 
@@ -42,22 +43,30 @@ const m1 = (v: number): string => String(Math.round(v * 10) / 10);
 const ortaOsiyo = (o?: Project['origin']): boolean => !!o && o[0] > 55 && o[0] < 80 && o[1] > 36 && o[1] < 46;
 
 /** bor — kadr olinayotgan sahnada uchragan yuza turlari (rang izohi faqat shular uchun), «daraxt» va «atrof» (mavjud qoʻshni binolar); joy — tavsifga qolgan belgi soni */
-export function pasport(doc: Pick<Project, 'streets' | 'garages' | 'limits'> & { origin?: Project['origin'] }, bor: Iterable<string>, joy = MAX_HINT): string {
+export function pasport(doc: Pick<Project, 'streets' | 'garages' | 'limits'> & Partial<Pick<Project, 'origin' | 'buildings'>>, bor: Iterable<string>, joy = MAX_HINT): string {
   const has = new Set(bor), out: string[] = [];
   const prof = [...new Map(doc.streets.map(s => { const p = profileById(s.profile); return [p.id, p] as const; })).values()];
   const pk = prof.filter(p => p.parts.some(x => x.k === 'parkovka')).length, ochiqP = doc.garages.some(g => g.kind === 'yer_usti');
   // 1) mashina va parkovka — eng koʻp uchragan xato
-  if (!pk && !ochiqP) out.push('NO PARKING in this project: no parking bays, no car park, no parked cars; the few cars only drive on the dark grey asphalt.');
+  if (!pk && !ochiqP) out.push('NO PARKING bays, car parks or parked cars. A few cars drive only on dark grey asphalt.');
   else out.push(`Parked cars ONLY in ${[pk ? 'the mid grey parking lanes along the carriageway' : '', ochiqP ? 'the marked open car park' : ''].filter(Boolean).join(' and ')}; ${pk && pk < prof.length ? 'streets without that strip have none, only a few moving cars' : 'no other parking'}; no cars on lawns or footpaths.`);
   // 2) suv: faqat ochigʻi; usti yopilgani — oddiy yer
   const oc = ochiqSuv(doc.limits), yo = yopiqSuv(doc.limits);
   if (oc.length) { const kan = oc.filter(l => !l.rings?.length); out.push(`Open water exactly where blue is shown${kan.length ? ` (canal about ${m1(Math.max(...kan.map(suvEn)))} m wide, in culverts under the level streets)` : ''}, nowhere else${kan.length > 1 ? '; every blue strip is a separate canal: never merge or widen them, keep the lawn between' : ''}.`); }
   else out.push(yo.length ? 'The canal here runs in a covered underground channel: no visible water.' : 'No water, canal or pond.');
-  // 3) qoʻshilmasin
-  out.push(`DO NOT ADD: extra trees, bridges, balconies, solar panels, canopies, zebra crossings, extra paths, roads, fences, sports or play areas, ${has.has('atrof') ? 'new' : 'neighbouring'} buildings, text.`);
+  // 3) Loyiha boʻyicha mavjud detalni faqat kadrda koʻringan joyida saqlaymiz.
+  const binolar = doc.buildings?.filter(b => b.floors > 0) ?? [], tomlar = binolar.map(roofUseOf);
+  const balkon = binolar.some(b => b.floors > 1 && b.bal && b.bal !== 'yoq'), panel = tomlar.some(r => r.pv > 0);
+  const saqla = [
+    binolar.some(b => b.mat || b.col || b.base || b.topMat) && 'facade materials and colours',
+    balkon && 'balconies', binolar.some(b => shapeOf(b.roof) !== 'tekis') && 'pitched roofs',
+    tomlar.some(r => r.green > 0) && 'green roofs', panel && 'solar panels',
+  ].filter(Boolean);
+  if (saqla.length) out.push(`Keep ${saqla.join(', ')} exactly where shown.`);
+  out.push(`DO NOT ADD: extra trees, bridges, ${balkon ? '' : 'balconies, '}${panel ? '' : 'solar panels, '}extra canopies, zebra crossings, extra paths, roads, fences, sports or play areas, ${has.has('atrof') ? 'new' : 'neighbouring'} buildings, text.`);
   // 24.12 (egasi: «daraxtlar dumaloq, atrofdagi binolar quti holicha qolyapti»): yuqoridagi taqiqlar bilan model maket belgilarini ham aynan koʻchirgan — belgi nimani anglatishi aytiladi
-  if (has.has('daraxt')) out.push('TREES: the blobs on sticks are position markers, grow a real mature plane, elm or maple on each: loose irregular crown, branches and gaps, every tree different, never clipped.');
-  if (has.has('atrof')) out.push(`THE PROJECT = just completed new housing: clean modern facades, new windows, tidy flat roofs, no stains or decay. SIMPLE BLOCKS around it = the older existing city: same footprint and height, but ordinary real ${ortaOsiyo(doc.origin) ? 'Central Asian houses and panel blocks, slate or metal roofs' : 'buildings with detailed walls, windows and roofs'}, never blank volumes; open ground there stays open: grass and earth, no new houses or sheds.`);
+  if (has.has('daraxt')) out.push('TREES: at each blob grow a real mature plane, elm or maple with a unique, loose crown, branches and gaps, never clipped.');
+  if (has.has('atrof')) out.push(`THE PROJECT = just completed new housing: clean facades, new windows, original roof shapes, no stains or decay. SIMPLE BLOCKS around it = the older existing city: same footprint and height, but ordinary real ${ortaOsiyo(doc.origin) ? 'Central Asian houses and panel blocks, slate or metal roofs' : 'buildings with detailed walls, windows and roofs'}, never blank volumes; open ground there stays open: grass and earth, no new houses or sheds.`);
   if (doc.limits?.some(l => l.kind === 'elu' && isActive(l) && l.poles?.length && l.elu !== 'kabel' && l.elu !== 'demontaj')) out.push('Thin lines on poles = existing overhead power line: thin wires only, no beam or gantry over the road.');
   // 4) ranglar izohi
   const key = Object.entries(TOZA).filter(([k]) => has.has(k)).map(([k, v]) => k === 'tashqi' && has.has('atrof') ? 'pale olive = open grassland' : v.en);

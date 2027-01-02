@@ -82,7 +82,7 @@ export function shrink(src: string, max = 1536, type = 'image/jpeg'): Promise<Im
     const im = new Image();
     if (/^https?:/.test(src)) im.crossOrigin = 'anonymous';   // R2 havolasi — kanvas «ifloslanmasin»
     im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-      const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); ok({ url: c.toDataURL(type, 0.92), w: c.width, h: c.height }); };
+      const x = c.getContext('2d')!; x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); ok({ url: c.toDataURL(type, 0.92), w: c.width, h: c.height }); };
     im.onerror = () => no(new Error('rasm ochilmadi')); im.src = src;
   });
 }
